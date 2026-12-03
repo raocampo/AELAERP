@@ -132,12 +132,12 @@ export default function Declaraciones() {
 
 // ─── F104 ────────────────────────────────────────────────────────────────────────
 function F104View({ data, onRecargar }) {
+  const [vista, setVista] = useState('resumen'); // 'resumen' | 'formulario'
   if (!data?.ventas || !data?.resultado) return null;
   const { ventas, compras, retenciones, retencionesEmitidas, resultado, meta } = data;
   const esDebito  = resultado.ivaACobrarPagar > 0;
   const esCredito = resultado.ivaACobrarPagar < 0;
   const { anio, mes } = data.periodo;
-  const [vista, setVista] = useState('resumen'); // 'resumen' | 'formulario'
 
   const descargarPdf = async () => {
     try {
@@ -438,10 +438,10 @@ function CreditoAnteriorSection({ anio, mes, resultado, onRecargar }) {
 
 // ─── F103 ────────────────────────────────────────────────────────────────────────
 function F103View({ data }) {
+  const [vista, setVista] = useState('resumen'); // 'resumen' | 'formulario'
   if (!data?.periodo || !Array.isArray(data?.detallePorCodigo)) return null;
   const { detallePorCodigo, totalRetenido, cantidadComprobantes, meta } = data;
   const { anio, mes } = data.periodo;
-  const [vista, setVista] = useState('resumen'); // 'resumen' | 'formulario'
 
   const descargarPdf = async () => {
     try {
@@ -599,10 +599,10 @@ function F103FormularioView({ casilleros }) {
 
 // ─── F101 ────────────────────────────────────────────────────────────────────────
 function F101View({ data }) {
+  const [vista, setVista] = useState('resumen'); // 'resumen' | 'formulario'
   if (!data?.ingresos || !data?.gastos || !data?.retenciones) return null;
   const { ingresos, gastos, retenciones, nota } = data;
   const utilidadBruta = ingresos.totalFacturado - gastos.totalCompras;
-  const [vista, setVista] = useState('resumen'); // 'resumen' | 'formulario'
 
   const descargarPdf = async () => {
     try {
