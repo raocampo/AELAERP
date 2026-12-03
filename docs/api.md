@@ -161,6 +161,31 @@ Notas:
 - `GET /api/contabilidad/estado-resultados`
 - `GET /api/contabilidad/balance-general`
 
+## Activos fijos
+
+Plan Pro y módulo `contabilidadHabilitada`. `GET` exige `contabilidad.ver`; el resto, `contabilidad.gestionar`.
+
+- `GET /api/activos-fijos/categorias`
+- `POST /api/activos-fijos/categorias`
+- `PUT /api/activos-fijos/categorias/:id`
+- `DELETE /api/activos-fijos/categorias/:id` (solo sin activos)
+- `POST /api/activos-fijos/categorias/predeterminadas`
+- `GET /api/activos-fijos?estado=VIGENTES|ACTIVO|DEPRECIADO|BAJA|VENDIDO|TODOS&categoriaId=&q=`
+- `GET /api/activos-fijos/exportar` (mismos filtros, Excel)
+- `GET /api/activos-fijos/resumen`
+- `GET /api/activos-fijos/compras-disponibles`
+- `GET /api/activos-fijos/cuentas-sugeridas`
+- `POST /api/activos-fijos` (`contabilizarAlta` + `cuentaContrapartidaId` para el asiento de alta)
+- `GET /api/activos-fijos/:id` (incluye depreciaciones y proyección)
+- `PUT /api/activos-fijos/:id`
+- `DELETE /api/activos-fijos/:id` (solo sin movimientos contables)
+- `GET /api/activos-fijos/:id/baja/calculo?tipo=BAJA|VENTA&valorVenta=&fecha=`
+- `POST /api/activos-fijos/:id/baja`
+- `GET /api/activos-fijos/depreciacion/previa?periodo=AAAA-MM`
+- `POST /api/activos-fijos/depreciacion/generar` `{ periodo }`
+- `POST /api/activos-fijos/depreciacion/anular` `{ periodo }` (solo el último)
+- `GET /api/activos-fijos/depreciacion/historial`
+
 ## Notas
 
 - Todas las rutas protegidas usan JWT Bearer.

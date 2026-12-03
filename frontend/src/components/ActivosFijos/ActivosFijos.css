@@ -1,0 +1,621 @@
+/* ─── Activos Fijos ─────────────────────────────────────────── */
+
+.af-hub {
+  padding: 1.5rem 2rem;
+  max-width: 1280px;
+  margin: 0 auto;
+}
+
+.af-hub-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.25rem;
+}
+
+.af-hub-header-actions {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.af-hub-title {
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: var(--color-primary, #7c3aed);
+  margin: 0 0 0.25rem;
+}
+
+.af-hub-subtitle {
+  font-size: 0.88rem;
+  color: #6b7280;
+  margin: 0;
+}
+
+/* ─── Tarjetas de resumen ────────────────────────────────────── */
+.af-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+}
+
+.af-card {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 0.85rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.af-card span {
+  font-size: 0.78rem;
+  color: #6b7280;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.af-card strong {
+  font-size: 1.25rem;
+  color: #111827;
+  font-variant-numeric: tabular-nums;
+}
+
+.af-card small {
+  font-size: 0.78rem;
+  color: #b45309;
+}
+
+.af-card-destacada {
+  border-color: var(--color-primary, #7c3aed);
+  background: #faf5ff;
+}
+
+.af-progress {
+  height: 6px;
+  background: #e5e7eb;
+  border-radius: 3px;
+  overflow: hidden;
+  margin-top: 0.3rem;
+}
+
+.af-progress div {
+  height: 100%;
+  background: var(--color-primary, #7c3aed);
+}
+
+/* ─── Tabs ───────────────────────────────────────────────────── */
+.af-tabs {
+  display: flex;
+  gap: 0.5rem;
+  border-bottom: 2px solid #e5e7eb;
+  margin-bottom: 1.25rem;
+  overflow-x: auto;
+}
+
+.af-tab {
+  padding: 0.55rem 1.25rem;
+  border: none;
+  background: none;
+  cursor: pointer;
+  font-size: 0.9rem;
+  color: #6b7280;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -2px;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  white-space: nowrap;
+}
+
+.af-tab.active {
+  color: var(--color-primary, #7c3aed);
+  border-bottom-color: var(--color-primary, #7c3aed);
+  font-weight: 600;
+}
+
+.af-tab-count {
+  background: #f3f4f6;
+  border-radius: 999px;
+  padding: 0 0.5rem;
+  font-size: 0.75rem;
+}
+
+/* ─── Barra de herramientas ──────────────────────────────────── */
+.af-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+}
+
+.af-toolbar select,
+.af-toolbar input,
+.af-buscar {
+  padding: 0.5rem 0.65rem;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  font-size: 0.88rem;
+  background: #fff;
+}
+
+.af-buscar {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.af-spacer {
+  flex: 1;
+}
+
+/* ─── Botones ────────────────────────────────────────────────── */
+.af-btn {
+  padding: 0.5rem 1rem;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  font-size: 0.88rem;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.af-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.af-btn-primary {
+  background: var(--color-primary, #7c3aed);
+  color: #fff;
+}
+
+.af-btn-secondary {
+  background: #fff;
+  color: #374151;
+  border-color: #d1d5db;
+}
+
+.af-btn-danger {
+  background: #dc2626;
+  color: #fff;
+}
+
+.af-btn-link {
+  background: none;
+  border: none;
+  color: var(--color-primary, #7c3aed);
+  padding: 0.25rem 0.4rem;
+}
+
+.af-texto-peligro {
+  color: #dc2626;
+}
+
+/* ─── Tablas ─────────────────────────────────────────────────── */
+.af-tabla-wrap {
+  overflow-x: auto;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #fff;
+  margin-bottom: 1rem;
+}
+
+.af-tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+}
+
+.af-tabla th {
+  text-align: left;
+  background: #f9fafb;
+  color: #4b5563;
+  font-weight: 600;
+  padding: 0.6rem 0.75rem;
+  border-bottom: 1px solid #e5e7eb;
+  white-space: nowrap;
+}
+
+.af-tabla td {
+  padding: 0.55rem 0.75rem;
+  border-bottom: 1px solid #f3f4f6;
+  vertical-align: top;
+}
+
+.af-tabla tfoot td {
+  background: #f9fafb;
+  font-weight: 600;
+  border-top: 1px solid #e5e7eb;
+}
+
+.af-tabla .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.af-tabla-click tbody tr {
+  cursor: pointer;
+}
+
+.af-tabla-click tbody tr:hover,
+.af-tabla-click tbody tr:focus {
+  background: #faf5ff;
+  outline: none;
+}
+
+.af-tabla-compacta td {
+  padding: 0.35rem 0.5rem;
+}
+
+.af-codigo {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.82rem;
+  color: #4b5563;
+  white-space: nowrap;
+}
+
+.af-sub {
+  display: block;
+  color: #9ca3af;
+  font-size: 0.76rem;
+}
+
+.af-anulada td {
+  color: #9ca3af;
+  text-decoration: line-through;
+}
+
+.af-anulada td:last-child {
+  text-decoration: none;
+}
+
+.af-acciones {
+  white-space: nowrap;
+  text-align: right;
+}
+
+.af-positivo td {
+  color: #15803d;
+}
+
+.af-negativo td {
+  color: #b91c1c;
+}
+
+/* ─── Badges ─────────────────────────────────────────────────── */
+.af-badge {
+  display: inline-block;
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.af-badge-activo { background: #dcfce7; color: #166534; }
+.af-badge-depreciado { background: #e0e7ff; color: #3730a3; }
+.af-badge-baja { background: #fee2e2; color: #991b1b; }
+.af-badge-vendido { background: #fef3c7; color: #92400e; }
+
+/* ─── Paneles y detalle ──────────────────────────────────────── */
+.af-panel {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 1rem 1.15rem;
+  margin-bottom: 1rem;
+}
+
+.af-panel h3 {
+  margin: 0 0 0.75rem;
+  font-size: 1rem;
+  color: #111827;
+}
+
+.af-panel .af-tabla-wrap {
+  margin-bottom: 0;
+}
+
+.af-panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.5rem;
+}
+
+.af-panel-header h3 {
+  margin: 0;
+}
+
+.af-detalle-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 1rem;
+}
+
+.af-dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.35rem 1rem;
+  margin: 0;
+  font-size: 0.88rem;
+}
+
+.af-dl dt {
+  color: #6b7280;
+}
+
+.af-dl dd {
+  margin: 0;
+  color: #111827;
+  overflow-wrap: anywhere;
+}
+
+.af-dl-baja {
+  margin-top: 0.85rem;
+  padding-top: 0.85rem;
+  border-top: 1px dashed #e5e7eb;
+}
+
+/* ─── Estados vacíos, alertas, toast ─────────────────────────── */
+.af-loading,
+.af-vacio {
+  color: #6b7280;
+  font-size: 0.9rem;
+  padding: 0.5rem 0;
+}
+
+.af-vacio-block {
+  text-align: center;
+  padding: 2.5rem 1rem;
+  color: #6b7280;
+  background: #fff;
+  border: 1px dashed #d1d5db;
+  border-radius: 10px;
+  margin-bottom: 1rem;
+}
+
+.af-alert {
+  padding: 0.65rem 0.85rem;
+  border-radius: 8px;
+  font-size: 0.86rem;
+  margin-bottom: 0.85rem;
+}
+
+.af-alert-error { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+.af-alert-warn { background: #fffbeb; color: #92400e; border: 1px solid #fde68a; }
+.af-alert-info { background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; }
+
+.af-toast {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  z-index: 1100;
+  background: #111827;
+  color: #fff;
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  font-size: 0.88rem;
+  max-width: min(420px, calc(100vw - 2rem));
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+}
+
+.af-omitidos {
+  font-size: 0.86rem;
+  color: #4b5563;
+  margin-bottom: 1rem;
+}
+
+.af-omitidos summary {
+  cursor: pointer;
+}
+
+/* ─── Modal y formularios ────────────────────────────────────── */
+.af-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(17, 24, 39, 0.45);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 3vh 1rem;
+  z-index: 1000;
+  overflow-y: auto;
+}
+
+.af-modal {
+  background: #fff;
+  border-radius: 12px;
+  width: 100%;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+}
+
+.af-modal-md { max-width: 620px; }
+.af-modal-lg { max-width: 900px; }
+
+.af-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.af-modal-header h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.af-modal-close {
+  border: none;
+  background: none;
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+  color: #6b7280;
+}
+
+.af-modal-body {
+  padding: 1rem 1.25rem 1.25rem;
+}
+
+.af-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+
+.af-form fieldset {
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 0.75rem 1rem 1rem;
+  margin: 0 0 0.9rem;
+}
+
+.af-form legend {
+  font-weight: 600;
+  font-size: 0.88rem;
+  color: #374151;
+  padding: 0 0.35rem;
+}
+
+.af-grid {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.af-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.af-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.af-col-2 { grid-column: span 2; }
+.af-col-3 { grid-column: 1 / -1; }
+
+.af-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.85rem;
+  min-width: 0;
+}
+
+.af-field > span {
+  color: #4b5563;
+}
+
+.af-field input,
+.af-field select,
+.af-field textarea {
+  padding: 0.5rem 0.6rem;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  font-size: 0.88rem;
+  font-family: inherit;
+  width: 100%;
+  box-sizing: border-box;
+  background: #fff;
+}
+
+.af-field input:disabled,
+.af-field select:disabled,
+.af-form fieldset:disabled input,
+.af-form fieldset:disabled select {
+  background: #f3f4f6;
+  color: #6b7280;
+}
+
+.af-field-inline {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.af-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  font-size: 0.86rem;
+  color: #374151;
+}
+
+.af-check input {
+  margin-top: 0.2rem;
+}
+
+.af-ayuda {
+  color: #6b7280;
+  font-size: 0.78rem;
+  margin: 0.25rem 0 0;
+}
+
+.af-cuota {
+  align-self: end;
+  font-size: 0.88rem;
+  color: #374151;
+  background: #f9fafb;
+  border-radius: 8px;
+  padding: 0.55rem 0.75rem;
+}
+
+.af-calculo {
+  margin: 0.25rem 0 0.75rem;
+}
+
+.af-calculo .af-tabla {
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+}
+
+/* ─── Responsive ─────────────────────────────────────────────── */
+@media (max-width: 760px) {
+  .af-hub {
+    padding: 1rem;
+  }
+
+  .af-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .af-card {
+    padding: 0.65rem 0.75rem;
+  }
+
+  .af-card strong {
+    font-size: 1.05rem;
+  }
+
+  .af-grid-2,
+  .af-grid-3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .af-col-2,
+  .af-col-3 {
+    grid-column: auto;
+  }
+
+  .af-toolbar > * {
+    flex: 1 1 100%;
+  }
+
+  .af-spacer {
+    display: none;
+  }
+
+  .af-dl {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.1rem;
+  }
+
+  .af-dl dd {
+    margin-bottom: 0.4rem;
+  }
+}

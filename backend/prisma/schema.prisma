@@ -2455,3 +2455,103 @@ model anticipos_proveedor {
   @@index([fecha])
   @@map("anticipos_proveedor")
 }
+
+// ====================================
+// ACTIVOS FIJOS (Propiedad, Planta y Equipo)
+// Las cuentas contables y los vínculos a otras tablas (proveedor, compra,
+// asientos) se guardan como Int sin relación Prisma para no modificar los
+// modelos existentes; el módulo los resuelve con consultas propias.
+// ====================================
+model activos_fijos_categorias {
+  id                      Int      @id @default(autoincrement())
+  empresaId               Int
+  codigo                  String   @db.VarChar(20)
+  nombre                  String   @db.VarChar(150)
+  vidaUtilAnios           Decimal  @db.Decimal(5, 2)
+  porcentajeValorResidual Decimal  @default(0) @db.Decimal(5, 2)
+  metodo                  String   @default("LINEA_RECTA") @db.VarChar(20)
+  // false para terrenos: se registran pero no se deprecian
+  depreciable             Boolean  @default(true)
+  cuentaActivoId          Int?
+  cuentaDepAcumuladaId    Int?
+  cuentaGastoDepId        Int?
+  activo                  Boolean  @default(true)
+  createdAt               DateTime @default(now())
+  updatedAt               DateTime @updatedAt
+
+  activos activos_fijos[]
+
+  @@unique([empresaId, codigo])
+  @@index([empresaId])
+  @@map("activos_fijos_categorias")
+}
+
+model activos_fijos {
+  id                           Int       @id @default(autoincrement())
+  empresaId                    Int
+  codigo                       String    @db.VarChar(20)
+  nombre                       String    @db.VarChar(200)
+  descripcion                  String?
+  categoriaId                  Int
+  marca                        String?   @db.VarChar(100)
+  modelo                       String?   @db.VarChar(100)
+  serie                        String?   @db.VarChar(100)
+  ubicacion                    String?   @db.VarChar(150)
+  responsable                  String?   @db.VarChar(150)
+  centroCostoId                Int?
+  proveedorId                  Int?
+  proveedorNombre              String?   @db.VarChar(300)
+  compraId                     Int?
+  numeroFactura                String?   @db.VarChar(20)
+  fechaAdquisicion             DateTime
+  fechaInicioDepreciacion      DateTime
+  costoAdquisicion             Decimal   @db.Decimal(14, 2)
+  valorResidual                Decimal   @default(0) @db.Decimal(14, 2)
+  vidaUtilMeses                Int
+  // Depreciación ya registrada antes de cargar el activo en AELA (migración
+  // de saldos); la depreciación mensual continúa desde fechaInicioDepreciacion.
+  depreciacionAcumuladaInicial Decimal   @default(0) @db.Decimal(14, 2)
+  // SALDO_INICIAL | COMPRA_REGISTRADA | ADQUISICION
+  origenAlta                   String    @default("ADQUISICION") @db.VarChar(30)
+  // ACTIVO | DEPRECIADO | BAJA | VENDIDO
+  estado                       String    @default("ACTIVO") @db.VarChar(20)
+  fechaBaja                    DateTime?
+  motivoBaja                   String?   @db.VarChar(500)
+  valorVenta                   Decimal?  @db.Decimal(14, 2)
+  asientoAltaId                Int?
+  asientoBajaId                Int?
+  observaciones                String?
+  usuarioId                    Int?
+  createdAt                    DateTime  @default(now())
+  updatedAt                    DateTime  @updatedAt
+
+  categoria      activos_fijos_categorias       @relation(fields: [categoriaId], references: [id])
+  depreciaciones activos_fijos_depreciaciones[]
+
+  @@unique([empresaId, codigo])
+  @@index([empresaId])
+  @@index([categoriaId])
+  @@index([estado])
+  @@map("activos_fijos")
+}
+
+model activos_fijos_depreciaciones {
+  id           Int      @id @default(autoincrement())
+  empresaId    Int
+  activoFijoId Int
+  periodo      String   @db.VarChar(7) // AAAA-MM
+  fecha        DateTime
+  valor        Decimal  @db.Decimal(14, 2)
+  acumulada    Decimal  @db.Decimal(14, 2)
+  valorLibros  Decimal  @db.Decimal(14, 2)
+  asientoId    Int?
+  anulada      Boolean  @default(false)
+  usuarioId    Int?
+  createdAt    DateTime @default(now())
+
+  activoFijo activos_fijos @relation(fields: [activoFijoId], references: [id], onDelete: Cascade)
+
+  @@index([empresaId, periodo])
+  @@index([activoFijoId])
+  @@map("activos_fijos_depreciaciones")
+}

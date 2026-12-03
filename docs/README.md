@@ -4,6 +4,9 @@ Este directorio concentra la documentacion funcional y tecnica principal del pro
 
 ## Indice
 
+- `pendientes-2026-12-03-activos-fijos.md`
+  - módulo nuevo de Activos Fijos: categorías, depreciación mensual en línea recta, alta y baja/venta con asiento
+  - validado con PostgreSQL real (migración, integración HTTP e interfaz); pendiente el deploy
 - `pendientes-2026-11-10-avalab-conciliacion-cobros-bancos.md`
   - conciliación AVALAB vs AELA: 54 facturas desde el 20/10 no llegaron; NC y anulaciones sin endpoint
   - cobros CxC no-efectivo ahora crean su movimiento en Libro de Bancos

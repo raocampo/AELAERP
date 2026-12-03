@@ -171,6 +171,21 @@ Items bloqueados por plan o modulo desactivado muestran un candado visual. El gr
 - estado de resultados
 - balance general
 
+## Activos Fijos
+
+Ruta `/activos-fijos` (menú Contabilidad). Plan Pro, módulo `contabilidadHabilitada`; ver con `contabilidad.ver`, registrar con `contabilidad.gestionar`.
+
+- **Categorías**: vida útil en años, % de valor residual, si se deprecia (terrenos no) y sus tres cuentas: activo, depreciación acumulada y gasto. El botón "Crear categorías predeterminadas" crea Terrenos, Edificios (20 años), Maquinaria y Equipo (10), Muebles y Enseres (10), Vehículos (5) y Equipos de Cómputo (3), las vidas útiles máximas del art. 28 del Reglamento a la LRTI. Toma las cuentas del plan base de AELA (crea las que faltan bajo 1.2.01 / 1.2.02, sin renombrar ninguna existente) o del plan Supercias (solo usa las existentes).
+- **Activos**: ficha con código automático `AF-00001`, categoría, marca, modelo, serie, ubicación, responsable, centro de costo, proveedor, factura y compra vinculada (las compras con tipo de gasto Activo Fijo precargan proveedor, fecha y base sin IVA).
+- **Origen del alta**:
+  - Adquisición nueva: puede generar el asiento Debe cuenta del activo / Haber contrapartida (caja, banco, CxP).
+  - Compra ya registrada: sin asiento, salvo que la compra se haya contabilizado como gasto y se quiera reclasificar.
+  - Saldo inicial: activos que ya estaban en libros; nunca genera asiento y admite la depreciación acumulada previa.
+- **Depreciación**: línea recta mensual sobre costo − valor residual; la suma de las cuotas cierra exacta en el último mes. Se revisa una vista previa y se registra un asiento por mes (Debe gasto / Haber depreciación acumulada, agrupado por cuentas) con fecha del último día del mes. Los meses van en orden por activo, no se puede saltar un mes ni repetirlo, y se respeta el cierre de períodos contables. Solo se puede anular el último mes registrado, con asiento de reverso.
+- **Baja o venta**: retira el costo y la depreciación acumulada, registra el cobro en la venta y la ganancia o pérdida. Avisa si faltan meses de depreciación antes de la fecha de baja.
+- **Reportes**: resumen por categoría, tabla de depreciación proyectada por activo y exportación del registro a Excel.
+- Un activo con depreciaciones o asiento de alta no permite cambiar costo, fechas, vida útil ni categoría; solo se elimina si no tiene movimientos contables.
+
 ## Plan de cuentas base
 
 El sistema instala automaticamente un plan de cuentas base al crear la primera empresa o una nueva empresa.

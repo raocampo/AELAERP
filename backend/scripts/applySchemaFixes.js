@@ -937,6 +937,9 @@ const FIXES = [
   // También en tenants creados con db push: ejecutar la misma ampliación
   // idempotente que usa migrate deploy, después de crear directorio_global.
   fs.readFileSync(path.join(__dirname, '../prisma/migrations/20261021000000_ampliar_telefonos_contacto/migration.sql'), 'utf8'),
+  // Módulo de Activos Fijos (2026-12-03) — misma migración idempotente para
+  // tenants que no pasan por migrate deploy.
+  fs.readFileSync(path.join(__dirname, '../prisma/migrations/20261203000000_activos_fijos/migration.sql'), 'utf8'),
 ];
 
 async function applyFixesToDb(connectionString, label) {

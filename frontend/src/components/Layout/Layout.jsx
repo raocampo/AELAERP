@@ -168,6 +168,7 @@ const GRUPOS_MENU = [
     label: 'Contabilidad',
     items: [
       { to: '/contabilidad',       icon: '💼', label: 'Contabilidad',        planMin: 'pro',    permiso: 'contabilidad.ver', modulo: 'contabilidadHabilitada' },
+      { to: '/activos-fijos',      icon: '🏢', label: 'Activos Fijos',       planMin: 'pro',    permiso: 'contabilidad.ver', modulo: 'contabilidadHabilitada' },
       { to: '/cuentas-por-cobrar', icon: '💰', label: 'Cuentas por Cobrar',  planMin: 'medium', permiso: 'cxc.ver', modulo: 'contabilidadHabilitada' },
       { to: '/cuentas-por-pagar',  icon: '💳', label: 'Cuentas por Pagar',   planMin: 'medium', permiso: 'cxp.ver', modulo: 'contabilidadHabilitada' },
       { to: '/caja-chica',         icon: '💵', label: 'Caja Chica',          planMin: 'medium', permiso: 'cajaChica.ver', modulo: 'contabilidadHabilitada' },

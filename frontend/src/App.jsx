@@ -95,6 +95,7 @@ const ConfiguracionSRI = lazy(() => import('./components/Facturacion/Configuraci
 const ATS = lazy(() => import('./components/Facturacion/ATS'));
 const ReportesTributarios = lazy(() => import('./components/Facturacion/ReportesTributarios'));
 const ContabilidadHub = lazy(() => import('./components/Contabilidad/ContabilidadHub'));
+const ActivosFijosHub = lazy(() => import('./components/ActivosFijos/ActivosFijosHub'));
 const ListaNotasDebito = lazy(() => import('./components/Facturacion/ListaNotasDebito'));
 const FormNotaDebito = lazy(() => import('./components/Facturacion/FormNotaDebito'));
 const Declaraciones = lazy(() => import('./components/Declaraciones/Declaraciones'));
@@ -302,6 +303,7 @@ function App() {
 
                 {/* Contabilidad — solo Pro */}
                 <Route path="contabilidad" element={<ProRoute><ModuleRoute moduleKey="contabilidad"><PermissionRoute permission="contabilidad.ver"><ContabilidadHub /></PermissionRoute></ModuleRoute></ProRoute>} />
+                <Route path="activos-fijos" element={<ProRoute><ModuleRoute moduleKey="contabilidad"><PermissionRoute permission="contabilidad.ver"><ActivosFijosHub /></PermissionRoute></ModuleRoute></ProRoute>} />
                 {/* Sin MediumRoute/ModuleRoute: el CRUD básico de cuentas
                     bancarias está disponible en cualquier plan (lo necesita
                     cualquier tenant que cobre en POS con transferencia/
