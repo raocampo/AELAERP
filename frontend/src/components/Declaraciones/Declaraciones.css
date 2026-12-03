@@ -308,3 +308,14 @@
   .decl-periodo select,
   .decl-periodo input { width: 100%; }
 }
+
+/* Pago a cuenta sobre utilidades no distribuidas: campos editables */
+.decl-tabla td input[type="number"] {
+  width: 100%;
+  max-width: 220px;
+  padding: 6px 8px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-size: 13px;
+  text-align: right;
+}

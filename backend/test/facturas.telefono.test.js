@@ -46,6 +46,7 @@ test('crea la factura con los dos números completos y los conserva al enriquece
     puntos_emision: { findFirst: async () => ({ id: 1, ultimoSecuencialFactura: 0 }),
       update: async () => ({ ultimoSecuencialFactura: 1 }) },
     empresas: { findUnique: async () => ({ id: 1 }) },
+    productos_servicios: { findMany: async () => [] },
     configuracion_sistema: { findUnique: async () => ({ inventarioHabilitado: false, cajaDiariaHabilitada: false }) },
     facturas: {
       create: async ({ data }) => { guardada = { id: 10, ...data }; return guardada; },

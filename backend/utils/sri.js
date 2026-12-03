@@ -18,6 +18,7 @@ const PDFDocument = require('pdfkit');
 const { registrarFuentesPdf } = require('./pdfFonts');
 const { FORMA_PAGO_DESC, etiquetaPago } = require('./formasPago');
 const { validarIvaFactura } = require('./ivaFactura');
+const { esCodigoMaterialConstruccion } = require('./catalogosSri');
 const fs         = require('fs');
 const path       = require('path');
 const bwipjs     = require('bwip-js');
@@ -275,8 +276,29 @@ const RUC_PROVEEDOR_SISTEMA = '1103568240001';
 // Agrega el bloque <infoAdicional> con los campos propios del comprobante
 // más el RUC del proveedor de sistema (obligatorio en todos, incluso si no
 // hay ningún otro campo adicional que informar).
-function _agregarInfoAdicional(root, camposAd = []) {
-  const campos = [...camposAd, { nombre: 'RUC Proveedor', valor: RUC_PROVEEDOR_SISTEMA }];
+//
+// Gran contribuyente (Anexo 24 de la Ficha Técnica, desde v2.28): los
+// comprobantes de venta, notas de crédito y notas de débito llevan
+// <campoAdicional nombre="Gran Contribuyente">número de resolución de
+// designación</campoAdicional>. Solo esos tipos pasan `config`; retención y
+// guía de remisión no lo requieren.
+function _campoGranContribuyente(config) {
+  const resolucion = String(config?.granContribuyente || '').trim();
+  return resolucion ? [{ nombre: 'Gran Contribuyente', valor: resolucion }] : [];
+}
+
+// Línea "Gran Contribuyente: <resolución>" en el RIDE de NC, ND y liquidación
+// (la factura la incluye en su recuadro de Información Adicional).
+function _textoGranContribuyenteRide(doc, config, x, y, color) {
+  const [campo] = _campoGranContribuyente(config);
+  if (!campo) return y;
+  doc.fontSize(6.5).font('Helvetica-Bold').fillColor(color)
+    .text(`${campo.nombre}: ${campo.valor}`, x, y, { lineBreak: false });
+  return y + 10;
+}
+
+function _agregarInfoAdicional(root, camposAd = [], config = null) {
+  const campos = [..._campoGranContribuyente(config), ...camposAd, { nombre: 'RUC Proveedor', valor: RUC_PROVEEDOR_SISTEMA }];
   const infoAd = root.ele('infoAdicional');
   campos.forEach(c => infoAd.ele('campoAdicional', { nombre: c.nombre }).txt(c.valor));
 }
@@ -347,6 +369,8 @@ function generarXMLFactura(data, config) {
 
     return {
       codigoPrincipal: det.codigoPrincipal || 'SRV001',
+      // Anexo 23: solo códigos del catálogo de materiales de construcción.
+      codigoAuxiliar:  esCodigoMaterialConstruccion(det.codigoAuxiliar) ? String(det.codigoAuxiliar).trim().toUpperCase() : null,
       descripcion:     det.descripcion,
       cantidad:        cant.toFixed(2),
       precioUnitario:  precio.toFixed(6),
@@ -486,6 +510,8 @@ function generarXMLFactura(data, config) {
     detEle.ele('codigoPrincipal').txt(t(det.codigoPrincipal));
     if (config.sectorTransporte) {
       detEle.ele('codigoAuxiliar').txt(CODIGO_AUXILIAR_TRANSPORTE);
+    } else if (det.codigoAuxiliar) {
+      detEle.ele('codigoAuxiliar').txt(det.codigoAuxiliar);
     }
     detEle.ele('descripcion').txt(t(det.descripcion));
     detEle.ele('cantidad').txt(det.cantidad);
@@ -508,7 +534,7 @@ function generarXMLFactura(data, config) {
     if (direccionComprador)     camposAd.push({ nombre: 'Direccion',   valor: direccionComprador });
     if (data.vendedor)          camposAd.push({ nombre: 'Vendedor',    valor: data.vendedor });
     if (observaciones)          camposAd.push({ nombre: 'Observacion', valor: observaciones });
-    _agregarInfoAdicional(root, camposAd);
+    _agregarInfoAdicional(root, camposAd, config);
   }
 
   return {
@@ -634,7 +660,8 @@ function generarXMLNotaCredito(data, config) {
   });
 
   // infoAdicional — RUC proveedor (obligatorio, Res. NAC-DGERCGC26-00000027)
-  _agregarInfoAdicional(root);
+  // y leyenda de gran contribuyente (Anexo 24) si aplica.
+  _agregarInfoAdicional(root, [], config);
 
   return {
     xml: root.end({ prettyPrint: true }),
@@ -744,7 +771,8 @@ function generarXMLNotaDebito(data, config) {
   });
 
   // infoAdicional — RUC proveedor (obligatorio, Res. NAC-DGERCGC26-00000027)
-  _agregarInfoAdicional(root);
+  // y leyenda de gran contribuyente (Anexo 24) si aplica.
+  _agregarInfoAdicional(root, [], config);
 
   return {
     xml: root.end({ prettyPrint: true }),
@@ -1529,7 +1557,7 @@ async function generarRIDEFactura(factura, configSri, outputPath, opciones = {})
 
     // ── Información Adicional ─────────────────────────────────────────────────
     // Datos del comprador (correo, teléfono, dirección) + vendedor + observaciones
-    const camposIA = [];
+    const camposIA = _campoGranContribuyente(configSri).map((c) => ({ n: c.nombre, v: c.valor }));
     if (factura.emailComprador)     camposIA.push({ n: 'Correo',      v: factura.emailComprador });
     if (factura.telefonoComprador)  camposIA.push({ n: 'Teléfono',    v: factura.telefonoComprador });
     if (factura.direccionComprador) camposIA.push({ n: 'Dirección',   v: factura.direccionComprador });
@@ -1753,6 +1781,7 @@ async function generarRIDENotaCredito(nc, configSri, outputPath) {
     doc.text(`TOTAL NC: $${parseFloat(nc.importeTotal).toFixed(2)}`, W - 100 + 40, y, { width: 110, align: 'right' });
 
     y += 24;
+    y = _textoGranContribuyenteRide(doc, configSri, 40, y, GRIS);
     doc.fontSize(6.5).font('Helvetica').fillColor(GRIS)
       .text(`RUC Proveedor: ${RUC_PROVEEDOR_SISTEMA}`, 40, y);
 
@@ -1820,6 +1849,7 @@ async function generarRIDENotaDebito(nd, configSri, outputPath) {
     doc.text(`TOTAL ND: $${total.toFixed(2)}`, W - 100 + 40, y, { width: 110, align: 'right' });
 
     y += 24;
+    y = _textoGranContribuyenteRide(doc, configSri, 40, y, GRIS);
     doc.fontSize(6.5).font('Helvetica').fillColor(GRIS)
       .text(`RUC Proveedor: ${RUC_PROVEEDOR_SISTEMA}`, 40, y);
 
@@ -2683,7 +2713,7 @@ function generarXMLLiquidacionCompra(data, config) {
     const camposAd = [];
     if (direccionProveedor) camposAd.push({ nombre: 'Direccion',   valor: direccionProveedor });
     if (observaciones)      camposAd.push({ nombre: 'Observacion', valor: observaciones });
-    _agregarInfoAdicional(root, camposAd);
+    _agregarInfoAdicional(root, camposAd, config);
   }
 
   return {
@@ -2930,6 +2960,7 @@ async function generarRIDELiquidacionCompra(liq, configSri, outputPath) {
       y += 14;
     }
 
+    y = _textoGranContribuyenteRide(doc, configSri, ML, y, GRIS);
     doc.fontSize(6.5).font('Helvetica').fillColor(GRIS)
        .text(`RUC Proveedor: ${RUC_PROVEEDOR_SISTEMA}`, ML, y, { lineBreak: false });
     y += 12;

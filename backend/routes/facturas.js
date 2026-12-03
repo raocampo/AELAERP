@@ -24,6 +24,7 @@ const { construirConfiguracionSriBase } = require('../utils/sriContribuyente');
 const { asegurarConfiguracionSistemaEmpresa } = require('../utils/configuracionSistema');
 const { aplicarCambioRegimen, sincronizarRegimenConfig } = require('../utils/regimenSri');
 const { resumenVentas } = require('../utils/resumenVentas');
+const { completarCodigoAuxiliarSri } = require('../utils/catalogosSri');
 const { siguienteSecuencial, siguienteSecuencialFacturaAtomico } = require('../utils/secuenciales');
 const { registrarMovimientoCaja } = require('../utils/caja');
 const { esEfectivo } = require('../utils/formasPago');
@@ -548,10 +549,17 @@ router.put('/configuracion', permitirConfigurarSri, async (req, res) => {
     const {
       ruc, razonSocial, nombreComercial, dirMatriz, dirEstablecimiento,
       establecimiento, puntoEmision, ambiente, contribuyenteEspecial,
-      contribuyenteRimpe, negocioPopular, sectorTransporte,
+      contribuyenteRimpe, negocioPopular, sectorTransporte, granContribuyente,
       obligadoContabilidad, agenteRetencion, emailNotificaciones, telefono,
       tipoCertificado,
     } = req.body;
+
+    // Anexo 24: número de resolución de designación de gran contribuyente.
+    // Solo letras, dígitos y guiones (va tal cual al XML y al RIDE).
+    const resolucionGranContribuyente = String(granContribuyente || '').trim().toUpperCase().replace(/\s+/g, '');
+    if (resolucionGranContribuyente && !/^[A-Z0-9-]{5,60}$/.test(resolucionGranContribuyente)) {
+      return res.status(400).json({ ok: false, error: 'El número de resolución de gran contribuyente solo admite letras, números y guiones (ej. NAC-GCFOIOC21-00000868-E)' });
+    }
 
     const fields = {
       empresaId:            req.empresa.id,
@@ -563,6 +571,7 @@ router.put('/configuracion', permitirConfigurarSri, async (req, res) => {
       contribuyenteRimpe:   !!contribuyenteRimpe,
       negocioPopular:       !!negocioPopular,
       sectorTransporte:     ['OPERADORA', 'SOCIO'].includes(sectorTransporte) ? sectorTransporte : null,
+      granContribuyente:    resolucionGranContribuyente || null,
       obligadoContabilidad: !!obligadoContabilidad,
       agenteRetencion:      agenteRetencion || null,
       emailNotificaciones:  emailNotificaciones || null,
@@ -1198,7 +1207,7 @@ router.post('/', permitirEmitirFacturacion, async (req, res) => {
       }
     }
 
-    const detallesFinales = detalles;
+    let detallesFinales = detalles;
 
     const fecha = fechaEmision ? new Date(fechaEmision) : new Date();
 
@@ -1239,6 +1248,10 @@ router.post('/', permitirEmitirFacturacion, async (req, res) => {
 
     // Validar antes de reservar el secuencial o registrar venta/inventario/caja.
     validarIvaFactura(detallesFinales, fechaEmisionEC);
+
+    // Anexo 23 de la Ficha Técnica: los productos con código de material de
+    // construcción del SRI llevan ese código en <codigoAuxiliar> de cada ítem.
+    detallesFinales = await completarCodigoAuxiliarSri(prisma, req.empresa.id, detallesFinales);
 
     // Punto de venta que emite el documento — si no viene en el body (ej.
     // integraciones que no seleccionan punto de venta), cae al único

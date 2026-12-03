@@ -4,6 +4,9 @@ Este directorio concentra la documentacion funcional y tecnica principal del pro
 
 ## Indice
 
+- `pendientes-2026-12-03-sri-novedades.md`
+  - revisión contra la Ficha Técnica v2.34 y resoluciones 2026: anexos 22, 25, 26 y retenciones ya cumplidos
+  - nuevo: Anexo 24 (gran contribuyente), Anexo 23 (materiales de construcción), pago a cuenta de utilidades no distribuidas y aviso de declaración y pago conjunto
 - `pendientes-2026-12-03-activos-fijos.md`
   - módulo nuevo de Activos Fijos: categorías, depreciación mensual en línea recta, alta y baja/venta con asiento
   - validado con PostgreSQL real (migración, integración HTTP e interfaz); pendiente el deploy

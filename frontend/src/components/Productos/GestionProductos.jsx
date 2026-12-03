@@ -5,6 +5,7 @@ import { useAuth } from '../../context/useAuth';
 import { descargarCsv } from '../../utils/exportCsv';
 import { IcEditar, IcEliminar } from '../../utils/icons';
 import { adivinarUnidadesDesdeNombre } from '../../utils/adivinarPaquete';
+import { CODIGOS_MATERIALES_CONSTRUCCION, materialConstruccionPorCodigo } from '../../utils/catalogosSri';
 import DropZone from '../shared/DropZone';
 import './GestionProductos.css';
 
@@ -871,7 +872,16 @@ export default function GestionProductos({ initialTab = 'catalogo' }) {
               </label>
               <label>
                 <span>Código auxiliar</span>
-                <input value={form.codigoAuxiliar} onChange={(e) => setForm((prev) => ({ ...prev, codigoAuxiliar: e.target.value }))} />
+                <input value={form.codigoAuxiliar} list="codigos-materiales-construccion"
+                  onChange={(e) => setForm((prev) => ({ ...prev, codigoAuxiliar: e.target.value }))} />
+                <datalist id="codigos-materiales-construccion">
+                  {CODIGOS_MATERIALES_CONSTRUCCION.map((m) => <option key={m.codigo} value={m.codigo}>{m.descripcion}</option>)}
+                </datalist>
+                {materialConstruccionPorCodigo(form.codigoAuxiliar) && (
+                  <small style={{ color: '#047857' }}>
+                    Material de construcción SRI: {materialConstruccionPorCodigo(form.codigoAuxiliar).descripcion}
+                  </small>
+                )}
               </label>
               <label className="full">
                 <span>Nombre</span>

@@ -93,6 +93,7 @@ const ConfiguracionSRI = () => {
     contribuyenteEspecial: false,   // se manda como "" o "SI"
     negocioPopular:        false,
     sectorTransporte:      '',      // '' | 'OPERADORA' | 'SOCIO'
+    granContribuyente:     '',      // resolución de designación ('' = no aplica)
     obligadoContabilidad:  false,
     agenteRetencion:       false,   // se manda como "" o "SI"
     emailNotificaciones:   '',
@@ -204,6 +205,7 @@ const ConfiguracionSRI = () => {
           contribuyenteEspecial: !!(d.contribuyenteEspecial && d.contribuyenteEspecial !== ''),
           negocioPopular:        !!d.negocioPopular,
           sectorTransporte:      d.sectorTransporte      || '',
+          granContribuyente:     d.granContribuyente     || '',
           obligadoContabilidad:  !!d.obligadoContabilidad,
           agenteRetencion:       !!(d.agenteRetencion && d.agenteRetencion !== ''),
           emailNotificaciones:   d.emailNotificaciones   || '',
@@ -702,6 +704,16 @@ const ConfiguracionSRI = () => {
               Solo transporte terrestre comercial autorizado (carga, escolar, turístico,
               mixto, alternativo — no taxis). Activa la placa del vehículo obligatoria y
               el código auxiliar en cada factura (Res. SRI NAC-DGERCGC26-00000024).
+            </span>
+          </div>
+          <div className="form-group" style={{ marginTop: 12 }}>
+            <label>Gran Contribuyente — N° de resolución de designación</label>
+            <input name="granContribuyente" value={form.granContribuyente} onChange={handleChange}
+              placeholder="Vacío si no aplica · ej. NAC-GCFOIOC21-00000868-E" maxLength={60} />
+            <span className="field-hint">
+              Solo si el SRI designó a la empresa como gran contribuyente. Se agrega la leyenda
+              "Gran Contribuyente" con esta resolución a facturas, notas de crédito, notas de débito y
+              liquidaciones de compra, en el XML y en el RIDE (Anexo 24 de la Ficha Técnica).
             </span>
           </div>
         </div>

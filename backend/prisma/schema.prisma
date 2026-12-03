@@ -707,6 +707,11 @@ model configuracion_sri {
   // aplica; 'OPERADORA' → codigoAuxiliar H492001 (factura a cliente);
   // 'SOCIO' → codigoAuxiliar H492002 (factura del socio a la operadora).
   sectorTransporte      String?  @db.VarChar(20)
+  // Anexo 24 Ficha Técnica (v2.28+): número de la resolución que designa al
+  // emisor como gran contribuyente (ej. NAC-GCFOIOC21-00000868-E). null = no
+  // aplica. Se agrega como campoAdicional "Gran Contribuyente" en factura,
+  // NC, ND y liquidación de compra, y en su RIDE.
+  granContribuyente     String?  @db.VarChar(60)
   // Verificación automática del régimen contra el catastro del SRI
   // (utils/regimenSri.js): última consulta y último cambio aplicado.
   regimenSriVerificadoEn DateTime?

@@ -23,6 +23,9 @@ const { proteger, autorizarPermiso } = require('../middleware/auth');
 const { requiereModulo } = require('../middleware/modulos');
 const { condicionComprasDeducibles, CUTOFF_APROBACION_CEDULA } = require('../utils/comprasFiscal');
 const { calcularAnticipoIR } = require('../utils/anticipoIR');
+const {
+  TABLA_ART_39_2_1, calcularPagoCuentaUtilidades, sugerirPagoCuentaUtilidades,
+} = require('../utils/pagoCuentaUtilidades');
 // obtenerBalanceGeneral vive en routes/contabilidad.js (colgada del router,
 // ver comentario ahí) — se reutiliza para los casilleros 499/599/698 del F101.
 const { obtenerBalanceGeneral } = require('./contabilidad');
@@ -1327,6 +1330,43 @@ router.get('/f101/pdf', async (req, res) => {
 });
 
 // ─── GET /disponibles — Períodos con datos ─────────────────────────────────────
+// ─── GET /utilidades-no-distribuidas — Pago a cuenta (Art. 39.2.1 LRTI) ──────
+// Sugiere el saldo de utilidades al 31 de julio desde la contabilidad y
+// calcula el pago con los valores que envíe el usuario (los que no envíe se
+// toman de la sugerencia o en cero). Documento de apoyo, ver
+// utils/pagoCuentaUtilidades.js.
+router.get('/utilidades-no-distribuidas', async (req, res) => {
+  try {
+    const anio = parseInt(req.query.anio) || mesAnioActualEC().anio;
+    const empresaId = req.empresa.id;
+    const db = req.prisma || prisma;
+    const config = await db.configuracion_sri.findFirst({ where: { empresaId }, select: { ruc: true } });
+    const sugerencia = await sugerirPagoCuentaUtilidades({ db, empresaId, anio, ruc: config?.ruc || req.empresa.ruc });
+    const leer = (k, def = 0) => {
+      const v = req.query[k];
+      return v === undefined || v === '' ? def : Number(v) || 0;
+    };
+    const entrada = {
+      saldoUtilidades: leer('saldoUtilidades', sugerencia.saldoSugerido),
+      dividendosDistribuidos: leer('dividendosDistribuidos'),
+      utilidadesCapitalizadas: leer('utilidadesCapitalizadas'),
+      montoRestringido: leer('montoRestringido'),
+    };
+    res.json({
+      ok: true,
+      data: {
+        ...sugerencia,
+        entrada,
+        calculo: calcularPagoCuentaUtilidades(entrada),
+        tabla: TABLA_ART_39_2_1.map((t) => ({ ...t, hasta: Number.isFinite(t.hasta) ? t.hasta : null })),
+      },
+    });
+  } catch (err) {
+    console.error('Error utilidades no distribuidas:', err);
+    res.status(500).json({ ok: false, mensaje: err.message });
+  }
+});
+
 router.get('/disponibles', async (req, res) => {
   try {
     const empresaId = req.empresa.id;

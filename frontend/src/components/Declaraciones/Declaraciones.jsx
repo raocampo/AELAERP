@@ -66,7 +66,9 @@ export default function Declaraciones() {
     try {
       const endpoint = tab === 'f101'
         ? `/declaraciones/f101?anio=${anio}`
-        : `/declaraciones/${tab}?anio=${anio}&mes=${mes}`;
+        : tab === 'utilidades'
+          ? `/declaraciones/utilidades-no-distribuidas?anio=${anio}`
+          : `/declaraciones/${tab}?anio=${anio}&mes=${mes}`;
       const { data: resp } = await api.get(endpoint);
       setData(resp.data);
     } catch (err) {
@@ -91,6 +93,7 @@ export default function Declaraciones() {
           { id: 'f104', label: 'F104 — IVA Mensual' },
           { id: 'f103', label: 'F103 — Retenciones' },
           { id: 'f101', label: 'F101 — Resumen IR Anual' },
+          { id: 'utilidades', label: 'Pago a cuenta utilidades' },
         ].map((t) => (
           <button key={t.id} className={`decl-tab ${tab === t.id ? 'active' : ''}`} onClick={() => cambiarTab(t.id)}>
             {t.label}
@@ -106,7 +109,7 @@ export default function Declaraciones() {
             <option key={a} value={a}>{a}</option>
           ))}
         </select>
-        {tab !== 'f101' && (
+        {tab !== 'f101' && tab !== 'utilidades' && (
           <>
             <label>Mes</label>
             <select value={mes} onChange={(e) => setMes(parseInt(e.target.value))}>
@@ -126,6 +129,117 @@ export default function Declaraciones() {
       {data && tab === 'f104' && <ErrorBoundary key="f104"><F104View data={data} onRecargar={cargar} /></ErrorBoundary>}
       {data && tab === 'f103' && <ErrorBoundary key="f103"><F103View data={data} /></ErrorBoundary>}
       {data && tab === 'f101' && <ErrorBoundary key="f101"><F101View data={data} /></ErrorBoundary>}
+      {data && tab === 'utilidades' && <ErrorBoundary key="utilidades"><UtilidadesNoDistribuidasView data={data} /></ErrorBoundary>}
+    </div>
+  );
+}
+
+// ─── Pago a cuenta sobre utilidades no distribuidas (Art. 39.2.1 LRTI) ──────────
+function UtilidadesNoDistribuidasView({ data }) {
+  const [entrada, setEntrada] = useState(() => ({
+    saldoUtilidades: String(data.entrada.saldoUtilidades),
+    dividendosDistribuidos: '', utilidadesCapitalizadas: '', montoRestringido: '',
+  }));
+  const [resultado, setResultado] = useState(data);
+
+  useEffect(() => {
+    const t = setTimeout(() => {
+      api.get('/declaraciones/utilidades-no-distribuidas', { params: { anio: data.anio, ...entrada } })
+        .then((r) => setResultado(r.data.data))
+        .catch(() => {});
+    }, 350);
+    return () => clearTimeout(t);
+  }, [data.anio, entrada]);
+
+  const set = (k) => (e) => setEntrada((s) => ({ ...s, [k]: e.target.value }));
+  const c = resultado.calculo;
+  const tramoTexto = (t) => (t.hasta == null ? `Más de ${fmt(t.desde)}` : t.desde === 0 ? `Hasta ${fmt(t.hasta)}` : `${fmt(t.desde)} a ${fmt(t.hasta)}`);
+
+  return (
+    <div className="decl-formulario">
+      <div className="decl-formulario-header">
+        <span className="decl-form-badge">Art. 39.2.1 LRTI</span>
+        <span>Pago a cuenta sobre utilidades no distribuidas — corte {data.fechaCorte}</span>
+      </div>
+
+      {!data.aplicable && <div className="alert-danger" style={{ marginBottom: 12 }}>{data.motivoNoAplica}</div>}
+
+      <div className="alert-info" style={{ marginBottom: 16, fontSize: 12 }}>
+        Sociedades que al 31 de julio no distribuyeron sus utilidades acumuladas pagan un porcentaje del saldo, con
+        <strong> una única tarifa sobre el 100% de la base</strong> (sin restar el primer tramo). Se declara en agosto
+        en una cuota (código 1077) o en tres cuotas iguales agosto–octubre (código 1078), según el noveno dígito del RUC
+        (Res. NAC-DGERCGC26-00000026). El pago es crédito tributario al distribuir dividendos o capitalizar dentro de los
+        dos ejercicios siguientes; si no, pasa a gasto no deducible. Documento de apoyo: verifique con su contador.
+      </div>
+
+      <div className="decl-seccion">
+        <h3>Base de cálculo</h3>
+        <table className="decl-tabla">
+          <tbody>
+            <tr>
+              <td>Saldo de utilidades no distribuidas al {data.fechaCorte}</td>
+              <td><input type="number" step="0.01" value={entrada.saldoUtilidades} onChange={set('saldoUtilidades')} /></td>
+            </tr>
+            <tr>
+              <td>(−) Dividendos distribuidos (1 de enero al 31 de julio)</td>
+              <td><input type="number" step="0.01" min="0" value={entrada.dividendosDistribuidos} onChange={set('dividendosDistribuidos')} placeholder="0.00" /></td>
+            </tr>
+            <tr>
+              <td>(−) Utilidades capitalizadas en el mismo período</td>
+              <td><input type="number" step="0.01" min="0" value={entrada.utilidadesCapitalizadas} onChange={set('utilidadesCapitalizadas')} placeholder="0.00" /></td>
+            </tr>
+            <tr>
+              <td>(−) Utilidades impedidas de distribuir por el ente de control (solo financieras y seguros)</td>
+              <td><input type="number" step="0.01" min="0" value={entrada.montoRestringido} onChange={set('montoRestringido')} placeholder="0.00" /></td>
+            </tr>
+            <tr className="decl-tabla-total">
+              <td><strong>Base</strong></td><td><strong>{fmt(c.base)}</strong></td>
+            </tr>
+            <tr>
+              <td>Tramo aplicado</td><td>{tramoTexto(c.tramo)} · {c.tarifaPorcentaje}%</td>
+            </tr>
+            <tr className="decl-tabla-total">
+              <td><strong>Pago a cuenta</strong></td><td><strong>{fmt(c.valor)}</strong></td>
+            </tr>
+            {c.cuotas.length > 0 && (
+              <tr><td>En tres cuotas (agosto, septiembre, octubre)</td><td>{c.cuotas.map(fmt).join(' · ')}</td></tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="decl-seccion">
+        <h3>Saldo sugerido desde la contabilidad</h3>
+        {data.cuentas.length === 0 ? (
+          <p style={{ fontSize: 13 }}>No se encontraron cuentas de resultados acumulados en el plan de cuentas; ingrese el saldo manualmente.</p>
+        ) : (
+          <table className="decl-tabla">
+            <tbody>
+              {data.cuentas.map((cta) => (
+                <tr key={cta.id}><td>{cta.codigo} · {cta.nombre}</td><td>{fmt(cta.saldo)}</td></tr>
+              ))}
+              <tr className="decl-tabla-total"><td><strong>Saldo sugerido</strong></td><td><strong>{fmt(data.saldoSugerido)}</strong></td></tr>
+            </tbody>
+          </table>
+        )}
+        <p style={{ fontSize: 12, marginTop: 8 }}>
+          Saldos al {data.fechaCorte}. La utilidad del ejercicio anterior debe estar neta de participación laboral, impuesto
+          a la renta y reserva legal; si aún no registró el asiento de cierre, ajuste el saldo manualmente.
+        </p>
+      </div>
+
+      <div className="decl-seccion">
+        <h3>Tabla del Art. 39.2.1 (R.O. Suplemento 112, 28-ago-2025)</h3>
+        <table className="decl-tabla">
+          <tbody>
+            {resultado.tabla.map((t) => (
+              <tr key={t.desde} className={t.desde === c.tramo.desde ? 'decl-tabla-total' : ''}>
+                <td>{tramoTexto(t)}</td><td>{(t.tarifa * 100).toFixed(2)}%</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
@@ -473,6 +587,13 @@ function F103View({ data }) {
             📄 Generar Formulario (PDF)
           </button>
         </div>
+      </div>
+
+      <div className="alert-info" style={{ marginBottom: 12, fontSize: 12 }}>
+        <strong>Declaración y pago conjunto:</strong> desde el 3 de noviembre de 2025 la declaración de retenciones
+        en la fuente de IR (y autorretenciones de grandes contribuyentes) solo se considera presentada si se paga
+        en el mismo acto; declarar sin pagar equivale a no presentarla (Res. NAC-DGERCGC25-00000030, reformada por
+        NAC-DGERCGC26-00000016).
       </div>
 
       {vista === 'formulario' && data.casilleros ? (

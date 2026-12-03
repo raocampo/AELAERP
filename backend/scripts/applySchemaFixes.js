@@ -940,6 +940,8 @@ const FIXES = [
   // Módulo de Activos Fijos (2026-12-03) — misma migración idempotente para
   // tenants que no pasan por migrate deploy.
   fs.readFileSync(path.join(__dirname, '../prisma/migrations/20261203000000_activos_fijos/migration.sql'), 'utf8'),
+  // Anexo 24 — gran contribuyente (2026-12-03)
+  `ALTER TABLE "configuracion_sri" ADD COLUMN IF NOT EXISTS "granContribuyente" VARCHAR(60)`,
 ];
 
 async function applyFixesToDb(connectionString, label) {
