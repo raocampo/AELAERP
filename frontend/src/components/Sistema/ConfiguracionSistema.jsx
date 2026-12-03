@@ -65,7 +65,7 @@ const FORM_INICIAL = {
   vendedorHabilitado: true,
   comisionVendedorFacturar: '2.00',
   comisionVendedorCobrar: '1.00',
-  sbuEcuador: '480.00',
+  sbuEcuador: '482.00',
   regimenDecimoCuarto: 'sierra',
   importacionesHabilitado: false,
   restauranteHabilitado: false,
@@ -802,11 +802,11 @@ export default function ConfiguracionSistema() {
                   onChange={(e) => actualizar('sbuEcuador', e.target.value)}
                   style={{ maxWidth: '140px' }}
                   disabled={!caps.talentoHumanoHabilitado}
-                  placeholder="480.00"
+                  placeholder="482.00"
                 />
               </div>
               <small className="syscfg-hint">
-                Se usa para calcular el décimo cuarto proporcional en la nómina. Actualizar cada año según resolución ministerial.
+                La nómina usa automáticamente el SBU oficial del año del período (2024: $460, 2025: $470, 2026: $482). Este valor solo se aplica a años posteriores que AELA aún no tenga registrados.
               </small>
             </div>
             <div className="syscfg-field">

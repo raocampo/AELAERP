@@ -376,7 +376,7 @@ model configuracion_sistema {
   buzonSriHabilitado        Boolean  @default(true)
   tributarioHabilitado      Boolean  @default(true)
   bancosHabilitado          Boolean  @default(true)
-  sbuEcuador                Decimal  @default(460.00) @db.Decimal(8, 2)
+  sbuEcuador                Decimal  @default(482.00) @db.Decimal(8, 2)
   // Régimen de décimo cuarto sueldo (define período de acumulación y fecha
   // límite de pago): 'sierra' (Ago-Jul, pago hasta 15 ago) | 'costa' (Mar-Feb, pago hasta 15 mar)
   regimenDecimoCuarto       String   @default("sierra") @db.VarChar(10)
@@ -787,6 +787,14 @@ model facturas {
   xmlFirmado                  String?
   xmlAutorizado               String?
   pdfUrl                      String?   @db.VarChar(500)
+  // Último envío del RIDE por correo (utils/correoFacturas.js):
+  // ENVIADO | ERROR | SIN_DESTINATARIO; null = aún no se intentó.
+  correoEstado                String?   @db.VarChar(20)
+  correoDestinatario          String?   @db.VarChar(300)
+  correoEnviadoEn             DateTime?
+  correoMensajeId             String?   @db.VarChar(150)
+  correoError                 String?   @db.VarChar(500)
+  correoIntentos              Int       @default(0)
   anulada                     Boolean   @default(false)
   motivoAnulacion             String?
   cobrada                     Boolean   @default(false)

@@ -67,6 +67,14 @@ function escenario(t, opciones = {}) {
         cambios.push(data);
         return { count: 1 };
       },
+      // Registro del resultado del correo (utils/correoFacturas.js).
+      update: async ({ where, data }) => {
+        const fila = filas.find(f => f.id === where.id);
+        for (const [k, v] of Object.entries(data)) {
+          fila[k] = v && typeof v === 'object' && 'increment' in v ? (fila[k] || 0) + v.increment : v;
+        }
+        return fila;
+      },
     },
     retenciones: { findMany: async () => [] },
     liquidaciones_compra: { findMany: async () => [] },
@@ -120,6 +128,10 @@ for (const modo of ['directa', 'reenviada', 'sin-firma']) {
     assert.equal(e.rides[0].datos.numeroAutorizacion, e.autorizacion.numeroAutorizacion);
     assert.equal(e.rides[0].datos.fechaAutorizacion, e.autorizacion.fechaAutorizacion);
     assert.deepEqual(e.errores, []);
+    assert.equal(e.factura.correoEstado, 'ENVIADO');
+    assert.equal(e.factura.correoDestinatario, 'comprador@example.com');
+    assert.equal(e.factura.correoIntentos, 1);
+    assert.ok(e.factura.correoEnviadoEn instanceof Date);
     await e.ejecutar();
     assert.equal(e.enviados.length, 1, 'Otro ciclo no reenvía una factura ya autorizada');
   });
@@ -132,6 +144,8 @@ for (const correo of [null, '   ']) {
     assert.equal(e.factura.estadoSri, 'AUTORIZADO');
     assert.equal(e.enviados.length, 0);
     assert.deepEqual(e.errores, []);
+    assert.equal(e.factura.correoEstado, 'SIN_DESTINATARIO');
+    assert.equal(e.factura.correoIntentos, undefined, 'sin destinatario no cuenta como intento');
   });
 }
 
@@ -142,6 +156,9 @@ test('un fallo de correo conserva la autorización y no reencola el documento fi
   assert.equal(e.enviados.length, 1);
   assert.equal(e.errores.length, 1);
   assert.match(e.errores[0].join(' '), /email.*Proveedor no disponible/);
+  assert.equal(e.factura.correoEstado, 'ERROR');
+  assert.equal(e.factura.correoError, 'Proveedor no disponible');
+  assert.equal(e.factura.correoIntentos, 1);
   await e.ejecutar();
   assert.equal(e.enviados.length, 1);
 });

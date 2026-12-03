@@ -17,9 +17,12 @@ const FIXES = [
   `ALTER TABLE "configuracion_sistema" ADD COLUMN IF NOT EXISTS "cajaDineroHabilitada" BOOLEAN NOT NULL DEFAULT false`,
   `ALTER TABLE "configuracion_sistema" ADD COLUMN IF NOT EXISTS "impresionAutoMobile"  BOOLEAN NOT NULL DEFAULT false`,
   // SBU Ecuador
-  `ALTER TABLE "configuracion_sistema" ADD COLUMN IF NOT EXISTS "sbuEcuador"           DECIMAL(8,2) NOT NULL DEFAULT 480.00`,
-  // Actualizar SBU al valor 2025 en empresas que tengan aún el valor anterior
-  `UPDATE "configuracion_sistema" SET "sbuEcuador" = 480.00 WHERE "sbuEcuador" = 460.00`,
+  `ALTER TABLE "configuracion_sistema" ADD COLUMN IF NOT EXISTS "sbuEcuador"           DECIMAL(8,2) NOT NULL DEFAULT 482.00`,
+  // SBU 2026 = USD 482 (Acuerdo MDT-2025-195). 480 nunca fue un SBU oficial
+  // (2024: 460, 2025: 470); se corrigen los valores por defecto anteriores.
+  // La nómina usa el SBU oficial del año del período (utils/sbuEcuador.js).
+  `UPDATE "configuracion_sistema" SET "sbuEcuador" = 482.00 WHERE "sbuEcuador" IN (460.00, 470.00, 480.00)`,
+  `ALTER TABLE "configuracion_sistema" ALTER COLUMN "sbuEcuador" SET DEFAULT 482.00`,
   // facturas — importación histórica
   `ALTER TABLE "facturas" ADD COLUMN IF NOT EXISTS "origenRegistro" VARCHAR(30) NOT NULL DEFAULT 'MANUAL'`,
   // facturas_compra — columnas añadidas progresivamente
@@ -944,6 +947,8 @@ const FIXES = [
   `ALTER TABLE "configuracion_sri" ADD COLUMN IF NOT EXISTS "granContribuyente" VARCHAR(60)`,
   // Activos Fijos fase PRO (2026-12-03): ajustes de valor y traslados.
   fs.readFileSync(path.join(__dirname, '../prisma/migrations/20261203020000_activos_fijos_pro/migration.sql'), 'utf8'),
+  // Registro del envío por correo de cada factura (2026-12-03).
+  fs.readFileSync(path.join(__dirname, '../prisma/migrations/20261203040000_correo_facturas/migration.sql'), 'utf8'),
 ];
 
 async function applyFixesToDb(connectionString, label) {

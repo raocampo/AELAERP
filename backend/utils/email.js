@@ -372,7 +372,9 @@ async function enviarDocumentoFiscal({
   razonSocialComprador,
   fecha, total, claveAcceso, numeroAutorizacion,
 }) {
-  if (!email) return;
+  // Devuelve el resultado para que quien llama pueda registrarlo:
+  // { estado: 'ENVIADO' | 'ERROR' | 'SIN_DESTINATARIO', proveedor, mensajeId, error }
+  if (!email) return { estado: 'SIN_DESTINATARIO' };
 
   const tipoLabel = {
     FACTURA:      'Factura',
@@ -411,7 +413,7 @@ async function enviarDocumentoFiscal({
   }
 
   try {
-    await enviarConFallback({
+    const r = await enviarConFallback({
       from:    process.env.SMTP_FROM || 'AELA ERP <info@corpsimtelec.com>',
       to:      email,
       subject: `${tipoLabel} ${numero} — ${razonSocialEmisor || 'AELA ERP'}`,
@@ -419,8 +421,11 @@ async function enviarDocumentoFiscal({
       attachments,
     });
     console.log(`[email] ${tipoLabel} ${numero} enviada a ${email}`);
+    // Resend devuelve { id }; el SMTP de respaldo (nodemailer), { messageId }.
+    return { estado: 'ENVIADO', proveedor: r?.id ? 'resend' : 'smtp', mensajeId: r?.id || r?.messageId || null };
   } catch (err) {
     console.error(`[email] Error enviando ${tipoLabel} ${numero} a ${email}:`, err.message);
+    return { estado: 'ERROR', error: err.message };
   }
 }
 

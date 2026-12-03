@@ -114,6 +114,62 @@ function r2(v) { return Math.round(parseFloat(v || 0) * 100) / 100; }
 // significado que el catálogo de comprobantes electrónicos, así que ese lado
 // no necesita conversión (ver acumularVenta más abajo, sin cambios).
 const MAPA_TIPO_ID_COMPROBANTES_A_ATS_COMPRA = { '04': '01', '05': '02', '06': '03' };
+// Retenciones emitidas sobre una compra o liquidación: detalle <air> (renta),
+// valores de retención de IVA por casillero y datos de la retención
+// principal (estabRetencion1…fechaEmiRet1).
+function retencionesCompraAts(retList = []) {
+  // Tomar la primera retención autorizada para datos de cabecera
+  const retPrincipal = retList.find(r => r.estadoSri === 'AUTORIZADO') || retList[0];
+
+  // Sumar retenciones IR y calcular air XML
+  let airXML = '';
+  const allImpuestos = retList.flatMap(r => {
+    const imps = Array.isArray(r.impuestos) ? r.impuestos
+      : (typeof r.impuestos === 'string' ? JSON.parse(r.impuestos) : []);
+    return imps;
+  });
+  const irImps = allImpuestos.filter(i => String(i.codigo) === '1');
+  irImps.forEach(i => {
+    airXML += `
+    <detalleAir>
+      <codRetAir>${i.codigoPorcentaje || ''}</codRetAir>
+      <baseImpAir>${r2(i.baseImponible).toFixed(2)}</baseImpAir>
+      <porcentajeAir>${r2(i.porcentajeRetener).toFixed(2)}</porcentajeAir>
+      <valRetAir>${r2(i.valorRetenido).toFixed(2)}</valRetAir>
+    </detalleAir>`;
+  });
+
+  // Calcular retenciones IVA por campo ATS
+  const retIvaMap = mapRetIva({ codigo: '2', ...{} });
+  const ivaImps = allImpuestos.filter(i => String(i.codigo) === '2');
+  const retIva = {
+    valRetBien10: 0, valRetServ20: 0, valorRetBienes: 0,
+    valRetServ50: 0, valorRetServicios: 0, valRetServ100: 0,
+  };
+  ivaImps.forEach(i => {
+    const v = r2(i.valorRetenido);
+    const cod = String(i.codigoPorcentaje || '');
+    if (cod === '9') retIva.valRetBien10 += v;
+    else if (cod === '10') retIva.valRetServ20 += v;
+    else if (cod === '1') retIva.valorRetBienes += v;
+    else if (cod === '2') retIva.valRetServ50 += v;
+    else if (cod === '3') retIva.valorRetServicios += v;
+    else if (cod === '4') retIva.valRetServ100 += v;
+    else retIva.valorRetServicios += v;
+  });
+
+  const retencionXML = retPrincipal ? (() => {
+    const rp = parseNumero(retPrincipal.numeroRetencion);
+    return `
+      <estabRetencion1>${rp.estab}</estabRetencion1>
+      <ptoEmiRetencion1>${rp.pto}</ptoEmiRetencion1>
+      <secRetencion1>${rp.sec}</secRetencion1>
+      <autRetencion1>${retPrincipal.numeroAutorizacion || ''}</autRetencion1>
+      <fechaEmiRet1>${fmtFecha(retPrincipal.fechaEmision)}</fechaEmiRet1>`;
+  })() : '';
+  return { airXML, retIva, retencionXML };
+}
+
 function tipoIdProveedorAts(codigoComprobantes) {
   const codigo = String(codigoComprobantes || '').trim();
   if (['01', '02', '03'].includes(codigo)) return codigo; // ya viene en el catálogo del ATS
@@ -319,7 +375,7 @@ router.get('/preview', async (req, res) => {
         },
         orderBy: { secuencial: 'asc' },
       }),
-      // Ventas: liquidaciones de compra emitidas autorizadas (tipo 03)
+      // Compras: liquidaciones de compra emitidas autorizadas (tipo 03)
       prisma.liquidaciones_compra.findMany({
         where: { empresaId, estadoSri: 'AUTORIZADO', ...periodoWhere },
         select: {
@@ -431,7 +487,8 @@ router.get('/preview', async (req, res) => {
 
     const totales = {
       totalVentasFacturas:       sumar(facturas, 'importeTotal'),
-      totalVentasLiquidaciones:  sumar(liquidaciones, 'importeTotal'),
+      // Liquidaciones de compra: son compras (tipo 03 en detalleCompras).
+      totalComprasLiquidaciones: sumar(liquidaciones, 'importeTotal'),
       totalVentasNotasVenta:     sumar(notasVenta, 'total'),
       totalCompras:              sumar(compras, 'importeTotal'),
       totalRetenciones:          sumar(retenciones, 'totalRetenido'),
@@ -552,7 +609,6 @@ router.get('/exportar', async (req, res) => {
     };
 
     facturas.forEach(f => acumularVenta(f.tipoIdentificacionComprador, f.identificacionComprador, '01', f, f.razonSocialComprador));
-    liquidaciones.forEach(l => acumularVenta(l.tipoIdentificacionProveedor, l.identificacionProveedor, '03', l, l.razonSocialProveedor));
     // Notas de venta RIMPE: sin desglose de IVA (diseño del sistema — ver
     // FormNotaVenta.jsx), se reportan como base imponible tarifa 0%.
     notasVenta.forEach(n => acumularVenta(n.tipoIdentificacion, n.identificacion, '02',
@@ -611,7 +667,6 @@ router.get('/exportar', async (req, res) => {
     const baseVenta = (row) => r2(row.subtotalNoObjetoIva || 0) + r2(row.subtotal0 || 0)
       + r2((row.subtotal5 || 0) + (row.subtotal12 || 0) + (row.subtotal15 || 0));
     facturas.forEach(f => acumularVentaEstab(f.establecimiento, baseVenta(f)));
-    liquidaciones.forEach(l => acumularVentaEstab(l.establecimiento, baseVenta(l)));
     notasVenta.forEach(n => acumularVentaEstab(n.establecimiento, n.total));
     ncs.forEach(n => acumularVentaEstab(n.establecimiento, n.totalSinImpuestos, -1));
 
@@ -640,47 +695,7 @@ router.get('/exportar', async (req, res) => {
       const { estab, pto, sec } = parseNumero(compra.numeroFactura);
       const auth = compra.numeroAutorizacion || compra.claveAcceso || '';
       const tpId = tipoIdProveedorAts(compra.tipoIdentificacionProveedor);
-
-      const retList = compra.retenciones || [];
-      // Tomar la primera retención autorizada para datos de cabecera
-      const retPrincipal = retList.find(r => r.estadoSri === 'AUTORIZADO') || retList[0];
-
-      // Sumar retenciones IR y calcular air XML
-      let airXML = '';
-      const allImpuestos = retList.flatMap(r => {
-        const imps = Array.isArray(r.impuestos) ? r.impuestos
-          : (typeof r.impuestos === 'string' ? JSON.parse(r.impuestos) : []);
-        return imps;
-      });
-      const irImps = allImpuestos.filter(i => String(i.codigo) === '1');
-      irImps.forEach(i => {
-        airXML += `
-        <detalleAir>
-          <codRetAir>${i.codigoPorcentaje || ''}</codRetAir>
-          <baseImpAir>${r2(i.baseImponible).toFixed(2)}</baseImpAir>
-          <porcentajeAir>${r2(i.porcentajeRetener).toFixed(2)}</porcentajeAir>
-          <valRetAir>${r2(i.valorRetenido).toFixed(2)}</valRetAir>
-        </detalleAir>`;
-      });
-
-      // Calcular retenciones IVA por campo ATS
-      const retIvaMap = mapRetIva({ codigo: '2', ...{} });
-      const ivaImps = allImpuestos.filter(i => String(i.codigo) === '2');
-      const retIva = {
-        valRetBien10: 0, valRetServ20: 0, valorRetBienes: 0,
-        valRetServ50: 0, valorRetServicios: 0, valRetServ100: 0,
-      };
-      ivaImps.forEach(i => {
-        const v = r2(i.valorRetenido);
-        const cod = String(i.codigoPorcentaje || '');
-        if (cod === '9') retIva.valRetBien10 += v;
-        else if (cod === '10') retIva.valRetServ20 += v;
-        else if (cod === '1') retIva.valorRetBienes += v;
-        else if (cod === '2') retIva.valRetServ50 += v;
-        else if (cod === '3') retIva.valorRetServicios += v;
-        else if (cod === '4') retIva.valRetServ100 += v;
-        else retIva.valorRetServicios += v;
-      });
+      const { airXML, retIva, retencionXML } = retencionesCompraAts(compra.retenciones || []);
 
       const baseGravada = r2((compra.subtotal5 || 0) + (compra.subtotal12 || 0) + (compra.subtotal15 || 0));
       const base0 = r2(compra.subtotal0 || 0);
@@ -748,15 +763,63 @@ router.get('/exportar', async (req, res) => {
       <valRetServ100>${retIva.valRetServ100.toFixed(2)}</valRetServ100>
       <totbasesImpReemb>0.00</totbasesImpReemb>${pagoExteriorXML}${formasDePagoXML}
       <air>${airXML}
-      </air>${retPrincipal ? (() => {
-        const rp = parseNumero(retPrincipal.numeroRetencion);
-        return `
-      <estabRetencion1>${rp.estab}</estabRetencion1>
-      <ptoEmiRetencion1>${rp.pto}</ptoEmiRetencion1>
-      <secRetencion1>${rp.sec}</secRetencion1>
-      <autRetencion1>${retPrincipal.numeroAutorizacion || ''}</autRetencion1>
-      <fechaEmiRet1>${fmtFecha(retPrincipal.fechaEmision)}</fechaEmiRet1>`;
-      })() : ''}
+      </air>${retencionXML}
+    </detalleCompras>`;
+    });
+
+    // ── <compras> — liquidaciones de compra emitidas (tipo 03) ──────────────
+    // CORREGIDO 2026-12-03: se reportaban en <ventas> con tipo 03, que no es
+    // un código de ventas (Tabla 4 del ATS). La liquidación documenta una
+    // ADQUISICIÓN a quien no puede emitir comprobantes: va en detalleCompras
+    // con tipoComprobante 03, el proveedor como sujeto (cédula o pasaporte) y
+    // las retenciones emitidas sobre ella (documento sustento 03).
+    const numerosLiq = liquidaciones.flatMap((l) => [l.numeroLiquidacion, String(l.numeroLiquidacion || '').replace(/-/g, '')]);
+    const retencionesLiq = liquidaciones.length
+      ? await prisma.retenciones.findMany({
+          where: { empresaId, anulada: false, tipoDocSustento: '03', numeroDocSustento: { in: numerosLiq } },
+        })
+      : [];
+    liquidaciones.forEach((liq) => {
+      const { estab, pto, sec } = parseNumero(liq.numeroLiquidacion);
+      const numeroPlano = String(liq.numeroLiquidacion || '').replace(/-/g, '');
+      const rets = retencionesLiq.filter((r) => String(r.numeroDocSustento || '').replace(/-/g, '') === numeroPlano);
+      const { airXML, retIva, retencionXML } = retencionesCompraAts(rets);
+      const baseGravada = r2((liq.subtotal5 || 0) + (liq.subtotal12 || 0) + (liq.subtotal15 || 0));
+      const base0 = r2(liq.subtotal0 || 0);
+      const total = r2(base0 + baseGravada + r2(liq.totalIva));
+      let formasDePagoXML = '';
+      if (total > 500) {
+        const codigos = codigosFormaPagoVenta(liq);
+        formasDePagoXML = construirFormasDePagoXML(codigos);
+      }
+      comprasXML += `
+    <detalleCompras>
+      <codSustento>01</codSustento>
+      <tpIdProv>${tipoIdProveedorAts(liq.tipoIdentificacionProveedor)}</tpIdProv>
+      <idProv>${liq.identificacionProveedor}</idProv>
+      <tipoComprobante>03</tipoComprobante>
+      <parteRel>NO</parteRel>
+      <fechaRegistro>${fmtFecha(liq.fechaEmision)}</fechaRegistro>
+      <establecimiento>${estab}</establecimiento>
+      <puntoEmision>${pto}</puntoEmision>
+      <secuencial>${sec}</secuencial>
+      <fechaEmision>${fmtFecha(liq.fechaEmision)}</fechaEmision>
+      <autorizacion>${liq.numeroAutorizacion || liq.claveAcceso || ''}</autorizacion>
+      <baseNoGraIva>0.00</baseNoGraIva>
+      <baseImponible>${base0.toFixed(2)}</baseImponible>
+      <baseImpGrav>${baseGravada.toFixed(2)}</baseImpGrav>
+      <baseImpExe>0.00</baseImpExe>
+      <montoIce>0.00</montoIce>
+      <montoIva>${r2(liq.totalIva).toFixed(2)}</montoIva>
+      <valRetBien10>${retIva.valRetBien10.toFixed(2)}</valRetBien10>
+      <valRetServ20>${retIva.valRetServ20.toFixed(2)}</valRetServ20>
+      <valorRetBienes>${retIva.valorRetBienes.toFixed(2)}</valorRetBienes>
+      <valRetServ50>${retIva.valRetServ50.toFixed(2)}</valRetServ50>
+      <valorRetServicios>${retIva.valorRetServicios.toFixed(2)}</valorRetServicios>
+      <valRetServ100>${retIva.valRetServ100.toFixed(2)}</valRetServ100>
+      <totbasesImpReemb>0.00</totbasesImpReemb>${construirPagoExteriorXML('01')}${formasDePagoXML}
+      <air>${airXML}
+      </air>${retencionXML}
     </detalleCompras>`;
     });
 
@@ -827,7 +890,7 @@ router.get('/exportar', async (req, res) => {
 <iva>
   <TipoIDInformante>R</TipoIDInformante>
   <IdInformante>${config.ruc}</IdInformante>
-  <razonSocial>${config.razonSocial}</razonSocial>
+  <razonSocial>${limpiarDenominacionAts(config.razonSocial)}</razonSocial>
   <Anio>${anio}</Anio>
   <Mes>${mesPad}</Mes>
   <numEstabRuc>${String(config.establecimiento || '001').padStart(3,'0')}</numEstabRuc>
@@ -890,7 +953,6 @@ router.get('/exportar/pdf', async (req, res) => {
 
     // ── Totales por tipo de comprobante (separando 5%, 12% y 15%) ────────────
     const vFact = { n: facturas.length,      b0: 0, bt5: 0, bt12: 0, bt15: 0, noObj: 0, iva5: 0, iva12: 0, iva15: 0 };
-    const vLiq  = { n: liquidaciones.length, b0: 0, bt5: 0, bt12: 0, bt15: 0, noObj: 0, iva5: 0, iva12: 0, iva15: 0 };
     const vNcEm = { n: ncs.length,           b0: 0, bt5: 0, bt12: 0, bt15: 0, noObj: 0, iva5: 0, iva12: 0, iva15: 0 };
     // Notas de venta RIMPE: sin desglose de IVA (diseño del sistema), se
     // reportan íntegramente como base 0%.
@@ -910,25 +972,17 @@ router.get('/exportar/pdf', async (req, res) => {
       vFact.iva12 += r2((f.subtotal12 || 0) * 0.12);
       vFact.iva15 += r2(f.subtotal15 * 0.15);
     });
-    liquidaciones.forEach(l => {
-      vLiq.b0    += r2(l.subtotal0);
-      vLiq.bt5   += r2(l.subtotal5 || 0);
-      vLiq.bt12  += r2(l.subtotal12 || 0);
-      vLiq.bt15  += r2(l.subtotal15);
-      vLiq.iva5  += r2((l.subtotal5 || 0) * 0.05);
-      vLiq.iva12 += r2((l.subtotal12 || 0) * 0.12);
-      vLiq.iva15 += r2(l.subtotal15 * 0.15);
-    });
     ncs.forEach(n => { vNcEm.bt15 -= r2(n.totalSinImpuestos); vNcEm.iva15 -= r2(n.totalIva); });
-    const vTotN    = vFact.n + vLiq.n + vNcEm.n + vNV.n;
-    const vTotB0   = vFact.b0 + vLiq.b0 + vNV.b0;
-    const vTotBt5  = vFact.bt5 + vLiq.bt5;
-    const vTotBt12 = vFact.bt12 + vLiq.bt12;
-    const vTotBt15 = vFact.bt15 + vLiq.bt15 + vNcEm.bt15;
-    const vTotNoObj = vFact.noObj + vLiq.noObj;
-    const vTotIva5  = vFact.iva5 + vLiq.iva5;
-    const vTotIva12 = vFact.iva12 + vLiq.iva12;
-    const vTotIva15 = vFact.iva15 + vLiq.iva15 + vNcEm.iva15;
+    // Las liquidaciones de compra (03) son adquisiciones: van en COMPRAS.
+    const vTotN    = vFact.n + vNcEm.n + vNV.n;
+    const vTotB0   = vFact.b0 + vNV.b0;
+    const vTotBt5  = vFact.bt5;
+    const vTotBt12 = vFact.bt12;
+    const vTotBt15 = vFact.bt15 + vNcEm.bt15;
+    const vTotNoObj = vFact.noObj;
+    const vTotIva5  = vFact.iva5;
+    const vTotIva12 = vFact.iva12;
+    const vTotIva15 = vFact.iva15 + vNcEm.iva15;
 
     // Compras: separar Factura (01) de Nota de Venta (02, proveedor RIMPE
     // Negocio Popular — sin crédito tributario de IVA).
@@ -954,6 +1008,7 @@ router.get('/exportar/pdf', async (req, res) => {
     }, { n: 0, b0: 0, bt5: 0, bt12: 0, bt15: 0, noObj: 0, exento: 0, iva5: 0, iva12: 0, iva15: 0 });
     const cFact = sumarCompras(comprasFactura);
     const cNV   = sumarCompras(comprasNotaVenta);
+    const cLiq  = sumarCompras(liquidaciones);
 
     // Notas de crédito RECIBIDAS de proveedores — fila propia '04 NOTA DE
     // CRÉDITO', restada del total de COMPRAS (misma convención ya usada para
@@ -979,16 +1034,16 @@ router.get('/exportar/pdf', async (req, res) => {
       return acc;
     }, { n: 0, b0: 0, bt5: 0, bt12: 0, bt15: 0, noObj: 0, exento: 0, iva5: 0, iva12: 0, iva15: 0 });
 
-    const cTotN     = cFact.n + cNV.n + cNcRec.n;
-    const cTotB0    = cFact.b0 + cNV.b0 + cNcRec.b0;
-    const cTotBt5   = cFact.bt5 + cNV.bt5 + cNcRec.bt5;
-    const cTotBt12  = cFact.bt12 + cNV.bt12 + cNcRec.bt12;
-    const cTotBt15  = cFact.bt15 + cNV.bt15 + cNcRec.bt15;
-    const cTotNoObj = cFact.noObj + cNV.noObj + cNcRec.noObj;
-    const cTotExento = cFact.exento + cNV.exento + cNcRec.exento;
-    const cTotIva5  = cFact.iva5 + cNV.iva5 + cNcRec.iva5;
-    const cTotIva12 = cFact.iva12 + cNV.iva12 + cNcRec.iva12;
-    const cTotIva15 = cFact.iva15 + cNV.iva15 + cNcRec.iva15;
+    const cTotN     = cFact.n + cNV.n + cLiq.n + cNcRec.n;
+    const cTotB0    = cFact.b0 + cNV.b0 + cLiq.b0 + cNcRec.b0;
+    const cTotBt5   = cFact.bt5 + cNV.bt5 + cLiq.bt5 + cNcRec.bt5;
+    const cTotBt12  = cFact.bt12 + cNV.bt12 + cLiq.bt12 + cNcRec.bt12;
+    const cTotBt15  = cFact.bt15 + cNV.bt15 + cLiq.bt15 + cNcRec.bt15;
+    const cTotNoObj = cFact.noObj + cNV.noObj + cLiq.noObj + cNcRec.noObj;
+    const cTotExento = cFact.exento + cNV.exento + cLiq.exento + cNcRec.exento;
+    const cTotIva5  = cFact.iva5 + cNV.iva5 + cLiq.iva5 + cNcRec.iva5;
+    const cTotIva12 = cFact.iva12 + cNV.iva12 + cLiq.iva12 + cNcRec.iva12;
+    const cTotIva15 = cFact.iva15 + cNV.iva15 + cLiq.iva15 + cNcRec.iva15;
 
     // ── Retenciones IR por código SRI (303, 307, …) ───────────────────────────
     const retIrPorCod = {};
@@ -1201,6 +1256,8 @@ router.get('/exportar/pdf', async (req, res) => {
       dataRow(tc, ['01', 'FACTURA', cFact.n, n2(cFact.b0), n2(cFact.bt5), n2(cFact.bt12), n2(cFact.bt15), n2(cFact.noObj), n2(cFact.exento), n2(cFact.iva5), n2(cFact.iva12), n2(cFact.iva15)]);
     if (cNV.n > 0)
       dataRow(tc, ['02', 'NOTA DE VENTA', cNV.n, n2(cNV.b0), n2(cNV.bt5), n2(cNV.bt12), n2(cNV.bt15), n2(cNV.noObj), n2(cNV.exento), n2(cNV.iva5), n2(cNV.iva12), n2(cNV.iva15)]);
+    if (cLiq.n > 0)
+      dataRow(tc, ['03', 'LIQUIDACIÓN DE COMPRA', cLiq.n, n2(cLiq.b0), n2(cLiq.bt5), n2(cLiq.bt12), n2(cLiq.bt15), n2(cLiq.noObj), n2(cLiq.exento), n2(cLiq.iva5), n2(cLiq.iva12), n2(cLiq.iva15)]);
     if (cNcRec.n > 0)
       dataRow(tc, ['04', 'NOTA DE CRÉDITO', cNcRec.n, n2(cNcRec.b0), n2(cNcRec.bt5), n2(cNcRec.bt12), n2(cNcRec.bt15), n2(cNcRec.noObj), n2(cNcRec.exento), n2(cNcRec.iva5), n2(cNcRec.iva12), n2(cNcRec.iva15)]);
     totRow(tc,   ['TOTAL', '', cTotN, n2(cTotB0), n2(cTotBt5), n2(cTotBt12), n2(cTotBt15), n2(cTotNoObj), n2(cTotExento), n2(cTotIva5), n2(cTotIva12), n2(cTotIva15)]);
@@ -1210,8 +1267,6 @@ router.get('/exportar/pdf', async (req, res) => {
     colHdr(tc);
     if (facturas.length > 0)
       dataRow(tc, ['01', 'FACTURA', vFact.n, n2(vFact.b0), n2(vFact.bt5), n2(vFact.bt12), n2(vFact.bt15), n2(vFact.noObj), '0.00', n2(vFact.iva5), n2(vFact.iva12), n2(vFact.iva15)]);
-    if (liquidaciones.length > 0)
-      dataRow(tc, ['03', 'LIQUIDACIÓN DE COMPRA', vLiq.n, n2(vLiq.b0), n2(vLiq.bt5), n2(vLiq.bt12), n2(vLiq.bt15), n2(vLiq.noObj), '0.00', n2(vLiq.iva5), n2(vLiq.iva12), n2(vLiq.iva15)]);
     if (vNV.n > 0)
       dataRow(tc, ['02', 'NOTA DE VENTA', vNV.n, n2(vNV.b0), '0.00', '0.00', '0.00', '0.00', '0.00', '0.00', '0.00', '0.00']);
     if (ncs.length > 0)
@@ -1321,3 +1376,5 @@ module.exports.tipoComprobanteVentaAts = tipoComprobanteVentaAts;
 module.exports.codigosFormaPagoVenta = codigosFormaPagoVenta;
 module.exports.construirDetalleVentaXML = construirDetalleVentaXML;
 module.exports.totalVentasAts = totalVentasAts;
+module.exports.retencionesCompraAts = retencionesCompraAts;
+module.exports.limpiarDenominacionAts = limpiarDenominacionAts;

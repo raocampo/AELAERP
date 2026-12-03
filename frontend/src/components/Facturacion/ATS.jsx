@@ -45,14 +45,12 @@ const fmtFecha = (f) => f ? formatFechaCorta(f) : '-';
 // ─── Tab Ventas ───────────────────────────────────────────────────────────────
 function TabVentas({ data }) {
   const facturas     = data.facturas     || [];
-  const liquidaciones = data.liquidaciones || [];
   const ncs          = data.ncs          || [];
   const notasVenta   = data.notasVenta   || [];
 
   const { slice: sliceF, pagina: paginaF, totalPaginas: totalF, setPagina: setPaginaF } = usePagina(facturas);
 
   const totF  = facturas.reduce((s, f) => s + parseFloat(f.importeTotal || 0), 0);
-  const totL  = liquidaciones.reduce((s, l) => s + parseFloat(l.importeTotal || 0), 0);
   const totNC = ncs.reduce((s, n) => s + parseFloat(n.importeTotal || 0), 0);
   const totNV = notasVenta.reduce((s, n) => s + parseFloat(n.total || 0), 0);
 
@@ -118,56 +116,6 @@ function TabVentas({ data }) {
           </div>
         )}
       </div>
-
-      {/* Liquidaciones de compra emitidas */}
-      {liquidaciones.length > 0 && (
-        <div className="ats-seccion">
-          <h3 className="ats-seccion-titulo">
-            Liquidaciones de Compra emitidas (tipo 03)
-            <span className="ats-sec-count">{liquidaciones.length}</span>
-          </h3>
-          <div className="ats-tabla-wrap">
-            <table className="ats-tabla">
-              <thead>
-                <tr>
-                  <th>Número</th><th>Fecha</th><th>Proveedor</th><th>Identificación</th>
-                  <th className="text-right">Base 0%</th><th className="text-right">Base 5%</th>
-                  <th className="text-right">Base 12%</th>
-                  <th className="text-right">Base 15%</th>
-                  <th className="text-right">IVA</th><th className="text-right">Total</th>
-                </tr>
-              </thead>
-              <tbody>
-                {liquidaciones.map(l => (
-                  <tr key={l.id}>
-                    <td className="ats-num">{l.numeroLiquidacion}</td>
-                    <td>{fmtFecha(l.fechaEmision)}</td>
-                    <td>{l.razonSocialProveedor}</td>
-                    <td style={{ fontFamily: 'monospace', fontSize: '0.82rem' }}>{l.identificacionProveedor}</td>
-                    <td className="ats-money">{fmt(l.subtotal0)}</td>
-                    <td className="ats-money">{fmt(l.subtotal5 || 0)}</td>
-                    <td className="ats-money">{fmt(l.subtotal12 || 0)}</td>
-                    <td className="ats-money">{fmt(l.subtotal15)}</td>
-                    <td className="ats-money">{fmt(l.totalIva)}</td>
-                    <td className="ats-money ats-money-total">{fmt(l.importeTotal)}</td>
-                  </tr>
-                ))}
-              </tbody>
-              <tfoot>
-                <tr className="ats-tfoot">
-                  <td colSpan={4}><strong>TOTALES</strong></td>
-                  <td className="ats-money"><strong>{fmt(liquidaciones.reduce((s, l) => s + parseFloat(l.subtotal0 || 0), 0))}</strong></td>
-                  <td className="ats-money"><strong>{fmt(liquidaciones.reduce((s, l) => s + parseFloat(l.subtotal5 || 0), 0))}</strong></td>
-                  <td className="ats-money"><strong>{fmt(liquidaciones.reduce((s, l) => s + parseFloat(l.subtotal12 || 0), 0))}</strong></td>
-                  <td className="ats-money"><strong>{fmt(liquidaciones.reduce((s, l) => s + parseFloat(l.subtotal15 || 0), 0))}</strong></td>
-                  <td className="ats-money"><strong>{fmt(liquidaciones.reduce((s, l) => s + parseFloat(l.totalIva || 0), 0))}</strong></td>
-                  <td className="ats-money ats-money-total"><strong>{fmt(totL)}</strong></td>
-                </tr>
-              </tfoot>
-            </table>
-          </div>
-        </div>
-      )}
 
       {/* Notas de venta emitidas (RIMPE Negocio Popular) */}
       {notasVenta.length > 0 && (
@@ -250,6 +198,60 @@ function TabVentas({ data }) {
 }
 
 // ─── Tab Compras ──────────────────────────────────────────────────────────────
+// ─── Liquidaciones de compra (tipo 03) — se declaran en <detalleCompras> ───────
+function SeccionLiquidaciones({ liquidaciones }) {
+  if (!liquidaciones.length) return null;
+  const totL = liquidaciones.reduce((s, l) => s + parseFloat(l.importeTotal || 0), 0);
+  return (
+        <div className="ats-seccion">
+          <h3 className="ats-seccion-titulo">
+            Liquidaciones de Compra emitidas (tipo 03 — se declaran en compras)
+            <span className="ats-sec-count">{liquidaciones.length}</span>
+          </h3>
+          <div className="ats-tabla-wrap">
+            <table className="ats-tabla">
+              <thead>
+                <tr>
+                  <th>Número</th><th>Fecha</th><th>Proveedor</th><th>Identificación</th>
+                  <th className="text-right">Base 0%</th><th className="text-right">Base 5%</th>
+                  <th className="text-right">Base 12%</th>
+                  <th className="text-right">Base 15%</th>
+                  <th className="text-right">IVA</th><th className="text-right">Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                {liquidaciones.map(l => (
+                  <tr key={l.id}>
+                    <td className="ats-num">{l.numeroLiquidacion}</td>
+                    <td>{fmtFecha(l.fechaEmision)}</td>
+                    <td>{l.razonSocialProveedor}</td>
+                    <td style={{ fontFamily: 'monospace', fontSize: '0.82rem' }}>{l.identificacionProveedor}</td>
+                    <td className="ats-money">{fmt(l.subtotal0)}</td>
+                    <td className="ats-money">{fmt(l.subtotal5 || 0)}</td>
+                    <td className="ats-money">{fmt(l.subtotal12 || 0)}</td>
+                    <td className="ats-money">{fmt(l.subtotal15)}</td>
+                    <td className="ats-money">{fmt(l.totalIva)}</td>
+                    <td className="ats-money ats-money-total">{fmt(l.importeTotal)}</td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot>
+                <tr className="ats-tfoot">
+                  <td colSpan={4}><strong>TOTALES</strong></td>
+                  <td className="ats-money"><strong>{fmt(liquidaciones.reduce((s, l) => s + parseFloat(l.subtotal0 || 0), 0))}</strong></td>
+                  <td className="ats-money"><strong>{fmt(liquidaciones.reduce((s, l) => s + parseFloat(l.subtotal5 || 0), 0))}</strong></td>
+                  <td className="ats-money"><strong>{fmt(liquidaciones.reduce((s, l) => s + parseFloat(l.subtotal12 || 0), 0))}</strong></td>
+                  <td className="ats-money"><strong>{fmt(liquidaciones.reduce((s, l) => s + parseFloat(l.subtotal15 || 0), 0))}</strong></td>
+                  <td className="ats-money"><strong>{fmt(liquidaciones.reduce((s, l) => s + parseFloat(l.totalIva || 0), 0))}</strong></td>
+                  <td className="ats-money ats-money-total"><strong>{fmt(totL)}</strong></td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+  );
+}
+
 function TabCompras({ data }) {
   const compras = data.compras || [];
   const ncsRecibidas = data.ncsRecibidas || [];
@@ -271,6 +273,7 @@ function TabCompras({ data }) {
   const totNotasVentaRecibidas = compras.filter(c => c.tipoComprobante === 'NOTA_VENTA').length;
 
   return (
+    <>
     <div className="ats-seccion">
       <h3 className="ats-seccion-titulo">
         Facturas de Compra registradas
@@ -424,6 +427,8 @@ function TabCompras({ data }) {
         </div>
       )}
     </div>
+    <SeccionLiquidaciones liquidaciones={data.liquidaciones || []} />
+    </>
   );
 }
 
@@ -664,8 +669,8 @@ export default function ATS() {
   };
 
   const tabs = [
-    { key: 'ventas',      label: `Ventas (${data ? (data.facturas.length + data.liquidaciones.length + (data.notasVenta || []).length) : '—'})` },
-    { key: 'compras',     label: `Compras (${data ? data.compras.length : '—'})` },
+    { key: 'ventas',      label: `Ventas (${data ? (data.facturas.length + (data.notasVenta || []).length) : '—'})` },
+    { key: 'compras',     label: `Compras (${data ? data.compras.length + data.liquidaciones.length : '—'})` },
     { key: 'retenciones', label: `Retenciones (${data ? `${data.retenciones.length} emit. / ${(data.retencionesRecibidas || []).length} recib.` : '—'})` },
     { key: 'anulados',    label: `Anulados (${data ? data.anulados.length : '—'})` },
   ];
@@ -731,17 +736,17 @@ export default function ATS() {
             <div className="ats-card ats-card-ventas">
               <div className="ats-card-icono">🧾</div>
               <div className="ats-card-titulo">Ventas</div>
-              <div className="ats-card-valor">{data.facturas.length + data.liquidaciones.length + (data.notasVenta || []).length}</div>
-              <div className="ats-card-sub">Total: {fmt(data.totales.totalVentasFacturas + data.totales.totalVentasLiquidaciones + (data.totales.totalVentasNotasVenta || 0))}</div>
-              <div className="ats-card-nota">facturas + liquidaciones{(data.notasVenta || []).length > 0 ? ' + notas de venta' : ''}</div>
+              <div className="ats-card-valor">{data.facturas.length + (data.notasVenta || []).length}</div>
+              <div className="ats-card-sub">Total: {fmt(data.totales.totalVentasFacturas + (data.totales.totalVentasNotasVenta || 0))}</div>
+              <div className="ats-card-nota">facturas{(data.notasVenta || []).length > 0 ? ' + notas de venta' : ''}</div>
             </div>
             <div className="ats-card ats-card-liq">
               <div className="ats-card-icono">🛒</div>
               <div className="ats-card-titulo">Compras</div>
-              <div className="ats-card-valor">{data.compras.length}</div>
-              <div className="ats-card-sub">Total: {fmt(data.totales.totalCompras)}</div>
+              <div className="ats-card-valor">{data.compras.length + data.liquidaciones.length}</div>
+              <div className="ats-card-sub">Total: {fmt(data.totales.totalCompras + (data.totales.totalComprasLiquidaciones || 0))}</div>
               <div className="ats-card-nota">
-                facturas de compra
+                facturas de compra{data.liquidaciones.length > 0 ? ` + ${data.liquidaciones.length} liquidación(es)` : ''}
                 {(data.ncsRecibidas || []).length > 0
                   ? ` · ${data.ncsRecibidas.length} NC recibida(s) (-${fmt(data.totales.totalNcRecibidasIva)} IVA)`
                   : ''}

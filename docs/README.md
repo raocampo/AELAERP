@@ -4,6 +4,10 @@ Este directorio concentra la documentacion funcional y tecnica principal del pro
 
 ## Indice
 
+- `pendientes-2026-12-03-afinamiento.md`
+  - SBU 2026 corregido a USD 482 (antes 480) y SBU oficial por año en nómina
+  - ATS: liquidaciones de compra en compras (validado con el XSD oficial) y razón social del informante saneada
+  - registro del envío por correo de cada factura y botón "Enviar por correo"
 - `pendientes-2026-12-03-activos-fijos-pro.md`
   - fase PRO de Activos Fijos: mejoras, revaluación y deterioro con recálculo; depreciación por centro de costo
   - reporte tributario (deducible/no deducible), traslados con acta PDF, importación Excel y compras de activos en F104 (501/511/521)

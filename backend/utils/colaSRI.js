@@ -11,7 +11,7 @@ const prisma = require('../config/prisma');
 const sri    = require('./sri');
 const fs     = require('fs');
 const path   = require('path');
-const email  = require('./email');
+const { enviarCorreoFactura } = require('./correoFacturas');
 const { getCertBuffer, tieneCertificado } = require('./certUtils');
 const { getTenantPrisma }  = require('../config/prismaTenant');
 const { getPrismaMaster }  = require('../config/prismaMaster');
@@ -118,27 +118,12 @@ async function getConfigSRI(empresaId) {
 
 // El fallo del proveedor de correo no debe convertir una factura autorizada
 // en un error fiscal ni provocar un nuevo envío al SRI.
+// El resultado (enviado, error o sin destinatario) queda registrado en la
+// factura (utils/correoFacturas.js) para verlo y reenviarlo desde el detalle.
 async function notificarFacturaAutorizada(factura, config, autorizacion, pdfPath) {
-  const destinatario = factura.emailComprador?.trim();
-  if (!destinatario) return;
-  try {
-    await email.enviarDocumentoFiscal({
-      tipo: 'FACTURA',
-      numero: factura.numeroFactura,
-      email: destinatario,
-      pdfPath,
-      razonSocialEmisor: factura.razonSocialEmisor,
-      nombreComercialEmisor: config.nombreComercial,
-      logoUrl: config.logoUrl,
-      razonSocialComprador: factura.razonSocialComprador,
-      fecha: factura.fechaEmision,
-      total: factura.importeTotal,
-      claveAcceso: factura.claveAcceso,
-      numeroAutorizacion: autorizacion.numeroAutorizacion,
-    });
-  } catch (err) {
-    console.error(`[email] ColaSRI factura #${factura.id}:`, err.message);
-  }
+  await enviarCorreoFactura({
+    db: prisma, factura, config, pdfPath, numeroAutorizacion: autorizacion.numeroAutorizacion,
+  });
 }
 
 // ─── Reintento: Factura ─────────────────────────────────────

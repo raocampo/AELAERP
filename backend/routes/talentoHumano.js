@@ -13,8 +13,9 @@ const {
   crearAsientoPagoVacaciones, crearAsientoPagoEspecialNomina,
   round2,
 } = require('../utils/contabilidad');
-const { diaCalendarioEC } = require('../utils/fechas');
+const { diaCalendarioEC, mesAnioActualEC } = require('../utils/fechas');
 const { aplicarTablaProgresivaRenta } = require('../utils/tablaRentaPN');
+const { sbuVigente } = require('../utils/sbuEcuador');
 const { calcularRebajaGastosPersonales } = require('../utils/rebajaGastosPersonales');
 
 // Trabajador (o carga a su cargo) con discapacidad o enfermedad
@@ -52,8 +53,7 @@ const verRRHH      = [proteger, autorizarPermiso('rrhh.ver')];
 const gestionarRRHH = [proteger, autorizarPermiso('rrhh.gestionar')];
 const nominaRRHH   = [proteger, autorizarPermiso('rrhh.nomina')];
 
-// ─── SBU Ecuador (actualizar anualmente) ─────────────────────────────────────
-const SBU_ECUADOR = 480.00; // SBU 2025
+// SBU Ecuador: valor oficial del año de la nómina en utils/sbuEcuador.js
 const APORTE_PERSONAL_IESS = 0.0945;
 const APORTE_PATRONAL_IESS = 0.1115;
 
@@ -596,7 +596,7 @@ router.post('/nomina', ...nominaRRHH, async (req, res) => {
 
     // Obtener SBU desde configuración del sistema (fallback a constante si no existe)
     const config = await prisma.configuracion_sistema.findUnique({ where: { empresaId: req.empresa.id } });
-    const sbu = config ? parseFloat(config.sbuEcuador) : SBU_ECUADOR;
+    const sbu = sbuVigente(anioInt, config?.sbuEcuador);
 
     const empleados = await prisma.empleados.findMany({
       where: { empresaId: req.empresa.id, activo: true },
@@ -723,7 +723,7 @@ router.put('/nomina/:nominaId/detalle/:empleadoId', ...nominaRRHH, async (req, r
       irFinal = parseFloat(impuestoRenta) || 0;
     } else {
       const configIR = await prisma.configuracion_sistema.findUnique({ where: { empresaId: req.empresa.id } });
-      const sbuIR = configIR ? parseFloat(configIR.sbuEcuador) : SBU_ECUADOR;
+      const sbuIR = sbuVigente(nomina.anio, configIR?.sbuEcuador);
       const emp = await prisma.empleados.findUnique({ where: { id: empleadoId } });
       const { irMensual } = calcularImpuestoRentaMensual({
         salarioMensual: salario,
@@ -794,7 +794,7 @@ router.get('/nomina/calcular-ir/:empleadoId', ...nominaRRHH, async (req, res) =>
     if (!emp) return res.status(404).json({ success: false, mensaje: 'Empleado no encontrado' });
 
     const config = await prisma.configuracion_sistema.findUnique({ where: { empresaId: req.empresa.id } });
-    const sbu = config ? parseFloat(config.sbuEcuador) : SBU_ECUADOR;
+    const sbu = sbuVigente(Number(req.query.anio) || mesAnioActualEC().anio, config?.sbuEcuador);
 
     const { horasExtraMes = 0, otrosIngresosMes = 0 } = req.query;
     const resultado = calcularImpuestoRentaMensual({

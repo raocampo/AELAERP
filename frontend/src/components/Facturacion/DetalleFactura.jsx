@@ -118,6 +118,23 @@ const DetalleFactura = () => {
     }
   };
 
+  // Reenvía el RIDE por correo (al comprador o a otro correo) y registra el resultado.
+  const enviarCorreo = async () => {
+    const destino = window.prompt('Enviar la factura al correo:', factura.correoDestinatario || factura.emailComprador || '');
+    if (destino === null) return;
+    const tid = toast.loading('Enviando correo...');
+    try {
+      const res = await api.post(`/facturas/${id}/reenviar-correo`, { email: destino.trim() });
+      toast.dismiss(tid);
+      toast.success(res.data.mensaje || 'Correo enviado');
+    } catch (err) {
+      toast.dismiss(tid);
+      toast.error(err.response?.data?.error || 'No se pudo enviar el correo');
+    } finally {
+      cargar();
+    }
+  };
+
   const emitirNC = async () => {
     const detallesFiltrados = ncDetalles.filter(d => d.incluir);
     if (!ncMotivo) return toast.error('Escribe el motivo de la Nota de Crédito');
@@ -200,6 +217,9 @@ const DetalleFactura = () => {
           <button className="btn-secondary" onClick={descargarPDF}>📄 RIDE PDF</button>
           <button className="btn-secondary" onClick={imprimirRecibo}>🖨️ Recibo POS</button>
           <button className="btn-secondary" onClick={descargarXML}>📥 XML</button>
+          {factura.estadoSri === 'AUTORIZADO' && !factura.anulada && (
+            <button className="btn-secondary" onClick={enviarCorreo}>✉️ Enviar por correo</button>
+          )}
           {['PENDIENTE_FIRMA', 'RECHAZADO', 'ERROR', 'FIRMADO_PENDIENTE_ENVIO'].includes(factura.estadoSri) && !factura.anulada && !errorIva && (
             <button className="btn-secondary" onClick={reenviar}>🔄 Reenviar SRI</button>
           )}
@@ -296,6 +316,18 @@ const DetalleFactura = () => {
           )}
           {factura.emailComprador && (
             <div className="det-row"><span>Email:</span><span>{factura.emailComprador}</span></div>
+          )}
+          {factura.estadoSri === 'AUTORIZADO' && (
+            <div className="det-row">
+              <span>Envío por correo:</span>
+              <span>
+                {factura.correoEstado === 'ENVIADO' && <>✅ Enviado a {factura.correoDestinatario}{factura.correoEnviadoEn ? ` el ${formatFechaHora(factura.correoEnviadoEn)}` : ''}</>}
+                {factura.correoEstado === 'ERROR' && <>⚠️ No se pudo enviar{factura.correoError ? `: ${factura.correoError}` : ''}</>}
+                {factura.correoEstado === 'SIN_DESTINATARIO' && <>Sin correo del comprador</>}
+                {!factura.correoEstado && <>Sin registro de envío</>}
+                {factura.correoIntentos > 1 && <> · {factura.correoIntentos} intentos</>}
+              </span>
+            </div>
           )}
         </div>
       </div>

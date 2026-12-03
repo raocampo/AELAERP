@@ -2,6 +2,7 @@
 // utils/configuracionSistema.js — AELA
 // Planes: lite | medium | pro
 // ====================================
+const { SBU_ULTIMO } = require('./sbuEcuador');
 const prisma = require('../config/prisma');
 
 const TIPOS_SISTEMA   = ['lite', 'medium', 'pro'];
@@ -165,7 +166,7 @@ function construirConfiguracionSistemaBase(empresa = {}) {
     impresoraKiosko:         '',
     permitirStockNegativo:   false,
     prefijosRegaloCompras:   JSON.stringify(PREFIJOS_REGALO_DEFAULT),
-    sbuEcuador:              480.00,
+    sbuEcuador:              SBU_ULTIMO,
     regimenDecimoCuarto:     'sierra',
     importacionesHabilitado: false,
     ...caps,
@@ -248,7 +249,7 @@ async function obtenerConfiguracionSistemaOperativa(empresaOrId, tx = prisma) {
     // vendible por tier. Default false: aunque existan puntos_emision/cajas
     // históricos, el selector queda oculto hasta que el admin lo active aquí.
     sucursalesHabilitado:     Boolean(config?.sucursalesHabilitado ?? false),
-    sbuEcuador:               parseFloat(config?.sbuEcuador) || 480.00,
+    sbuEcuador:               parseFloat(config?.sbuEcuador) || SBU_ULTIMO,
     regimenDecimoCuarto:      ['sierra', 'costa'].includes(config?.regimenDecimoCuarto) ? config.regimenDecimoCuarto : 'sierra',
     // No gateado por plan — preferencia operativa igual que sucursalesHabilitado.
     importacionesHabilitado:  Boolean(config?.importacionesHabilitado ?? false),
@@ -319,7 +320,7 @@ function construirPayloadConfiguracionSistema(actual = {}, reqBody = {}) {
     sucursalesHabilitado:     Boolean(reqBody.sucursalesHabilitado !== undefined ? reqBody.sucursalesHabilitado : actual.sucursalesHabilitado),
     sbuEcuador:               parseFloat(reqBody.sbuEcuador) > 0
                                 ? parseFloat(reqBody.sbuEcuador)
-                                : parseFloat(actual.sbuEcuador) || 480.00,
+                                : parseFloat(actual.sbuEcuador) || SBU_ULTIMO,
     regimenDecimoCuarto:      ['sierra', 'costa'].includes(reqBody.regimenDecimoCuarto)
                                 ? reqBody.regimenDecimoCuarto
                                 : (actual.regimenDecimoCuarto || 'sierra'),

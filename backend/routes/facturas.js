@@ -33,6 +33,7 @@ const { aplicarMovimientosVentaDesdeDetalles } = require('../utils/inventario');
 const { esErrorConectividad } = require('../utils/colaSRI');
 const { getCertBuffer, tieneCertificado, getCertInfo } = require('../utils/certUtils');
 const { enviarDocumentoFiscal } = require('../utils/email');
+const { enviarCorreoFactura } = require('../utils/correoFacturas');
 const { condicionComprasDeducibles } = require('../utils/comprasFiscal');
 const { requiereNCAutomaticaPorVentana } = require('../utils/anulacionFactura');
 const { validarIvaFactura } = require('../utils/ivaFactura');
@@ -270,22 +271,10 @@ async function procesarFacturaEnSRI(facturaId, xmlGenerado, config, tenantSlug =
         console.error('Error creando asiento de costo de ventas:', contErr.message);
       }
 
-      if (factura.emailComprador) {
-        enviarDocumentoFiscal({
-          tipo:                  'FACTURA',
-          numero:                factura.numeroFactura,
-          email:                 factura.emailComprador,
-          pdfPath,
-          razonSocialEmisor:     factura.razonSocialEmisor,
-          nombreComercialEmisor: config.nombreComercial,
-          logoUrl:               config.logoUrl,
-          razonSocialComprador:  factura.razonSocialComprador,
-          fecha:                 factura.fechaEmision,
-          total:                 factura.importeTotal,
-          claveAcceso:           factura.claveAcceso,
-          numeroAutorizacion:    autorizacion.numeroAutorizacion,
-        }).catch(err => console.error('[email] Factura:', err.message));
-      }
+      // Envío del RIDE al comprador; el resultado queda registrado en la factura.
+      enviarCorreoFactura({
+        db: prisma, factura, config, pdfPath, numeroAutorizacion: autorizacion.numeroAutorizacion,
+      });
     } else {
       // Si hay mensajes de rechazo reales del SRI → RECHAZADO definitivo
       // Si la respuesta está vacía (SRI aún procesando) → FIRMADO_PENDIENTE_ENVIO para reintento
@@ -1741,6 +1730,43 @@ router.get('/:id/pdf', permitirVerFacturacion, async (req, res) => {
     res.setHeader('Content-Disposition', `inline; filename=factura-${factura.numeroFactura}.pdf`);
     fs.createReadStream(pdfPath).pipe(res);
   } catch (err) {
+    res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+// POST /api/facturas/:id/reenviar-correo — reenvía el RIDE de una factura
+// autorizada al comprador (o a otro correo indicado) y registra el resultado.
+router.post('/:id/reenviar-correo', permitirEmitirFacturacion, async (req, res) => {
+  try {
+    const factura = await prisma.facturas.findFirst({
+      where: { id: parseInt(req.params.id, 10), empresaId: req.empresa.id },
+    });
+    if (!factura) return res.status(404).json({ ok: false, error: 'Factura no encontrada' });
+    if (factura.anulada || factura.estadoSri !== 'AUTORIZADO') {
+      return res.status(400).json({ ok: false, error: 'Solo se puede enviar por correo una factura autorizada y no anulada' });
+    }
+    const destinatario = String(req.body?.email || factura.emailComprador || '').trim();
+    if (!destinatario) return res.status(400).json({ ok: false, error: 'La factura no tiene correo del comprador; indique uno' });
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(destinatario)) {
+      return res.status(400).json({ ok: false, error: 'Correo electrónico inválido' });
+    }
+
+    const config  = await getConfigSRI(req.empresa.id);
+    const pdfPath = path.join(DIR_FACTURAS, `factura-${factura.id}.pdf`);
+    const enlacePublico = sri.construirEnlacePublicoFactura({ tenantSlug: req.tenant?.slug, numeroFactura: factura.numeroFactura });
+    await sri.generarRIDEFactura(factura, config || {}, pdfPath, { enlacePublico });
+
+    const resultado = await enviarCorreoFactura({ db: prisma, factura, config, pdfPath, destinatario });
+    const actualizada = await prisma.facturas.findUnique({
+      where: { id: factura.id },
+      select: { correoEstado: true, correoDestinatario: true, correoEnviadoEn: true, correoError: true, correoIntentos: true },
+    });
+    if (resultado.estado !== 'ENVIADO') {
+      return res.status(502).json({ ok: false, error: `No se pudo enviar el correo: ${resultado.error || resultado.estado}`, data: actualizada });
+    }
+    res.json({ ok: true, mensaje: `Factura enviada a ${destinatario}`, data: actualizada });
+  } catch (err) {
+    console.error('POST /facturas/:id/reenviar-correo:', err);
     res.status(500).json({ ok: false, error: err.message });
   }
 });

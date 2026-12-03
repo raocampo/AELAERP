@@ -192,7 +192,7 @@ const FormEmpleado = () => {
                 type="number" min="0" step="0.01"
                 value={form.salarioBase}
                 onChange={e => set('salarioBase', e.target.value)}
-                required placeholder="460.00"
+                required placeholder="482.00"
               />
             </div>
             <div className="th-form-group">
