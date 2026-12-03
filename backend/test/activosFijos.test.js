@@ -89,7 +89,7 @@ test('no depreciable, dado de baja o totalmente depreciado no generan cuota', ()
 
 test('calcularBaja: venta con ganancia, venta con pérdida y baja sin venta', () => {
   assert.deepEqual(af.calcularBaja({ costo: 1000, acumulada: 600, valorVenta: 500 }), {
-    costo: 1000, acumulada: 600, valorVenta: 500, valorLibros: 400, ganancia: 100, perdida: 0,
+    costo: 1000, acumulada: 600, deterioro: 0, valorVenta: 500, valorLibros: 400, ganancia: 100, perdida: 0,
   });
   const perdida = af.calcularBaja({ costo: 1000, acumulada: 600, valorVenta: 300 });
   assert.equal(perdida.perdida, 100);
@@ -99,14 +99,15 @@ test('calcularBaja: venta con ganancia, venta con pérdida y baja sin venta', ()
   assert.equal(baja.ganancia, 0);
 });
 
-test('agruparLineasDepreciacion suma por par de cuentas', () => {
-  const grupos = af.agruparLineasDepreciacion([
-    { cuentaGastoDepId: 50, cuentaDepAcumuladaId: 20, valor: 10.1, categoriaNombre: 'Cómputo' },
-    { cuentaGastoDepId: 50, cuentaDepAcumuladaId: 20, valor: 5.05, categoriaNombre: 'Cómputo' },
+test('agruparLineasDepreciacion: gasto por cuenta y centro de costo, acumulada solo por cuenta', () => {
+  const { gastos, acumuladas } = af.agruparLineasDepreciacion([
+    { cuentaGastoDepId: 50, cuentaDepAcumuladaId: 20, centroCostoId: 3, valor: 10.1, categoriaNombre: 'Cómputo' },
+    { cuentaGastoDepId: 50, cuentaDepAcumuladaId: 20, centroCostoId: 3, valor: 5.05, categoriaNombre: 'Cómputo' },
+    { cuentaGastoDepId: 50, cuentaDepAcumuladaId: 20, centroCostoId: 4, valor: 2, categoriaNombre: 'Cómputo' },
     { cuentaGastoDepId: 50, cuentaDepAcumuladaId: 21, valor: 7, categoriaNombre: 'Muebles' },
   ]);
-  assert.equal(grupos.length, 2);
-  assert.equal(grupos.find((g) => g.cuentaDepAcumuladaId === 20).valor, 15.15);
+  assert.deepEqual(gastos.map((g) => [g.cuentaId, g.centroCostoId, g.valor]), [[50, 3, 15.15], [50, 4, 2], [50, null, 7]]);
+  assert.deepEqual(acumuladas.map((g) => [g.cuentaId, g.valor]), [[20, 17.15], [21, 7]]);
 });
 
 // ─── Operaciones con BD simulada ─────────────────────────────────────
@@ -133,6 +134,7 @@ function coincide(fila, where = {}) {
 const DEFAULTS = {
   activos_fijos_depreciaciones: { anulada: false },
   activos_fijos_categorias: { activo: true, porcentajeValorResidual: 0 },
+  activos_fijos_ajustes: { anulado: false },
 };
 
 function tabla(nombre, filas, estado) {
@@ -164,10 +166,11 @@ function tabla(nombre, filas, estado) {
   };
 }
 
-function crearDbFake({ cuentas = [], categorias = [], activos = [], depreciaciones = [], periodos = [] } = {}) {
+function crearDbFake({ cuentas = [], categorias = [], activos = [], depreciaciones = [], periodos = [], ajustes = [] } = {}) {
   const estado = {
     plan_cuentas: cuentas, activos_fijos_categorias: categorias, activos_fijos: activos,
     activos_fijos_depreciaciones: depreciaciones, periodos_contables: periodos, asientos_contables: [],
+    activos_fijos_ajustes: ajustes, activos_fijos_movimientos: [],
     expandir(nombre, fila, include) {
       if (!include) return fila;
       const out = { ...fila };
@@ -175,6 +178,9 @@ function crearDbFake({ cuentas = [], categorias = [], activos = [], depreciacion
         if (include.categoria) out.categoria = estado.activos_fijos_categorias.find((c) => c.id === fila.categoriaId);
         if (include.depreciaciones) {
           out.depreciaciones = estado.activos_fijos_depreciaciones.filter((d) => d.activoFijoId === fila.id && coincide(d, include.depreciaciones.where));
+        }
+        if (include.ajustes) {
+          out.ajustes = estado.activos_fijos_ajustes.filter((x) => x.activoFijoId === fila.id && coincide(x, include.ajustes.where));
         }
       }
       return out;
@@ -185,7 +191,7 @@ function crearDbFake({ cuentas = [], categorias = [], activos = [], depreciacion
     centros_costo: { findMany: async () => [] },
     $transaction: async (fn) => fn(db),
   };
-  for (const nombre of ['plan_cuentas', 'activos_fijos_categorias', 'activos_fijos', 'activos_fijos_depreciaciones', 'periodos_contables', 'asientos_contables']) {
+  for (const nombre of ['plan_cuentas', 'activos_fijos_categorias', 'activos_fijos', 'activos_fijos_depreciaciones', 'periodos_contables', 'asientos_contables', 'activos_fijos_ajustes', 'activos_fijos_movimientos']) {
     db[nombre] = tabla(nombre, estado[nombre], estado);
   }
   return db;
@@ -382,4 +388,134 @@ test('categorías predeterminadas (plan Supercias): solo usa cuentas del plan, s
 test('siguienteCodigoActivo continúa el consecutivo AF-', async () => {
   const db = crearDbFake({ activos: [{ id: 1, empresaId: 1, codigo: 'AF-00007' }, { id: 2, empresaId: 1, codigo: 'OTRO-1' }] });
   assert.equal(await af.siguienteCodigoActivo(db, 1), 'AF-00008');
+});
+
+// ─── Fase PRO: ajustes de valor, traslados y reporte tributario ──────
+
+const dep = (id, activoFijoId, periodo, valor) => ({ id, empresaId: 1, activoFijoId, periodo, valor, anulada: false });
+
+test('mejora: el valor nuevo se deprecia en la vida restante y cierra exacto', () => {
+  // 1.200 a 12 meses; tras 6 meses (600 depreciado) se agrega una mejora de 600.
+  const activo = activoBase({ costoAdquisicion: 1200, vidaUtilMeses: 12 });
+  const deps = ['01', '02', '03', '04', '05', '06'].map((m, i) => dep(i + 1, 1, `2026-${m}`, 100));
+  const ajustes = [{ id: 1, tipo: 'MEJORA', periodo: '2026-06', valor: 600, valorLibrosDespues: 1200, vidaRestanteMeses: 6, anulado: false }];
+  const r = af.resumenValor(activo, deps, ajustes);
+  assert.deepEqual([r.costoTotal, r.costoTributario, r.acumulada, r.valorLibros], [1800, 1800, 600, 1200]);
+  const tabla = af.proyectarDepreciacion(activo, deps, { ajustes });
+  assert.equal(tabla.length, 6);
+  assert.ok(tabla.every((f) => f.valor === 200));
+  assert.equal(tabla[5].valorLibros, 0);
+});
+
+test('deterioro: baja el valor en libros y la cuota de los meses siguientes', () => {
+  const activo = activoBase({ costoAdquisicion: 1200, vidaUtilMeses: 12 });
+  const deps = ['01', '02', '03', '04', '05', '06'].map((m, i) => dep(i + 1, 1, `2026-${m}`, 100));
+  const ajustes = [{ id: 1, tipo: 'DETERIORO', periodo: '2026-06', valor: 300, valorLibrosDespues: 300, vidaRestanteMeses: 6, anulado: false }];
+  const r = af.resumenValor(activo, deps, ajustes);
+  assert.equal(r.deterioro, 300);
+  assert.equal(r.valorLibros, 300);
+  const sig = af.calcularDepreciacionPeriodo(activo, deps, '2026-07', { ajustes });
+  assert.equal(sig.valor, 50);
+  assert.equal(af.vidaRestanteActual(activo, deps, ajustes), 6);
+});
+
+function escenarioPro() {
+  const db = escenarioDepreciacion();
+  db.estado.plan_cuentas.push(cuenta(70, '4.1.02.001'), cuenta(71, '5.1.03.002'), cuenta(80, '1.2.02.090'), cuenta(81, '5.1.03.003'), cuenta(82, '3.1.02.002'));
+  Object.assign(db.estado.activos_fijos_categorias[0], { cuentaDeterioroAcumId: 80, cuentaGastoDeterioroId: 81, cuentaSuperavitRevalId: 82 });
+  // Laptop (id 1): 1.000 a 36 meses con enero y febrero depreciados.
+  db.estado.activos_fijos_depreciaciones.push(dep(1, 1, '2026-01', 27.78), dep(2, 1, '2026-02', 27.77));
+  return db;
+}
+
+test('registrarAjuste exige la depreciación al día hasta el mes del ajuste', async () => {
+  const db = escenarioPro();
+  await assert.rejects(
+    af.registrarAjuste({ db, empresaId: 1, activoId: 1, tipo: 'MEJORA', fecha: '2026-03-20', valor: 300, cuentaContrapartidaId: 60 }),
+    /Registre primero la depreciación de 2026-03 a 2026-03/,
+  );
+});
+
+test('mejora: asiento al activo y depreciación siguiente sobre el nuevo valor', async () => {
+  const db = escenarioPro();
+  const r = await af.registrarAjuste({ db, empresaId: 1, activoId: 1, tipo: 'MEJORA', fecha: '2026-02-25', valor: 340, cuentaContrapartidaId: 60, descripcion: 'Ampliación RAM' });
+  assert.equal(r.valorLibrosAntes, 944.45);
+  assert.equal(r.valorLibrosDespues, 1284.45);
+  assert.equal(r.ajuste.vidaRestanteMeses, 34);
+  const asiento = db.estado.asientos_contables[0];
+  assert.equal(asiento.tipo, 'ACTIVO_FIJO_MEJORA');
+  assert.deepEqual(asiento.detalles.map((d) => [d.cuentaId, d.debe, d.haber]), [[10, 340, 0], [60, 0, 340]]);
+  const previa = await af.generarDepreciacionPeriodo({ db, empresaId: 1, periodo: '2026-03', simular: true });
+  assert.equal(previa.items.find((i) => i.activoFijoId === 1).valor, 37.78); // 1.284,45 / 34
+});
+
+test('revaluación al alza contra superávit y a la baja contra la cuenta elegida', async () => {
+  const db = escenarioPro();
+  await af.registrarAjuste({ db, empresaId: 1, activoId: 1, tipo: 'REVALUACION', fecha: '2026-02-28', nuevoValor: 1100 });
+  assert.deepEqual(db.estado.asientos_contables[0].detalles.map((d) => [d.cuentaId, d.debe, d.haber]), [[10, 155.55, 0], [82, 0, 155.55]]);
+  const db2 = escenarioPro();
+  await af.registrarAjuste({ db: db2, empresaId: 1, activoId: 1, tipo: 'REVALUACION', fecha: '2026-02-28', nuevoValor: 900, cuentaContrapartidaId: 71 });
+  assert.deepEqual(db2.estado.asientos_contables[0].detalles.map((d) => [d.cuentaId, d.debe, d.haber]), [[71, 44.45, 0], [10, 0, 44.45]]);
+  await assert.rejects(
+    af.registrarAjuste({ db: escenarioPro(), empresaId: 1, activoId: 1, tipo: 'REVALUACION', fecha: '2026-02-28', nuevoValor: 944.45 }),
+    /igual al valor en libros/,
+  );
+});
+
+test('deterioro y baja posterior: el asiento de baja retira también el deterioro acumulado', async () => {
+  const db = escenarioPro();
+  await af.registrarAjuste({ db, empresaId: 1, activoId: 1, tipo: 'DETERIORO', fecha: '2026-02-28', valor: 144.45 });
+  assert.deepEqual(db.estado.asientos_contables[0].detalles.map((d) => [d.cuentaId, d.debe, d.haber]), [[81, 144.45, 0], [80, 0, 144.45]]);
+  await assert.rejects(
+    af.registrarAjuste({ db, empresaId: 1, activoId: 1, tipo: 'REVERSION_DETERIORO', fecha: '2026-02-28', valor: 200, cuentaContrapartidaId: 70 }),
+    /no puede superar el deterioro acumulado/,
+  );
+  await af.registrarBaja({ db, empresaId: 1, activoId: 1, tipo: 'BAJA', fecha: '2026-03-01', motivo: 'Obsoleto', cuentaPerdidaId: 71 });
+  const baja = db.estado.asientos_contables[1];
+  assert.deepEqual(baja.detalles.map((d) => [d.cuentaId, d.debe, d.haber]), [[20, 55.55, 0], [80, 144.45, 0], [71, 800, 0], [10, 0, 1000]]);
+});
+
+test('anularAjuste revierte el último ajuste; la depreciación previa no se anula con ajustes posteriores', async () => {
+  const db = escenarioPro();
+  const { ajuste } = await af.registrarAjuste({ db, empresaId: 1, activoId: 1, tipo: 'DETERIORO', fecha: '2026-02-28', valor: 100 });
+  db.estado.activos_fijos_depreciaciones.push(dep(3, 2, '2026-01', 10), dep(4, 2, '2026-02', 10));
+  await assert.rejects(af.anularDepreciacionPeriodo({ db, empresaId: 1, periodo: '2026-02' }), /ajustes de valor registrados/);
+  const r = await af.anularAjuste({ db, empresaId: 1, ajusteId: ajuste.id });
+  assert.ok(r.reverso);
+  assert.deepEqual(db.estado.asientos_contables[1].detalles.map((d) => [d.cuentaId, d.debe, d.haber]), [[81, 0, 100], [80, 100, 0]]);
+  assert.equal(db.estado.activos_fijos_ajustes[0].anulado, true);
+});
+
+test('traslado: guarda el historial y actualiza ubicación y responsable', async () => {
+  const db = escenarioPro();
+  db.estado.activos_fijos[0].ubicacion = 'Bodega';
+  const mov = await af.registrarTraslado({ db, empresaId: 1, activoId: 1, fecha: '2026-03-02', ubicacionNueva: 'Gerencia', responsableNuevo: 'Ana Ruiz', motivo: 'Reasignación' });
+  assert.deepEqual([mov.ubicacionAnterior, mov.ubicacionNueva, mov.responsableNuevo], ['Bodega', 'Gerencia', 'Ana Ruiz']);
+  assert.equal(db.estado.activos_fijos[0].ubicacion, 'Gerencia');
+  await assert.rejects(
+    af.registrarTraslado({ db, empresaId: 1, activoId: 1, fecha: '2026-03-03', ubicacionNueva: 'Gerencia', responsableNuevo: 'Ana Ruiz' }),
+    /nueva ubicación o un nuevo responsable/,
+  );
+});
+
+test('reporte tributario: exceso sobre la vida útil tributaria, revaluación y deterioro no deducibles', async () => {
+  const db = crearDbFake({
+    categorias: [{ id: 1, empresaId: 1, nombre: 'Cómputo', depreciable: true, vidaUtilAnios: 2, vidaUtilTributariaAnios: 3 }],
+    activos: [
+      activoBase({ id: 1, categoriaId: 1, costoAdquisicion: 3600, vidaUtilMeses: 24 }),
+      activoBase({ id: 2, codigo: 'AF-00002', categoriaId: 1, costoAdquisicion: 3600, vidaUtilMeses: 36 }),
+    ],
+    depreciaciones: [dep(1, 1, '2026-01', 150), dep(2, 1, '2026-02', 150), dep(3, 2, '2026-01', 100), dep(4, 2, '2025-12', 100)],
+    ajustes: [
+      { id: 1, empresaId: 1, activoFijoId: 2, tipo: 'REVALUACION', periodo: '2025-06', valor: 400, valorLibrosDespues: 3900, vidaRestanteMeses: 30, anulado: false },
+      { id: 2, empresaId: 1, activoFijoId: 2, tipo: 'DETERIORO', periodo: '2026-01', valor: 50, valorLibrosDespues: 3750, vidaRestanteMeses: 29, anulado: false },
+    ],
+  });
+  const r = await af.reporteTributarioDepreciacion({ db, empresaId: 1, anio: 2026 });
+  const [a1, a2] = r.filas;
+  // Activo 1: vida contable 24 meses, tributaria 36 → límite 100/mes; 2 meses de 150.
+  assert.deepEqual([a1.depreciacionContable, a1.depreciacionDeducible, a1.noDeducibleExcesoLimite], [300, 200, 100]);
+  // Activo 2: revaluación 400 sobre costo total 4.000 (10%) → 10 no deducibles del mes.
+  assert.deepEqual([a2.depreciacionContable, a2.noDeducibleRevaluacion, a2.depreciacionDeducible, a2.deterioroNoDeducible], [100, 10, 90, 50]);
+  assert.equal(r.totales.totalNoDeducible, 160);
 });

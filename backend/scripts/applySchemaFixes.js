@@ -942,6 +942,8 @@ const FIXES = [
   fs.readFileSync(path.join(__dirname, '../prisma/migrations/20261203000000_activos_fijos/migration.sql'), 'utf8'),
   // Anexo 24 — gran contribuyente (2026-12-03)
   `ALTER TABLE "configuracion_sri" ADD COLUMN IF NOT EXISTS "granContribuyente" VARCHAR(60)`,
+  // Activos Fijos fase PRO (2026-12-03): ajustes de valor y traslados.
+  fs.readFileSync(path.join(__dirname, '../prisma/migrations/20261203020000_activos_fijos_pro/migration.sql'), 'utf8'),
 ];
 
 async function applyFixesToDb(connectionString, label) {

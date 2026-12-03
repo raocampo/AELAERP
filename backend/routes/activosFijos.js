@@ -4,6 +4,8 @@
  *
  * Registro de activos, categorías con vida útil y cuentas contables,
  * depreciación mensual en línea recta con su asiento, y baja/venta.
+ * Fase PRO: ajustes de valor (mejora, revaluación, deterioro), traslados con
+ * acta de entrega-recepción, reporte tributario e importación desde Excel.
  * Forma parte de Contabilidad: plan Pro, módulo contabilidadHabilitada,
  * GET → contabilidad.ver, resto → contabilidad.gestionar.
  * Cálculos y asientos en utils/activosFijos.js.
@@ -15,9 +17,13 @@ const { proteger } = require('../middleware/auth');
 const { soloPro } = require('../middleware/edition');
 const { requiereModulo } = require('../middleware/modulos');
 const { tienePermiso } = require('../utils/roles');
+const multer = require('multer');
 const af = require('../utils/activosFijos');
+const { enviarActaEntregaPdf } = require('../utils/actaActivoFijo');
+const { generarPlantilla, leerActivosDesdeExcel } = require('../utils/importacionActivosFijos');
 
 const router = express.Router();
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 } });
 
 router.use(proteger);
 router.use(soloPro);
@@ -60,13 +66,16 @@ function serializarCategoria(c) {
     ...c,
     vidaUtilAnios: num(c.vidaUtilAnios),
     porcentajeValorResidual: num(c.porcentajeValorResidual),
+    vidaUtilTributariaAnios: c.vidaUtilTributariaAnios == null ? null : num(c.vidaUtilTributariaAnios),
   };
 }
 
 function serializarActivo(a) {
   const deps = a.depreciaciones || [];
+  const ajustes = a.ajustes || [];
   const depreciable = a.categoria?.depreciable !== false;
   const vigente = af.ESTADOS_VIGENTES.includes(a.estado);
+  const valor = af.resumenValor(a, deps, ajustes);
   return {
     ...a,
     categoria: serializarCategoria(a.categoria),
@@ -75,11 +84,24 @@ function serializarActivo(a) {
     depreciacionAcumuladaInicial: num(a.depreciacionAcumuladaInicial),
     valorVenta: a.valorVenta == null ? null : num(a.valorVenta),
     depreciaciones: undefined,
-    depreciacionAcumulada: af.acumuladaActual(a, deps),
-    valorLibros: af.valorEnLibros(a, deps),
+    ajustes: undefined,
+    costoTotal: valor.costoTotal,
+    mejoras: valor.mejoras,
+    revaluacion: valor.revaluacion,
+    deterioroAcumulado: valor.deterioro,
+    depreciacionAcumulada: valor.acumulada,
+    valorLibros: valor.valorLibros,
+    tieneAjustes: ajustes.some((x) => !x.anulado),
     siguientePeriodo: vigente && depreciable ? af.siguientePeriodoActivo(a, deps) : null,
   };
 }
+
+// Relaciones necesarias para calcular valor en libros y siguiente período.
+const INCLUDE_LISTADO = {
+  categoria: true,
+  depreciaciones: { where: { anulada: false }, select: { periodo: true, valor: true, anulada: true } },
+  ajustes: { where: { anulado: false } },
+};
 
 async function cuentasDeEmpresa(dbc, empId, ids) {
   const limpios = [...new Set(ids.filter(Boolean).map(Number))];
@@ -97,6 +119,9 @@ async function validarCuentasCategoria(dbc, empId, datos) {
     ['cuentaActivoId', 'activo'],
     ['cuentaDepAcumuladaId', 'depreciación acumulada'],
     ['cuentaGastoDepId', 'gasto de depreciación'],
+    ['cuentaDeterioroAcumId', 'deterioro acumulado'],
+    ['cuentaGastoDeterioroId', 'gasto por deterioro'],
+    ['cuentaSuperavitRevalId', 'superávit por revaluación'],
   ];
   const mapa = await cuentasDeEmpresa(dbc, empId, campos.map(([k]) => datos[k]));
   for (const [campo, etiqueta] of campos) {
@@ -116,7 +141,13 @@ function leerDatosCategoria(body) {
   if (!texto(body.nombre, 150)) throw new Error('El nombre de la categoría es obligatorio');
   if (depreciable && (vidaUtilAnios <= 0 || vidaUtilAnios > 100)) throw new Error('La vida útil debe estar entre 0 y 100 años');
   if (pct < 0 || pct >= 100) throw new Error('El porcentaje de valor residual debe estar entre 0 y 99');
+  const vidaTrib = body.vidaUtilTributariaAnios === '' || body.vidaUtilTributariaAnios == null ? null : num(body.vidaUtilTributariaAnios);
+  if (vidaTrib != null && (vidaTrib <= 0 || vidaTrib > 100)) throw new Error('La vida útil tributaria debe estar entre 0 y 100 años');
   return {
+    cuentaDeterioroAcumId: toInt(body.cuentaDeterioroAcumId),
+    cuentaGastoDeterioroId: toInt(body.cuentaGastoDeterioroId),
+    cuentaSuperavitRevalId: toInt(body.cuentaSuperavitRevalId),
+    vidaUtilTributariaAnios: depreciable ? vidaTrib : null,
     codigo: texto(body.codigo, 20).toUpperCase(),
     nombre: texto(body.nombre, 150),
     vidaUtilAnios: depreciable ? vidaUtilAnios : 0,
@@ -141,7 +172,8 @@ router.get('/categorias', async (req, res) => {
       include: { _count: { select: { activos: true } } },
       orderBy: { nombre: 'asc' },
     });
-    const mapa = await cuentasDeEmpresa(db(req), empId, categorias.flatMap((c) => [c.cuentaActivoId, c.cuentaDepAcumuladaId, c.cuentaGastoDepId]));
+    const campos = ['cuentaActivoId', 'cuentaDepAcumuladaId', 'cuentaGastoDepId', 'cuentaDeterioroAcumId', 'cuentaGastoDeterioroId', 'cuentaSuperavitRevalId'];
+    const mapa = await cuentasDeEmpresa(db(req), empId, categorias.flatMap((c) => campos.map((k) => c[k])));
     res.json({
       success: true,
       data: categorias.map((c) => ({
@@ -151,6 +183,9 @@ router.get('/categorias', async (req, res) => {
         cuentaActivo: mapa.get(c.cuentaActivoId) || null,
         cuentaDepAcumulada: mapa.get(c.cuentaDepAcumuladaId) || null,
         cuentaGastoDep: mapa.get(c.cuentaGastoDepId) || null,
+        cuentaDeterioroAcum: mapa.get(c.cuentaDeterioroAcumId) || null,
+        cuentaGastoDeterioro: mapa.get(c.cuentaGastoDeterioroId) || null,
+        cuentaSuperavitReval: mapa.get(c.cuentaSuperavitRevalId) || null,
       })),
     });
   } catch (err) {
@@ -163,9 +198,10 @@ router.post('/categorias/predeterminadas', async (req, res) => {
     const r = await af.crearCategoriasPredeterminadas({ db: db(req), empresaId: empresaId(req) });
     res.json({
       success: true,
-      mensaje: r.creadas.length
-        ? `Se crearon ${r.creadas.length} categorías (plan de cuentas ${r.plan === 'supercias' ? 'Supercias' : 'base'})`
-        : 'Las categorías predeterminadas ya existen',
+      mensaje: [
+        r.creadas.length ? `Se crearon ${r.creadas.length} categorías (plan de cuentas ${r.plan === 'supercias' ? 'Supercias' : 'base'})` : null,
+        r.completadas.length ? `se completaron cuentas de deterioro/revaluación y vida útil tributaria en ${r.completadas.length}` : null,
+      ].filter(Boolean).join('; ') || 'Las categorías predeterminadas ya existen y están completas',
       data: r.creadas.map(serializarCategoria),
     });
   } catch (err) {
@@ -331,21 +367,23 @@ router.get('/resumen', async (req, res) => {
     const empId = empresaId(req);
     const activos = await db(req).activos_fijos.findMany({
       where: { empresaId: empId, estado: { in: af.ESTADOS_VIGENTES } },
-      include: { categoria: true, depreciaciones: { where: { anulada: false }, select: { periodo: true, valor: true, anulada: true } } },
+      include: INCLUDE_LISTADO,
     });
     const porCategoria = new Map();
-    const totales = { activos: 0, costo: 0, acumulada: 0, valorLibros: 0 };
+    const totales = { activos: 0, costo: 0, acumulada: 0, deterioro: 0, valorLibros: 0 };
     let periodoSugerido = null;
     for (const a of activos) {
       const s = serializarActivo(a);
-      const g = porCategoria.get(a.categoriaId) || { categoriaId: a.categoriaId, categoria: a.categoria?.nombre, activos: 0, costo: 0, acumulada: 0, valorLibros: 0 };
+      const g = porCategoria.get(a.categoriaId) || { categoriaId: a.categoriaId, categoria: a.categoria?.nombre, activos: 0, costo: 0, acumulada: 0, deterioro: 0, valorLibros: 0 };
       g.activos += 1;
-      g.costo = af.round2(g.costo + s.costoAdquisicion);
+      g.costo = af.round2(g.costo + s.costoTotal);
+      g.deterioro = af.round2(g.deterioro + s.deterioroAcumulado);
       g.acumulada = af.round2(g.acumulada + s.depreciacionAcumulada);
       g.valorLibros = af.round2(g.valorLibros + s.valorLibros);
       porCategoria.set(a.categoriaId, g);
       totales.activos += 1;
-      totales.costo = af.round2(totales.costo + s.costoAdquisicion);
+      totales.costo = af.round2(totales.costo + s.costoTotal);
+      totales.deterioro = af.round2(totales.deterioro + s.deterioroAcumulado);
       totales.acumulada = af.round2(totales.acumulada + s.depreciacionAcumulada);
       totales.valorLibros = af.round2(totales.valorLibros + s.valorLibros);
       // El período sugerido es el más antiguo pendiente entre los activos
@@ -431,11 +469,6 @@ function filtrosListado(req) {
   return where;
 }
 
-const INCLUDE_LISTADO = {
-  categoria: true,
-  depreciaciones: { where: { anulada: false }, select: { periodo: true, valor: true, anulada: true } },
-};
-
 router.get('/', async (req, res) => {
   try {
     const activos = await db(req).activos_fijos.findMany({
@@ -461,32 +494,33 @@ router.get('/exportar', async (req, res) => {
     const encabezado = ws.addRow([
       'Código', 'Nombre', 'Categoría', 'Estado', 'Marca', 'Modelo', 'Serie', 'Ubicación', 'Responsable',
       'Proveedor', 'Factura', 'Fecha adquisición', 'Inicio depreciación', 'Vida útil (meses)',
-      'Costo', 'Valor residual', 'Depreciación acumulada', 'Valor en libros', 'Fecha baja', 'Motivo baja',
+      'Costo', 'Valor residual', 'Depreciación acumulada', 'Deterioro acumulado', 'Valor en libros', 'Fecha baja', 'Motivo baja',
     ]);
     encabezado.eachCell((cell) => {
       cell.font = { bold: true, color: { argb: 'FF1E293B' } };
       cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE2E8F0' } };
     });
     const moneda = '"$"#,##0.00';
-    const tot = { costo: 0, acumulada: 0, libros: 0 };
+    const tot = { costo: 0, acumulada: 0, deterioro: 0, libros: 0 };
     for (const a of activos.map(serializarActivo)) {
       const fila = ws.addRow([
         a.codigo, a.nombre, a.categoria?.nombre || '', a.estado, a.marca || '', a.modelo || '', a.serie || '',
         a.ubicacion || '', a.responsable || '', a.proveedorNombre || '', a.numeroFactura || '',
         new Date(a.fechaAdquisicion), new Date(a.fechaInicioDepreciacion), a.vidaUtilMeses,
-        a.costoAdquisicion, a.valorResidual, a.depreciacionAcumulada, a.valorLibros,
+        a.costoTotal, a.valorResidual, a.depreciacionAcumulada, a.deterioroAcumulado, a.valorLibros,
         a.fechaBaja ? new Date(a.fechaBaja) : '', a.motivoBaja || '',
       ]);
-      [12, 13, 19].forEach((i) => { fila.getCell(i).numFmt = 'dd/mm/yyyy'; });
-      [15, 16, 17, 18].forEach((i) => { fila.getCell(i).numFmt = moneda; });
-      tot.costo += a.costoAdquisicion;
+      [12, 13, 20].forEach((i) => { fila.getCell(i).numFmt = 'dd/mm/yyyy'; });
+      [15, 16, 17, 18, 19].forEach((i) => { fila.getCell(i).numFmt = moneda; });
+      tot.costo += a.costoTotal;
       tot.acumulada += a.depreciacionAcumulada;
+      tot.deterioro += a.deterioroAcumulado;
       tot.libros += a.valorLibros;
     }
     const filaTotal = ws.addRow(['', '', '', '', '', '', '', '', '', '', '', '', '', 'TOTALES',
-      af.round2(tot.costo), '', af.round2(tot.acumulada), af.round2(tot.libros)]);
+      af.round2(tot.costo), '', af.round2(tot.acumulada), af.round2(tot.deterioro), af.round2(tot.libros)]);
     filaTotal.font = { bold: true };
-    [15, 17, 18].forEach((i) => { filaTotal.getCell(i).numFmt = moneda; });
+    [15, 17, 18, 19].forEach((i) => { filaTotal.getCell(i).numFmt = moneda; });
     ws.columns.forEach((col, i) => { col.width = [12, 32, 20, 12][i] || 16; });
     ws.views = [{ state: 'frozen', ySplit: 1 }];
     res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
@@ -498,33 +532,171 @@ router.get('/exportar', async (req, res) => {
   }
 });
 
+// ─── Reporte tributario de depreciación (apoyo para el F101) ──────────
+router.get('/reporte-tributario', async (req, res) => {
+  try {
+    const anio = toInt(req.query.anio) || new Date().getFullYear();
+    const r = await af.reporteTributarioDepreciacion({ db: db(req), empresaId: empresaId(req), anio });
+    if (req.query.formato !== 'xlsx') return res.json({ success: true, data: r });
+
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet(`Depreciación ${anio}`);
+    ws.addRow([`Depreciación deducible y no deducible ${anio} — documento de apoyo para la conciliación tributaria`]).font = { bold: true };
+    ws.addRow([]);
+    const enc = ws.addRow(['Código', 'Activo', 'Categoría', 'Meses', 'Vida contable (m)', 'Vida tributaria (m)', 'Costo tributario',
+      'Depreciación contable', 'Deducible', 'No deducible: exceso', 'No deducible: revaluación', 'Deterioro no deducible', 'Reversión deterioro']);
+    enc.font = { bold: true };
+    r.filas.forEach((f) => ws.addRow([f.codigo, f.nombre, f.categoria, f.meses, f.vidaUtilContableMeses, f.vidaUtilTributariaMeses,
+      f.costoTributario, f.depreciacionContable, f.depreciacionDeducible, f.noDeducibleExcesoLimite, f.noDeducibleRevaluacion,
+      f.deterioroNoDeducible, f.reversionDeterioro]));
+    const t = r.totales;
+    ws.addRow(['', 'TOTALES', '', '', '', '', '', t.depreciacionContable, t.depreciacionDeducible, t.noDeducibleExcesoLimite,
+      t.noDeducibleRevaluacion, t.deterioroNoDeducible, t.reversionDeterioro]).font = { bold: true };
+    ws.columns.forEach((c, i) => { c.width = [12, 30, 18][i] || 15; if (i >= 6) c.numFmt = '"$"#,##0.00'; });
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Disposition', `attachment; filename="Depreciacion-tributaria-${anio}.xlsx"`);
+    await wb.xlsx.write(res);
+    res.end();
+  } catch (err) {
+    errorCliente(res, err, 'GET /activos-fijos/reporte-tributario:');
+  }
+});
+
+// ─── Importación desde Excel ─────────────────────────────────────────
+router.get('/importacion/plantilla', async (req, res) => {
+  try {
+    const categorias = await db(req).activos_fijos_categorias.findMany({
+      where: { empresaId: empresaId(req), activo: true }, orderBy: { codigo: 'asc' },
+    });
+    const buffer = await generarPlantilla(categorias);
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Disposition', 'attachment; filename="Plantilla-Activos-Fijos.xlsx"');
+    res.send(Buffer.from(buffer));
+  } catch (err) {
+    errorCliente(res, err, 'GET /activos-fijos/importacion/plantilla:');
+  }
+});
+
+// POST /importacion?confirmar=1 — sin confirmar solo valida y devuelve la
+// vista previa. Se importa todo o nada: con una fila inválida no se crea
+// ninguna. Los activos entran como SALDO_INICIAL (sin asiento).
+router.post('/importacion', upload.single('archivo'), async (req, res) => {
+  try {
+    if (!req.file?.buffer) throw new Error('Adjunte el archivo Excel');
+    const empId = empresaId(req);
+    const dbc = db(req);
+    const filas = leerActivosDesdeExcel(req.file.buffer);
+    if (!filas.length) throw new Error('El archivo no tiene filas con datos');
+    if (filas.length > 2000) throw new Error('Máximo 2.000 activos por archivo');
+
+    const categorias = await dbc.activos_fijos_categorias.findMany({ where: { empresaId: empId } });
+    const porClave = new Map();
+    categorias.forEach((c) => { porClave.set(c.codigo.toUpperCase(), c); porClave.set(c.nombre.trim().toUpperCase(), c); });
+    const existentes = new Set((await dbc.activos_fijos.findMany({ where: { empresaId: empId }, select: { codigo: true } })).map((a) => a.codigo));
+    const enArchivo = new Set();
+
+    const validas = [];
+    const errores = [];
+    for (const { fila, datos } of filas) {
+      try {
+        const cat = porClave.get(String(datos.categoria || '').trim().toUpperCase());
+        if (!cat) throw new Error(`Categoría "${datos.categoria || ''}" no existe`);
+        const codigo = texto(datos.codigo, 20)?.toUpperCase() || null;
+        if (codigo && (existentes.has(codigo) || enArchivo.has(codigo))) throw new Error(`El código ${codigo} ya existe`);
+        if (codigo) enArchivo.add(codigo);
+        const { _categoria, ...valores } = await leerDatosActivo(dbc, empId, {
+          ...datos, categoriaId: cat.id, origenAlta: 'SALDO_INICIAL',
+        });
+        validas.push({ fila, codigo, datos: valores, categoria: cat.nombre });
+      } catch (e) {
+        if (e.constructor !== Error) throw e;
+        errores.push({ fila, nombre: datos.nombre || '', mensaje: e.message });
+      }
+    }
+
+    const vista = validas.map((v) => ({
+      fila: v.fila, codigo: v.codigo, nombre: v.datos.nombre, categoria: v.categoria,
+      costo: num(v.datos.costoAdquisicion), depreciacionAcumuladaInicial: num(v.datos.depreciacionAcumuladaInicial),
+    }));
+    if (req.query.confirmar !== '1') return res.json({ success: true, data: { validas: vista, errores } });
+    if (errores.length) return res.status(400).json({ success: false, mensaje: `Hay ${errores.length} fila(s) con errores; corríjalas y vuelva a cargar`, data: { errores } });
+
+    const creados = await dbc.$transaction(async (tx) => {
+      let siguiente = Number((await af.siguienteCodigoActivo(tx, empId)).slice(3));
+      const salida = [];
+      for (const v of validas) {
+        let codigo = v.codigo;
+        if (!codigo) {
+          while (existentes.has(`AF-${String(siguiente).padStart(5, '0')}`) || enArchivo.has(`AF-${String(siguiente).padStart(5, '0')}`)) siguiente += 1;
+          codigo = `AF-${String(siguiente).padStart(5, '0')}`;
+          siguiente += 1;
+        }
+        salida.push(await tx.activos_fijos.create({ data: { ...v.datos, empresaId: empId, codigo, usuarioId: usuarioId(req) } }));
+      }
+      return salida;
+    }, { timeout: 60000 });
+    res.status(201).json({ success: true, mensaje: `Se importaron ${creados.length} activos como saldo inicial`, data: { importados: creados.length } });
+  } catch (err) {
+    errorCliente(res, err, 'POST /activos-fijos/importacion:');
+  }
+});
+
+// ─── Ajustes de valor ────────────────────────────────────────────────
+router.post('/ajustes/:ajusteId/anular', async (req, res) => {
+  try {
+    const r = await af.anularAjuste({ db: db(req), empresaId: empresaId(req), ajusteId: toInt(req.params.ajusteId), usuarioId: usuarioId(req) });
+    res.json({ success: true, mensaje: `Ajuste anulado${r.reverso ? ` — asiento de reverso ${r.reverso.numero}` : ''}`, data: r });
+  } catch (err) {
+    errorCliente(res, err, 'POST /activos-fijos/ajustes/:id/anular:');
+  }
+});
+
 router.get('/:id', async (req, res) => {
   try {
     const empId = empresaId(req);
     const activo = await db(req).activos_fijos.findFirst({
       where: { id: toInt(req.params.id), empresaId: empId },
-      include: { categoria: true, depreciaciones: { orderBy: [{ periodo: 'asc' }, { id: 'asc' }] } },
+      include: {
+        categoria: true,
+        depreciaciones: { orderBy: [{ periodo: 'asc' }, { id: 'asc' }] },
+        ajustes: { orderBy: [{ periodo: 'asc' }, { id: 'asc' }] },
+        movimientos: { orderBy: [{ fecha: 'desc' }, { id: 'desc' }] },
+      },
     });
     if (!activo) return res.status(404).json({ success: false, mensaje: 'Activo fijo no encontrado' });
     const vigentes = activo.depreciaciones.filter((d) => !d.anulada);
-    const asientoIds = [activo.asientoAltaId, activo.asientoBajaId, ...activo.depreciaciones.map((d) => d.asientoId)].filter(Boolean);
+    const ajustesVig = activo.ajustes.filter((a) => !a.anulado);
+    const asientoIds = [
+      activo.asientoAltaId, activo.asientoBajaId,
+      ...activo.depreciaciones.map((d) => d.asientoId), ...activo.ajustes.map((a) => a.asientoId),
+    ].filter(Boolean);
     const asientos = await db(req).asientos_contables.findMany({
       where: { empresaId: empId, id: { in: asientoIds } },
       select: { id: true, numero: true },
     });
     const numeros = new Map(asientos.map((a) => [a.id, a.numero]));
-    const base = serializarActivo({ ...activo, depreciaciones: vigentes });
+    const base = serializarActivo({ ...activo, depreciaciones: vigentes, ajustes: ajustesVig });
+    const ultimoAjuste = af.ajustesVigentes(ajustesVig).pop();
+    const depreciable = activo.categoria?.depreciable !== false && activo.vidaUtilMeses > 0;
     res.json({
       success: true,
       data: {
         ...base,
+        movimientos: activo.movimientos,
         asientoAltaNumero: numeros.get(activo.asientoAltaId) || null,
         asientoBajaNumero: numeros.get(activo.asientoBajaId) || null,
         depreciaciones: activo.depreciaciones.map((d) => ({
           ...d, valor: num(d.valor), acumulada: num(d.acumulada), valorLibros: num(d.valorLibros),
           asientoNumero: numeros.get(d.asientoId) || null,
         })),
-        proyeccion: af.proyectarDepreciacion(activo, vigentes, { depreciable: activo.categoria?.depreciable !== false }),
+        ajustes: activo.ajustes.map((a) => ({
+          ...a,
+          valor: num(a.valor), valorLibrosAntes: num(a.valorLibrosAntes), valorLibrosDespues: num(a.valorLibrosDespues),
+          asientoNumero: numeros.get(a.asientoId) || null,
+          anulable: !a.anulado && a.id === ultimoAjuste?.id && !vigentes.some((d) => d.periodo > a.periodo),
+        })),
+        vidaRestanteMeses: depreciable ? af.vidaRestanteActual(activo, vigentes, ajustesVig) : 0,
+        proyeccion: af.proyectarDepreciacion(activo, vigentes, { depreciable, ajustes: ajustesVig }),
       },
     });
   } catch (err) {
@@ -672,11 +844,13 @@ router.put('/:id', async (req, res) => {
     const empId = empresaId(req);
     const actual = await db(req).activos_fijos.findFirst({
       where: { id: toInt(req.params.id), empresaId: empId },
-      include: { _count: { select: { depreciaciones: true } } },
+      include: { _count: { select: { depreciaciones: true, ajustes: true } } },
     });
     if (!actual) return res.status(404).json({ success: false, mensaje: 'Activo fijo no encontrado' });
     const body = { ...(req.body || {}) };
     delete body.codigo; delete body.estado; delete body.asientoAltaId; delete body.asientoBajaId;
+    // Ubicación y responsable cambian solo por traslado (queda historial y acta).
+    delete body.ubicacion; delete body.responsable;
 
     if (!af.ESTADOS_VIGENTES.includes(actual.estado)) {
       // Activo dado de baja: solo se pueden corregir observaciones.
@@ -684,8 +858,8 @@ router.put('/:id', async (req, res) => {
       if (permitidos.length) throw new Error('El activo está dado de baja; solo se pueden editar las observaciones');
     }
     const tocaFinanciero = CAMPOS_FINANCIEROS.filter((c) => c in body && !mismoValorFinanciero(c, body[c], actual[c]));
-    if (tocaFinanciero.length && (actual._count.depreciaciones > 0 || actual.asientoAltaId)) {
-      throw new Error('El activo ya tiene depreciaciones o asiento de alta: no se pueden cambiar categoría, fechas, costo, residual ni vida útil');
+    if (tocaFinanciero.length && (actual._count.depreciaciones > 0 || actual._count.ajustes > 0 || actual.asientoAltaId)) {
+      throw new Error('El activo ya tiene depreciaciones, ajustes o asiento de alta: no se pueden cambiar categoría, fechas, costo, residual ni vida útil (use un ajuste de valor)');
     }
     if (!tocaFinanciero.length) CAMPOS_FINANCIEROS.forEach((c) => delete body[c]);
 
@@ -702,10 +876,10 @@ router.delete('/:id', async (req, res) => {
     const empId = empresaId(req);
     const actual = await db(req).activos_fijos.findFirst({
       where: { id: toInt(req.params.id), empresaId: empId },
-      include: { _count: { select: { depreciaciones: true } } },
+      include: { _count: { select: { depreciaciones: true, ajustes: true } } },
     });
     if (!actual) return res.status(404).json({ success: false, mensaje: 'Activo fijo no encontrado' });
-    if (actual._count.depreciaciones > 0 || actual.asientoAltaId || actual.asientoBajaId) {
+    if (actual._count.depreciaciones > 0 || actual._count.ajustes > 0 || actual.asientoAltaId || actual.asientoBajaId) {
       throw new Error('El activo tiene movimientos contables; regístrelo como baja en lugar de eliminarlo');
     }
     await db(req).activos_fijos.delete({ where: { id: actual.id } });
@@ -721,13 +895,15 @@ router.get('/:id/baja/calculo', async (req, res) => {
     const empId = empresaId(req);
     const activo = await db(req).activos_fijos.findFirst({
       where: { id: toInt(req.params.id), empresaId: empId },
-      include: { categoria: true, depreciaciones: { where: { anulada: false } } },
+      include: { categoria: true, depreciaciones: { where: { anulada: false } }, ajustes: { where: { anulado: false } } },
     });
     if (!activo) return res.status(404).json({ success: false, mensaje: 'Activo fijo no encontrado' });
     const venta = req.query.tipo === 'VENTA' ? num(req.query.valorVenta) : 0;
+    const valor = af.resumenValor(activo, activo.depreciaciones, activo.ajustes);
     const calculo = af.calcularBaja({
-      costo: activo.costoAdquisicion,
-      acumulada: af.acumuladaActual(activo, activo.depreciaciones),
+      costo: valor.costoTotal,
+      acumulada: valor.acumulada,
+      deterioro: valor.deterioro,
       valorVenta: venta,
     });
     // Aviso si faltan meses de depreciación hasta el mes anterior a la baja.
@@ -741,6 +917,72 @@ router.get('/:id/baja/calculo', async (req, res) => {
     res.json({ success: true, data: { ...calculo, mesesSinDepreciar, siguientePeriodo: siguiente } });
   } catch (err) {
     errorCliente(res, err, 'GET /activos-fijos/:id/baja/calculo:');
+  }
+});
+
+router.post('/:id/ajustes', async (req, res) => {
+  try {
+    const b = req.body || {};
+    const r = await af.registrarAjuste({
+      db: db(req),
+      empresaId: empresaId(req),
+      activoId: toInt(req.params.id),
+      tipo: b.tipo,
+      fecha: b.fecha,
+      valor: b.valor,
+      nuevoValor: b.nuevoValor,
+      vidaRestanteMeses: b.vidaRestanteMeses,
+      descripcion: texto(b.descripcion, 500),
+      cuentaContrapartidaId: toInt(b.cuentaContrapartidaId),
+      usuarioId: usuarioId(req),
+    });
+    res.status(201).json({
+      success: true,
+      mensaje: `Ajuste registrado (${af.ETIQUETA_AJUSTE[b.tipo].toLowerCase()}): valor en libros $${r.valorLibrosAntes.toFixed(2)} → $${r.valorLibrosDespues.toFixed(2)} — asiento ${r.asiento.numero}`,
+      data: r,
+    });
+  } catch (err) {
+    errorCliente(res, err, 'POST /activos-fijos/:id/ajustes:');
+  }
+});
+
+// ─── Traslados y acta de entrega-recepción ───────────────────────────
+router.post('/:id/traslados', async (req, res) => {
+  try {
+    const b = req.body || {};
+    const movimiento = await af.registrarTraslado({
+      db: db(req), empresaId: empresaId(req), activoId: toInt(req.params.id),
+      fecha: b.fecha, ubicacionNueva: b.ubicacionNueva, responsableNuevo: b.responsableNuevo, motivo: b.motivo,
+      usuarioId: usuarioId(req),
+    });
+    res.status(201).json({ success: true, mensaje: 'Traslado registrado', data: movimiento });
+  } catch (err) {
+    errorCliente(res, err, 'POST /activos-fijos/:id/traslados:');
+  }
+});
+
+// GET /:id/acta?movimientoId= — sin movimiento, acta de la asignación vigente.
+router.get('/:id/acta', async (req, res) => {
+  try {
+    const empId = empresaId(req);
+    const activo = await db(req).activos_fijos.findFirst({ where: { id: toInt(req.params.id), empresaId: empId }, include: INCLUDE_LISTADO });
+    if (!activo) return res.status(404).json({ success: false, mensaje: 'Activo fijo no encontrado' });
+    let movimiento = null;
+    if (req.query.movimientoId) {
+      movimiento = await db(req).activos_fijos_movimientos.findFirst({
+        where: { id: toInt(req.query.movimientoId), activoFijoId: activo.id, empresaId: empId },
+      });
+      if (!movimiento) return res.status(404).json({ success: false, mensaje: 'Traslado no encontrado' });
+    }
+    const config = await db(req).configuracion_sri.findFirst({ where: { empresaId: empId }, select: { razonSocial: true, ruc: true, dirMatriz: true } });
+    const empresa = {
+      razonSocial: config?.razonSocial || req.empresa?.razonSocial,
+      ruc: config?.ruc || req.empresa?.ruc,
+      direccion: config?.dirMatriz || req.empresa?.direccion,
+    };
+    enviarActaEntregaPdf({ empresa, activo: serializarActivo(activo), movimiento }, res);
+  } catch (err) {
+    errorCliente(res, err, 'GET /activos-fijos/:id/acta:');
   }
 });
 

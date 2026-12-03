@@ -2480,6 +2480,14 @@ model activos_fijos_categorias {
   cuentaActivoId          Int?
   cuentaDepAcumuladaId    Int?
   cuentaGastoDepId        Int?
+  // Cuentas de ajustes de valor (fase PRO): deterioro (NIC 36) y
+  // superávit por revaluación (NIC 16).
+  cuentaDeterioroAcumId   Int?
+  cuentaGastoDeterioroId  Int?
+  cuentaSuperavitRevalId  Int?
+  // Vida útil tributaria (art. 28 RLRTI) para el reporte de depreciación
+  // deducible; null = igual a la contable.
+  vidaUtilTributariaAnios Decimal? @db.Decimal(5, 2)
   activo                  Boolean  @default(true)
   createdAt               DateTime @default(now())
   updatedAt               DateTime @updatedAt
@@ -2532,6 +2540,8 @@ model activos_fijos {
 
   categoria      activos_fijos_categorias       @relation(fields: [categoriaId], references: [id])
   depreciaciones activos_fijos_depreciaciones[]
+  ajustes        activos_fijos_ajustes[]
+  movimientos    activos_fijos_movimientos[]
 
   @@unique([empresaId, codigo])
   @@index([empresaId])
@@ -2559,4 +2569,55 @@ model activos_fijos_depreciaciones {
   @@index([empresaId, periodo])
   @@index([activoFijoId])
   @@map("activos_fijos_depreciaciones")
+}
+
+// Ajustes de valor: mejoras capitalizables, revaluación (NIC 16) y deterioro
+// o su reversión (NIC 36). Cada ajuste fija el valor en libros y la vida útil
+// restante desde la que se recalcula la depreciación de los meses siguientes.
+model activos_fijos_ajustes {
+  id                    Int      @id @default(autoincrement())
+  empresaId             Int
+  activoFijoId          Int
+  // MEJORA | REVALUACION | DETERIORO | REVERSION_DETERIORO
+  tipo                  String   @db.VarChar(25)
+  fecha                 DateTime
+  periodo               String   @db.VarChar(7)
+  // Importe del ajuste; en REVALUACION es la variación (+ o −) del valor.
+  valor                 Decimal  @db.Decimal(14, 2)
+  valorLibrosAntes      Decimal  @db.Decimal(14, 2)
+  valorLibrosDespues    Decimal  @db.Decimal(14, 2)
+  vidaRestanteMeses     Int
+  descripcion           String?  @db.VarChar(500)
+  cuentaContrapartidaId Int?
+  asientoId             Int?
+  anulado               Boolean  @default(false)
+  usuarioId             Int?
+  createdAt             DateTime @default(now())
+
+  activoFijo activos_fijos @relation(fields: [activoFijoId], references: [id], onDelete: Cascade)
+
+  @@index([empresaId])
+  @@index([activoFijoId])
+  @@map("activos_fijos_ajustes")
+}
+
+// Traslados de ubicación o custodio, con acta de entrega-recepción.
+model activos_fijos_movimientos {
+  id                  Int      @id @default(autoincrement())
+  empresaId           Int
+  activoFijoId        Int
+  fecha               DateTime
+  ubicacionAnterior   String?  @db.VarChar(150)
+  ubicacionNueva      String?  @db.VarChar(150)
+  responsableAnterior String?  @db.VarChar(150)
+  responsableNuevo    String?  @db.VarChar(150)
+  motivo              String?  @db.VarChar(500)
+  usuarioId           Int?
+  createdAt           DateTime @default(now())
+
+  activoFijo activos_fijos @relation(fields: [activoFijoId], references: [id], onDelete: Cascade)
+
+  @@index([empresaId])
+  @@index([activoFijoId])
+  @@map("activos_fijos_movimientos")
 }

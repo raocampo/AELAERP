@@ -237,7 +237,7 @@ async function calcularF104(db, empresaId, anio, mes) {
       select: {
         subtotal0: true, subtotal5: true, subtotal12: true, subtotal15: true,
         subtotalNoObjeto: true, subtotalExento: true,
-        totalIva: true, importeTotal: true,
+        totalIva: true, importeTotal: true, tipoGasto: true,
       },
     });
 
@@ -253,7 +253,15 @@ async function calcularF104(db, empresaId, anio, mes) {
     let comprasSubtotalNoObjeto = 0;
     let comprasSubtotalExento = 0;
     let ivaCompras        = 0;
+    // Compras clasificadas como Activo Fijo: se informan aparte en los
+    // casilleros 501/511/521 del F104 (gravadas, con derecho a crédito).
+    let afSubtotal12 = 0;
+    let afSubtotal15 = 0;
     compras.forEach((c) => {
+      if (c.tipoGasto === 'ACTIVO_FIJO') {
+        afSubtotal12 += d(c.subtotal12);
+        afSubtotal15 += d(c.subtotal15);
+      }
       comprasSubtotal0  += d(c.subtotal0);
       comprasSubtotal5  += d(c.subtotal5);
       comprasSubtotal12 += d(c.subtotal12);
@@ -459,6 +467,7 @@ async function calcularF104(db, empresaId, anio, mes) {
         subtotalNoObjeto:    parseFloat(comprasSubtotalNoObjeto.toFixed(2)),
         subtotalExento:      parseFloat(comprasSubtotalExento.toFixed(2)),
         ivaCompras:          parseFloat(ivaCompras.toFixed(2)),
+        activosFijos:        { subtotal12: parseFloat(afSubtotal12.toFixed(2)), subtotal15: parseFloat(afSubtotal15.toFixed(2)) },
         liquidaciones:       { subtotal0: parseFloat(liqSubtotal0.toFixed(2)), subtotal5: parseFloat(liqSubtotal5.toFixed(2)), subtotal12: parseFloat(liqSubtotal12.toFixed(2)), subtotal15: parseFloat(liqSubtotal15.toFixed(2)), iva: parseFloat(liqIva.toFixed(2)) },
         ncRecibidas:         { subtotal: ncReciSubtotal, iva: ncReciIva, cantidad: ncReci.length },
         ivaCreditoFiscal,
@@ -537,6 +546,9 @@ function casillerosF104(f104) {
   const ivaDif0Compras = round2(compBase12 * 0.12 + compBase15 * 0.15);
   const iva5Compras   = round2(compBase5 * 0.05);
   const baseTotalCompras = round2(compBase0 + compBase12 + compBase15 + compBase5);
+  const af = c.activosFijos || { subtotal12: 0, subtotal15: 0 };
+  const afBase = round2(af.subtotal12 + af.subtotal15);
+  const afIva = round2(af.subtotal12 * 0.12 + af.subtotal15 * 0.15);
 
   const r  = f104.resultado;
   const re = f104.retencionesEmitidas;
@@ -550,7 +562,8 @@ function casillerosF104(f104) {
       { cas: '431/441', desc: 'Transferencias no objeto o exentas de IVA (informativo, fuera del total 429)', base: v.subtotalNoObjeto, iva: null },
     ],
     compras: [
-      { cas: '500/510/520', desc: 'Adquisiciones gravadas tarifa general (12%/15%), con derecho a crédito', base: round2(compBase12 + compBase15), iva: ivaDif0Compras },
+      { cas: '500/510/520', desc: 'Adquisiciones gravadas tarifa general (12%/15%), con derecho a crédito (excluye activos fijos)', base: round2(compBase12 + compBase15 - afBase), iva: round2(ivaDif0Compras - afIva) },
+      { cas: '501/511/521', desc: 'Adquisiciones locales de activos fijos gravadas tarifa general, con derecho a crédito (compras clasificadas como Activo Fijo)', base: afBase, iva: afIva },
       { cas: '540/550/560', desc: 'Adquisiciones gravadas tarifa 5% (materiales de construcción)', base: compBase5, iva: iva5Compras },
       { cas: '506/507/516/517', desc: 'Adquisiciones tarifa 0%', base: compBase0, iva: 0 },
       { cas: '509/519/529', desc: 'TOTAL ADQUISICIONES Y PAGOS', base: baseTotalCompras, iva: c.ivaCreditoFiscal, destacado: true },
@@ -619,7 +632,7 @@ const NOMBRES_MES = [
 // proporcionalidad (563) es 1.0000 cuando no hay ventas mixtas gravadas/
 // exentas — antes se excluía todo ese bloque por prudencia, ahora se incluye.
 // Deja en blanco / con nota los casilleros que el sistema aún no puede
-// determinar solo (activos fijos por separado, exportaciones, importaciones
+// determinar solo (ventas de activos fijos, exportaciones, importaciones
 // DIM/DAU, tarifa turística variable, ventas a crédito 480-485, arrastre de NC).
 // Query: ?anio=2025&mes=3
 router.get('/f104/pdf', async (req, res) => {
@@ -648,7 +661,7 @@ router.get('/f104/pdf', async (req, res) => {
     const ML = doc.page.margins.left;
     const Wtotal = doc.page.width - ML - doc.page.margins.right;
     const yAviso = doc.y;
-    const textoAviso = 'Documento de apoyo para declarar en SRI en Línea — NO es el formulario oficial ni lo reemplaza. Verifique cada casillero contra el sistema del SRI antes de presentar la declaración. Los casilleros no soportados por AELA (activos fijos por separado, exportaciones, importaciones, tarifa turística variable, ventas/compras a crédito, notas de crédito por compensar) se detallan al final.';
+    const textoAviso = 'Documento de apoyo para declarar en SRI en Línea — NO es el formulario oficial ni lo reemplaza. Verifique cada casillero contra el sistema del SRI antes de presentar la declaración. Los casilleros no soportados por AELA (ventas de activos fijos, exportaciones, importaciones, tarifa turística variable, ventas/compras a crédito, notas de crédito por compensar) se detallan al final.';
     const altoAviso = doc.heightOfString(textoAviso, { width: Wtotal - 12 }) + 10;
     doc.rect(ML, yAviso, Wtotal, altoAviso).fillAndStroke('#fef3c7', '#f59e0b');
     doc.fillColor('#78350f').fontSize(7.5).font('Helvetica')
@@ -702,7 +715,7 @@ router.get('/f104/pdf', async (req, res) => {
     doc.fontSize(9).font('Helvetica-Bold').text('Casilleros no incluidos — requieren revisión y llenado manual');
     doc.font('Helvetica').fontSize(7.5).fillColor('#334155');
     [
-      'Activos fijos por separado (402/412/422, 501/511/521): AELA no distingue compra/venta de activo fijo del resto.',
+      'Ventas de activos fijos (402/412/422): AELA no distingue en la factura de venta si el bien es un activo fijo. Las compras de activos fijos (501/511/521) se toman de las compras clasificadas como "Activo Fijo".',
       'Exportaciones de bienes y servicios (407/408/417/418): no se registran en AELA.',
       'Importaciones de bienes, servicios y activos fijos (503/504/505 y DIM/DAU): revisar aduana manualmente.',
       'Tarifa turística variable (410/420/430, requiere casilla 203): no aplica salvo sector turismo.',
@@ -1393,5 +1406,8 @@ router.get('/disponibles', async (req, res) => {
     res.status(500).json({ ok: false, mensaje: err.message });
   }
 });
+
+// Expuesto para pruebas (mismo patrón que obtenerBalanceGeneral en contabilidad.js).
+router.casillerosF104 = casillerosF104;
 
 module.exports = router;

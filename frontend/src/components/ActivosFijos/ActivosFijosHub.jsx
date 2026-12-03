@@ -90,7 +90,7 @@ function Modal({ titulo, onClose, children, ancho = 'md' }) {
 // ─── Formulario de activo (nuevo / editar) ───────────────────────────────────
 function FormActivo({ activo, categorias, onClose, onSaved }) {
   const editando = Boolean(activo);
-  const bloqueado = editando && (activo.asientoAltaId || activo.tieneDepreciaciones);
+  const bloqueado = editando && (activo.asientoAltaId || activo.tieneDepreciaciones || activo.tieneAjustes);
   const cuentas = useCuentasMovimiento();
   const [compras, setCompras] = useState([]);
   const [centros, setCentros] = useState([]);
@@ -177,7 +177,7 @@ function FormActivo({ activo, categorias, onClose, onSaved }) {
         {error && <div className="af-alert af-alert-error">{error}</div>}
         {bloqueado && (
           <div className="af-alert af-alert-info">
-            Este activo ya tiene asiento de alta o depreciaciones: los datos de costo, fechas, vida útil y categoría no se pueden cambiar.
+            Este activo ya tiene asiento de alta, depreciaciones o ajustes: costo, fechas, vida útil y categoría no se pueden cambiar. Para modificar su valor use "Ajuste de valor".
           </div>
         )}
 
@@ -205,8 +205,16 @@ function FormActivo({ activo, categorias, onClose, onSaved }) {
             <label className="af-field"><span>Marca</span><input value={form.marca || ''} onChange={(e) => set('marca', e.target.value)} maxLength={100} /></label>
             <label className="af-field"><span>Modelo</span><input value={form.modelo || ''} onChange={(e) => set('modelo', e.target.value)} maxLength={100} /></label>
             <label className="af-field"><span>Serie</span><input value={form.serie || ''} onChange={(e) => set('serie', e.target.value)} maxLength={100} /></label>
-            <label className="af-field"><span>Ubicación</span><input value={form.ubicacion || ''} onChange={(e) => set('ubicacion', e.target.value)} maxLength={150} /></label>
-            <label className="af-field"><span>Responsable / custodio</span><input value={form.responsable || ''} onChange={(e) => set('responsable', e.target.value)} maxLength={150} /></label>
+            <label className="af-field">
+              <span>Ubicación</span>
+              <input value={form.ubicacion || ''} onChange={(e) => set('ubicacion', e.target.value)} maxLength={150} disabled={editando} />
+              {editando && <small className="af-ayuda">Cámbiela con "Trasladar"</small>}
+            </label>
+            <label className="af-field">
+              <span>Responsable / custodio</span>
+              <input value={form.responsable || ''} onChange={(e) => set('responsable', e.target.value)} maxLength={150} disabled={editando} />
+              {editando && <small className="af-ayuda">Cámbielo con "Trasladar"</small>}
+            </label>
             {centros.length > 0 && (
               <label className="af-field">
                 <span>Centro de costo</span>
@@ -447,6 +455,169 @@ function FormBaja({ activo, onClose, onSaved }) {
   );
 }
 
+// Abre un PDF del backend en otra pestaña (con el token del usuario).
+async function abrirPdf(url, onError) {
+  try {
+    const r = await api.get(url, { responseType: 'blob' });
+    const objectUrl = URL.createObjectURL(new Blob([r.data], { type: 'application/pdf' }));
+    window.open(objectUrl, '_blank', 'noopener');
+    setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
+  } catch {
+    onError('No se pudo generar el PDF');
+  }
+}
+
+const TIPO_AJUSTE = {
+  MEJORA: { label: 'Mejora (adición que aumenta el costo)', contra: 'Cuenta de pago (caja, banco, CxP)', contraRequerida: true },
+  REVALUACION: { label: 'Revaluación a valor razonable (NIC 16)', contra: 'Contrapartida (vacío = superávit por revaluación)', contraRequerida: false },
+  DETERIORO: { label: 'Deterioro (NIC 36)', contra: 'Gasto por deterioro (vacío = el de la categoría)', contraRequerida: false },
+  REVERSION_DETERIORO: { label: 'Reversión de deterioro', contra: 'Cuenta de ingreso por reversión', contraRequerida: true },
+};
+
+function FormAjuste({ activo, onClose, onSaved }) {
+  const cuentas = useCuentasMovimiento();
+  const [form, setForm] = useState({
+    tipo: 'MEJORA', fecha: new Date().toISOString().slice(0, 10), valor: '', nuevoValor: '',
+    vidaRestanteMeses: activo.vidaRestanteMeses ? String(activo.vidaRestanteMeses) : '', descripcion: '', cuentaContrapartidaId: '',
+  });
+  const [guardando, setGuardando] = useState(false);
+  const [error, setError] = useState('');
+  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
+  const depreciable = activo.categoria?.depreciable !== false && activo.vidaUtilMeses > 0;
+  const info = TIPO_AJUSTE[form.tipo];
+
+  const efecto = form.tipo === 'REVALUACION'
+    ? (Number(form.nuevoValor) || 0) - activo.valorLibros
+    : (form.tipo === 'DETERIORO' ? -1 : 1) * (Number(form.valor) || 0);
+  const despues = activo.valorLibros + efecto;
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError('');
+    setGuardando(true);
+    try {
+      const r = await api.post(`/activos-fijos/${activo.id}/ajustes`, {
+        ...form, cuentaContrapartidaId: form.cuentaContrapartidaId || null,
+        vidaRestanteMeses: depreciable ? form.vidaRestanteMeses : null,
+      });
+      onSaved(r.data?.mensaje || 'Ajuste registrado');
+    } catch (err) {
+      setError(mensajeError(err, 'No se pudo registrar el ajuste'));
+    } finally {
+      setGuardando(false);
+    }
+  };
+
+  return (
+    <Modal titulo={`Ajuste de valor — ${activo.codigo} ${activo.nombre}`} onClose={onClose}>
+      <form onSubmit={handleSubmit} className="af-form">
+        {error && <div className="af-alert af-alert-error">{error}</div>}
+        <div className="af-grid af-grid-2">
+          <label className="af-field af-col-2">
+            <span>Tipo de ajuste *</span>
+            <select value={form.tipo} onChange={(e) => set('tipo', e.target.value)}>
+              {Object.entries(TIPO_AJUSTE).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+            </select>
+          </label>
+          <label className="af-field">
+            <span>Fecha *</span>
+            <input type="date" value={form.fecha} onChange={(e) => set('fecha', e.target.value)} required />
+            <small className="af-ayuda">Se aplica al cierre de ese mes; su depreciación debe estar registrada</small>
+          </label>
+          {form.tipo === 'REVALUACION' ? (
+            <label className="af-field">
+              <span>Nuevo valor razonable *</span>
+              <input type="number" step="0.01" min="0.01" value={form.nuevoValor} onChange={(e) => set('nuevoValor', e.target.value)} required />
+            </label>
+          ) : (
+            <label className="af-field">
+              <span>Valor *</span>
+              <input type="number" step="0.01" min="0.01" value={form.valor} onChange={(e) => set('valor', e.target.value)} required />
+              {form.tipo === 'REVERSION_DETERIORO' && <small className="af-ayuda">Máximo: ${formatMoney(activo.deterioroAcumulado)}</small>}
+            </label>
+          )}
+          {depreciable && (
+            <label className="af-field">
+              <span>Vida útil restante (meses)</span>
+              <input type="number" min="0" max="1200" value={form.vidaRestanteMeses} onChange={(e) => set('vidaRestanteMeses', e.target.value)} />
+              <small className="af-ayuda">Actual: {activo.vidaRestanteMeses} meses{form.tipo === 'MEJORA' ? '; amplíela si la mejora extiende la vida del bien' : ''}</small>
+            </label>
+          )}
+          <SelectCuenta label={info.contra} value={form.cuentaContrapartidaId} cuentas={cuentas} requerido={info.contraRequerida}
+            onChange={(v) => set('cuentaContrapartidaId', v)} />
+          <label className="af-field af-col-2">
+            <span>Descripción / sustento</span>
+            <input value={form.descripcion} onChange={(e) => set('descripcion', e.target.value)} maxLength={500}
+              placeholder={form.tipo === 'REVALUACION' ? 'Ej. Avalúo perito Nº 123' : ''} />
+          </label>
+        </div>
+        <div className="af-calculo">
+          <table className="af-tabla af-tabla-compacta">
+            <tbody>
+              <tr><td>Valor en libros actual</td><td className="num">${formatMoney(activo.valorLibros)}</td></tr>
+              <tr><td>{efecto >= 0 ? 'Aumento' : 'Disminución'}</td><td className="num">${formatMoney(Math.abs(efecto))}</td></tr>
+              <tr><td><strong>Valor en libros después del ajuste</strong></td><td className="num"><strong>${formatMoney(despues)}</strong></td></tr>
+              {depreciable && Number(form.vidaRestanteMeses) > 0 && (
+                <tr><td>Nueva cuota mensual aprox.</td><td className="num">${formatMoney(Math.max(0, despues - activo.valorResidual) / Number(form.vidaRestanteMeses))}</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+        <div className="af-modal-actions">
+          <button type="button" className="af-btn af-btn-secondary" onClick={onClose}>Cancelar</button>
+          <button type="submit" className="af-btn af-btn-primary" disabled={guardando}>{guardando ? 'Registrando…' : 'Registrar ajuste'}</button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+function FormTraslado({ activo, onClose, onSaved }) {
+  const [form, setForm] = useState({
+    fecha: new Date().toISOString().slice(0, 10), ubicacionNueva: activo.ubicacion || '', responsableNuevo: activo.responsable || '', motivo: '',
+  });
+  const [guardando, setGuardando] = useState(false);
+  const [error, setError] = useState('');
+  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError('');
+    setGuardando(true);
+    try {
+      const r = await api.post(`/activos-fijos/${activo.id}/traslados`, form);
+      onSaved('Traslado registrado', r.data?.data);
+    } catch (err) {
+      setError(mensajeError(err, 'No se pudo registrar el traslado'));
+    } finally {
+      setGuardando(false);
+    }
+  };
+
+  return (
+    <Modal titulo={`Trasladar ${activo.codigo} ${activo.nombre}`} onClose={onClose}>
+      <form onSubmit={handleSubmit} className="af-form">
+        {error && <div className="af-alert af-alert-error">{error}</div>}
+        <p className="af-ayuda">Actual: {activo.ubicacion || 'sin ubicación'} · {activo.responsable || 'sin responsable'}</p>
+        <div className="af-grid af-grid-2">
+          <label className="af-field">
+            <span>Fecha *</span>
+            <input type="date" value={form.fecha} onChange={(e) => set('fecha', e.target.value)} required />
+          </label>
+          <span />
+          <label className="af-field"><span>Nueva ubicación</span><input value={form.ubicacionNueva} onChange={(e) => set('ubicacionNueva', e.target.value)} maxLength={150} /></label>
+          <label className="af-field"><span>Nuevo responsable / custodio</span><input value={form.responsableNuevo} onChange={(e) => set('responsableNuevo', e.target.value)} maxLength={150} /></label>
+          <label className="af-field af-col-2"><span>Motivo</span><input value={form.motivo} onChange={(e) => set('motivo', e.target.value)} maxLength={500} /></label>
+        </div>
+        <div className="af-modal-actions">
+          <button type="button" className="af-btn af-btn-secondary" onClick={onClose}>Cancelar</button>
+          <button type="submit" className="af-btn af-btn-primary" disabled={guardando}>{guardando ? 'Guardando…' : 'Registrar traslado'}</button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
 // ─── Detalle de un activo ────────────────────────────────────────────────────
 function DetalleActivo({ activoId, categorias, puedeGestionar, onVolver, onToast }) {
   const [activo, setActivo] = useState(null);
@@ -465,6 +636,17 @@ function DetalleActivo({ activoId, categorias, puedeGestionar, onVolver, onToast
 
   useEffect(() => { cargar(); }, [cargar]);
 
+  const anularAjuste = async (a) => {
+    if (!window.confirm('¿Anular este ajuste? Se generará un asiento de reverso.')) return;
+    try {
+      const r = await api.post(`/activos-fijos/ajustes/${a.id}/anular`);
+      onToast(r.data?.mensaje || 'Ajuste anulado');
+      cargar();
+    } catch (err) {
+      setError(mensajeError(err, 'No se pudo anular el ajuste'));
+    }
+  };
+
   const eliminar = async () => {
     if (!window.confirm(`¿Eliminar ${activo.codigo}? Solo es posible si no tiene movimientos contables.`)) return;
     try {
@@ -482,7 +664,9 @@ function DetalleActivo({ activoId, categorias, puedeGestionar, onVolver, onToast
   const vigente = ['ACTIVO', 'DEPRECIADO'].includes(activo.estado);
   const depreciable = activo.categoria?.depreciable !== false;
   const tieneDepreciaciones = activo.depreciaciones.some((d) => !d.anulada);
-  const pct = activo.costoAdquisicion > 0 ? Math.min(100, Math.round((activo.depreciacionAcumulada / (activo.costoAdquisicion - activo.valorResidual || 1)) * 100)) : 0;
+  const baseTotal = activo.costoTotal - activo.valorResidual - activo.deterioroAcumulado;
+  const pct = baseTotal > 0 ? Math.min(100, Math.round((activo.depreciacionAcumulada / baseTotal) * 100)) : 0;
+  const errorPdf = (m) => setError(m);
 
   return (
     <div className="af-hub">
@@ -494,21 +678,30 @@ function DetalleActivo({ activoId, categorias, puedeGestionar, onVolver, onToast
             {activo.codigo} · {activo.categoria?.nombre} · <span className={`af-badge af-badge-${activo.estado.toLowerCase()}`}>{ESTADO_LABEL[activo.estado]}</span>
           </p>
         </div>
-        {puedeGestionar && (
-          <div className="af-hub-header-actions">
-            <button type="button" className="af-btn af-btn-secondary" onClick={() => setModal('editar')}>Editar</button>
-            {vigente && <button type="button" className="af-btn af-btn-danger" onClick={() => setModal('baja')}>Baja / venta</button>}
-            {vigente && !tieneDepreciaciones && !activo.asientoAltaId && (
-              <button type="button" className="af-btn af-btn-secondary" onClick={eliminar}>Eliminar</button>
-            )}
-          </div>
-        )}
+        <div className="af-hub-header-actions">
+          <button type="button" className="af-btn af-btn-secondary" onClick={() => abrirPdf(`/activos-fijos/${activo.id}/acta`, errorPdf)}>Acta de entrega</button>
+          {puedeGestionar && (
+            <>
+              <button type="button" className="af-btn af-btn-secondary" onClick={() => setModal('editar')}>Editar</button>
+              {vigente && <button type="button" className="af-btn af-btn-secondary" onClick={() => setModal('traslado')}>Trasladar</button>}
+              {vigente && <button type="button" className="af-btn af-btn-secondary" onClick={() => setModal('ajuste')}>Ajuste de valor</button>}
+              {vigente && <button type="button" className="af-btn af-btn-danger" onClick={() => setModal('baja')}>Baja / venta</button>}
+              {vigente && !tieneDepreciaciones && !activo.asientoAltaId && !activo.tieneAjustes && (
+                <button type="button" className="af-btn af-btn-secondary" onClick={eliminar}>Eliminar</button>
+              )}
+            </>
+          )}
+        </div>
       </div>
       {error && <div className="af-alert af-alert-error">{error}</div>}
 
       <div className="af-cards">
-        <div className="af-card"><span>Costo</span><strong>${formatMoney(activo.costoAdquisicion)}</strong></div>
+        <div className="af-card">
+          <span>Costo</span><strong>${formatMoney(activo.costoTotal)}</strong>
+          {activo.costoTotal !== activo.costoAdquisicion && <small>Original ${formatMoney(activo.costoAdquisicion)}</small>}
+        </div>
         <div className="af-card"><span>Depreciación acumulada</span><strong>${formatMoney(activo.depreciacionAcumulada)}</strong></div>
+        {activo.deterioroAcumulado > 0 && <div className="af-card"><span>Deterioro acumulado</span><strong>${formatMoney(activo.deterioroAcumulado)}</strong></div>}
         <div className="af-card af-card-destacada"><span>Valor en libros</span><strong>${formatMoney(activo.valorLibros)}</strong></div>
         {depreciable && <div className="af-card"><span>Depreciado</span><strong>{pct}%</strong><div className="af-progress"><div style={{ width: `${pct}%` }} /></div></div>}
       </div>
@@ -533,7 +726,7 @@ function DetalleActivo({ activoId, categorias, puedeGestionar, onVolver, onToast
           {depreciable ? (
             <dl className="af-dl">
               <dt>Método</dt><dd>Línea recta mensual</dd>
-              <dt>Vida útil</dt><dd>{activo.vidaUtilMeses} meses</dd>
+              <dt>Vida útil</dt><dd>{activo.vidaUtilMeses} meses{activo.tieneAjustes ? ` · restante ${activo.vidaRestanteMeses}` : ''}</dd>
               <dt>Inicio</dt><dd>{formatFecha(activo.fechaInicioDepreciacion)}</dd>
               <dt>Valor residual</dt><dd>${formatMoney(activo.valorResidual)}</dd>
               {activo.depreciacionAcumuladaInicial > 0 && <><dt>Acumulada previa</dt><dd>${formatMoney(activo.depreciacionAcumuladaInicial)}</dd></>}
@@ -591,6 +784,73 @@ function DetalleActivo({ activoId, categorias, puedeGestionar, onVolver, onToast
         </section>
       )}
 
+      {activo.ajustes.length > 0 && (
+        <section className="af-panel">
+          <h3>Ajustes de valor</h3>
+          <div className="af-tabla-wrap">
+            <table className="af-tabla">
+              <thead>
+                <tr><th>Fecha</th><th>Tipo</th><th className="num">Valor</th><th className="num">Libros antes</th><th className="num">Libros después</th><th className="num">Vida rest.</th><th>Asiento</th><th>Detalle</th><th /></tr>
+              </thead>
+              <tbody>
+                {activo.ajustes.map((a) => (
+                  <tr key={a.id} className={a.anulado ? 'af-anulada' : ''}>
+                    <td>{formatFecha(a.fecha)}</td>
+                    <td>{TIPO_AJUSTE[a.tipo]?.label.split(' (')[0] || a.tipo}{a.anulado ? ' (anulado)' : ''}</td>
+                    <td className="num">{formatMoney(a.valor)}</td>
+                    <td className="num">{formatMoney(a.valorLibrosAntes)}</td>
+                    <td className="num">{formatMoney(a.valorLibrosDespues)}</td>
+                    <td className="num">{a.vidaRestanteMeses || '—'}</td>
+                    <td>{a.asientoNumero || '—'}</td>
+                    <td>{a.descripcion || ''}</td>
+                    <td>{puedeGestionar && a.anulable && <button type="button" className="af-btn af-btn-link af-texto-peligro" onClick={() => anularAjuste(a)}>Anular</button>}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+
+      {activo.movimientos.length > 0 && (
+        <section className="af-panel">
+          <h3>Traslados</h3>
+          <div className="af-tabla-wrap">
+            <table className="af-tabla">
+              <thead><tr><th>Fecha</th><th>Ubicación</th><th>Responsable</th><th>Motivo</th><th /></tr></thead>
+              <tbody>
+                {activo.movimientos.map((m) => (
+                  <tr key={m.id}>
+                    <td>{formatFecha(m.fecha)}</td>
+                    <td>{m.ubicacionAnterior || '—'} → {m.ubicacionNueva || '—'}</td>
+                    <td>{m.responsableAnterior || '—'} → {m.responsableNuevo || '—'}</td>
+                    <td>{m.motivo || ''}</td>
+                    <td><button type="button" className="af-btn af-btn-link" onClick={() => abrirPdf(`/activos-fijos/${activo.id}/acta?movimientoId=${m.id}`, errorPdf)}>Acta</button></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+
+      {modal === 'ajuste' && (
+        <FormAjuste activo={activo} onClose={() => setModal(null)} onSaved={(m) => { setModal(null); onToast(m); cargar(); }} />
+      )}
+      {modal === 'traslado' && (
+        <FormTraslado
+          activo={activo}
+          onClose={() => setModal(null)}
+          onSaved={(m, mov) => {
+            setModal(null);
+            onToast(m);
+            cargar();
+            if (mov && window.confirm('¿Generar el acta de entrega-recepción del traslado?')) {
+              abrirPdf(`/activos-fijos/${activo.id}/acta?movimientoId=${mov.id}`, errorPdf);
+            }
+          }}
+        />
+      )}
       {modal === 'editar' && (
         <FormActivo
           activo={{ ...activo, tieneDepreciaciones }}
@@ -607,7 +867,7 @@ function DetalleActivo({ activoId, categorias, puedeGestionar, onVolver, onToast
 }
 
 // ─── Pestaña Activos ─────────────────────────────────────────────────────────
-function TabActivos({ categorias, puedeGestionar, onAbrir, onNuevo, recarga }) {
+function TabActivos({ categorias, puedeGestionar, onAbrir, onNuevo, onImportar, recarga }) {
   const [activos, setActivos] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [filtros, setFiltros] = useState({ estado: 'VIGENTES', categoriaId: '', q: '' });
@@ -644,8 +904,11 @@ function TabActivos({ categorias, puedeGestionar, onAbrir, onNuevo, recarga }) {
   };
 
   const totales = useMemo(() => activos.reduce((t, a) => ({
-    costo: t.costo + a.costoAdquisicion, acumulada: t.acumulada + a.depreciacionAcumulada, libros: t.libros + a.valorLibros,
+    costo: t.costo + a.costoTotal,
+    acumulada: t.acumulada + a.depreciacionAcumulada + a.deterioroAcumulado,
+    libros: t.libros + a.valorLibros,
   }), { costo: 0, acumulada: 0, libros: 0 }), [activos]);
+  const hayDeterioro = activos.some((a) => a.deterioroAcumulado > 0);
 
   return (
     <>
@@ -665,6 +928,7 @@ function TabActivos({ categorias, puedeGestionar, onAbrir, onNuevo, recarga }) {
           <option value="TODOS">Todos</option>
         </select>
         <button type="button" className="af-btn af-btn-secondary" onClick={exportar}>Exportar Excel</button>
+        {puedeGestionar && <button type="button" className="af-btn af-btn-secondary" onClick={onImportar} disabled={!categorias.length}>Importar Excel</button>}
         {puedeGestionar && <button type="button" className="af-btn af-btn-primary" onClick={onNuevo} disabled={!categorias.length}>+ Nuevo activo</button>}
       </div>
       {error && <div className="af-alert af-alert-error">{error}</div>}
@@ -678,7 +942,7 @@ function TabActivos({ categorias, puedeGestionar, onAbrir, onNuevo, recarga }) {
             <thead>
               <tr>
                 <th>Código</th><th>Nombre</th><th>Categoría</th><th>Ubicación</th><th>Adquisición</th>
-                <th className="num">Costo</th><th className="num">Dep. acumulada</th><th className="num">Valor en libros</th><th>Estado</th>
+                <th className="num">Costo</th><th className="num">{hayDeterioro ? 'Dep. y deterioro' : 'Dep. acumulada'}</th><th className="num">Valor en libros</th><th>Estado</th>
               </tr>
             </thead>
             <tbody>
@@ -689,8 +953,8 @@ function TabActivos({ categorias, puedeGestionar, onAbrir, onNuevo, recarga }) {
                   <td>{a.categoria?.nombre}</td>
                   <td>{a.ubicacion || '—'}</td>
                   <td>{formatFecha(a.fechaAdquisicion)}</td>
-                  <td className="num">{formatMoney(a.costoAdquisicion)}</td>
-                  <td className="num">{formatMoney(a.depreciacionAcumulada)}</td>
+                  <td className="num">{formatMoney(a.costoTotal)}</td>
+                  <td className="num">{formatMoney(a.depreciacionAcumulada + a.deterioroAcumulado)}</td>
                   <td className="num"><strong>{formatMoney(a.valorLibros)}</strong></td>
                   <td><span className={`af-badge af-badge-${a.estado.toLowerCase()}`}>{ESTADO_LABEL[a.estado]}</span></td>
                 </tr>
@@ -875,7 +1139,9 @@ function FormCategoria({ categoria, onClose, onSaved }) {
   const [form, setForm] = useState(() => ({
     codigo: '', nombre: '', vidaUtilAnios: '', porcentajeValorResidual: 0, depreciable: true,
     cuentaActivoId: '', cuentaDepAcumuladaId: '', cuentaGastoDepId: '', activo: true,
+    cuentaDeterioroAcumId: '', cuentaGastoDeterioroId: '', cuentaSuperavitRevalId: '', vidaUtilTributariaAnios: '',
     ...(categoria || {}),
+    ...(categoria ? { vidaUtilTributariaAnios: categoria.vidaUtilTributariaAnios ?? '' } : {}),
   }));
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState('');
@@ -889,6 +1155,8 @@ function FormCategoria({ categoria, onClose, onSaved }) {
       codigo: form.codigo, nombre: form.nombre, vidaUtilAnios: form.vidaUtilAnios, porcentajeValorResidual: form.porcentajeValorResidual,
       depreciable: form.depreciable, activo: form.activo,
       cuentaActivoId: form.cuentaActivoId || null, cuentaDepAcumuladaId: form.cuentaDepAcumuladaId || null, cuentaGastoDepId: form.cuentaGastoDepId || null,
+      cuentaDeterioroAcumId: form.cuentaDeterioroAcumId || null, cuentaGastoDeterioroId: form.cuentaGastoDeterioroId || null,
+      cuentaSuperavitRevalId: form.cuentaSuperavitRevalId || null, vidaUtilTributariaAnios: form.vidaUtilTributariaAnios,
     };
     try {
       if (categoria) await api.put(`/activos-fijos/categorias/${categoria.id}`, payload);
@@ -923,6 +1191,12 @@ function FormCategoria({ categoria, onClose, onSaved }) {
                 <span>% valor residual</span>
                 <input type="number" step="0.01" min="0" max="99" value={form.porcentajeValorResidual} onChange={(e) => set('porcentajeValorResidual', e.target.value)} />
               </label>
+              <label className="af-field">
+                <span>Vida útil tributaria (años)</span>
+                <input type="number" step="0.5" min="0.5" max="100" value={form.vidaUtilTributariaAnios} onChange={(e) => set('vidaUtilTributariaAnios', e.target.value)}
+                  placeholder="Igual a la contable" />
+                <small className="af-ayuda">Para el reporte de depreciación deducible (art. 28 RLRTI)</small>
+              </label>
             </>
           )}
           <SelectCuenta label="Cuenta del activo" value={form.cuentaActivoId} cuentas={cuentas} onChange={(v) => set('cuentaActivoId', v)} />
@@ -932,6 +1206,10 @@ function FormCategoria({ categoria, onClose, onSaved }) {
               <SelectCuenta label="Gasto de depreciación" value={form.cuentaGastoDepId} cuentas={cuentas} onChange={(v) => set('cuentaGastoDepId', v)} />
             </>
           )}
+          <p className="af-ayuda af-col-2" style={{ margin: '0.25rem 0 0' }}><strong>Ajustes de valor</strong> (deterioro y revaluación)</p>
+          <SelectCuenta label="Deterioro acumulado" value={form.cuentaDeterioroAcumId} cuentas={cuentas} onChange={(v) => set('cuentaDeterioroAcumId', v)} />
+          <SelectCuenta label="Gasto por deterioro" value={form.cuentaGastoDeterioroId} cuentas={cuentas} onChange={(v) => set('cuentaGastoDeterioroId', v)} />
+          <SelectCuenta label="Superávit por revaluación" value={form.cuentaSuperavitRevalId} cuentas={cuentas} onChange={(v) => set('cuentaSuperavitRevalId', v)} />
           {categoria && (
             <label className="af-check af-col-2">
               <input type="checkbox" checked={form.activo} onChange={(e) => set('activo', e.target.checked)} />
@@ -995,7 +1273,7 @@ function TabCategorias({ categorias, puedeGestionar, onCambio, onToast }) {
         <div className="af-tabla-wrap">
           <table className="af-tabla">
             <thead>
-              <tr><th>Código</th><th>Nombre</th><th className="num">Vida útil</th><th className="num">% residual</th><th>Cta. activo</th><th>Cta. dep. acumulada</th><th>Cta. gasto</th><th className="num">Activos</th><th /></tr>
+              <tr><th>Código</th><th>Nombre</th><th className="num">Vida útil</th><th className="num">% residual</th><th>Cta. activo</th><th>Cta. dep. acumulada</th><th>Cta. gasto</th><th>Cta. deterioro</th><th className="num">Activos</th><th /></tr>
             </thead>
             <tbody>
               {categorias.map((c) => (
@@ -1007,6 +1285,7 @@ function TabCategorias({ categorias, puedeGestionar, onCambio, onToast }) {
                   <td>{cuenta(c.cuentaActivo)}</td>
                   <td>{c.depreciable ? cuenta(c.cuentaDepAcumulada) : '—'}</td>
                   <td>{c.depreciable ? cuenta(c.cuentaGastoDep) : '—'}</td>
+                  <td>{c.cuentaDeterioroAcum ? <span title={c.cuentaDeterioroAcum.nombre}>{c.cuentaDeterioroAcum.codigo}</span> : '—'}</td>
                   <td className="num">{c.totalActivos}</td>
                   <td className="af-acciones">
                     {puedeGestionar && <button type="button" className="af-btn af-btn-link" onClick={() => setModal(c)}>Editar</button>}
@@ -1029,6 +1308,203 @@ function TabCategorias({ categorias, puedeGestionar, onCambio, onToast }) {
   );
 }
 
+// ─── Pestaña Reporte tributario ──────────────────────────────────────────────
+function TabReporteTributario() {
+  const [anio, setAnio] = useState(new Date().getFullYear());
+  const [datos, setDatos] = useState(null);
+  const [cargando, setCargando] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let cancelado = false;
+    setCargando(true);
+    setError('');
+    api.get('/activos-fijos/reporte-tributario', { params: { anio } })
+      .then((r) => { if (!cancelado) setDatos(r.data?.data || null); })
+      .catch((err) => { if (!cancelado) setError(mensajeError(err, 'No se pudo generar el reporte')); })
+      .finally(() => { if (!cancelado) setCargando(false); });
+    return () => { cancelado = true; };
+  }, [anio]);
+
+  const exportar = async () => {
+    try {
+      const r = await api.get('/activos-fijos/reporte-tributario', { params: { anio, formato: 'xlsx' }, responseType: 'blob' });
+      const url = URL.createObjectURL(new Blob([r.data]));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Depreciacion-tributaria-${anio}.xlsx`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      setError('No se pudo exportar');
+    }
+  };
+
+  const t = datos?.totales;
+  return (
+    <>
+      <div className="af-toolbar">
+        <label className="af-field af-field-inline">
+          <span>Año</span>
+          <select value={anio} onChange={(e) => setAnio(Number(e.target.value))}>
+            {Array.from({ length: 6 }, (_, i) => new Date().getFullYear() - i).map((a) => <option key={a} value={a}>{a}</option>)}
+          </select>
+        </label>
+        <div className="af-spacer" />
+        <button type="button" className="af-btn af-btn-secondary" onClick={exportar} disabled={!datos?.filas.length}>Exportar Excel</button>
+      </div>
+      <div className="af-alert af-alert-info">
+        Apoyo para la conciliación tributaria del Formulario 101. Deducible: hasta el costo histórico (con mejoras) dividido para la vida útil
+        tributaria (art. 28 RLRTI). No deducibles: el exceso sobre ese límite, la depreciación del mayor valor por revaluación y el deterioro
+        no realizado. Son diferencias temporarias que pueden originar impuesto diferido; valide el tratamiento con su contador.
+      </div>
+      {error && <div className="af-alert af-alert-error">{error}</div>}
+      {cargando ? <div className="af-loading">Calculando…</div> : datos && (
+        datos.filas.length === 0 ? (
+          <div className="af-vacio-block"><p>No hay depreciaciones ni deterioros registrados en {anio}.</p></div>
+        ) : (
+          <>
+            <div className="af-cards">
+              <div className="af-card"><span>Depreciación contable</span><strong>${formatMoney(t.depreciacionContable)}</strong></div>
+              <div className="af-card"><span>Deducible</span><strong>${formatMoney(t.depreciacionDeducible)}</strong></div>
+              <div className="af-card af-card-destacada"><span>Total no deducible</span><strong>${formatMoney(t.totalNoDeducible)}</strong></div>
+              {t.reversionDeterioro > 0 && <div className="af-card"><span>Reversión de deterioro</span><strong>${formatMoney(t.reversionDeterioro)}</strong></div>}
+            </div>
+            <div className="af-tabla-wrap">
+              <table className="af-tabla">
+                <thead>
+                  <tr>
+                    <th>Código</th><th>Activo</th><th className="num">Meses</th><th className="num">Vida cont./trib.</th>
+                    <th className="num">Contable</th><th className="num">Deducible</th><th className="num">Exceso</th><th className="num">Revaluación</th><th className="num">Deterioro</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {datos.filas.map((f) => (
+                    <tr key={f.activoFijoId}>
+                      <td className="af-codigo">{f.codigo}</td>
+                      <td>{f.nombre}<small className="af-sub">{f.categoria}</small></td>
+                      <td className="num">{f.meses}</td>
+                      <td className="num">{f.vidaUtilContableMeses || '—'} / {f.vidaUtilTributariaMeses || '—'}</td>
+                      <td className="num">{formatMoney(f.depreciacionContable)}</td>
+                      <td className="num">{formatMoney(f.depreciacionDeducible)}</td>
+                      <td className="num">{formatMoney(f.noDeducibleExcesoLimite)}</td>
+                      <td className="num">{formatMoney(f.noDeducibleRevaluacion)}</td>
+                      <td className="num">{formatMoney(f.deterioroNoDeducible)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <td colSpan={4}>Totales {anio}</td>
+                    <td className="num">{formatMoney(t.depreciacionContable)}</td>
+                    <td className="num">{formatMoney(t.depreciacionDeducible)}</td>
+                    <td className="num">{formatMoney(t.noDeducibleExcesoLimite)}</td>
+                    <td className="num">{formatMoney(t.noDeducibleRevaluacion)}</td>
+                    <td className="num">{formatMoney(t.deterioroNoDeducible)}</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </>
+        )
+      )}
+    </>
+  );
+}
+
+// ─── Importación desde Excel ─────────────────────────────────────────────────
+function ModalImportar({ onClose, onImportado }) {
+  const [archivo, setArchivo] = useState(null);
+  const [vista, setVista] = useState(null);
+  const [procesando, setProcesando] = useState(false);
+  const [error, setError] = useState('');
+
+  const descargarPlantilla = async () => {
+    try {
+      const r = await api.get('/activos-fijos/importacion/plantilla', { responseType: 'blob' });
+      const url = URL.createObjectURL(new Blob([r.data]));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'Plantilla-Activos-Fijos.xlsx';
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      setError('No se pudo descargar la plantilla');
+    }
+  };
+
+  const enviar = async (confirmar) => {
+    if (!archivo) return;
+    setError('');
+    setProcesando(true);
+    const fd = new FormData();
+    fd.append('archivo', archivo);
+    try {
+      const r = await api.post(`/activos-fijos/importacion${confirmar ? '?confirmar=1' : ''}`, fd, { headers: { 'Content-Type': 'multipart/form-data' } });
+      if (confirmar) onImportado(r.data?.mensaje || 'Activos importados');
+      else setVista(r.data?.data || null);
+    } catch (err) {
+      setError(mensajeError(err, 'No se pudo procesar el archivo'));
+      if (err?.response?.data?.data?.errores) setVista((v) => ({ ...(v || { validas: [] }), errores: err.response.data.data.errores }));
+    } finally {
+      setProcesando(false);
+    }
+  };
+
+  return (
+    <Modal titulo="Importar activos desde Excel" onClose={onClose} ancho="lg">
+      <div className="af-form">
+        <p className="af-ayuda" style={{ marginTop: 0 }}>
+          Para cargar los activos que ya están en libros: entran como <strong>saldo inicial</strong> (sin asiento), con su depreciación
+          acumulada al corte. Descargue la plantilla, complétela y cárguela; primero se valida y luego confirma. Se importa todo o nada.
+        </p>
+        {error && <div className="af-alert af-alert-error">{error}</div>}
+        <div className="af-toolbar">
+          <button type="button" className="af-btn af-btn-secondary" onClick={descargarPlantilla}>Descargar plantilla</button>
+          <input type="file" accept=".xlsx,.xls" onChange={(e) => { setArchivo(e.target.files?.[0] || null); setVista(null); }} />
+          <button type="button" className="af-btn af-btn-primary" onClick={() => enviar(false)} disabled={!archivo || procesando}>
+            {procesando && !vista ? 'Validando…' : 'Validar archivo'}
+          </button>
+        </div>
+        {vista && (
+          <>
+            {vista.errores?.length > 0 && (
+              <div className="af-alert af-alert-error">
+                <strong>{vista.errores.length} fila(s) con errores — corrija el archivo y vuelva a validarlo:</strong>
+                <ul style={{ margin: '0.4rem 0 0', paddingLeft: '1.2rem' }}>
+                  {vista.errores.slice(0, 50).map((e) => <li key={e.fila}>Fila {e.fila}{e.nombre ? ` (${e.nombre})` : ''}: {e.mensaje}</li>)}
+                </ul>
+              </div>
+            )}
+            {vista.validas?.length > 0 && (
+              <div className="af-tabla-wrap" style={{ maxHeight: 320, overflowY: 'auto' }}>
+                <table className="af-tabla af-tabla-compacta">
+                  <thead><tr><th>Fila</th><th>Código</th><th>Nombre</th><th>Categoría</th><th className="num">Costo</th><th className="num">Dep. acumulada</th></tr></thead>
+                  <tbody>
+                    {vista.validas.map((v) => (
+                      <tr key={v.fila}>
+                        <td>{v.fila}</td><td className="af-codigo">{v.codigo || 'Automático'}</td><td>{v.nombre}</td><td>{v.categoria}</td>
+                        <td className="num">{formatMoney(v.costo)}</td><td className="num">{formatMoney(v.depreciacionAcumuladaInicial)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </>
+        )}
+        <div className="af-modal-actions">
+          <button type="button" className="af-btn af-btn-secondary" onClick={onClose}>Cerrar</button>
+          <button type="button" className="af-btn af-btn-primary" onClick={() => enviar(true)}
+            disabled={!vista || !vista.validas?.length || vista.errores?.length > 0 || procesando}>
+            {procesando && vista ? 'Importando…' : `Importar ${vista?.validas?.length || 0} activo(s)`}
+          </button>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
 // ─── Hub principal ───────────────────────────────────────────────────────────
 export default function ActivosFijosHub() {
   const { usuario } = useAuth();
@@ -1038,6 +1514,7 @@ export default function ActivosFijosHub() {
   const [resumen, setResumen] = useState(null);
   const [activoSeleccionado, setActivoSeleccionado] = useState(null);
   const [nuevo, setNuevo] = useState(false);
+  const [importar, setImportar] = useState(false);
   const [recarga, setRecarga] = useState(0);
   const [toast, setToast] = useState('');
 
@@ -1088,6 +1565,7 @@ export default function ActivosFijosHub() {
         <div className="af-card"><span>Activos vigentes</span><strong>{t?.activos ?? '—'}</strong></div>
         <div className="af-card"><span>Costo histórico</span><strong>${formatMoney(t?.costo)}</strong></div>
         <div className="af-card"><span>Depreciación acumulada</span><strong>${formatMoney(t?.acumulada)}</strong></div>
+        {t?.deterioro > 0 && <div className="af-card"><span>Deterioro acumulado</span><strong>${formatMoney(t.deterioro)}</strong></div>}
         <div className="af-card af-card-destacada"><span>Valor en libros</span><strong>${formatMoney(t?.valorLibros)}</strong></div>
         <div className="af-card">
           <span>Última depreciación</span>
@@ -1097,7 +1575,7 @@ export default function ActivosFijosHub() {
       </div>
 
       <div className="af-tabs" role="tablist">
-        {[['activos', 'Activos'], ['depreciacion', 'Depreciación'], ['categorias', 'Categorías']].map(([k, label]) => (
+        {[['activos', 'Activos'], ['depreciacion', 'Depreciación'], ['tributario', 'Reporte tributario'], ['categorias', 'Categorías']].map(([k, label]) => (
           <button key={k} type="button" role="tab" aria-selected={tab === k} className={`af-tab ${tab === k ? 'active' : ''}`} onClick={() => setTab(k)}>
             {label}
             {k === 'categorias' && <span className="af-tab-count">{categorias.length}</span>}
@@ -1107,8 +1585,9 @@ export default function ActivosFijosHub() {
 
       {tab === 'activos' && (
         <TabActivos categorias={categorias} puedeGestionar={puedeGestionar} recarga={recarga}
-          onAbrir={setActivoSeleccionado} onNuevo={() => setNuevo(true)} />
+          onAbrir={setActivoSeleccionado} onNuevo={() => setNuevo(true)} onImportar={() => setImportar(true)} />
       )}
+      {tab === 'tributario' && <TabReporteTributario />}
       {tab === 'depreciacion' && (
         <TabDepreciacion periodoSugerido={resumen?.periodoSugerido} puedeGestionar={puedeGestionar} onCambio={refrescar} onToast={mostrarToast} />
       )}
@@ -1116,6 +1595,12 @@ export default function ActivosFijosHub() {
         <TabCategorias categorias={categorias} puedeGestionar={puedeGestionar} onCambio={refrescar} onToast={mostrarToast} />
       )}
 
+      {importar && (
+        <ModalImportar
+          onClose={() => setImportar(false)}
+          onImportado={(m) => { setImportar(false); mostrarToast(m); refrescar(); }}
+        />
+      )}
       {nuevo && (
         <FormActivo
           categorias={categorias}

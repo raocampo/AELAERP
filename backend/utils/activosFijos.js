@@ -88,8 +88,41 @@ function acumuladaActual(activo, depreciaciones = []) {
     .reduce((s, d) => s + num(d.valor), num(activo.depreciacionAcumuladaInicial)));
 }
 
-function valorEnLibros(activo, depreciaciones = []) {
-  return round2(num(activo.costoAdquisicion) - acumuladaActual(activo, depreciaciones));
+const TIPOS_AJUSTE = ['MEJORA', 'REVALUACION', 'DETERIORO', 'REVERSION_DETERIORO'];
+
+function ajustesVigentes(ajustes = []) {
+  return ajustes
+    .filter((a) => !a.anulado)
+    .sort((a, b) => (a.periodo < b.periodo ? -1 : a.periodo > b.periodo ? 1 : (a.id || 0) - (b.id || 0)));
+}
+
+/**
+ * Valores del activo con sus ajustes:
+ *   costoTotal      = costo + mejoras ± revaluaciones (saldo de la cuenta del activo)
+ *   costoTributario = costo + mejoras (la revaluación no es costo deducible)
+ *   deterioro       = deterioros − reversiones (saldo del deterioro acumulado)
+ *   valorLibros     = costoTotal − depreciación acumulada − deterioro
+ */
+function resumenValor(activo, depreciaciones = [], ajustes = []) {
+  const suma = (tipo) => ajustesVigentes(ajustes).filter((a) => a.tipo === tipo).reduce((s, a) => s + num(a.valor), 0);
+  const mejoras = round2(suma('MEJORA'));
+  const revaluacion = round2(suma('REVALUACION'));
+  const deterioro = round2(suma('DETERIORO') - suma('REVERSION_DETERIORO'));
+  const costoTotal = round2(num(activo.costoAdquisicion) + mejoras + revaluacion);
+  const acumulada = acumuladaActual(activo, depreciaciones);
+  return {
+    mejoras,
+    revaluacion,
+    deterioro,
+    costoTotal,
+    costoTributario: round2(num(activo.costoAdquisicion) + mejoras),
+    acumulada,
+    valorLibros: round2(costoTotal - acumulada - deterioro),
+  };
+}
+
+function valorEnLibros(activo, depreciaciones = [], ajustes = []) {
+  return resumenValor(activo, depreciaciones, ajustes).valorLibros;
 }
 
 // Base prorrateada a k meses, redondeada (k se acota a [0, n]).
@@ -112,12 +145,46 @@ function siguientePeriodoActivo(activo, depreciaciones = []) {
  * TOTALMENTE_DEPRECIADO | NO_DEPRECIABLE | INACTIVO.
  * `depreciable` es el flag de la categoría (terrenos = false).
  */
-function calcularDepreciacionPeriodo(activo, depreciaciones, periodo, { depreciable = true } = {}) {
-  const acumuladaPrev = acumuladaActual(activo, depreciaciones);
-  const costo = num(activo.costoAdquisicion);
+/**
+ * Tramo de depreciación vigente para `periodo`: el original del activo o el
+ * que abre el último ajuste anterior a ese período. Devuelve la base del
+ * tramo (sin residual), sus meses (n) y los meses ya depreciados dentro de él.
+ */
+function tramoDepreciacion(activo, vigentes, ajustes, periodo) {
+  const previos = ajustesVigentes(ajustes).filter((a) => a.periodo < periodo);
+  const ultimo = previos[previos.length - 1];
+  const residual = num(activo.valorResidual);
+  if (ultimo) {
+    return {
+      base: round2(num(ultimo.valorLibrosDespues) - residual),
+      n: Number(ultimo.vidaRestanteMeses) || 0,
+      consumidos: vigentes.filter((d) => d.periodo > ultimo.periodo).length,
+    };
+  }
   const base = baseDepreciable(activo);
+  const n = Number(activo.vidaUtilMeses);
+  const cuotaExacta = n > 0 ? base / n : 0;
+  // Meses ya consumidos: los equivalentes a la acumulada inicial más los
+  // registrados en AELA. Para un activo nuevo es exactamente vigentes.length.
+  const equivalentesInicial = cuotaExacta > 0 ? Math.round(num(activo.depreciacionAcumuladaInicial) / cuotaExacta) : 0;
+  return { base, n, consumidos: equivalentesInicial + vigentes.length };
+}
+
+/**
+ * Meses de vida útil que le quedan al activo después de su última
+ * depreciación registrada (se usa como valor por defecto de un ajuste).
+ */
+function vidaRestanteActual(activo, depreciaciones = [], ajustes = []) {
+  const vigentes = depreciacionesVigentes(depreciaciones);
+  const t = tramoDepreciacion(activo, vigentes, ajustes, '9999-12');
+  return Math.max(0, t.n - t.consumidos);
+}
+
+function calcularDepreciacionPeriodo(activo, depreciaciones, periodo, { depreciable = true, ajustes = [] } = {}) {
+  const valor0 = resumenValor(activo, depreciaciones, ajustes);
+  const restante = round2(valor0.valorLibros - num(activo.valorResidual));
   const sinCambio = (estado, extra = {}) => ({
-    estado, valor: 0, acumulada: acumuladaPrev, valorLibros: round2(costo - acumuladaPrev), ...extra,
+    estado, valor: 0, acumulada: valor0.acumulada, valorLibros: valor0.valorLibros, ...extra,
   });
 
   if (!ESTADOS_VIGENTES.includes(activo.estado)) return sinCambio('INACTIVO');
@@ -131,43 +198,37 @@ function calcularDepreciacionPeriodo(activo, depreciaciones, periodo, { deprecia
     // Antes del inicio o anterior a la última depreciación registrada.
     return sinCambio(vigentes.length ? 'YA_REGISTRADO' : 'NO_INICIA', { periodoEsperado: esperado });
   }
-  if (periodo > esperado) {
-    const restante = round2(base - acumuladaPrev);
-    if (restante <= 0) return sinCambio('TOTALMENTE_DEPRECIADO');
-    return sinCambio('PENDIENTE_ANTERIOR', { periodoEsperado: esperado });
-  }
-
-  const restante = round2(base - acumuladaPrev);
   if (restante <= 0) return sinCambio('TOTALMENTE_DEPRECIADO');
+  if (periodo > esperado) return sinCambio('PENDIENTE_ANTERIOR', { periodoEsperado: esperado });
 
-  const n = Number(activo.vidaUtilMeses);
-  const cuotaExacta = base / n;
-  // Meses ya consumidos: los equivalentes a la acumulada inicial más los
-  // registrados en AELA. Para un activo nuevo es exactamente vigentes.length.
-  const mesesPrevios = Math.round(num(activo.depreciacionAcumuladaInicial) / cuotaExacta) + vigentes.length;
-  const k = mesesPrevios + 1;
-
+  const { base, n, consumidos } = tramoDepreciacion(activo, vigentes, ajustes, periodo);
+  const k = consumidos + 1;
   let valor = k >= n
     ? restante
     : round2(acumuladaTeorica(base, n, k) - acumuladaTeorica(base, n, k - 1));
   valor = Math.min(valor, restante);
   if (valor <= 0) return sinCambio('TOTALMENTE_DEPRECIADO');
 
-  const acumulada = round2(acumuladaPrev + valor);
-  return { estado: 'DEPRECIAR', valor, acumulada, valorLibros: round2(costo - acumulada), periodoEsperado: esperado };
+  return {
+    estado: 'DEPRECIAR',
+    valor,
+    acumulada: round2(valor0.acumulada + valor),
+    valorLibros: round2(valor0.valorLibros - valor),
+    periodoEsperado: esperado,
+  };
 }
 
 /**
  * Tabla de depreciación proyectada desde el próximo período del activo hasta
  * completar la base depreciable (máximo 600 meses).
  */
-function proyectarDepreciacion(activo, depreciaciones = [], { depreciable = true } = {}) {
+function proyectarDepreciacion(activo, depreciaciones = [], { depreciable = true, ajustes = [] } = {}) {
   const filas = [];
   if (!depreciable || num(activo.vidaUtilMeses) <= 0 || !ESTADOS_VIGENTES.includes(activo.estado)) return filas;
   const simuladas = depreciacionesVigentes(depreciaciones).map((d) => ({ periodo: d.periodo, valor: num(d.valor) }));
   let periodo = siguientePeriodoActivo(activo, simuladas);
   for (let i = 0; i < 600; i++) {
-    const r = calcularDepreciacionPeriodo(activo, simuladas, periodo, { depreciable });
+    const r = calcularDepreciacionPeriodo(activo, simuladas, periodo, { depreciable, ajustes });
     if (r.estado !== 'DEPRECIAR') break;
     filas.push({ periodo, valor: r.valor, acumulada: r.acumulada, valorLibros: r.valorLibros });
     simuladas.push({ periodo, valor: r.valor });
@@ -180,19 +241,22 @@ function proyectarDepreciacion(activo, depreciaciones = [], { depreciable = true
  * Líneas del asiento de baja/venta. Devuelve importes; las cuentas las pone
  * quien arma el asiento.
  *   Debe  Depreciación acumulada (acumulada)
+ *   Debe  Deterioro acumulado (deterioro)
  *   Debe  Contrapartida del cobro (valorVenta, solo venta)
- *   Haber Activo (costo)
+ *   Haber Activo (costo, incluidas mejoras y revaluaciones)
  *   Diferencia → Haber ganancia / Debe pérdida
  */
-function calcularBaja({ costo, acumulada, valorVenta = 0 }) {
+function calcularBaja({ costo, acumulada, deterioro = 0, valorVenta = 0 }) {
   const c = round2(costo);
   const a = round2(acumulada);
+  const d = round2(deterioro);
   const v = round2(valorVenta);
-  const valorLibros = round2(c - a);
+  const valorLibros = round2(c - a - d);
   const resultado = round2(v - valorLibros); // > 0 ganancia, < 0 pérdida
   return {
     costo: c,
     acumulada: a,
+    deterioro: d,
     valorVenta: v,
     valorLibros,
     ganancia: resultado > 0 ? resultado : 0,
@@ -200,23 +264,28 @@ function calcularBaja({ costo, acumulada, valorVenta = 0 }) {
   };
 }
 
-// Agrupa los ítems de depreciación del período por par de cuentas
-// (gasto, depreciación acumulada) para el asiento único del mes.
+// Líneas del asiento único de depreciación del mes. El gasto se agrupa por
+// cuenta y centro de costo del activo (para que los reportes por centro de
+// costo reflejen la depreciación); la depreciación acumulada, solo por cuenta.
 function agruparLineasDepreciacion(items) {
-  const mapa = new Map();
+  const gastos = new Map();
+  const acumuladas = new Map();
   for (const it of items) {
-    const clave = `${it.cuentaGastoDepId}|${it.cuentaDepAcumuladaId}`;
-    const actual = mapa.get(clave) || {
-      cuentaGastoDepId: it.cuentaGastoDepId,
-      cuentaDepAcumuladaId: it.cuentaDepAcumuladaId,
-      categorias: new Set(),
-      valor: 0,
+    const claveGasto = `${it.cuentaGastoDepId}|${it.centroCostoId || ''}`;
+    const g = gastos.get(claveGasto) || {
+      cuentaId: it.cuentaGastoDepId, centroCostoId: it.centroCostoId || null, categorias: new Set(), valor: 0,
     };
-    actual.valor = round2(actual.valor + num(it.valor));
-    if (it.categoriaNombre) actual.categorias.add(it.categoriaNombre);
-    mapa.set(clave, actual);
+    g.valor = round2(g.valor + num(it.valor));
+    if (it.categoriaNombre) g.categorias.add(it.categoriaNombre);
+    gastos.set(claveGasto, g);
+
+    const a = acumuladas.get(it.cuentaDepAcumuladaId) || { cuentaId: it.cuentaDepAcumuladaId, categorias: new Set(), valor: 0 };
+    a.valor = round2(a.valor + num(it.valor));
+    if (it.categoriaNombre) a.categorias.add(it.categoriaNombre);
+    acumuladas.set(it.cuentaDepAcumuladaId, a);
   }
-  return [...mapa.values()].map((g) => ({ ...g, categorias: [...g.categorias] }));
+  const plano = (m) => [...m.values()].map((x) => ({ ...x, categorias: [...x.categorias] }));
+  return { gastos: plano(gastos), acumuladas: plano(acumuladas) };
 }
 
 // ─── Cuentas y categorías predeterminadas ────────────────────────────
@@ -259,6 +328,16 @@ const CATEGORIAS_PREDETERMINADAS = [
 
 const CUENTA_GASTO_DEP = { base: ['5.1.03.001', 'Depreciacion'], supercias: '52022101' };
 const CUENTA_DEP_ACUM_SUPERCIAS = '1020112';
+// Cuentas de ajustes de valor, comunes a todas las categorías. En el plan
+// base se crean bajo su grupo si no existen; en Supercias solo se usan.
+const CUENTAS_AJUSTE = {
+  base: {
+    deterioroAcum: ['1.2.02.090', 'Deterioro Acumulado de Propiedad Planta y Equipo', 'ACTIVO', 'CREDITO'],
+    gastoDeterioro: ['5.1.03.003', 'Deterioro de Propiedad Planta y Equipo', 'GASTO', 'DEBITO'],
+    superavit: ['3.1.02.002', 'Superavit por Revaluacion de Propiedad Planta y Equipo', 'PATRIMONIO', 'CREDITO'],
+  },
+  supercias: { deterioroAcum: '1020113', gastoDeterioro: '52022301', superavit: '30502' },
+};
 const CUENTAS_RESULTADO_BAJA = {
   base: { ganancia: ['4.1.02.001', 'Otros Ingresos Operacionales'], perdida: ['5.1.03.002', 'Perdida en Baja de Activos Fijos'] },
   supercias: { ganancia: '4305', perdida: '520228' },
@@ -290,10 +369,30 @@ async function buscarOCrearCuenta(db, empresaId, codigo, nombre, { tipo, natural
   });
 }
 
+async function cuentasAjustePredeterminadas(db, empresaId, plan) {
+  const resolver = async (clave) => {
+    const def = CUENTAS_AJUSTE[plan][clave];
+    if (plan === 'supercias') return buscarOCrearCuenta(db, empresaId, def, null, { crear: false });
+    const [codigo, nombre, tipo, naturaleza] = def;
+    return buscarOCrearCuenta(db, empresaId, codigo, nombre, { tipo, naturaleza });
+  };
+  return {
+    deterioroAcum: await resolver('deterioroAcum'),
+    gastoDeterioro: await resolver('gastoDeterioro'),
+    superavit: await resolver('superavit'),
+  };
+}
+
+/**
+ * Crea las categorías predeterminadas que falten. En las que ya existen con
+ * el mismo código, solo completa los campos de la fase PRO que estén vacíos
+ * (cuentas de deterioro y revaluación, vida útil tributaria); no cambia nada
+ * que el usuario haya configurado.
+ */
 async function crearCategoriasPredeterminadas({ db = prisma, empresaId }) {
   const plan = await detectarPlan(db, empresaId);
-  const existentes = await db.activos_fijos_categorias.findMany({ where: { empresaId }, select: { codigo: true } });
-  const ocupados = new Set(existentes.map((c) => c.codigo));
+  const existentes = await db.activos_fijos_categorias.findMany({ where: { empresaId } });
+  const porCodigo = new Map(existentes.map((c) => [c.codigo, c]));
 
   const gasto = plan === 'supercias'
     ? await buscarOCrearCuenta(db, empresaId, CUENTA_GASTO_DEP.supercias, null, { crear: false })
@@ -301,10 +400,27 @@ async function crearCategoriasPredeterminadas({ db = prisma, empresaId }) {
   const depAcumSupercias = plan === 'supercias'
     ? await buscarOCrearCuenta(db, empresaId, CUENTA_DEP_ACUM_SUPERCIAS, null, { crear: false })
     : null;
+  const ajuste = await cuentasAjustePredeterminadas(db, empresaId, plan);
 
   const creadas = [];
+  const completadas = [];
   for (const def of CATEGORIAS_PREDETERMINADAS) {
-    if (ocupados.has(def.codigo)) continue;
+    const depreciableDef = def.depreciable !== false;
+    const camposPro = {
+      cuentaDeterioroAcumId: ajuste.deterioroAcum?.id ?? null,
+      cuentaGastoDeterioroId: ajuste.gastoDeterioro?.id ?? null,
+      cuentaSuperavitRevalId: ajuste.superavit?.id ?? null,
+      vidaUtilTributariaAnios: depreciableDef ? def.vidaUtilAnios : null,
+    };
+    const existente = porCodigo.get(def.codigo);
+    if (existente) {
+      const faltantes = Object.fromEntries(Object.entries(camposPro)
+        .filter(([k, v]) => v != null && existente[k] == null));
+      if (Object.keys(faltantes).length) {
+        completadas.push(await db.activos_fijos_categorias.update({ where: { id: existente.id }, data: faltantes }));
+      }
+      continue;
+    }
     let cuentaActivo;
     let cuentaDep = null;
     if (plan === 'supercias') {
@@ -327,10 +443,11 @@ async function crearCategoriasPredeterminadas({ db = prisma, empresaId }) {
         cuentaActivoId: cuentaActivo?.id ?? null,
         cuentaDepAcumuladaId: depreciable ? (cuentaDep?.id ?? null) : null,
         cuentaGastoDepId: depreciable ? (gasto?.id ?? null) : null,
+        ...camposPro,
       },
     }));
   }
-  return { plan, creadas };
+  return { plan, creadas, completadas };
 }
 
 async function cuentasResultadoBajaSugeridas({ db = prisma, empresaId }) {
@@ -422,14 +539,20 @@ async function generarDepreciacionPeriodo({ db = prisma, empresaId, periodo, usu
 
   const activos = await db.activos_fijos.findMany({
     where: { empresaId, estado: { in: ESTADOS_VIGENTES } },
-    include: { categoria: true, depreciaciones: { where: { anulada: false } } },
+    include: {
+      categoria: true,
+      depreciaciones: { where: { anulada: false } },
+      ajustes: { where: { anulado: false } },
+    },
     orderBy: { codigo: 'asc' },
   });
 
   const items = [];
   const omitidos = [];
   for (const a of activos) {
-    const r = calcularDepreciacionPeriodo(a, a.depreciaciones, periodo, { depreciable: a.categoria?.depreciable !== false });
+    const r = calcularDepreciacionPeriodo(a, a.depreciaciones, periodo, {
+      depreciable: a.categoria?.depreciable !== false, ajustes: a.ajustes,
+    });
     const fila = {
       activoFijoId: a.id, codigo: a.codigo, nombre: a.nombre,
       categoriaId: a.categoriaId, categoriaNombre: a.categoria?.nombre,
@@ -467,13 +590,16 @@ async function generarDepreciacionPeriodo({ db = prisma, empresaId, periodo, usu
     });
     if (yaExisten.length) throw new Error(`La depreciación de ${periodo} ya fue registrada para ${yaExisten.length} activo(s); recargue la vista previa`);
 
-    const grupos = agruparLineasDepreciacion(items);
-    const detalles = [];
-    for (const g of grupos) {
-      const etiqueta = g.categorias.join(', ');
-      detalles.push({ cuentaId: g.cuentaGastoDepId, descripcion: `Depreciación ${periodo} — ${etiqueta}`, debe: g.valor, haber: 0 });
-      detalles.push({ cuentaId: g.cuentaDepAcumuladaId, descripcion: `Depreciación acumulada ${periodo} — ${etiqueta}`, debe: 0, haber: g.valor });
-    }
+    const { gastos, acumuladas } = agruparLineasDepreciacion(items);
+    const detalles = [
+      ...gastos.map((g) => ({
+        cuentaId: g.cuentaId, centroCostoId: g.centroCostoId,
+        descripcion: `Depreciación ${periodo} — ${g.categorias.join(', ')}`, debe: g.valor, haber: 0,
+      })),
+      ...acumuladas.map((g) => ({
+        cuentaId: g.cuentaId, descripcion: `Depreciación acumulada ${periodo} — ${g.categorias.join(', ')}`, debe: 0, haber: g.valor,
+      })),
+    ];
 
     const asiento = await crearAsientoContable({
       empresaId,
@@ -529,6 +655,12 @@ async function anularDepreciacionPeriodo({ db = prisma, empresaId, periodo, usua
   const idsActivos = filas.map((f) => f.activoFijoId);
   const bajas = await db.activos_fijos.count({ where: { id: { in: idsActivos }, estado: { notIn: ESTADOS_VIGENTES } } });
   if (bajas) throw new Error('Hay activos dados de baja que incluyen esta depreciación; no se puede anular');
+  // Un ajuste registrado en ese mes o después partió del valor en libros que
+  // incluye esta depreciación: hay que anularlo primero.
+  const ajustesPosteriores = await db.activos_fijos_ajustes.count({
+    where: { empresaId, activoFijoId: { in: idsActivos }, anulado: false, periodo: { gte: periodo } },
+  });
+  if (ajustesPosteriores) throw new Error('Hay ajustes de valor registrados en ese mes o después; anúlelos antes de anular la depreciación');
 
   const fecha = fechaFinPeriodo(periodo);
   await validarPeriodoAbierto(db, empresaId, fecha);
@@ -582,7 +714,7 @@ async function registrarBaja({
 
   const activo = await db.activos_fijos.findFirst({
     where: { id: Number(activoId), empresaId },
-    include: { categoria: true, depreciaciones: { where: { anulada: false } } },
+    include: { categoria: true, depreciaciones: { where: { anulada: false } }, ajustes: { where: { anulado: false } } },
   });
   if (!activo) throw new Error('Activo fijo no encontrado');
   if (!ESTADOS_VIGENTES.includes(activo.estado)) throw new Error('El activo ya fue dado de baja');
@@ -590,8 +722,11 @@ async function registrarBaja({
   const periodoBaja = periodoDeFecha(fechaBaja);
   const posteriores = activo.depreciaciones.filter((d) => d.periodo > periodoBaja);
   if (posteriores.length) throw new Error(`Hay depreciaciones registradas después de la fecha de baja (${posteriores.map((d) => d.periodo).join(', ')})`);
+  const ajustesPost = activo.ajustes.filter((a) => a.periodo > periodoBaja);
+  if (ajustesPost.length) throw new Error('Hay ajustes de valor registrados después de la fecha de baja');
 
-  const calc = calcularBaja({ costo: activo.costoAdquisicion, acumulada: acumuladaActual(activo, activo.depreciaciones), valorVenta: venta });
+  const valor = resumenValor(activo, activo.depreciaciones, activo.ajustes);
+  const calc = calcularBaja({ costo: valor.costoTotal, acumulada: valor.acumulada, deterioro: valor.deterioro, valorVenta: venta });
   await validarPeriodoAbierto(db, empresaId, fechaBaja);
 
   const cat = activo.categoria;
@@ -600,6 +735,10 @@ async function registrarBaja({
   if (calc.acumulada > 0) {
     const dep = await obtenerCuenta(db, empresaId, cat.cuentaDepAcumuladaId, `depreciación acumulada de la categoría ${cat.nombre}`);
     detalles.push({ cuentaId: dep.id, descripcion: `Depreciación acumulada ${activo.codigo}`, debe: calc.acumulada, haber: 0 });
+  }
+  if (calc.deterioro > 0) {
+    const det = await obtenerCuenta(db, empresaId, cat.cuentaDeterioroAcumId, `deterioro acumulado de la categoría ${cat.nombre}`);
+    detalles.push({ cuentaId: det.id, descripcion: `Deterioro acumulado ${activo.codigo}`, debe: calc.deterioro, haber: 0 });
   }
   if (calc.valorVenta > 0) {
     const contra = await obtenerCuenta(db, empresaId, cuentaContrapartidaId, 'contrapartida de la venta');
@@ -640,8 +779,323 @@ async function registrarBaja({
   });
 }
 
+// ─── Ajustes de valor (fase PRO) ─────────────────────────────────────
+
+const ETIQUETA_AJUSTE = {
+  MEJORA: 'Mejora',
+  REVALUACION: 'Revaluación',
+  DETERIORO: 'Deterioro',
+  REVERSION_DETERIORO: 'Reversión de deterioro',
+};
+
+// DEPRECIADO ⇄ ACTIVO según quede o no valor por depreciar.
+function estadoSegunValor(activo, valorLibros, depreciable) {
+  if (!depreciable) return activo.estado;
+  const pendiente = round2(valorLibros - num(activo.valorResidual)) > 0;
+  if (activo.estado === 'DEPRECIADO' && pendiente) return 'ACTIVO';
+  if (activo.estado === 'ACTIVO' && !pendiente) return 'DEPRECIADO';
+  return activo.estado;
+}
+
+/**
+ * Registra una mejora, revaluación, deterioro o reversión de deterioro con su
+ * asiento. El ajuste se aplica al cierre del mes de `fecha`: la depreciación
+ * debe estar registrada hasta ese mes, y desde el mes siguiente se deprecia
+ * el nuevo valor en libros en la vida útil restante.
+ *
+ *   MEJORA               Debe activo / Haber contrapartida (caja, banco, CxP)
+ *   REVALUACION (+)      Debe activo / Haber superávit por revaluación
+ *   REVALUACION (−)      Debe contrapartida (superávit o pérdida) / Haber activo
+ *   DETERIORO            Debe gasto por deterioro / Haber deterioro acumulado
+ *   REVERSION_DETERIORO  Debe deterioro acumulado / Haber contrapartida (ingreso)
+ */
+async function registrarAjuste({
+  db = prisma, empresaId, activoId, tipo, fecha, valor, nuevoValor, vidaRestanteMeses,
+  descripcion, cuentaContrapartidaId = null, usuarioId = null,
+}) {
+  if (!TIPOS_AJUSTE.includes(tipo)) throw new Error('Tipo de ajuste inválido');
+  const fechaAj = fechaSoloDia(fecha);
+  if (!fechaAj) throw new Error('La fecha del ajuste es obligatoria');
+
+  const activo = await db.activos_fijos.findFirst({
+    where: { id: Number(activoId), empresaId },
+    include: { categoria: true, depreciaciones: { where: { anulada: false } }, ajustes: { where: { anulado: false } } },
+  });
+  if (!activo) throw new Error('Activo fijo no encontrado');
+  if (!ESTADOS_VIGENTES.includes(activo.estado)) throw new Error('El activo está dado de baja');
+  if (fechaAj < fechaSoloDia(activo.fechaAdquisicion)) throw new Error('La fecha del ajuste es anterior a la adquisición');
+
+  const periodo = periodoDeFecha(fechaAj);
+  if (activo.depreciaciones.some((d) => d.periodo > periodo)) throw new Error('Hay depreciaciones registradas después de la fecha del ajuste');
+  if (activo.ajustes.some((a) => a.periodo > periodo)) throw new Error('Hay ajustes registrados después de esa fecha');
+
+  const cat = activo.categoria;
+  const depreciable = cat?.depreciable !== false && num(activo.vidaUtilMeses) > 0;
+  const v0 = resumenValor(activo, activo.depreciaciones, activo.ajustes);
+  const residual = num(activo.valorResidual);
+  if (depreciable && round2(v0.valorLibros - residual) > 0) {
+    const esperado = siguientePeriodoActivo(activo, activo.depreciaciones);
+    if (esperado <= periodo) throw new Error(`Registre primero la depreciación de ${esperado} a ${periodo}; el ajuste se aplica sobre el valor en libros al cierre del mes`);
+  }
+
+  let importe;
+  if (tipo === 'REVALUACION') {
+    const nuevo = round2(nuevoValor);
+    if (nuevo <= 0) throw new Error('Indique el nuevo valor razonable del activo');
+    importe = round2(nuevo - v0.valorLibros);
+    if (importe === 0) throw new Error('El nuevo valor es igual al valor en libros');
+  } else {
+    importe = round2(valor);
+    if (importe <= 0) throw new Error('El valor del ajuste debe ser mayor a cero');
+    if (tipo === 'DETERIORO' && importe > round2(v0.valorLibros - (depreciable ? residual : 0))) {
+      throw new Error(`El deterioro no puede superar el valor en libros depreciable ($${round2(v0.valorLibros - (depreciable ? residual : 0)).toFixed(2)})`);
+    }
+    if (tipo === 'REVERSION_DETERIORO' && importe > v0.deterioro) {
+      throw new Error(`La reversión no puede superar el deterioro acumulado ($${v0.deterioro.toFixed(2)})`);
+    }
+  }
+  const efecto = tipo === 'DETERIORO' ? -importe : importe;
+  const valorDespues = round2(v0.valorLibros + efecto);
+
+  let vidaRestante = 0;
+  if (depreciable) {
+    vidaRestante = vidaRestanteMeses === undefined || vidaRestanteMeses === null || vidaRestanteMeses === ''
+      ? vidaRestanteActual(activo, activo.depreciaciones, activo.ajustes)
+      : Number.parseInt(vidaRestanteMeses, 10);
+    if (!Number.isFinite(vidaRestante) || vidaRestante < 0 || vidaRestante > 1200) throw new Error('La vida útil restante debe estar entre 0 y 1200 meses');
+    if (vidaRestante === 0 && round2(valorDespues - residual) > 0) throw new Error('Indique la vida útil restante en meses para depreciar el nuevo valor');
+  }
+
+  await validarPeriodoAbierto(db, empresaId, fechaAj);
+  const cuenta = (id, etiqueta) => obtenerCuenta(db, empresaId, id, etiqueta);
+  const ref = `${activo.codigo} ${activo.nombre}`;
+  const cc = activo.centroCostoId;
+  const monto = Math.abs(importe);
+  let detalles;
+  if (tipo === 'MEJORA') {
+    const [act, contra] = [await cuenta(cat.cuentaActivoId, `activo de la categoría ${cat.nombre}`), await cuenta(cuentaContrapartidaId, 'contrapartida de la mejora')];
+    detalles = [
+      { cuentaId: act.id, descripcion: `Mejora ${ref}`, debe: monto, haber: 0, centroCostoId: cc },
+      { cuentaId: contra.id, descripcion: `Mejora ${ref}`, debe: 0, haber: monto },
+    ];
+  } else if (tipo === 'REVALUACION') {
+    const act = await cuenta(cat.cuentaActivoId, `activo de la categoría ${cat.nombre}`);
+    const contra = await cuenta(cuentaContrapartidaId || cat.cuentaSuperavitRevalId, 'superávit por revaluación o contrapartida');
+    detalles = importe > 0
+      ? [
+        { cuentaId: act.id, descripcion: `Revaluación ${ref}`, debe: monto, haber: 0 },
+        { cuentaId: contra.id, descripcion: `Superávit por revaluación ${ref}`, debe: 0, haber: monto },
+      ]
+      : [
+        { cuentaId: contra.id, descripcion: `Revaluación (disminución) ${ref}`, debe: monto, haber: 0, centroCostoId: cc },
+        { cuentaId: act.id, descripcion: `Revaluación (disminución) ${ref}`, debe: 0, haber: monto },
+      ];
+  } else if (tipo === 'DETERIORO') {
+    const gasto = await cuenta(cuentaContrapartidaId || cat.cuentaGastoDeterioroId, 'gasto por deterioro');
+    const acum = await cuenta(cat.cuentaDeterioroAcumId, `deterioro acumulado de la categoría ${cat.nombre}`);
+    detalles = [
+      { cuentaId: gasto.id, descripcion: `Deterioro ${ref}`, debe: monto, haber: 0, centroCostoId: cc },
+      { cuentaId: acum.id, descripcion: `Deterioro acumulado ${ref}`, debe: 0, haber: monto },
+    ];
+  } else {
+    const acum = await cuenta(cat.cuentaDeterioroAcumId, `deterioro acumulado de la categoría ${cat.nombre}`);
+    const contra = await cuenta(cuentaContrapartidaId, 'ingreso por reversión del deterioro');
+    detalles = [
+      { cuentaId: acum.id, descripcion: `Reversión de deterioro ${ref}`, debe: monto, haber: 0 },
+      { cuentaId: contra.id, descripcion: `Reversión de deterioro ${ref}`, debe: 0, haber: monto },
+    ];
+  }
+
+  return db.$transaction(async (tx) => {
+    const asiento = await crearAsientoContable({
+      empresaId,
+      fecha: fechaAj,
+      descripcion: `${ETIQUETA_AJUSTE[tipo]} de activo fijo ${ref}${descripcion ? ` — ${String(descripcion).slice(0, 200)}` : ''}`,
+      tipo: `ACTIVO_FIJO_${tipo}`,
+      referencia: `AF-AJ-${activo.id}-${periodo}`,
+      usuarioId,
+      detalles,
+      tx,
+    });
+    const ajuste = await tx.activos_fijos_ajustes.create({
+      data: {
+        empresaId, activoFijoId: activo.id, tipo, fecha: fechaAj, periodo,
+        valor: importe, valorLibrosAntes: v0.valorLibros, valorLibrosDespues: valorDespues,
+        vidaRestanteMeses: vidaRestante, descripcion: descripcion ? String(descripcion).slice(0, 500) : null,
+        cuentaContrapartidaId: cuentaContrapartidaId || null, asientoId: asiento.id, usuarioId,
+      },
+    });
+    const estado = estadoSegunValor(activo, valorDespues, depreciable);
+    if (estado !== activo.estado) await tx.activos_fijos.update({ where: { id: activo.id }, data: { estado } });
+    return { ajuste, asiento: { id: asiento.id, numero: asiento.numero }, valorLibrosAntes: v0.valorLibros, valorLibrosDespues: valorDespues };
+  });
+}
+
+/**
+ * Anula el último ajuste de un activo (sin depreciaciones posteriores) con un
+ * asiento de reverso.
+ */
+async function anularAjuste({ db = prisma, empresaId, ajusteId, usuarioId = null }) {
+  const ajuste = await db.activos_fijos_ajustes.findFirst({ where: { id: Number(ajusteId), empresaId, anulado: false } });
+  if (!ajuste) throw new Error('Ajuste no encontrado o ya anulado');
+  const activo = await db.activos_fijos.findFirst({
+    where: { id: ajuste.activoFijoId, empresaId },
+    include: { categoria: true, depreciaciones: { where: { anulada: false } }, ajustes: { where: { anulado: false } } },
+  });
+  if (!ESTADOS_VIGENTES.includes(activo.estado)) throw new Error('El activo está dado de baja');
+  const ultimo = ajustesVigentes(activo.ajustes).pop();
+  if (ultimo.id !== ajuste.id) throw new Error('Solo se puede anular el último ajuste del activo');
+  if (activo.depreciaciones.some((d) => d.periodo > ajuste.periodo)) {
+    throw new Error('Hay depreciaciones registradas después del ajuste; anúlelas primero');
+  }
+  const fechaReverso = fechaSoloDia(ajuste.fecha);
+  await validarPeriodoAbierto(db, empresaId, fechaReverso);
+
+  return db.$transaction(async (tx) => {
+    let reverso = null;
+    if (ajuste.asientoId) {
+      const original = await tx.asientos_contables.findFirst({ where: { id: ajuste.asientoId, empresaId }, include: { detalles: true } });
+      if (original) {
+        reverso = await crearAsientoContable({
+          empresaId,
+          fecha: fechaReverso,
+          descripcion: `Reverso ${ETIQUETA_AJUSTE[ajuste.tipo].toLowerCase()} de activo fijo ${activo.codigo} (asiento ${original.numero})`,
+          tipo: `ACTIVO_FIJO_${ajuste.tipo}_REVERSO`,
+          referencia: `AF-AJ-REV-${ajuste.id}`,
+          usuarioId,
+          detalles: original.detalles.map((d) => ({
+            cuentaId: d.cuentaId, centroCostoId: d.centroCostoId,
+            descripcion: `Reverso: ${d.descripcion || ''}`.slice(0, 250), debe: num(d.haber), haber: num(d.debe),
+          })),
+          tx,
+        });
+      }
+    }
+    await tx.activos_fijos_ajustes.update({ where: { id: ajuste.id }, data: { anulado: true } });
+    const restantes = activo.ajustes.filter((a) => a.id !== ajuste.id);
+    const valorLibros = resumenValor(activo, activo.depreciaciones, restantes).valorLibros;
+    const estado = estadoSegunValor(activo, valorLibros, activo.categoria?.depreciable !== false && num(activo.vidaUtilMeses) > 0);
+    if (estado !== activo.estado) await tx.activos_fijos.update({ where: { id: activo.id }, data: { estado } });
+    return { ajusteId: ajuste.id, reverso: reverso ? { id: reverso.id, numero: reverso.numero } : null };
+  });
+}
+
+// ─── Traslados ───────────────────────────────────────────────────────
+
+async function registrarTraslado({
+  db = prisma, empresaId, activoId, fecha, ubicacionNueva, responsableNuevo, motivo, usuarioId = null,
+}) {
+  const fechaMov = fechaSoloDia(fecha);
+  if (!fechaMov) throw new Error('La fecha del traslado es obligatoria');
+  const activo = await db.activos_fijos.findFirst({ where: { id: Number(activoId), empresaId } });
+  if (!activo) throw new Error('Activo fijo no encontrado');
+  if (!ESTADOS_VIGENTES.includes(activo.estado)) throw new Error('El activo está dado de baja');
+  const limpiar = (v) => (v == null ? null : String(v).trim().slice(0, 150) || null);
+  const ubicacion = ubicacionNueva === undefined ? activo.ubicacion : limpiar(ubicacionNueva);
+  const responsable = responsableNuevo === undefined ? activo.responsable : limpiar(responsableNuevo);
+  if (ubicacion === activo.ubicacion && responsable === activo.responsable) {
+    throw new Error('Indique una nueva ubicación o un nuevo responsable');
+  }
+  return db.$transaction(async (tx) => {
+    const movimiento = await tx.activos_fijos_movimientos.create({
+      data: {
+        empresaId, activoFijoId: activo.id, fecha: fechaMov,
+        ubicacionAnterior: activo.ubicacion, ubicacionNueva: ubicacion,
+        responsableAnterior: activo.responsable, responsableNuevo: responsable,
+        motivo: motivo ? String(motivo).trim().slice(0, 500) : null, usuarioId,
+      },
+    });
+    await tx.activos_fijos.update({ where: { id: activo.id }, data: { ubicacion, responsable } });
+    return movimiento;
+  });
+}
+
+// ─── Reporte tributario de depreciación ──────────────────────────────
+
+/**
+ * Depreciación deducible vs no deducible del año, como apoyo para la
+ * conciliación tributaria del Formulario 101:
+ *  - Límite mensual deducible = costo tributario (costo + mejoras) / vida útil
+ *    tributaria en meses (art. 28 RLRTI; por defecto la vida contable).
+ *  - La depreciación del mayor valor por revaluación no es deducible: se
+ *    separa en proporción revaluación / costo total.
+ *  - El deterioro del año no es deducible mientras no se realice (venta o
+ *    baja); sus reversiones se informan como ingreso no gravado.
+ * Las diferencias son temporarias (pueden originar impuesto diferido); el
+ * contador decide su tratamiento.
+ */
+async function reporteTributarioDepreciacion({ db = prisma, empresaId, anio }) {
+  const prefijo = `${anio}-`;
+  const activos = await db.activos_fijos.findMany({
+    where: { empresaId },
+    include: { categoria: true, depreciaciones: { where: { anulada: false } }, ajustes: { where: { anulado: false } } },
+    orderBy: { codigo: 'asc' },
+  });
+  const filas = [];
+  for (const a of activos) {
+    const depsAnio = a.depreciaciones.filter((d) => d.periodo.startsWith(prefijo));
+    const ajustesAnio = a.ajustes.filter((x) => x.periodo.startsWith(prefijo));
+    const deterioroAnio = round2(ajustesAnio.filter((x) => x.tipo === 'DETERIORO').reduce((s, x) => s + num(x.valor), 0));
+    const reversionAnio = round2(ajustesAnio.filter((x) => x.tipo === 'REVERSION_DETERIORO').reduce((s, x) => s + num(x.valor), 0));
+    if (!depsAnio.length && !deterioroAnio && !reversionAnio) continue;
+
+    const valor = resumenValor(a, a.depreciaciones, a.ajustes);
+    const anios = num(a.categoria?.vidaUtilTributariaAnios) || num(a.categoria?.vidaUtilAnios);
+    const mesesTributarios = Math.round(anios * 12);
+    const limiteMensual = mesesTributarios > 0 ? valor.costoTributario / mesesTributarios : 0;
+    const proporcionReval = valor.revaluacion > 0 && valor.costoTotal > 0 ? valor.revaluacion / valor.costoTotal : 0;
+
+    let contable = 0;
+    let revaluacion = 0;
+    let deducible = 0;
+    for (const d of depsAnio) {
+      const v = num(d.valor);
+      const reval = v * proporcionReval;
+      contable += v;
+      revaluacion += reval;
+      deducible += Math.min(v - reval, limiteMensual || Infinity);
+    }
+    contable = round2(contable);
+    revaluacion = round2(revaluacion);
+    deducible = round2(deducible);
+    filas.push({
+      activoFijoId: a.id, codigo: a.codigo, nombre: a.nombre, categoria: a.categoria?.nombre, estado: a.estado,
+      meses: depsAnio.length,
+      vidaUtilContableMeses: a.vidaUtilMeses,
+      vidaUtilTributariaMeses: mesesTributarios || null,
+      costoTributario: valor.costoTributario,
+      depreciacionContable: contable,
+      depreciacionDeducible: deducible,
+      noDeducibleRevaluacion: revaluacion,
+      noDeducibleExcesoLimite: round2(contable - revaluacion - deducible),
+      deterioroNoDeducible: deterioroAnio,
+      reversionDeterioro: reversionAnio,
+    });
+  }
+  const sum = (k) => round2(filas.reduce((s, f) => s + f[k], 0));
+  const totales = {
+    depreciacionContable: sum('depreciacionContable'),
+    depreciacionDeducible: sum('depreciacionDeducible'),
+    noDeducibleRevaluacion: sum('noDeducibleRevaluacion'),
+    noDeducibleExcesoLimite: sum('noDeducibleExcesoLimite'),
+    deterioroNoDeducible: sum('deterioroNoDeducible'),
+    reversionDeterioro: sum('reversionDeterioro'),
+  };
+  totales.totalNoDeducible = round2(totales.noDeducibleRevaluacion + totales.noDeducibleExcesoLimite + totales.deterioroNoDeducible);
+  return { anio, filas, totales };
+}
+
 module.exports = {
   ESTADOS_VIGENTES,
+  TIPOS_AJUSTE,
+  ETIQUETA_AJUSTE,
+  resumenValor,
+  ajustesVigentes,
+  vidaRestanteActual,
+  registrarAjuste,
+  anularAjuste,
+  registrarTraslado,
+  reporteTributarioDepreciacion,
   ORIGENES_ALTA,
   CATEGORIAS_PREDETERMINADAS,
   round2,

@@ -185,6 +185,14 @@ Plan Pro y módulo `contabilidadHabilitada`. `GET` exige `contabilidad.ver`; el 
 - `POST /api/activos-fijos/depreciacion/generar` `{ periodo }`
 - `POST /api/activos-fijos/depreciacion/anular` `{ periodo }` (solo el último)
 - `GET /api/activos-fijos/depreciacion/historial`
+- `POST /api/activos-fijos/:id/ajustes` `{ tipo: MEJORA|REVALUACION|DETERIORO|REVERSION_DETERIORO, fecha, valor | nuevoValor, vidaRestanteMeses?, cuentaContrapartidaId?, descripcion? }`
+- `POST /api/activos-fijos/ajustes/:ajusteId/anular` (solo el último ajuste del activo)
+- `POST /api/activos-fijos/:id/traslados` `{ fecha, ubicacionNueva, responsableNuevo, motivo }`
+- `GET /api/activos-fijos/:id/acta?movimientoId=` (PDF; sin movimiento, asignación vigente)
+- `GET /api/activos-fijos/reporte-tributario?anio=&formato=xlsx`
+- `GET /api/activos-fijos/importacion/plantilla`
+- `POST /api/activos-fijos/importacion?confirmar=1` (multipart `archivo`; sin confirmar, vista previa)
+- `GET /api/declaraciones/utilidades-no-distribuidas?anio=&saldoUtilidades=&dividendosDistribuidos=&utilidadesCapitalizadas=&montoRestringido=`
 
 ## Notas
 

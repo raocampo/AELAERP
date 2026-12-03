@@ -4,6 +4,9 @@ Este directorio concentra la documentacion funcional y tecnica principal del pro
 
 ## Indice
 
+- `pendientes-2026-12-03-activos-fijos-pro.md`
+  - fase PRO de Activos Fijos: mejoras, revaluación y deterioro con recálculo; depreciación por centro de costo
+  - reporte tributario (deducible/no deducible), traslados con acta PDF, importación Excel y compras de activos en F104 (501/511/521)
 - `pendientes-2026-12-03-sri-novedades.md`
   - revisión contra la Ficha Técnica v2.34 y resoluciones 2026: anexos 22, 25, 26 y retenciones ya cumplidos
   - nuevo: Anexo 24 (gran contribuyente), Anexo 23 (materiales de construcción), pago a cuenta de utilidades no distribuidas y aviso de declaración y pago conjunto

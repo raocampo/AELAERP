@@ -184,7 +184,13 @@ Ruta `/activos-fijos` (menú Contabilidad). Plan Pro, módulo `contabilidadHabil
 - **Depreciación**: línea recta mensual sobre costo − valor residual; la suma de las cuotas cierra exacta en el último mes. Se revisa una vista previa y se registra un asiento por mes (Debe gasto / Haber depreciación acumulada, agrupado por cuentas) con fecha del último día del mes. Los meses van en orden por activo, no se puede saltar un mes ni repetirlo, y se respeta el cierre de períodos contables. Solo se puede anular el último mes registrado, con asiento de reverso.
 - **Baja o venta**: retira el costo y la depreciación acumulada, registra el cobro en la venta y la ganancia o pérdida. Avisa si faltan meses de depreciación antes de la fecha de baja.
 - **Reportes**: resumen por categoría, tabla de depreciación proyectada por activo y exportación del registro a Excel.
-- Un activo con depreciaciones o asiento de alta no permite cambiar costo, fechas, vida útil ni categoría; solo se elimina si no tiene movimientos contables.
+- Un activo con depreciaciones, ajustes o asiento de alta no permite cambiar costo, fechas, vida útil ni categoría; solo se elimina si no tiene movimientos contables.
+- **Ajustes de valor** (fase PRO): mejora, revaluación (NIC 16), deterioro y su reversión (NIC 36), cada uno con su asiento. Se aplican al cierre del mes, con la depreciación al día, y desde el mes siguiente la cuota se recalcula sobre el nuevo valor en libros y la vida restante.
+- **Centro de costo**: el gasto de depreciación del asiento mensual se separa por el centro de costo de cada activo.
+- **Traslados**: el cambio de ubicación o custodio queda en un historial y genera el acta de entrega-recepción en PDF.
+- **Reporte tributario**: depreciación deducible vs no deducible del año (límite por vida útil tributaria, revaluación y deterioro), en pantalla y Excel, como apoyo para el F101.
+- **Importación Excel**: plantilla descargable para cargar activos existentes como saldo inicial; se valida y luego se confirma, todo o nada.
+- En el F104, las compras clasificadas como "Activo Fijo" se informan en los casilleros 501/511/521.
 
 ## Plan de cuentas base
 
