@@ -112,6 +112,8 @@ const PERMISSIONS = {
   'notasVenta.gestionar': ['admin', 'supervisor', 'facturador', 'secretaria', 'operador', 'cajero'],
   'inventario.ver':       ['admin', 'supervisor', 'contador', 'asistente_contabilidad', 'facturador', 'secretaria', 'operador'],
   'inventario.gestionar': ['admin', 'supervisor', 'facturador', 'secretaria'],
+  // Bajas de inventario (destrucción/donación con asiento): también contabilidad.
+  'inventario.bajas':     ['admin', 'supervisor', 'contador', 'asistente_contabilidad', 'facturador', 'secretaria'],
   'caja.ver':             ['admin', 'supervisor', 'contador', 'asistente_contabilidad', 'facturador', 'secretaria', 'operador', 'cajero'],
   'caja.gestionar':       ['admin', 'supervisor', 'facturador', 'secretaria', 'operador', 'cajero'],
   'pos.usar':             ['admin', 'supervisor', 'facturador', 'secretaria', 'operador', 'cajero'],

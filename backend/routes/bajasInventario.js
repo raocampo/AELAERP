@@ -29,7 +29,7 @@ const router = express.Router();
 router.use(proteger);
 router.use(requiereModulo('inventarioHabilitado', 'El módulo de inventario está deshabilitado en la configuración del sistema'));
 router.use((req, res, next) => {
-  const permiso = req.method === 'GET' ? 'inventario.ver' : 'inventario.gestionar';
+  const permiso = req.method === 'GET' ? 'inventario.ver' : 'inventario.bajas';
   if (!tienePermiso(req.usuario?.rol || '', permiso, req.usuario?.permisosExtra)) {
     return res.status(403).json({ success: false, mensaje: 'No tiene permiso para esta acción de inventario' });
   }

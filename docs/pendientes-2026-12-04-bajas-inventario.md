@@ -70,10 +70,16 @@ También tiene acceso rápido desde Inventario.
    `BAJA_ANULADA`) y genera un asiento de reverso. Una baja anulada no se
    puede editar ni anular otra vez.
 7. **Permisos**
-   - Consultar: `inventario.ver`. Registrar, justificar y anular:
-     `inventario.gestionar` (admin, supervisor, etc.).
-   - Ni el vendedor ni el contador pueden registrar bajas, por diseño de
-     roles.
+   - Consultar: `inventario.ver`.
+   - Registrar, justificar y anular: permiso propio `inventario.bajas`
+     ("Registrar bajas de inventario"). Lo tienen admin, supervisor,
+     **contador**, **asistente de contabilidad**, facturador y secretaria.
+     Se agregó a pedido del usuario: las bajas también las hace
+     contabilidad.
+   - No se usa `inventario.gestionar`, para no dar a contabilidad los
+     ajustes manuales de stock ni el borrado de inventario.
+   - El vendedor no puede registrar bajas. A otro usuario se le puede dar
+     el permiso individual desde la gestión de usuarios.
    - Requiere el módulo de inventario habilitado.
 
 ### Arreglos de paso en el menú
@@ -119,7 +125,7 @@ Todas bajo `/api/inventario/bajas`:
   - migración aplicada;
   - fixes aplicados dos veces sin advertencias (291 sentencias);
   - `migrate diff` sin diferencias en las tablas nuevas.
-- Integración HTTP: 33/33 verificaciones.
+- Integración HTTP: 35/35 verificaciones.
   - Registro: validaciones, stock y kardex, asiento cuadrado.
   - Justificación: completa después del 31 de diciembre; en donación exige
     la entidad beneficiaria.
@@ -127,7 +133,8 @@ Todas bajo `/api/inventario/bajas`:
   - Resumen y Excel.
   - Anulación con reverso y devolución del stock.
   - Plan Lite sin asiento.
-  - Un vendedor recibe 403.
+  - Un vendedor recibe 403; contador y asistente de contabilidad pueden
+    registrar.
 - Actas en PDF revisadas como imagen (destrucción y donación, 1 página cada
   una).
 - Pantallas revisadas con capturas en Edge (escritorio y celular), sin

@@ -114,7 +114,7 @@ Items bloqueados por plan o modulo desactivado muestran un candado visual. El gr
 - importacion desde clave de acceso / autorizacion SRI cuando el XML autorizado este disponible
 - etiquetas de producto con codigo de barras (Code128), impresion en la termica ESC/POS ya configurada
 - lectura de codigo de barras (pistola) en POS, Facturacion y Compras
-- **bajas de inventario** (`/inventario/bajas`): destrucción o donación de mercadería con numeración `BI-#####`, descuento de stock (movimiento `BAJA`), asiento Debe gasto / Haber inventario al costo, acta en PDF, documentos de respaldo y reporte anual. Registra los datos de la declaración juramentada (representante legal, bodeguero y contador ante notario o juez) que exige el art. 28 num. 8 RLRTI y la Circular NAC-DGECCGC26-00000006 para que la pérdida sea deducible; sin plazo hasta el 31 de diciembre. Mientras falte, la baja figura como pendiente (no deducible)
+- **bajas de inventario** (`/inventario/bajas`): destrucción o donación de mercadería con numeración `BI-#####`, descuento de stock (movimiento `BAJA`), asiento Debe gasto / Haber inventario al costo, acta en PDF, documentos de respaldo y reporte anual. Registra los datos de la declaración juramentada (representante legal, bodeguero y contador ante notario o juez) que exige el art. 28 num. 8 RLRTI y la Circular NAC-DGECCGC26-00000006 para que la pérdida sea deducible; sin plazo hasta el 31 de diciembre. Mientras falte, la baja figura como pendiente (no deducible). Permiso propio inventario.bajas (incluye contador y asistente de contabilidad)
 
 ## Compras
 

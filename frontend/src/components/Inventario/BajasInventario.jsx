@@ -411,7 +411,7 @@ function DetalleBaja({ bajaId, opciones, puedeGestionar, onVolver, onToast }) {
 // ─── Página principal ────────────────────────────────────────────────────────
 export default function BajasInventario() {
   const { usuario } = useAuth();
-  const puedeGestionar = tienePermiso(usuario?.rol, 'inventario.gestionar', usuario?.permisosExtra);
+  const puedeGestionar = tienePermiso(usuario?.rol, 'inventario.bajas', usuario?.permisosExtra);
   const [opciones, setOpciones] = useState(null);
   const [anio, setAnio] = useState(new Date().getFullYear());
   const [justificacion, setJustificacion] = useState('');

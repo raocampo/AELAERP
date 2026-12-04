@@ -73,6 +73,8 @@ const PERMISSIONS = {
   'notasVenta.gestionar': ['admin', 'supervisor', 'facturador', 'secretaria', 'operador', 'cajero'],
   'inventario.ver':       ['admin', 'supervisor', 'contador', 'asistente_contabilidad', 'facturador', 'secretaria', 'operador'],
   'inventario.gestionar': ['admin', 'supervisor', 'facturador', 'secretaria'],
+  // Bajas de inventario (destrucción/donación con asiento): también contabilidad.
+  'inventario.bajas':     ['admin', 'supervisor', 'contador', 'asistente_contabilidad', 'facturador', 'secretaria'],
   'caja.ver':             ['admin', 'supervisor', 'contador', 'asistente_contabilidad', 'facturador', 'secretaria', 'operador', 'cajero'],
   'caja.gestionar':       ['admin', 'supervisor', 'facturador', 'secretaria', 'operador', 'cajero'],
   'pos.usar':             ['admin', 'supervisor', 'facturador', 'secretaria', 'operador', 'cajero'],
@@ -132,7 +134,7 @@ export const PERMISOS_POR_MODULO = [
   { modulo: 'Agente Vendedor',  permisos: ['vendedor.ver', 'vendedor.pedidos', 'vendedor.cobros', 'vendedor.asignar'] },
   { modulo: 'Ventas / Caja',   permisos: ['notasVenta.gestionar', 'caja.ver', 'caja.gestionar', 'pos.usar', 'estadisticas.ver'] },
   { modulo: 'Mesas y Comandas', permisos: ['mesas.gestionar', 'mesas.tomarPedido', 'mesas.cobrar', 'mesas.cocina', 'mesas.administrar'] },
-  { modulo: 'Inventario',      permisos: ['inventario.ver', 'inventario.gestionar'] },
+  { modulo: 'Inventario',      permisos: ['inventario.ver', 'inventario.gestionar', 'inventario.bajas'] },
   { modulo: 'RRHH / Nómina',   permisos: ['rrhh.ver', 'rrhh.gestionar', 'rrhh.nomina'] },
 ];
 
@@ -168,6 +170,7 @@ export const PERMISO_LABELS = {
   'pos.usar':              'Usar POS',
   'inventario.ver':        'Ver inventario',
   'inventario.gestionar':  'Gestionar inventario',
+  'inventario.bajas':      'Registrar bajas de inventario',
   'rrhh.ver':              'Ver RRHH',
   'rrhh.gestionar':        'Gestionar RRHH',
   'rrhh.nomina':           'Nómina',
