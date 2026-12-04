@@ -190,6 +190,20 @@ Plan Pro y módulo `contabilidadHabilitada`. `GET` exige `contabilidad.ver`; el 
 - `POST /api/activos-fijos/:id/traslados` `{ fecha, ubicacionNueva, responsableNuevo, motivo }`
 - `GET /api/activos-fijos/:id/acta?movimientoId=` (PDF; sin movimiento, asignación vigente)
 - `GET /api/activos-fijos/reporte-tributario?anio=&formato=xlsx`
+- `GET /api/activos-fijos/por-codigo/:codigo` (código o URL del QR)
+- `GET /api/activos-fijos/alertas?dias=30`
+- `GET /api/activos-fijos/etiquetas?ids=1,2` (PDF; sin ids, los filtros del listado)
+- `GET /api/activos-fijos/:id/hoja-vida` y `GET /api/activos-fijos/:id/acta-baja` (PDF)
+- `POST /api/activos-fijos/:id/mantenimientos` `{ tipo: PREVENTIVO|CORRECTIVO|INSPECCION, fechaProgramada, descripcion, proveedor, responsable, costo }`
+- `GET /api/activos-fijos/mantenimientos?estado=PENDIENTES|COMPLETADO|CANCELADO|TODOS`
+- `POST /api/activos-fijos/mantenimientos/:mid/completar` `{ fechaRealizada, resultado: OK|OBSERVADO|REPARADO|FUERA_DE_SERVICIO, trabajoRealizado, costo, proveedor, contabilizar, cuentaGastoId, cuentaContrapartidaId }`
+- `POST /api/activos-fijos/mantenimientos/:mid/estado` `{ estado: PROGRAMADO|EN_PROCESO|CANCELADO }`
+- `POST /api/activos-fijos/:id/adjuntos` (multipart `archivo`, `tipo: FOTO|DOCUMENTO`, `descripcion`)
+- `GET|DELETE /api/activos-fijos/adjuntos/:aid`, `POST /api/activos-fijos/adjuntos/:aid/principal`
+- `GET /api/activos-fijos/tomas`, `POST /api/activos-fijos/tomas` `{ nombre, fecha, filtroUbicacion, filtroCategoriaId, responsable }`
+- `GET /api/activos-fijos/tomas/:tid?formato=xlsx`
+- `POST /api/activos-fijos/tomas/:tid/verificar` `{ lectura | itemId, resultado?, ubicacionEncontrada?, condicion?, observacion? }`
+- `POST /api/activos-fijos/tomas/:tid/cerrar` `{ aplicarTraslados }` y `POST /api/activos-fijos/tomas/:tid/anular`
 - `GET /api/activos-fijos/importacion/plantilla`
 - `POST /api/activos-fijos/importacion?confirmar=1` (multipart `archivo`; sin confirmar, vista previa)
 - `GET /api/declaraciones/utilidades-no-distribuidas?anio=&saldoUtilidades=&dividendosDistribuidos=&utilidadesCapitalizadas=&montoRestringido=`

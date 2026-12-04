@@ -949,6 +949,8 @@ const FIXES = [
   fs.readFileSync(path.join(__dirname, '../prisma/migrations/20261203020000_activos_fijos_pro/migration.sql'), 'utf8'),
   // Registro del envío por correo de cada factura (2026-12-03).
   fs.readFileSync(path.join(__dirname, '../prisma/migrations/20261203040000_correo_facturas/migration.sql'), 'utf8'),
+  // Activos Fijos fase 3 (2026-12-04): ficha técnica, mantenimiento, adjuntos y toma física.
+  fs.readFileSync(path.join(__dirname, '../prisma/migrations/20261204000000_activos_fijos_ficha_mantenimiento_tomas/migration.sql'), 'utf8'),
 ];
 
 async function applyFixesToDb(connectionString, label) {

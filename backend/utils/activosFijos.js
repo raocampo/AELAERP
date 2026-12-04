@@ -19,6 +19,7 @@
 
 const prisma = require('../config/prisma');
 const { crearAsientoContable } = require('./contabilidad');
+const { CAMPOS_FICHA_PREDETERMINADOS } = require('./camposFichaActivos');
 
 const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 const num = (v) => Number(v) || 0;
@@ -411,6 +412,7 @@ async function crearCategoriasPredeterminadas({ db = prisma, empresaId }) {
       cuentaGastoDeterioroId: ajuste.gastoDeterioro?.id ?? null,
       cuentaSuperavitRevalId: ajuste.superavit?.id ?? null,
       vidaUtilTributariaAnios: depreciableDef ? def.vidaUtilAnios : null,
+      camposFicha: CAMPOS_FICHA_PREDETERMINADOS[def.codigo] || undefined,
     };
     const existente = porCodigo.get(def.codigo);
     if (existente) {

@@ -2496,6 +2496,9 @@ model activos_fijos_categorias {
   // Vida útil tributaria (art. 28 RLRTI) para el reporte de depreciación
   // deducible; null = igual a la contable.
   vidaUtilTributariaAnios Decimal? @db.Decimal(5, 2)
+  // Campos de la ficha técnica de los activos de esta categoría:
+  // [{ clave, etiqueta, tipo: texto|numero|fecha|lista, opciones? }]
+  camposFicha             Json?
   activo                  Boolean  @default(true)
   createdAt               DateTime @default(now())
   updatedAt               DateTime @updatedAt
@@ -2542,6 +2545,14 @@ model activos_fijos {
   asientoAltaId                Int?
   asientoBajaId                Int?
   observaciones                String?
+  // Ficha técnica (fase 3): estado físico, garantía, especificaciones según
+  // los camposFicha de la categoría y plan de mantenimiento preventivo.
+  // condicion: NUEVO | BUENO | REGULAR | MALO | INSERVIBLE
+  condicion                    String    @default("BUENO") @db.VarChar(20)
+  garantiaHasta                DateTime?
+  especificaciones             Json?
+  frecuenciaMantenimientoMeses Int?
+  proximoMantenimiento         DateTime?
   usuarioId                    Int?
   createdAt                    DateTime  @default(now())
   updatedAt                    DateTime  @updatedAt
@@ -2550,6 +2561,9 @@ model activos_fijos {
   depreciaciones activos_fijos_depreciaciones[]
   ajustes        activos_fijos_ajustes[]
   movimientos    activos_fijos_movimientos[]
+  mantenimientos activos_fijos_mantenimientos[]
+  adjuntos       activos_fijos_adjuntos[]
+  tomasItems     activos_fijos_tomas_items[]
 
   @@unique([empresaId, codigo])
   @@index([empresaId])
@@ -2628,4 +2642,107 @@ model activos_fijos_movimientos {
   @@index([empresaId])
   @@index([activoFijoId])
   @@map("activos_fijos_movimientos")
+}
+
+// Órdenes de mantenimiento preventivo o correctivo de un activo fijo.
+model activos_fijos_mantenimientos {
+  id                    Int       @id @default(autoincrement())
+  empresaId             Int
+  activoFijoId          Int
+  numero                String    @db.VarChar(20)
+  // PREVENTIVO | CORRECTIVO | INSPECCION
+  tipo                  String    @db.VarChar(20)
+  // PROGRAMADO | EN_PROCESO | COMPLETADO | CANCELADO
+  estado                String    @default("PROGRAMADO") @db.VarChar(20)
+  fechaProgramada       DateTime?
+  fechaRealizada        DateTime?
+  descripcion           String    @db.VarChar(500)
+  trabajoRealizado      String?
+  proveedor             String?   @db.VarChar(200)
+  responsable           String?   @db.VarChar(150)
+  costo                 Decimal   @default(0) @db.Decimal(14, 2)
+  // OK | OBSERVADO | REPARADO | FUERA_DE_SERVICIO
+  resultado             String?   @db.VarChar(20)
+  cuentaGastoId         Int?
+  cuentaContrapartidaId Int?
+  asientoId             Int?
+  usuarioId             Int?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  activoFijo activos_fijos @relation(fields: [activoFijoId], references: [id], onDelete: Cascade)
+
+  @@unique([empresaId, numero])
+  @@index([empresaId, estado])
+  @@index([activoFijoId])
+  @@map("activos_fijos_mantenimientos")
+}
+
+// Fotos y documentos del activo. El contenido se guarda en la BD (Railway
+// no conserva archivos subidos al reiniciar), con un tope por archivo.
+model activos_fijos_adjuntos {
+  id           Int      @id @default(autoincrement())
+  empresaId    Int
+  activoFijoId Int
+  // FOTO | DOCUMENTO
+  tipo         String   @db.VarChar(20)
+  nombre       String   @db.VarChar(200)
+  mime         String   @db.VarChar(100)
+  tamano       Int
+  contenido    Bytes
+  descripcion  String?  @db.VarChar(300)
+  principal    Boolean  @default(false)
+  usuarioId    Int?
+  createdAt    DateTime @default(now())
+
+  activoFijo activos_fijos @relation(fields: [activoFijoId], references: [id], onDelete: Cascade)
+
+  @@index([activoFijoId])
+  @@map("activos_fijos_adjuntos")
+}
+
+// Toma física de inventario: se compara lo registrado con lo encontrado.
+model activos_fijos_tomas {
+  id                Int       @id @default(autoincrement())
+  empresaId         Int
+  numero            String    @db.VarChar(20)
+  nombre            String    @db.VarChar(150)
+  fecha             DateTime
+  // ABIERTA | CERRADA | ANULADA
+  estado            String    @default("ABIERTA") @db.VarChar(20)
+  filtroUbicacion   String?   @db.VarChar(150)
+  filtroCategoriaId Int?
+  responsable       String?   @db.VarChar(150)
+  observaciones     String?
+  cerradaEn         DateTime?
+  usuarioId         Int?
+  createdAt         DateTime  @default(now())
+
+  items activos_fijos_tomas_items[]
+
+  @@unique([empresaId, numero])
+  @@index([empresaId])
+  @@map("activos_fijos_tomas")
+}
+
+model activos_fijos_tomas_items {
+  id                  Int       @id @default(autoincrement())
+  tomaId              Int
+  activoFijoId        Int
+  ubicacionEsperada   String?   @db.VarChar(150)
+  responsableEsperado String?   @db.VarChar(150)
+  // PENDIENTE | ENCONTRADO | OTRA_UBICACION | NO_ENCONTRADO
+  resultado           String    @default("PENDIENTE") @db.VarChar(20)
+  ubicacionEncontrada String?   @db.VarChar(150)
+  condicion           String?   @db.VarChar(20)
+  observacion         String?   @db.VarChar(300)
+  verificadoEn        DateTime?
+  usuarioId           Int?
+
+  toma       activos_fijos_tomas @relation(fields: [tomaId], references: [id], onDelete: Cascade)
+  activoFijo activos_fijos       @relation(fields: [activoFijoId], references: [id], onDelete: Cascade)
+
+  @@unique([tomaId, activoFijoId])
+  @@index([tomaId, resultado])
+  @@map("activos_fijos_tomas_items")
 }

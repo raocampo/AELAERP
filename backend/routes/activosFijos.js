@@ -21,6 +21,15 @@ const multer = require('multer');
 const af = require('../utils/activosFijos');
 const { enviarActaEntregaPdf } = require('../utils/actaActivoFijo');
 const { generarPlantilla, leerActivosDesdeExcel } = require('../utils/importacionActivosFijos');
+const { Prisma } = require('@prisma/client');
+const op = require('../utils/activosFijosOperacion');
+const { enviarHojaVidaPdf, enviarActaBajaPdf, enviarEtiquetasPdf } = require('../utils/pdfActivosFijos');
+
+// Adjuntos: fotos (JPG/PNG/WEBP) y documentos (PDF) hasta 3 MB, 15 por activo.
+const MAX_ADJUNTO = 3 * 1024 * 1024;
+const MIME_FOTO = ['image/jpeg', 'image/png', 'image/webp'];
+const MIME_DOCUMENTO = ['application/pdf', ...MIME_FOTO];
+const uploadAdjunto = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX_ADJUNTO } });
 
 const router = express.Router();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 } });
@@ -143,7 +152,9 @@ function leerDatosCategoria(body) {
   if (pct < 0 || pct >= 100) throw new Error('El porcentaje de valor residual debe estar entre 0 y 99');
   const vidaTrib = body.vidaUtilTributariaAnios === '' || body.vidaUtilTributariaAnios == null ? null : num(body.vidaUtilTributariaAnios);
   if (vidaTrib != null && (vidaTrib <= 0 || vidaTrib > 100)) throw new Error('La vida útil tributaria debe estar entre 0 y 100 años');
+  const camposFicha = op.normalizarCamposFicha(body.camposFicha);
   return {
+    camposFicha: camposFicha ?? Prisma.DbNull,
     cuentaDeterioroAcumId: toInt(body.cuentaDeterioroAcumId),
     cuentaGastoDeterioroId: toInt(body.cuentaGastoDeterioroId),
     cuentaSuperavitRevalId: toInt(body.cuentaSuperavitRevalId),
@@ -641,6 +652,239 @@ router.post('/importacion', upload.single('archivo'), async (req, res) => {
   }
 });
 
+// ─── Búsqueda por código (lectura del QR de la etiqueta) ──────────────
+router.get('/por-codigo/:codigo', async (req, res) => {
+  try {
+    const codigo = op.codigoDesdeLectura(req.params.codigo);
+    const activo = await db(req).activos_fijos.findFirst({ where: { empresaId: empresaId(req), codigo }, select: { id: true, codigo: true } });
+    if (!activo) return res.status(404).json({ success: false, mensaje: `No existe un activo con el código ${codigo}` });
+    res.json({ success: true, data: activo });
+  } catch (err) {
+    errorCliente(res, err, 'GET /activos-fijos/por-codigo:');
+  }
+});
+
+// ─── Alertas: mantenimientos y garantías ─────────────────────────────
+router.get('/alertas', async (req, res) => {
+  try {
+    const dias = Math.min(Math.max(toInt(req.query.dias) || 30, 1), 365);
+    res.json({ success: true, data: await op.alertasActivos({ db: db(req), empresaId: empresaId(req), dias }) });
+  } catch (err) {
+    errorCliente(res, err, 'GET /activos-fijos/alertas:');
+  }
+});
+
+// ─── Etiquetas QR (PDF) ──────────────────────────────────────────────
+// ?ids=1,2,3 o los mismos filtros del listado (estado, categoriaId, q).
+router.get('/etiquetas', async (req, res) => {
+  try {
+    const empId = empresaId(req);
+    const ids = String(req.query.ids || '').split(',').map((x) => toInt(x)).filter(Boolean);
+    const where = ids.length ? { empresaId: empId, id: { in: ids } } : filtrosListado(req);
+    const activos = await db(req).activos_fijos.findMany({ where, select: { codigo: true, nombre: true, ubicacion: true }, orderBy: { codigo: 'asc' }, take: 1000 });
+    if (!activos.length) throw new Error('No hay activos para imprimir');
+    const empresa = await datosEmpresa(req);
+    await enviarEtiquetasPdf({ empresa, activos, baseUrl: (process.env.FRONTEND_URL || '').split(',')[0].trim() }, res);
+  } catch (err) {
+    errorCliente(res, err, 'GET /activos-fijos/etiquetas:');
+  }
+});
+
+// ─── Mantenimientos ──────────────────────────────────────────────────
+router.get('/mantenimientos', async (req, res) => {
+  try {
+    const where = { empresaId: empresaId(req) };
+    if (req.query.estado && req.query.estado !== 'TODOS') {
+      where.estado = req.query.estado === 'PENDIENTES' ? { in: ['PROGRAMADO', 'EN_PROCESO'] } : String(req.query.estado);
+    }
+    const ordenes = await db(req).activos_fijos_mantenimientos.findMany({
+      where,
+      include: { activoFijo: { select: { id: true, codigo: true, nombre: true, ubicacion: true } } },
+      orderBy: [{ fechaProgramada: 'asc' }, { id: 'desc' }],
+      take: 500,
+    });
+    res.json({ success: true, data: ordenes.map((o) => ({ ...o, costo: num(o.costo) })) });
+  } catch (err) {
+    errorCliente(res, err, 'GET /activos-fijos/mantenimientos:');
+  }
+});
+
+router.post('/mantenimientos/:mid/completar', async (req, res) => {
+  try {
+    const b = req.body || {};
+    const r = await op.completarMantenimiento({
+      db: db(req), empresaId: empresaId(req), mantenimientoId: toInt(req.params.mid),
+      fechaRealizada: b.fechaRealizada, trabajoRealizado: b.trabajoRealizado, resultado: b.resultado, costo: b.costo,
+      proveedor: b.proveedor, contabilizar: Boolean(b.contabilizar),
+      cuentaGastoId: toInt(b.cuentaGastoId), cuentaContrapartidaId: toInt(b.cuentaContrapartidaId), usuarioId: usuarioId(req),
+    });
+    res.json({ success: true, mensaje: `Mantenimiento ${r.orden.numero} completado${r.asiento ? ` — asiento ${r.asiento.numero}` : ''}`, data: r });
+  } catch (err) {
+    errorCliente(res, err, 'POST /activos-fijos/mantenimientos/:id/completar:');
+  }
+});
+
+router.post('/mantenimientos/:mid/estado', async (req, res) => {
+  try {
+    const orden = await op.cambiarEstadoMantenimiento({ db: db(req), empresaId: empresaId(req), mantenimientoId: toInt(req.params.mid), estado: req.body?.estado });
+    res.json({ success: true, data: orden });
+  } catch (err) {
+    errorCliente(res, err, 'POST /activos-fijos/mantenimientos/:id/estado:');
+  }
+});
+
+// ─── Adjuntos ────────────────────────────────────────────────────────
+router.get('/adjuntos/:aid', async (req, res) => {
+  try {
+    const a = await db(req).activos_fijos_adjuntos.findFirst({ where: { id: toInt(req.params.aid), empresaId: empresaId(req) } });
+    if (!a) return res.status(404).json({ success: false, mensaje: 'Archivo no encontrado' });
+    res.setHeader('Content-Type', a.mime);
+    res.setHeader('Content-Disposition', `inline; filename="${encodeURIComponent(a.nombre)}"`);
+    res.setHeader('Cache-Control', 'private, max-age=300');
+    res.send(Buffer.from(a.contenido));
+  } catch (err) {
+    errorCliente(res, err, 'GET /activos-fijos/adjuntos/:id:');
+  }
+});
+
+router.delete('/adjuntos/:aid', async (req, res) => {
+  try {
+    const a = await db(req).activos_fijos_adjuntos.findFirst({ where: { id: toInt(req.params.aid), empresaId: empresaId(req) }, select: { id: true } });
+    if (!a) return res.status(404).json({ success: false, mensaje: 'Archivo no encontrado' });
+    await db(req).activos_fijos_adjuntos.delete({ where: { id: a.id } });
+    res.json({ success: true });
+  } catch (err) {
+    errorCliente(res, err, 'DELETE /activos-fijos/adjuntos/:id:');
+  }
+});
+
+router.post('/adjuntos/:aid/principal', async (req, res) => {
+  try {
+    const a = await db(req).activos_fijos_adjuntos.findFirst({ where: { id: toInt(req.params.aid), empresaId: empresaId(req) }, select: { id: true, tipo: true, activoFijoId: true } });
+    if (!a) return res.status(404).json({ success: false, mensaje: 'Archivo no encontrado' });
+    if (a.tipo !== 'FOTO') throw new Error('Solo una foto puede ser la principal');
+    await db(req).$transaction([
+      db(req).activos_fijos_adjuntos.updateMany({ where: { activoFijoId: a.activoFijoId }, data: { principal: false } }),
+      db(req).activos_fijos_adjuntos.update({ where: { id: a.id }, data: { principal: true } }),
+    ]);
+    res.json({ success: true });
+  } catch (err) {
+    errorCliente(res, err, 'POST /activos-fijos/adjuntos/:id/principal:');
+  }
+});
+
+// ─── Toma física de inventario ───────────────────────────────────────
+router.get('/tomas', async (req, res) => {
+  try {
+    const tomas = await db(req).activos_fijos_tomas.findMany({
+      where: { empresaId: empresaId(req) },
+      include: { items: { select: { resultado: true } } },
+      orderBy: { id: 'desc' },
+      take: 100,
+    });
+    res.json({ success: true, data: tomas.map((t) => ({ ...t, items: undefined, resumen: op.resumenToma(t.items) })) });
+  } catch (err) {
+    errorCliente(res, err, 'GET /activos-fijos/tomas:');
+  }
+});
+
+router.post('/tomas', async (req, res) => {
+  try {
+    const b = req.body || {};
+    const toma = await op.crearToma({
+      db: db(req), empresaId: empresaId(req), nombre: b.nombre, fecha: b.fecha,
+      filtroUbicacion: b.filtroUbicacion, filtroCategoriaId: toInt(b.filtroCategoriaId), responsable: b.responsable, usuarioId: usuarioId(req),
+    });
+    res.status(201).json({ success: true, mensaje: `Toma ${toma.numero} abierta con ${toma.totalActivos} activos`, data: toma });
+  } catch (err) {
+    errorCliente(res, err, 'POST /activos-fijos/tomas:');
+  }
+});
+
+async function cargarToma(req) {
+  const toma = await db(req).activos_fijos_tomas.findFirst({
+    where: { id: toInt(req.params.tid), empresaId: empresaId(req) },
+    include: {
+      items: {
+        include: { activoFijo: { select: { id: true, codigo: true, nombre: true, serie: true, categoria: { select: { nombre: true } }, condicion: true } } },
+        orderBy: { id: 'asc' },
+      },
+    },
+  });
+  if (!toma) return null;
+  return { ...toma, resumen: op.resumenToma(toma.items) };
+}
+
+router.get('/tomas/:tid', async (req, res) => {
+  try {
+    const toma = await cargarToma(req);
+    if (!toma) return res.status(404).json({ success: false, mensaje: 'Toma física no encontrada' });
+    if (req.query.formato !== 'xlsx') return res.json({ success: true, data: toma });
+
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet(`Toma ${toma.numero}`);
+    ws.addRow([`Toma física ${toma.numero} — ${toma.nombre} — ${af.fechaSoloDia(toma.fecha).toISOString().slice(0, 10)} — ${toma.estado}`]).font = { bold: true };
+    const r = toma.resumen;
+    ws.addRow([`Total ${r.total} · Encontrados ${r.ENCONTRADO} · En otra ubicación ${r.OTRA_UBICACION} · No encontrados ${r.NO_ENCONTRADO} · Pendientes ${r.PENDIENTE}`]);
+    ws.addRow([]);
+    ws.addRow(['Código', 'Activo', 'Categoría', 'Serie', 'Ubicación esperada', 'Responsable', 'Resultado', 'Ubicación encontrada', 'Condición', 'Observación', 'Verificado']).font = { bold: true };
+    toma.items.forEach((i) => ws.addRow([
+      i.activoFijo.codigo, i.activoFijo.nombre, i.activoFijo.categoria?.nombre || '', i.activoFijo.serie || '',
+      i.ubicacionEsperada || '', i.responsableEsperado || '', i.resultado.replace('_', ' '), i.ubicacionEncontrada || '',
+      i.condicion || '', i.observacion || '', i.verificadoEn ? new Date(i.verificadoEn) : '',
+    ]));
+    ws.columns.forEach((c, i) => { c.width = [12, 32, 18, 16, 20, 20, 16, 20, 12, 30, 18][i] || 14; });
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Disposition', `attachment; filename="Toma-fisica-${toma.numero}.xlsx"`);
+    await wb.xlsx.write(res);
+    res.end();
+  } catch (err) {
+    errorCliente(res, err, 'GET /activos-fijos/tomas/:id:');
+  }
+});
+
+router.post('/tomas/:tid/verificar', async (req, res) => {
+  try {
+    const b = req.body || {};
+    const item = await op.verificarItemToma({
+      db: db(req), empresaId: empresaId(req), tomaId: toInt(req.params.tid), itemId: toInt(b.itemId), lectura: b.lectura,
+      resultado: b.resultado, ubicacionEncontrada: b.ubicacionEncontrada, condicion: b.condicion, observacion: b.observacion,
+      usuarioId: usuarioId(req),
+    });
+    res.json({ success: true, data: item });
+  } catch (err) {
+    errorCliente(res, err, 'POST /activos-fijos/tomas/:id/verificar:');
+  }
+});
+
+router.post('/tomas/:tid/cerrar', async (req, res) => {
+  try {
+    const r = await op.cerrarToma({
+      db: db(req), empresaId: empresaId(req), tomaId: toInt(req.params.tid),
+      aplicarTraslados: req.body?.aplicarTraslados !== false, usuarioId: usuarioId(req),
+    });
+    res.json({
+      success: true,
+      mensaje: `Toma ${r.toma.numero} cerrada: ${r.resumen.ENCONTRADO} encontrados, ${r.resumen.OTRA_UBICACION} en otra ubicación (${r.traslados} trasladados), ${r.resumen.NO_ENCONTRADO} no encontrados`,
+      data: r,
+    });
+  } catch (err) {
+    errorCliente(res, err, 'POST /activos-fijos/tomas/:id/cerrar:');
+  }
+});
+
+router.post('/tomas/:tid/anular', async (req, res) => {
+  try {
+    const toma = await db(req).activos_fijos_tomas.findFirst({ where: { id: toInt(req.params.tid), empresaId: empresaId(req) } });
+    if (!toma) return res.status(404).json({ success: false, mensaje: 'Toma física no encontrada' });
+    if (toma.estado !== 'ABIERTA') throw new Error('Solo se puede anular una toma abierta');
+    await db(req).activos_fijos_tomas.update({ where: { id: toma.id }, data: { estado: 'ANULADA', cerradaEn: new Date() } });
+    res.json({ success: true, mensaje: `Toma ${toma.numero} anulada` });
+  } catch (err) {
+    errorCliente(res, err, 'POST /activos-fijos/tomas/:id/anular:');
+  }
+});
+
 // ─── Ajustes de valor ────────────────────────────────────────────────
 router.post('/ajustes/:ajusteId/anular', async (req, res) => {
   try {
@@ -661,6 +905,12 @@ router.get('/:id', async (req, res) => {
         depreciaciones: { orderBy: [{ periodo: 'asc' }, { id: 'asc' }] },
         ajustes: { orderBy: [{ periodo: 'asc' }, { id: 'asc' }] },
         movimientos: { orderBy: [{ fecha: 'desc' }, { id: 'desc' }] },
+        mantenimientos: { orderBy: [{ id: 'desc' }] },
+        adjuntos: {
+          select: { id: true, tipo: true, nombre: true, mime: true, tamano: true, descripcion: true, principal: true, createdAt: true },
+          orderBy: [{ principal: 'desc' }, { id: 'asc' }],
+        },
+        tomasItems: { include: { toma: { select: { numero: true, fecha: true, estado: true } } }, orderBy: { id: 'desc' } },
       },
     });
     if (!activo) return res.status(404).json({ success: false, mensaje: 'Activo fijo no encontrado' });
@@ -683,6 +933,13 @@ router.get('/:id', async (req, res) => {
       data: {
         ...base,
         movimientos: activo.movimientos,
+        mantenimientos: activo.mantenimientos.map((m) => ({ ...m, costo: num(m.costo) })),
+        adjuntos: activo.adjuntos,
+        tomasItems: undefined,
+        tomas: activo.tomasItems.filter((t) => t.toma.estado !== 'ANULADA').map((t) => ({
+          numero: t.toma.numero, fecha: t.toma.fecha, estadoToma: t.toma.estado, resultado: t.resultado,
+          ubicacionEncontrada: t.ubicacionEncontrada, condicion: t.condicion, observacion: t.observacion,
+        })),
         asientoAltaNumero: numeros.get(activo.asientoAltaId) || null,
         asientoBajaNumero: numeros.get(activo.asientoBajaId) || null,
         depreciaciones: activo.depreciaciones.map((d) => ({
@@ -791,6 +1048,37 @@ async function leerDatosActivo(dbc, empId, body, actual = null) {
   if (datos.centroCostoId) {
     const cc = await dbc.centros_costo.findFirst({ where: { id: datos.centroCostoId, empresaId: empId }, select: { id: true } });
     if (!cc) throw new Error('El centro de costo no existe');
+  }
+
+  // Ficha técnica (fase 3)
+  if ('condicion' in body && body.condicion) {
+    if (!op.CONDICIONES.includes(body.condicion)) throw new Error('Condición física inválida');
+    datos.condicion = body.condicion;
+  }
+  const fechaOpcional = (campo, etiqueta) => {
+    if (!(campo in body)) return;
+    if (!body[campo]) { datos[campo] = null; return; }
+    const d = af.fechaSoloDia(body[campo]);
+    if (!d) throw new Error(`${etiqueta} inválida`);
+    datos[campo] = d;
+  };
+  fechaOpcional('garantiaHasta', 'Fecha de garantía');
+  fechaOpcional('proximoMantenimiento', 'Fecha del próximo mantenimiento');
+  if ('frecuenciaMantenimientoMeses' in body) {
+    const meses = toInt(body.frecuenciaMantenimientoMeses);
+    if (meses != null && (meses < 1 || meses > 120)) throw new Error('La frecuencia de mantenimiento debe estar entre 1 y 120 meses');
+    datos.frecuenciaMantenimientoMeses = meses || null;
+    if (meses && !datos.proximoMantenimiento && !actual?.proximoMantenimiento) {
+      datos.proximoMantenimiento = op.sumarMeses(new Date(), meses);
+    }
+    if (!meses && !('proximoMantenimiento' in body)) datos.proximoMantenimiento = null;
+  }
+  if ('especificaciones' in body) {
+    const categoria = datos._categoria || await dbc.activos_fijos_categorias.findFirst({
+      where: { id: toInt(datos.categoriaId ?? actual?.categoriaId ?? body.categoriaId), empresaId: empId },
+    });
+    const especificaciones = op.normalizarEspecificaciones(categoria?.camposFicha, body.especificaciones);
+    datos.especificaciones = especificaciones ?? Prisma.DbNull;
   }
   return datos;
 }
@@ -943,6 +1231,122 @@ router.post('/:id/ajustes', async (req, res) => {
     });
   } catch (err) {
     errorCliente(res, err, 'POST /activos-fijos/:id/ajustes:');
+  }
+});
+
+// ─── Mantenimiento de un activo ──────────────────────────────────────
+router.post('/:id/mantenimientos', async (req, res) => {
+  try {
+    const b = req.body || {};
+    const orden = await op.crearMantenimiento({
+      db: db(req), empresaId: empresaId(req), activoId: toInt(req.params.id), tipo: b.tipo, fechaProgramada: b.fechaProgramada,
+      descripcion: b.descripcion, proveedor: b.proveedor, responsable: b.responsable, costo: b.costo, usuarioId: usuarioId(req),
+    });
+    res.status(201).json({ success: true, mensaje: `Orden ${orden.numero} registrada`, data: orden });
+  } catch (err) {
+    errorCliente(res, err, 'POST /activos-fijos/:id/mantenimientos:');
+  }
+});
+
+// ─── Adjuntos de un activo (multipart: archivo, tipo, descripcion) ────
+router.post('/:id/adjuntos', (req, res, next) => {
+  uploadAdjunto.single('archivo')(req, res, (err) => {
+    if (err) return res.status(400).json({ success: false, mensaje: err.code === 'LIMIT_FILE_SIZE' ? 'El archivo supera 3 MB' : err.message });
+    return next();
+  });
+}, async (req, res) => {
+  try {
+    const empId = empresaId(req);
+    const activo = await db(req).activos_fijos.findFirst({ where: { id: toInt(req.params.id), empresaId: empId }, select: { id: true } });
+    if (!activo) return res.status(404).json({ success: false, mensaje: 'Activo fijo no encontrado' });
+    if (!req.file) throw new Error('Adjunte un archivo');
+    const tipo = req.body?.tipo === 'DOCUMENTO' ? 'DOCUMENTO' : 'FOTO';
+    const permitidos = tipo === 'FOTO' ? MIME_FOTO : MIME_DOCUMENTO;
+    if (!permitidos.includes(req.file.mimetype)) {
+      throw new Error(tipo === 'FOTO' ? 'La foto debe ser JPG, PNG o WEBP' : 'El documento debe ser PDF o imagen');
+    }
+    const total = await db(req).activos_fijos_adjuntos.count({ where: { activoFijoId: activo.id } });
+    if (total >= 15) throw new Error('Máximo 15 archivos por activo');
+    const tieneFotoPrincipal = tipo === 'FOTO' && await db(req).activos_fijos_adjuntos.count({ where: { activoFijoId: activo.id, principal: true } });
+    const adjunto = await db(req).activos_fijos_adjuntos.create({
+      data: {
+        empresaId: empId, activoFijoId: activo.id, tipo,
+        nombre: String(req.file.originalname || 'archivo').slice(0, 200), mime: req.file.mimetype, tamano: req.file.size,
+        contenido: req.file.buffer, descripcion: texto(req.body?.descripcion, 300),
+        principal: tipo === 'FOTO' && !tieneFotoPrincipal, usuarioId: usuarioId(req),
+      },
+      select: { id: true, tipo: true, nombre: true, mime: true, tamano: true, descripcion: true, principal: true, createdAt: true },
+    });
+    res.status(201).json({ success: true, data: adjunto });
+  } catch (err) {
+    errorCliente(res, err, 'POST /activos-fijos/:id/adjuntos:');
+  }
+});
+
+async function activoCompleto(req) {
+  const activo = await db(req).activos_fijos.findFirst({
+    where: { id: toInt(req.params.id), empresaId: empresaId(req) },
+    include: {
+      categoria: true,
+      depreciaciones: { where: { anulada: false }, orderBy: { periodo: 'asc' } },
+      ajustes: { where: { anulado: false }, orderBy: [{ periodo: 'asc' }, { id: 'asc' }] },
+      movimientos: { orderBy: [{ fecha: 'asc' }, { id: 'asc' }] },
+      mantenimientos: { where: { estado: { not: 'CANCELADO' } }, orderBy: [{ id: 'asc' }] },
+      tomasItems: { where: { toma: { estado: { not: 'ANULADA' } } }, include: { toma: { select: { numero: true, fecha: true } } }, orderBy: { id: 'asc' } },
+    },
+  });
+  if (!activo) return null;
+  const asiento = activo.asientoBajaId
+    ? await db(req).asientos_contables.findFirst({ where: { id: activo.asientoBajaId }, select: { numero: true } })
+    : null;
+  return {
+    ...serializarActivo(activo),
+    depreciaciones: activo.depreciaciones,
+    ajustes: activo.ajustes,
+    movimientos: activo.movimientos,
+    mantenimientos: activo.mantenimientos,
+    tomas: activo.tomasItems.map((t) => ({ ...t, numero: t.toma.numero, fecha: t.toma.fecha })),
+    asientoBajaNumero: asiento?.numero || null,
+  };
+}
+
+async function datosEmpresa(req) {
+  const config = await db(req).configuracion_sri.findFirst({
+    where: { empresaId: empresaId(req) }, select: { razonSocial: true, ruc: true, dirMatriz: true, logoUrl: true },
+  });
+  return {
+    razonSocial: config?.razonSocial || req.empresa?.razonSocial,
+    ruc: config?.ruc || req.empresa?.ruc,
+    direccion: config?.dirMatriz || req.empresa?.direccion,
+    logoUrl: config?.logoUrl || null,
+  };
+}
+
+router.get('/:id/hoja-vida', async (req, res) => {
+  try {
+    const activo = await activoCompleto(req);
+    if (!activo) return res.status(404).json({ success: false, mensaje: 'Activo fijo no encontrado' });
+    const foto = await db(req).activos_fijos_adjuntos.findFirst({
+      where: { activoFijoId: activo.id, tipo: 'FOTO', mime: { in: ['image/jpeg', 'image/png'] } },
+      orderBy: [{ principal: 'desc' }, { id: 'asc' }],
+      select: { contenido: true },
+    });
+    enviarHojaVidaPdf({ empresa: await datosEmpresa(req), activo, foto: foto ? Buffer.from(foto.contenido) : null }, res);
+  } catch (err) {
+    errorCliente(res, err, 'GET /activos-fijos/:id/hoja-vida:');
+  }
+});
+
+router.get('/:id/acta-baja', async (req, res) => {
+  try {
+    const activo = await activoCompleto(req);
+    if (!activo) return res.status(404).json({ success: false, mensaje: 'Activo fijo no encontrado' });
+    if (af.ESTADOS_VIGENTES.includes(activo.estado)) throw new Error('El activo no está dado de baja');
+    // Los valores del acta son los del momento de la baja: costo, depreciación
+    // y deterioro que retiró el asiento (no cambian después).
+    enviarActaBajaPdf({ empresa: await datosEmpresa(req), activo }, res);
+  } catch (err) {
+    errorCliente(res, err, 'GET /activos-fijos/:id/acta-baja:');
   }
 });
 

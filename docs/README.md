@@ -4,6 +4,9 @@ Este directorio concentra la documentacion funcional y tecnica principal del pro
 
 ## Indice
 
+- `pendientes-2026-12-04-activos-fijos-fase3.md`
+  - Activos Fijos operativo (ideas de SVEHCSA): ficha técnica por categoría, fotos y documentos, mantenimiento con plan preventivo y alertas
+  - toma física con lector de QR, etiquetas QR, hoja de vida y acta de baja en PDF
 - `pendientes-2026-12-03-afinamiento.md`
   - SBU 2026 corregido a USD 482 (antes 480) y SBU oficial por año en nómina
   - ATS: liquidaciones de compra en compras (validado con el XSD oficial) y razón social del informante saneada

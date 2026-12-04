@@ -2,90 +2,15 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import api from '../../services/api';
 import { useAuth } from '../../context/useAuth';
 import { tienePermiso } from '../../utils/roles';
+import {
+  formatMoney, formatFecha, fechaInput, formatPeriodo, periodoActual, mensajeError, ESTADO_LABEL, ORIGEN_LABEL, ESTADO_DEP_LABEL, useCuentasMovimiento, abrirPdf, descargarArchivo, CONDICION_LABEL,
+} from './activosFijosUtils';
+import { SelectCuenta, Modal } from './ActivosFijosComunes';
+import {
+  CamposFichaInputs, EditorCamposFicha, PanelFicha, PanelAdjuntos, PanelMantenimientos, PanelTomasActivo,
+  AvisoAlertas, TabMantenimiento, TabTomaFisica,
+} from './ActivosFijosOperacion';
 import './ActivosFijos.css';
-
-// ─── Utilidades ──────────────────────────────────────────────────────────────
-function formatMoney(v) {
-  return Number(v || 0).toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
-
-// Las fechas "solo fecha" llegan como medianoche UTC: se muestran en UTC para
-// no correrse un día en Ecuador (UTC-5).
-function formatFecha(d) {
-  if (!d) return '';
-  return new Date(d).toLocaleDateString('es-EC', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' });
-}
-
-function fechaInput(d) {
-  return d ? new Date(d).toISOString().slice(0, 10) : '';
-}
-
-const MESES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
-function formatPeriodo(p) {
-  if (!p) return '';
-  const [a, m] = p.split('-');
-  return `${MESES[Number(m) - 1]} ${a}`;
-}
-
-function periodoActual() {
-  const hoy = new Date();
-  return `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}`;
-}
-
-function mensajeError(err, porDefecto) {
-  return err?.response?.data?.mensaje || porDefecto;
-}
-
-const ESTADO_LABEL = { ACTIVO: 'Activo', DEPRECIADO: 'Depreciado', BAJA: 'De baja', VENDIDO: 'Vendido' };
-const ORIGEN_LABEL = {
-  ADQUISICION: 'Adquisición nueva',
-  COMPRA_REGISTRADA: 'Compra ya registrada en AELA',
-  SALDO_INICIAL: 'Saldo inicial (activo existente)',
-};
-const ESTADO_DEP_LABEL = {
-  PENDIENTE_ANTERIOR: 'Falta depreciar un mes anterior',
-  NO_INICIA: 'Aún no inicia su depreciación',
-  YA_REGISTRADO: 'Ya registrado',
-  TOTALMENTE_DEPRECIADO: 'Totalmente depreciado',
-};
-
-// ─── Datos compartidos ───────────────────────────────────────────────────────
-function useCuentasMovimiento() {
-  const [cuentas, setCuentas] = useState([]);
-  useEffect(() => {
-    api.get('/contabilidad/plan-cuentas', { params: { activo: true, soloMovimiento: true } })
-      .then((r) => setCuentas((r.data?.data?.flat || []).filter((c) => c.aceptaMovimiento && c.activo !== false)))
-      .catch(() => {});
-  }, []);
-  return cuentas;
-}
-
-function SelectCuenta({ label, value, onChange, cuentas, requerido = false, ayuda }) {
-  return (
-    <label className="af-field">
-      <span>{label}{requerido ? ' *' : ''}</span>
-      <select value={value || ''} onChange={(e) => onChange(e.target.value)} required={requerido}>
-        <option value="">— Seleccione —</option>
-        {cuentas.map((c) => <option key={c.id} value={c.id}>{c.codigo} · {c.nombre}</option>)}
-      </select>
-      {ayuda && <small className="af-ayuda">{ayuda}</small>}
-    </label>
-  );
-}
-
-function Modal({ titulo, onClose, children, ancho = 'md' }) {
-  return (
-    <div className="af-modal-overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className={`af-modal af-modal-${ancho}`} role="dialog" aria-modal="true" aria-label={titulo}>
-        <div className="af-modal-header">
-          <h2>{titulo}</h2>
-          <button type="button" className="af-modal-close" onClick={onClose} aria-label="Cerrar">×</button>
-        </div>
-        <div className="af-modal-body">{children}</div>
-      </div>
-    </div>
-  );
-}
 
 // ─── Formulario de activo (nuevo / editar) ───────────────────────────────────
 function FormActivo({ activo, categorias, onClose, onSaved }) {
@@ -100,6 +25,7 @@ function FormActivo({ activo, categorias, onClose, onSaved }) {
     fechaAdquisicion: new Date().toISOString().slice(0, 10), fechaInicioDepreciacion: '',
     costoAdquisicion: '', valorResidual: '', vidaUtilMeses: '', depreciacionAcumuladaInicial: '',
     origenAlta: 'ADQUISICION', contabilizarAlta: true, cuentaContrapartidaId: '', observaciones: '',
+    condicion: 'NUEVO', garantiaHasta: '', frecuenciaMantenimientoMeses: '', proximoMantenimiento: '', especificaciones: {},
     ...(activo ? {
       ...activo,
       categoriaId: String(activo.categoriaId),
@@ -107,6 +33,11 @@ function FormActivo({ activo, categorias, onClose, onSaved }) {
       compraId: activo.compraId ? String(activo.compraId) : '',
       fechaAdquisicion: fechaInput(activo.fechaAdquisicion),
       fechaInicioDepreciacion: fechaInput(activo.fechaInicioDepreciacion),
+      condicion: activo.condicion || 'BUENO',
+      garantiaHasta: fechaInput(activo.garantiaHasta),
+      proximoMantenimiento: fechaInput(activo.proximoMantenimiento),
+      frecuenciaMantenimientoMeses: activo.frecuenciaMantenimientoMeses || '',
+      especificaciones: activo.especificaciones || {},
     } : {}),
   }));
   const [guardando, setGuardando] = useState(false);
@@ -158,7 +89,11 @@ function FormActivo({ activo, categorias, onClose, onSaved }) {
       compraId: form.compraId || null,
       cuentaContrapartidaId: form.cuentaContrapartidaId || null,
       contabilizarAlta: form.origenAlta !== 'SALDO_INICIAL' && form.contabilizarAlta,
+      frecuenciaMantenimientoMeses: form.frecuenciaMantenimientoMeses || null,
+      garantiaHasta: form.garantiaHasta || null,
+      proximoMantenimiento: form.proximoMantenimiento || null,
     };
+    ['mantenimientos', 'adjuntos', 'tomas', 'depreciaciones', 'ajustes', 'movimientos', 'proyeccion', 'categoria'].forEach((k) => delete payload[k]);
     try {
       const r = editando
         ? await api.put(`/activos-fijos/${activo.id}`, payload)
@@ -320,6 +255,40 @@ function FormActivo({ activo, categorias, onClose, onSaved }) {
           </fieldset>
         )}
 
+        <fieldset>
+          <legend>Ficha técnica y mantenimiento</legend>
+          <div className="af-grid af-grid-3">
+            <label className="af-field">
+              <span>Condición física</span>
+              <select value={form.condicion} onChange={(e) => set('condicion', e.target.value)}>
+                {Object.entries(CONDICION_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+              </select>
+            </label>
+            <label className="af-field">
+              <span>Garantía hasta</span>
+              <input type="date" value={form.garantiaHasta} onChange={(e) => set('garantiaHasta', e.target.value)} />
+            </label>
+            <span />
+            <label className="af-field">
+              <span>Mantenimiento preventivo cada (meses)</span>
+              <input type="number" min="1" max="120" value={form.frecuenciaMantenimientoMeses} onChange={(e) => set('frecuenciaMantenimientoMeses', e.target.value)}
+                placeholder="Sin plan" />
+            </label>
+            <label className="af-field">
+              <span>Próximo mantenimiento</span>
+              <input type="date" value={form.proximoMantenimiento} onChange={(e) => set('proximoMantenimiento', e.target.value)} />
+              {form.frecuenciaMantenimientoMeses && !form.proximoMantenimiento && <small className="af-ayuda">Vacío = hoy + la frecuencia</small>}
+            </label>
+          </div>
+          {categoria?.camposFicha?.length > 0 && (
+            <>
+              <p className="af-ayuda af-subtitulo-ficha">Datos técnicos de {categoria.nombre}</p>
+              <CamposFichaInputs campos={categoria.camposFicha} valores={form.especificaciones}
+                onChange={(clave, valor) => setForm((f) => ({ ...f, especificaciones: { ...f.especificaciones, [clave]: valor } }))} />
+            </>
+          )}
+        </fieldset>
+
         <label className="af-field">
           <span>Observaciones</span>
           <textarea rows={2} value={form.observaciones || ''} onChange={(e) => set('observaciones', e.target.value)} />
@@ -453,18 +422,6 @@ function FormBaja({ activo, onClose, onSaved }) {
       </form>
     </Modal>
   );
-}
-
-// Abre un PDF del backend en otra pestaña (con el token del usuario).
-async function abrirPdf(url, onError) {
-  try {
-    const r = await api.get(url, { responseType: 'blob' });
-    const objectUrl = URL.createObjectURL(new Blob([r.data], { type: 'application/pdf' }));
-    window.open(objectUrl, '_blank', 'noopener');
-    setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
-  } catch {
-    onError('No se pudo generar el PDF');
-  }
 }
 
 const TIPO_AJUSTE = {
@@ -667,6 +624,7 @@ function DetalleActivo({ activoId, categorias, puedeGestionar, onVolver, onToast
   const baseTotal = activo.costoTotal - activo.valorResidual - activo.deterioroAcumulado;
   const pct = baseTotal > 0 ? Math.min(100, Math.round((activo.depreciacionAcumulada / baseTotal) * 100)) : 0;
   const errorPdf = (m) => setError(m);
+  const recargarCon = (m) => { setError(''); onToast(m); cargar(); };
 
   return (
     <div className="af-hub">
@@ -679,7 +637,10 @@ function DetalleActivo({ activoId, categorias, puedeGestionar, onVolver, onToast
           </p>
         </div>
         <div className="af-hub-header-actions">
+          <button type="button" className="af-btn af-btn-secondary" onClick={() => abrirPdf(`/activos-fijos/${activo.id}/hoja-vida`, errorPdf)}>Hoja de vida</button>
+          <button type="button" className="af-btn af-btn-secondary" onClick={() => abrirPdf(`/activos-fijos/etiquetas?ids=${activo.id}`, errorPdf)}>Etiqueta QR</button>
           <button type="button" className="af-btn af-btn-secondary" onClick={() => abrirPdf(`/activos-fijos/${activo.id}/acta`, errorPdf)}>Acta de entrega</button>
+          {!vigente && <button type="button" className="af-btn af-btn-secondary" onClick={() => abrirPdf(`/activos-fijos/${activo.id}/acta-baja`, errorPdf)}>Acta de baja</button>}
           {puedeGestionar && (
             <>
               <button type="button" className="af-btn af-btn-secondary" onClick={() => setModal('editar')}>Editar</button>
@@ -742,7 +703,11 @@ function DetalleActivo({ activoId, categorias, puedeGestionar, onVolver, onToast
             </dl>
           )}
         </section>
+        <PanelFicha activo={activo} />
       </div>
+
+      <PanelAdjuntos activo={activo} puedeGestionar={puedeGestionar} onCambio={recargarCon} onError={setError} />
+      <PanelMantenimientos activo={activo} puedeGestionar={puedeGestionar} onCambio={recargarCon} onError={setError} />
 
       {depreciable && (
         <section className="af-panel">
@@ -834,6 +799,8 @@ function DetalleActivo({ activoId, categorias, puedeGestionar, onVolver, onToast
         </section>
       )}
 
+      <PanelTomasActivo tomas={activo.tomas} />
+
       {modal === 'ajuste' && (
         <FormAjuste activo={activo} onClose={() => setModal(null)} onSaved={(m) => { setModal(null); onToast(m); cargar(); }} />
       )}
@@ -889,19 +856,8 @@ function TabActivos({ categorias, puedeGestionar, onAbrir, onNuevo, onImportar, 
     return () => { cancelado = true; clearTimeout(t); };
   }, [filtros, recarga]);
 
-  const exportar = async () => {
-    try {
-      const r = await api.get('/activos-fijos/exportar', { params: filtros, responseType: 'blob' });
-      const url = URL.createObjectURL(new Blob([r.data]));
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'Activos-Fijos.xlsx';
-      a.click();
-      URL.revokeObjectURL(url);
-    } catch {
-      setError('No se pudo exportar');
-    }
-  };
+  const exportar = () => descargarArchivo('/activos-fijos/exportar', 'Activos-Fijos.xlsx', () => setError('No se pudo exportar'), filtros);
+  const etiquetas = () => abrirPdf(`/activos-fijos/etiquetas?ids=${activos.map((a) => a.id).join(',')}`, setError);
 
   const totales = useMemo(() => activos.reduce((t, a) => ({
     costo: t.costo + a.costoTotal,
@@ -928,6 +884,8 @@ function TabActivos({ categorias, puedeGestionar, onAbrir, onNuevo, onImportar, 
           <option value="TODOS">Todos</option>
         </select>
         <button type="button" className="af-btn af-btn-secondary" onClick={exportar}>Exportar Excel</button>
+        <button type="button" className="af-btn af-btn-secondary" onClick={etiquetas} disabled={!activos.length}
+          title="Etiquetas con código QR de los activos listados (A4, 24 por hoja)">Etiquetas QR</button>
         {puedeGestionar && <button type="button" className="af-btn af-btn-secondary" onClick={onImportar} disabled={!categorias.length}>Importar Excel</button>}
         {puedeGestionar && <button type="button" className="af-btn af-btn-primary" onClick={onNuevo} disabled={!categorias.length}>+ Nuevo activo</button>}
       </div>
@@ -1141,6 +1099,7 @@ function FormCategoria({ categoria, onClose, onSaved }) {
     cuentaActivoId: '', cuentaDepAcumuladaId: '', cuentaGastoDepId: '', activo: true,
     cuentaDeterioroAcumId: '', cuentaGastoDeterioroId: '', cuentaSuperavitRevalId: '', vidaUtilTributariaAnios: '',
     ...(categoria || {}),
+    camposFicha: categoria?.camposFicha || [],
     ...(categoria ? { vidaUtilTributariaAnios: categoria.vidaUtilTributariaAnios ?? '' } : {}),
   }));
   const [guardando, setGuardando] = useState(false);
@@ -1157,6 +1116,7 @@ function FormCategoria({ categoria, onClose, onSaved }) {
       cuentaActivoId: form.cuentaActivoId || null, cuentaDepAcumuladaId: form.cuentaDepAcumuladaId || null, cuentaGastoDepId: form.cuentaGastoDepId || null,
       cuentaDeterioroAcumId: form.cuentaDeterioroAcumId || null, cuentaGastoDeterioroId: form.cuentaGastoDeterioroId || null,
       cuentaSuperavitRevalId: form.cuentaSuperavitRevalId || null, vidaUtilTributariaAnios: form.vidaUtilTributariaAnios,
+      camposFicha: form.camposFicha.length ? form.camposFicha : null,
     };
     try {
       if (categoria) await api.put(`/activos-fijos/categorias/${categoria.id}`, payload);
@@ -1170,7 +1130,7 @@ function FormCategoria({ categoria, onClose, onSaved }) {
   };
 
   return (
-    <Modal titulo={categoria ? `Editar categoría ${categoria.nombre}` : 'Nueva categoría'} onClose={onClose}>
+    <Modal titulo={categoria ? `Editar categoría ${categoria.nombre}` : 'Nueva categoría'} onClose={onClose} ancho="lg">
       <form onSubmit={handleSubmit} className="af-form">
         {error && <div className="af-alert af-alert-error">{error}</div>}
         <div className="af-grid af-grid-2">
@@ -1210,6 +1170,10 @@ function FormCategoria({ categoria, onClose, onSaved }) {
           <SelectCuenta label="Deterioro acumulado" value={form.cuentaDeterioroAcumId} cuentas={cuentas} onChange={(v) => set('cuentaDeterioroAcumId', v)} />
           <SelectCuenta label="Gasto por deterioro" value={form.cuentaGastoDeterioroId} cuentas={cuentas} onChange={(v) => set('cuentaGastoDeterioroId', v)} />
           <SelectCuenta label="Superávit por revaluación" value={form.cuentaSuperavitRevalId} cuentas={cuentas} onChange={(v) => set('cuentaSuperavitRevalId', v)} />
+          <div className="af-col-2">
+            <p className="af-ayuda" style={{ margin: '0.25rem 0' }}><strong>Ficha técnica</strong> (datos que se registran en cada activo de esta categoría)</p>
+            <EditorCamposFicha campos={form.camposFicha} onChange={(v) => set('camposFicha', v)} />
+          </div>
           {categoria && (
             <label className="af-check af-col-2">
               <input type="checkbox" checked={form.activo} onChange={(e) => set('activo', e.target.checked)} />
@@ -1517,13 +1481,25 @@ export default function ActivosFijosHub() {
   const [importar, setImportar] = useState(false);
   const [recarga, setRecarga] = useState(0);
   const [toast, setToast] = useState('');
+  const [alertas, setAlertas] = useState(null);
 
   const cargarBase = useCallback(() => {
+    api.get('/activos-fijos/alertas', { params: { dias: 30 } }).then((r) => setAlertas(r.data?.data || null)).catch(() => {});
     api.get('/activos-fijos/categorias').then((r) => setCategorias(r.data?.data || [])).catch(() => {});
     api.get('/activos-fijos/resumen').then((r) => setResumen(r.data?.data || null)).catch(() => {});
   }, []);
 
   useEffect(() => { cargarBase(); }, [cargarBase]);
+
+  // Enlace directo desde el QR de la etiqueta: /activos-fijos?codigo=AF-00001
+  useEffect(() => {
+    const codigo = new URLSearchParams(window.location.search).get('codigo');
+    if (!codigo) return;
+    api.get(`/activos-fijos/por-codigo/${encodeURIComponent(codigo)}`)
+      .then((r) => { if (r.data?.data?.id) setActivoSeleccionado(r.data.data.id); })
+      .catch((err) => setToast(mensajeError(err, `No se encontró el activo ${codigo}`)))
+      .finally(() => window.history.replaceState(null, '', window.location.pathname));
+  }, []);
 
   const mostrarToast = useCallback((m) => {
     setToast(m);
@@ -1557,7 +1533,7 @@ export default function ActivosFijosHub() {
       <div className="af-hub-header">
         <div>
           <h1 className="af-hub-title">Activos Fijos</h1>
-          <p className="af-hub-subtitle">Propiedad, planta y equipo: registro, depreciación mensual y bajas con su asiento contable</p>
+          <p className="af-hub-subtitle">Propiedad, planta y equipo: registro, depreciación, mantenimiento, toma física y bajas con su asiento contable</p>
         </div>
       </div>
 
@@ -1574,8 +1550,11 @@ export default function ActivosFijosHub() {
         </div>
       </div>
 
+      <AvisoAlertas alertas={alertas} onVer={() => setTab('mantenimiento')} />
+
       <div className="af-tabs" role="tablist">
-        {[['activos', 'Activos'], ['depreciacion', 'Depreciación'], ['tributario', 'Reporte tributario'], ['categorias', 'Categorías']].map(([k, label]) => (
+        {[['activos', 'Activos'], ['depreciacion', 'Depreciación'], ['mantenimiento', 'Mantenimiento'], ['toma', 'Toma física'],
+          ['tributario', 'Reporte tributario'], ['categorias', 'Categorías']].map(([k, label]) => (
           <button key={k} type="button" role="tab" aria-selected={tab === k} className={`af-tab ${tab === k ? 'active' : ''}`} onClick={() => setTab(k)}>
             {label}
             {k === 'categorias' && <span className="af-tab-count">{categorias.length}</span>}
@@ -1586,6 +1565,12 @@ export default function ActivosFijosHub() {
       {tab === 'activos' && (
         <TabActivos categorias={categorias} puedeGestionar={puedeGestionar} recarga={recarga}
           onAbrir={setActivoSeleccionado} onNuevo={() => setNuevo(true)} onImportar={() => setImportar(true)} />
+      )}
+      {tab === 'mantenimiento' && (
+        <TabMantenimiento puedeGestionar={puedeGestionar} onAbrir={setActivoSeleccionado} onToast={mostrarToast} onCambio={cargarBase} />
+      )}
+      {tab === 'toma' && (
+        <TabTomaFisica categorias={categorias} puedeGestionar={puedeGestionar} onAbrir={setActivoSeleccionado} onToast={mostrarToast} onCambio={cargarBase} />
       )}
       {tab === 'tributario' && <TabReporteTributario />}
       {tab === 'depreciacion' && (

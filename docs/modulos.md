@@ -191,6 +191,11 @@ Ruta `/activos-fijos` (menú Contabilidad). Plan Pro, módulo `contabilidadHabil
 - **Reporte tributario**: depreciación deducible vs no deducible del año (límite por vida útil tributaria, revaluación y deterioro), en pantalla y Excel, como apoyo para el F101.
 - **Importación Excel**: plantilla descargable para cargar activos existentes como saldo inicial; se valida y luego se confirma, todo o nada.
 - En el F104, las compras clasificadas como "Activo Fijo" se informan en los casilleros 501/511/521.
+- **Ficha técnica** (fase 3): cada categoría define sus campos (texto, número, fecha o lista); el activo guarda sus especificaciones, condición física y garantía. Se editan aunque el activo tenga movimientos contables.
+- **Fotos y documentos**: hasta 15 archivos por activo (3 MB c/u); la foto principal sale en la hoja de vida.
+- **Mantenimiento**: órdenes preventivas, correctivas o de inspección (`MT-#####`), con asiento opcional del costo; plan preventivo por frecuencia en meses que se reprograma solo; alertas a 30 días de mantenimientos y garantías.
+- **Toma física** (`TF-#####`): verificación con lector de QR o código; al cerrar, los pendientes quedan como no encontrados, los hallados en otra ubicación se trasladan y se actualiza la condición. Exportable a Excel.
+- **PDF**: hoja de vida, etiquetas QR (A4, 24 por hoja; el QR abre el activo en `/activos-fijos?codigo=`) y acta de baja.
 
 ## Plan de cuentas base
 
