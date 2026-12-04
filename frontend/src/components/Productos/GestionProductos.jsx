@@ -787,7 +787,6 @@ export default function GestionProductos({ initialTab = 'catalogo' }) {
             {resultadoImportacion ? (() => {
               const todosItems = resultadoImportacion.items || [];
               const LIMITE_IMP = 15;
-              const [verTodosImp, setVerTodosImp] = [false, () => {}]; // placeholder — usamos estado inline
               const itemsVisibles = todosItems.slice(0, LIMITE_IMP);
               const hayMas = todosItems.length > LIMITE_IMP;
               return (

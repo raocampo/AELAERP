@@ -720,6 +720,7 @@ export default function PanelSuperAdmin() {
       .then(r => r.json())
       .then(j => { if (j.success) setAutenticado(true); })
       .catch(() => {});
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- se valida una sola vez la clave guardada en sesión al abrir el panel
   }, []);
 
   const handleLogin = async () => {

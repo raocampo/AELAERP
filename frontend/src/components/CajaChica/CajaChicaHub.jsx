@@ -601,7 +601,7 @@ function ModalTiposGasto({ onClose }) {
 }
 
 // ─── Vista detalle de un fondo ────────────────────────────────────────────────
-function FondoDetalle({ fondoId, empresaId, onVolver, onRefreshLista }) {
+function FondoDetalle({ fondoId, onVolver, onRefreshLista }) {
   const navigate = useNavigate();
   const [fondo, setFondo] = useState(null);
   const [cargando, setCargando] = useState(true);

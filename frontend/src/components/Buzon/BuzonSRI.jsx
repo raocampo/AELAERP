@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import api from '../../services/api';
 import AuthContext from '../../context/auth-context';
-import { parseFechaLocal, formatFechaCorta, hoyLocal } from '../../utils/fecha';
+import { formatFechaCorta, hoyLocal } from '../../utils/fecha';
 import DropZone from '../shared/DropZone';
 import './BuzonSRI.css';
 
@@ -117,11 +117,6 @@ async function importarEnLotes(items, opciones, onProgreso) {
 function esErrorCredencialesSri(err) {
   const msg = err.response?.data?.mensaje || err.message || '';
   return /credenciales|contraseña|password|clave.*incorrect/i.test(msg);
-}
-
-function esErrorBrowserNoDisponible(err) {
-  const msg = err.response?.data?.mensaje || err.message || '';
-  return /BROWSER_UNAVAILABLE|no se pudo iniciar el navegador|chromium|chrome/i.test(msg);
 }
 
 // Espera un job de background (jobId) haciendo polling hasta completar —
@@ -245,8 +240,6 @@ export default function BuzonSRI() {
   const [diagnostico, setDiagnostico]         = useState(null);
   const [corrDiagnostico, setCorrDiagnostico] = useState(false);
 
-  const [screenshot,         setScreenshot]         = useState(null);
-  const [cargandoScreenshot, setCargandoScreenshot] = useState(false);
 
   // ── Parsear archivo TXT del portal SRI ──────────────────────
   const leerTxt = (file) => {
@@ -660,20 +653,6 @@ export default function BuzonSRI() {
       toast.error(err.response?.data?.mensaje || 'Error al ejecutar diagnóstico');
     } finally {
       setCorrDiagnostico(false);
-    }
-  };
-
-  const tomarScreenshot = async () => {
-    setCargandoScreenshot(true);
-    setScreenshot(null);
-    try {
-      toast('Iniciando Chrome y navegando al portal SRI… (~10 seg)', { icon: '🌐', duration: 12000 });
-      const res = await api.get('/buzon/sri/screenshot');
-      setScreenshot(res.data || null);
-    } catch (err) {
-      toast.error(err.response?.data?.mensaje || 'Error al capturar el portal SRI');
-    } finally {
-      setCargandoScreenshot(false);
     }
   };
 

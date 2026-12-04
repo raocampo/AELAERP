@@ -54,6 +54,7 @@ export default function DetalleProforma() {
   const puedeAnular    = tienePermiso(usuario?.rol, 'proformas.anular');
   const puedeEditar    = tienePermiso(usuario?.rol, 'proformas.gestionar');
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- solo al cambiar de proforma; cargar se recrea en cada render
   useEffect(() => { cargar(); }, [id]);
 
   const cargar = async () => {

@@ -71,13 +71,14 @@ export function AuthProvider({ children }) {
       // Restaurar lista desde localStorage de inmediato (evita parpadeo)
       const listaGuardada = localStorage.getItem('aela_empresas_disponibles');
       if (listaGuardada) {
-        try { setEmpresasDisponibles(JSON.parse(listaGuardada)); } catch {}
+        try { setEmpresasDisponibles(JSON.parse(listaGuardada)); } catch { /* lista guardada inválida: se recarga desde la API */ }
       }
       // Refrescar desde API (actualiza lista si hay empresas nuevas o desactivadas)
       cargarEmpresasDisponibles();
     }
 
     setCargando(false);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- cargarEmpresasDisponibles se define después; esto corre solo al restaurar la sesión
   }, [recargarSistema]);
 
   const cargarEmpresasDisponibles = useCallback(async () => {
@@ -214,7 +215,7 @@ export function AuthProvider({ children }) {
       toast.error(err.response?.data?.mensaje || err.message || 'Error al cambiar empresa');
       return { success: false };
     }
-  }, [recargarSistema, cargarEmpresasDisponibles]);
+  }, [recargarSistema]);
 
   // ── Cierre automático por inactividad ──────────────────────────────────────
   const reiniciarTimerInactividad = useCallback(() => {

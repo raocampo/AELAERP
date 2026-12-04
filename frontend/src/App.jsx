@@ -54,7 +54,9 @@ import './App.css';
           .catch(() => {});
       }
     }
-  } catch (_) {}
+  } catch {
+    // Sin acceso a localStorage: se continúa con los valores por defecto.
+  }
 })();
 
 const Login = lazy(() => import('./components/Auth/Login'));

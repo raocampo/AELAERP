@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import api from '../../services/api';
-import { descargarCsv, descargarExcel, descargarPdf } from '../../utils/exportCsv';
+import { descargarExcel, descargarPdf } from '../../utils/exportCsv';
 import { parseFechaLocal } from '../../utils/fecha';
 import { IcVer, IcEditar } from '../../utils/icons';
 import './ListaCompras.css';
@@ -137,7 +137,6 @@ function InfoOps({ item }) {
 // ─── Modal Cuenta Contable ───────────────────────────────────────
 function ModalCuenta({ modalCuenta, cuentasContables, editCuentaId, setEditCuentaId, onClose, onGuardar, guardando }) {
   const [busqueda, setBusqueda] = useState('');
-  const [regenerar, setRegenenar] = useState(false);
 
   const cuentasFiltradas = busqueda.trim()
     ? cuentasContables.filter((c) =>
@@ -342,18 +341,6 @@ export default function ListaCompras() {
       toast.error('Error al revisar RUC/cédula de las compras');
     } finally {
       setMarcandoReceptor(false);
-    }
-  };
-
-  const exportarCsv = async () => {
-    setExportando(true);
-    try {
-      await descargarCsv(api, '/compras/exportar/csv', filtros, `compras-${new Date().toISOString().slice(0, 10)}.csv`);
-      toast.success('CSV exportado correctamente');
-    } catch {
-      toast.error('No se pudo exportar el CSV');
-    } finally {
-      setExportando(false);
     }
   };
 

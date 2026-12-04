@@ -39,6 +39,7 @@ export default function ComandaMesa() {
       .finally(() => setLoading(false));
   };
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- solo al cambiar de mesa; cargar se recrea en cada render
   useEffect(cargar, [mesaId]);
 
   useEffect(() => {
@@ -103,7 +104,7 @@ export default function ComandaMesa() {
     setComanda((prev) => ({ ...prev, items }));
   };
 
-  const guardarNota = (idx) => {
+  const guardarNota = () => {
     guardarItems(comanda.items);
   };
 
