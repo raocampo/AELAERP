@@ -4,6 +4,8 @@ Este directorio concentra la documentacion funcional y tecnica principal del pro
 
 ## Indice
 
+- `pendientes-2026-12-04-cierre-sesion.md`
+  - resumen de lo realizado el 3 y 4 de diciembre (commits y documentos) y lista para retomar: pruebas en producción, estado-proyecto, SBU 2027, sucursales, offline, seguridad
 - `pendientes-2026-12-04-bajas-inventario.md`
   - bajas de inventario (destrucción o donación) con acta PDF, asiento y declaración juramentada (Circular NAC-DGECCGC26-00000006)
   - estado confirmado: LSAC y El Rincón resueltos; recibos térmicos OK; falta probar etiquetas y venta sin internet
