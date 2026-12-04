@@ -57,6 +57,7 @@ const QUICK_LINKS = {
     { label: 'Productos',        icon: '📦', to: '/productos',         permiso: 'productos.ver' },
     { label: 'POS',              icon: '🛍️', to: '/pos',               permiso: 'pos.usar' },
     { label: 'Nuevo Producto',   icon: '➕', to: '/productos',         permiso: 'productos.gestionar' },
+    { label: 'Bajas',            icon: '🗑️', to: '/inventario/bajas',  permiso: 'inventario.ver' },
   ],
   '/retenciones': [
     { label: 'Nueva Retención',  icon: '➕', to: '/retenciones/nueva', permiso: 'retenciones.gestionar' },
@@ -113,7 +114,7 @@ export default function QuickBar() {
       <span className="quickbar-label">Accesos rápidos</span>
       {links.map((l) => (
         <button
-          key={l.to}
+          key={`${l.to}-${l.label}`}
           className="quickbar-btn"
           onClick={() => navigate(l.to)}
           title={l.label}

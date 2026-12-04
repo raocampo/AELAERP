@@ -138,6 +138,7 @@ const GRUPOS_MENU = [
     items: [
       { to: '/productos',  icon: '📦', label: 'Productos',  permiso: 'productos.ver', ocultoParaRoles: ['vendedor'] },
       { to: '/inventario', icon: '📚', label: 'Inventario', permiso: 'inventario.ver', modulo: 'inventarioHabilitado' },
+      { to: '/inventario/bajas', icon: '🗑️', label: 'Bajas de inventario', permiso: 'inventario.ver', modulo: 'inventarioHabilitado' },
       { to: '/productos/etiquetas', icon: '🏷️', label: 'Etiquetas de Productos', permiso: 'productos.ver', ocultoParaRoles: ['vendedor'] },
     ],
   },
@@ -533,7 +534,14 @@ export default function Layout() {
                           className={() => {
                             const itemPath = item.to.split('?')[0];
                             const itemSearch = item.to.includes('?') ? '?' + item.to.split('?')[1] : '';
-                            const pathMatch = location.pathname === itemPath || location.pathname.startsWith(itemPath + '/');
+                            const coincide = (ruta) => location.pathname === ruta || location.pathname.startsWith(ruta + '/');
+                            // Si otra opción del grupo coincide de forma más específica
+                            // (p. ej. /inventario/bajas frente a /inventario), solo se marca esa.
+                            const masEspecifica = itemsProcesados.some((otro) => {
+                              const ruta = otro.to.split('?')[0];
+                              return ruta.length > itemPath.length && ruta.startsWith(itemPath + '/') && coincide(ruta);
+                            });
+                            const pathMatch = coincide(itemPath) && !masEspecifica;
                             const searchMatch = !itemSearch || location.search === itemSearch;
                             return `sidebar-sublink ${pathMatch && searchMatch ? 'active' : ''}`;
                           }}

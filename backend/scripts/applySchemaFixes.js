@@ -953,6 +953,8 @@ const FIXES = [
   fs.readFileSync(path.join(__dirname, '../prisma/migrations/20261204000000_activos_fijos_ficha_mantenimiento_tomas/migration.sql'), 'utf8'),
   // Activos Fijos (2026-12-05): factura de venta vinculada y superávit trasladado en la baja.
   fs.readFileSync(path.join(__dirname, '../prisma/migrations/20261205000000_activos_fijos_venta_superavit/migration.sql'), 'utf8'),
+  // Bajas de inventario con su respaldo (2026-12-04).
+  fs.readFileSync(path.join(__dirname, '../prisma/migrations/20261206000000_bajas_inventario/migration.sql'), 'utf8'),
 ];
 
 async function applyFixesToDb(connectionString, label) {

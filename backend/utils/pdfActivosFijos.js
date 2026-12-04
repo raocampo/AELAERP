@@ -376,4 +376,8 @@ async function enviarEtiquetasPdf({ empresa, activos, baseUrl }, res) {
   doc.end();
 }
 
-module.exports = { enviarHojaVidaPdf, enviarActaBajaPdf, enviarEtiquetasPdf, contenidoQr };
+module.exports = {
+  enviarHojaVidaPdf, enviarActaBajaPdf, enviarEtiquetasPdf, contenidoQr,
+  // Piezas comunes para otros documentos PDF (p. ej. bajas de inventario).
+  pdfBase: { nuevoDocumento, encabezado, pieDePagina, tituloSeccion, datosEnColumnas, tabla, asegurarEspacio, money, fecha, NEGRO, GRIS },
+};

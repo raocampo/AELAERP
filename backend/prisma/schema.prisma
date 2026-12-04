@@ -2753,3 +2753,90 @@ model activos_fijos_tomas_items {
   @@index([tomaId, resultado])
   @@map("activos_fijos_tomas_items")
 }
+
+// ─── Bajas de inventario (2026-12-04) ────────────────────────────────
+// Registro de bajas con su respaldo para la deducibilidad (art. 28 num. 8
+// RLRTI y Circular NAC-DGECCGC26-00000006): declaración juramentada ante
+// notario o juez del representante legal, bodeguero y contador, en la que
+// conste la destrucción o la donación. Numeración BI-#####.
+model bajas_inventario {
+  id                        Int       @id @default(autoincrement())
+  empresaId                 Int
+  numero                    String    @db.VarChar(20)
+  fecha                     DateTime
+  // CADUCIDAD | DANO | OBSOLESCENCIA | DETERIORO | ROBO | CASO_FORTUITO | OTRO
+  causa                     String    @db.VarChar(30)
+  // DESTRUCCION | DONACION
+  destino                   String    @db.VarChar(20)
+  descripcion               String
+  // REGISTRADA | ANULADA
+  estado                    String    @default("REGISTRADA") @db.VarChar(20)
+  total                     Decimal   @default(0) @db.Decimal(14, 2)
+  // Donación: entidad pública o privada sin fines de lucro beneficiaria
+  beneficiarioRuc           String?   @db.VarChar(13)
+  beneficiarioNombre        String?   @db.VarChar(300)
+  beneficiarioRepresentante String?   @db.VarChar(200)
+  // Comparecientes de la declaración juramentada
+  representanteLegal        String?   @db.VarChar(200)
+  bodeguero                 String?   @db.VarChar(200)
+  contador                  String?   @db.VarChar(200)
+  // Declaración juramentada (justifica la deducibilidad)
+  declaracionFecha          DateTime?
+  declaracionNotaria        String?   @db.VarChar(200)
+  declaracionNumero         String?   @db.VarChar(80)
+  cuentaGastoId             Int?
+  asientoId                 Int?
+  asientoAnulacionId        Int?
+  motivoAnulacion           String?   @db.VarChar(500)
+  anuladaEn                 DateTime?
+  usuarioId                 Int?
+  createdAt                 DateTime  @default(now())
+  updatedAt                 DateTime  @updatedAt
+
+  items    bajas_inventario_items[]
+  adjuntos bajas_inventario_adjuntos[]
+
+  @@unique([empresaId, numero])
+  @@index([empresaId, fecha])
+  @@map("bajas_inventario")
+}
+
+model bajas_inventario_items {
+  id            Int     @id @default(autoincrement())
+  bajaId        Int
+  productoId    Int
+  codigo        String  @db.VarChar(50)
+  nombre        String  @db.VarChar(300)
+  cantidad      Decimal @db.Decimal(14, 3)
+  costoUnitario Decimal @default(0) @db.Decimal(14, 4)
+  total         Decimal @default(0) @db.Decimal(14, 2)
+  observacion   String? @db.VarChar(300)
+  movimientoId  Int?
+
+  baja bajas_inventario @relation(fields: [bajaId], references: [id], onDelete: Cascade)
+
+  @@index([bajaId])
+  @@index([productoId])
+  @@map("bajas_inventario_items")
+}
+
+model bajas_inventario_adjuntos {
+  id          Int      @id @default(autoincrement())
+  empresaId   Int
+  bajaId      Int
+  // ACTA | DECLARACION | FOTO | DONACION | DENUNCIA | OTRO
+  tipo        String   @db.VarChar(20)
+  nombre      String   @db.VarChar(200)
+  mime        String   @db.VarChar(100)
+  tamano      Int
+  contenido   Bytes
+  descripcion String?  @db.VarChar(200)
+  usuarioId   Int?
+  createdAt   DateTime @default(now())
+
+  baja bajas_inventario @relation(fields: [bajaId], references: [id], onDelete: Cascade)
+
+  @@index([bajaId])
+  @@index([empresaId])
+  @@map("bajas_inventario_adjuntos")
+}

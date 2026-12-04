@@ -60,6 +60,12 @@ Campos principales:
 - `GET /api/inventario/resumen`
 - `GET /api/inventario/movimientos`
 - `POST /api/inventario/movimientos`
+- Bajas de inventario (`/api/inventario/bajas`):
+  - `GET /opciones`, `GET /productos?q=`
+  - `GET /?anio=&estado=&justificacion=PENDIENTE|JUSTIFICADA`, `GET /reporte?anio=` (Excel)
+  - `POST /` `{ fecha, causa, destino, descripcion, items: [{ productoId, cantidad, observacion }], cuentaGastoId, cuentaInventarioId, comparecientes y declaración opcionales }`
+  - `GET /:id`, `GET /:id/acta` (PDF), `PUT /:id/justificacion`, `POST /:id/anular` `{ motivo, fecha? }`
+  - `POST /:id/adjuntos` (multipart `archivo`, `tipo`), `GET|DELETE /adjuntos/:aid`
 
 ## Caja
 

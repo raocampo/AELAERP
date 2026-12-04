@@ -4,6 +4,9 @@ Este directorio concentra la documentacion funcional y tecnica principal del pro
 
 ## Indice
 
+- `pendientes-2026-12-04-bajas-inventario.md`
+  - bajas de inventario (destrucción o donación) con acta PDF, asiento y declaración juramentada (Circular NAC-DGECCGC26-00000006)
+  - estado confirmado: LSAC y El Rincón resueltos; recibos térmicos OK; falta probar etiquetas y venta sin internet
 - `pendientes-2026-12-04-activos-venta-superavit.md`
   - baja de activos revaluados: superávit trasladado a resultados acumulados (NIC 16 p.41)
   - ventas de activos con factura vinculada en el F104 (402/412/422 y 404/406); lint del frontend sin advertencias
