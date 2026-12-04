@@ -4,6 +4,9 @@ Este directorio concentra la documentacion funcional y tecnica principal del pro
 
 ## Indice
 
+- `pendientes-2026-12-04-activos-venta-superavit.md`
+  - baja de activos revaluados: superávit trasladado a resultados acumulados (NIC 16 p.41)
+  - ventas de activos con factura vinculada en el F104 (402/412/422 y 404/406); lint del frontend sin advertencias
 - `pendientes-2026-12-04-activos-fijos-fase3.md`
   - Activos Fijos operativo (ideas de SVEHCSA): ficha técnica por categoría, fotos y documentos, mantenimiento con plan preventivo y alertas
   - toma física con lector de QR, etiquetas QR, hoja de vida y acta de baja en PDF

@@ -92,6 +92,7 @@ function serializarActivo(a) {
     valorResidual: num(a.valorResidual),
     depreciacionAcumuladaInicial: num(a.depreciacionAcumuladaInicial),
     valorVenta: a.valorVenta == null ? null : num(a.valorVenta),
+    superavitTrasladado: a.superavitTrasladado == null ? null : num(a.superavitTrasladado),
     depreciaciones: undefined,
     ajustes: undefined,
     costoTotal: valor.costoTotal,
@@ -451,11 +452,38 @@ router.get('/compras-disponibles', async (req, res) => {
   }
 });
 
+// Facturas de venta autorizadas de los últimos 6 meses para vincular a la
+// venta de un activo (F104, casilleros de venta de activos fijos).
+router.get('/facturas-venta', async (req, res) => {
+  try {
+    const desde = new Date();
+    desde.setMonth(desde.getMonth() - 6);
+    const q = String(req.query.q || '').trim();
+    const where = { empresaId: empresaId(req), anulada: false, estadoSri: { in: ['AUTORIZADO', 'HISTORICO'] }, fechaEmision: { gte: desde } };
+    if (q) where.OR = [{ numeroFactura: { contains: q } }, { razonSocialComprador: { contains: q, mode: 'insensitive' } }, { identificacionComprador: { contains: q } }];
+    const facturas = await db(req).facturas.findMany({
+      where,
+      select: { id: true, numeroFactura: true, fechaEmision: true, razonSocialComprador: true, subtotal0: true, subtotal5: true, subtotal12: true, subtotal15: true, totalIva: true, importeTotal: true },
+      orderBy: { fechaEmision: 'desc' },
+      take: 50,
+    });
+    res.json({
+      success: true,
+      data: facturas.map((f) => ({
+        ...f, subtotal0: num(f.subtotal0), subtotal5: num(f.subtotal5), subtotal12: num(f.subtotal12), subtotal15: num(f.subtotal15),
+        totalIva: num(f.totalIva), importeTotal: num(f.importeTotal),
+      })),
+    });
+  } catch (err) {
+    errorCliente(res, err, 'GET /activos-fijos/facturas-venta:');
+  }
+});
+
 router.get('/cuentas-sugeridas', async (req, res) => {
   try {
     const r = await af.cuentasResultadoBajaSugeridas({ db: db(req), empresaId: empresaId(req) });
     const corta = (c) => (c ? { id: c.id, codigo: c.codigo, nombre: c.nombre } : null);
-    res.json({ success: true, data: { ganancia: corta(r.ganancia), perdida: corta(r.perdida) } });
+    res.json({ success: true, data: { ganancia: corta(r.ganancia), perdida: corta(r.perdida), resultadosAcumulados: corta(r.resultadosAcumulados) } });
   } catch (err) {
     errorCliente(res, err, 'GET /activos-fijos/cuentas-sugeridas:');
   }
@@ -1202,7 +1230,8 @@ router.get('/:id/baja/calculo', async (req, res) => {
       const hasta = af.anteriorPeriodo(af.periodoDeFecha(fecha));
       for (let p = siguiente; p <= hasta && mesesSinDepreciar < 1200; p = af.siguientePeriodo(p)) mesesSinDepreciar += 1;
     }
-    res.json({ success: true, data: { ...calculo, mesesSinDepreciar, siguientePeriodo: siguiente } });
+    const superavit = af.superavitRevaluacion(activo.ajustes, activo.categoria?.cuentaSuperavitRevalId);
+    res.json({ success: true, data: { ...calculo, superavit, mesesSinDepreciar, siguientePeriodo: siguiente } });
   } catch (err) {
     errorCliente(res, err, 'GET /activos-fijos/:id/baja/calculo:');
   }
@@ -1404,6 +1433,10 @@ router.post('/:id/baja', async (req, res) => {
       cuentaContrapartidaId: toInt(b.cuentaContrapartidaId),
       cuentaGananciaId: toInt(b.cuentaGananciaId),
       cuentaPerdidaId: toInt(b.cuentaPerdidaId),
+      trasladarSuperavit: b.trasladarSuperavit !== false,
+      cuentaResultadosAcumuladosId: toInt(b.cuentaResultadosAcumuladosId),
+      facturaVentaId: toInt(b.facturaVentaId),
+      tarifaIvaVenta: b.tarifaIvaVenta === '' || b.tarifaIvaVenta == null ? null : toInt(b.tarifaIvaVenta),
       usuarioId: usuarioId(req),
     });
     res.json({

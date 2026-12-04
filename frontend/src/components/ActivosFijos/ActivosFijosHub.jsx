@@ -309,8 +309,10 @@ function FormBaja({ activo, onClose, onSaved }) {
   const [form, setForm] = useState({
     tipo: 'BAJA', fecha: new Date().toISOString().slice(0, 10), motivo: '', valorVenta: '',
     cuentaContrapartidaId: '', cuentaGananciaId: '', cuentaPerdidaId: '',
+    trasladarSuperavit: true, cuentaResultadosAcumuladosId: '', facturaVentaId: '', tarifaIvaVenta: '',
   });
   const [calculo, setCalculo] = useState(null);
+  const [facturas, setFacturas] = useState([]);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState('');
   const set = (campo, valor) => setForm((f) => ({ ...f, [campo]: valor }));
@@ -322,9 +324,28 @@ function FormBaja({ activo, onClose, onSaved }) {
         ...f,
         cuentaGananciaId: f.cuentaGananciaId || (s.ganancia ? String(s.ganancia.id) : ''),
         cuentaPerdidaId: f.cuentaPerdidaId || (s.perdida ? String(s.perdida.id) : ''),
+        cuentaResultadosAcumuladosId: f.cuentaResultadosAcumuladosId || (s.resultadosAcumulados ? String(s.resultadosAcumulados.id) : ''),
       }));
     }).catch(() => {});
   }, []);
+
+  useEffect(() => {
+    if (form.tipo !== 'VENTA' || facturas.length) return;
+    api.get('/activos-fijos/facturas-venta').then((r) => setFacturas(r.data?.data || [])).catch(() => {});
+  }, [form.tipo, facturas.length]);
+
+  const facturaSel = facturas.find((x) => String(x.id) === String(form.facturaVentaId));
+  const tarifasFactura = facturaSel ? [15, 12, 5, 0].filter((t) => facturaSel[`subtotal${t}`] > 0) : [];
+  const elegirFactura = (id) => {
+    const fx = facturas.find((x) => String(x.id) === String(id));
+    const tarifas = fx ? [15, 12, 5, 0].filter((t) => fx[`subtotal${t}`] > 0) : [];
+    setForm((p) => ({
+      ...p,
+      facturaVentaId: id,
+      tarifaIvaVenta: tarifas.length ? String(tarifas[0]) : '',
+      valorVenta: p.valorVenta || (fx && tarifas.length === 1 ? String(fx[`subtotal${tarifas[0]}`]) : p.valorVenta),
+    }));
+  };
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -341,7 +362,9 @@ function FormBaja({ activo, onClose, onSaved }) {
     if (!window.confirm(`¿Confirma ${form.tipo === 'VENTA' ? 'la venta' : 'la baja'} de ${activo.codigo}? Se generará el asiento contable y el activo dejará de depreciarse.`)) return;
     setGuardando(true);
     try {
-      const r = await api.post(`/activos-fijos/${activo.id}/baja`, form);
+      const payload = { ...form };
+      if (form.tipo !== 'VENTA') { payload.facturaVentaId = null; payload.tarifaIvaVenta = null; }
+      const r = await api.post(`/activos-fijos/${activo.id}/baja`, payload);
       onSaved(r.data?.mensaje || 'Baja registrada');
     } catch (err) {
       setError(mensajeError(err, 'No se pudo registrar la baja'));
@@ -379,6 +402,26 @@ function FormBaja({ activo, onClose, onSaved }) {
               <SelectCuenta label="Cuenta del cobro" value={form.cuentaContrapartidaId} cuentas={cuentas} requerido
                 onChange={(v) => set('cuentaContrapartidaId', v)}
                 ayuda="Caja, bancos o CxC. Si la venta se facturó en AELA, use la cuenta de ingreso de esa factura para no duplicar el ingreso." />
+              <label className="af-field">
+                <span>Factura de venta emitida en AELA</span>
+                <select value={form.facturaVentaId} onChange={(e) => elegirFactura(e.target.value)}>
+                  <option value="">— Ninguna / facturada fuera de AELA —</option>
+                  {facturas.map((x) => (
+                    <option key={x.id} value={x.id}>
+                      {formatFecha(x.fechaEmision)} · {x.numeroFactura} · {x.razonSocialComprador} · ${formatMoney(x.importeTotal)}
+                    </option>
+                  ))}
+                </select>
+                <small className="af-ayuda">Con la factura vinculada, la venta se informa en el F104 como venta de activo fijo (402/412/422 o 404/406)</small>
+              </label>
+              {facturaSel && tarifasFactura.length > 1 && (
+                <label className="af-field">
+                  <span>Tarifa de IVA del activo en la factura</span>
+                  <select value={form.tarifaIvaVenta} onChange={(e) => set('tarifaIvaVenta', e.target.value)}>
+                    {tarifasFactura.map((t) => <option key={t} value={t}>{t}% · base ${formatMoney(facturaSel[`subtotal${t}`])}</option>)}
+                  </select>
+                </label>
+              )}
             </>
           )}
         </div>
@@ -395,12 +438,27 @@ function FormBaja({ activo, onClose, onSaved }) {
               <tbody>
                 <tr><td>Costo</td><td className="num">${formatMoney(calculo.costo)}</td></tr>
                 <tr><td>(−) Depreciación acumulada</td><td className="num">${formatMoney(calculo.acumulada)}</td></tr>
+                {calculo.deterioro > 0 && <tr><td>(−) Deterioro acumulado</td><td className="num">${formatMoney(calculo.deterioro)}</td></tr>}
                 <tr><td><strong>Valor en libros</strong></td><td className="num"><strong>${formatMoney(calculo.valorLibros)}</strong></td></tr>
                 {form.tipo === 'VENTA' && <tr><td>Valor de venta</td><td className="num">${formatMoney(calculo.valorVenta)}</td></tr>}
                 {calculo.ganancia > 0 && <tr className="af-positivo"><td>Ganancia</td><td className="num">${formatMoney(calculo.ganancia)}</td></tr>}
                 {calculo.perdida > 0 && <tr className="af-negativo"><td>Pérdida</td><td className="num">${formatMoney(calculo.perdida)}</td></tr>}
+                {calculo.superavit > 0 && <tr><td>Superávit por revaluación en patrimonio</td><td className="num">${formatMoney(calculo.superavit)}</td></tr>}
               </tbody>
             </table>
+          </div>
+        )}
+
+        {calculo?.superavit > 0 && (
+          <div className="af-grid af-grid-2">
+            <label className="af-check af-col-2">
+              <input type="checkbox" checked={form.trasladarSuperavit} onChange={(e) => set('trasladarSuperavit', e.target.checked)} />
+              Trasladar el superávit (${formatMoney(calculo.superavit)}) a resultados acumulados — NIC 16 párr. 41, sin pasar por resultados del ejercicio
+            </label>
+            {form.trasladarSuperavit && (
+              <SelectCuenta label="Cuenta de resultados acumulados" value={form.cuentaResultadosAcumuladosId} cuentas={cuentas} requerido
+                onChange={(v) => set('cuentaResultadosAcumuladosId', v)} />
+            )}
           </div>
         )}
 
@@ -700,6 +758,7 @@ function DetalleActivo({ activoId, categorias, puedeGestionar, onVolver, onToast
               <dt>Motivo</dt><dd>{activo.motivoBaja}</dd>
               {activo.valorVenta != null && <><dt>Valor de venta</dt><dd>${formatMoney(activo.valorVenta)}</dd></>}
               {activo.asientoBajaNumero && <><dt>Asiento</dt><dd>{activo.asientoBajaNumero}</dd></>}
+              {Number(activo.superavitTrasladado) > 0 && <><dt>Superávit trasladado</dt><dd>${formatMoney(activo.superavitTrasladado)} a resultados acumulados</dd></>}
             </dl>
           )}
         </section>

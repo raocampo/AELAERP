@@ -2542,6 +2542,12 @@ model activos_fijos {
   fechaBaja                    DateTime?
   motivoBaja                   String?   @db.VarChar(500)
   valorVenta                   Decimal?  @db.Decimal(14, 2)
+  // Venta: factura de AELA que documenta la venta y su tarifa de IVA (0, 5,
+  // 12 o 15), para informarla en el F104 como venta de activo fijo.
+  facturaVentaId               Int?
+  tarifaIvaVenta               Int?
+  // Superávit por revaluación trasladado a resultados acumulados en la baja.
+  superavitTrasladado          Decimal?  @db.Decimal(14, 2)
   asientoAltaId                Int?
   asientoBajaId                Int?
   observaciones                String?
@@ -2569,6 +2575,7 @@ model activos_fijos {
   @@index([empresaId])
   @@index([categoriaId])
   @@index([estado])
+  @@index([facturaVentaId])
   @@map("activos_fijos")
 }
 

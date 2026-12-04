@@ -122,6 +122,27 @@ function resumenValor(activo, depreciaciones = [], ajustes = []) {
   };
 }
 
+/**
+ * Superávit por revaluación del activo que sigue en patrimonio: revaluaciones
+ * al alza menos las disminuciones cargadas al mismo superávit (las cargadas a
+ * otra cuenta, p. ej. gasto, no lo reducen). Al dar de baja el activo se
+ * traslada a resultados acumulados (NIC 16 párr. 41).
+ */
+function superavitRevaluacion(ajustes = [], cuentaSuperavitId = null) {
+  const total = ajustesVigentes(ajustes)
+    .filter((a) => a.tipo === 'REVALUACION')
+    .filter((a) => !a.cuentaContrapartidaId || Number(a.cuentaContrapartidaId) === Number(cuentaSuperavitId))
+    .reduce((s, a) => s + num(a.valor), 0);
+  return Math.max(0, round2(total));
+}
+
+const TARIFAS_IVA_VENTA = [15, 12, 5, 0];
+
+// Base de la factura para una tarifa de IVA.
+function baseFacturaPorTarifa(factura, tarifa) {
+  return round2(num({ 15: factura.subtotal15, 12: factura.subtotal12, 5: factura.subtotal5, 0: factura.subtotal0 }[tarifa]));
+}
+
 function valorEnLibros(activo, depreciaciones = [], ajustes = []) {
   return resumenValor(activo, depreciaciones, ajustes).valorLibros;
 }
@@ -340,8 +361,12 @@ const CUENTAS_AJUSTE = {
   supercias: { deterioroAcum: '1020113', gastoDeterioro: '52022301', superavit: '30502' },
 };
 const CUENTAS_RESULTADO_BAJA = {
-  base: { ganancia: ['4.1.02.001', 'Otros Ingresos Operacionales'], perdida: ['5.1.03.002', 'Perdida en Baja de Activos Fijos'] },
-  supercias: { ganancia: '4305', perdida: '520228' },
+  base: {
+    ganancia: ['4.1.02.001', 'Otros Ingresos Operacionales'],
+    perdida: ['5.1.03.002', 'Perdida en Baja de Activos Fijos'],
+    resultadosAcumulados: ['3.1.03.002', 'Resultados Acumulados'],
+  },
+  supercias: { ganancia: '4305', perdida: '520228', resultadosAcumulados: '30601' },
 };
 
 const esCuentaUsable = (c) => Boolean(c && c.activo && c.aceptaMovimiento);
@@ -455,17 +480,19 @@ async function crearCategoriasPredeterminadas({ db = prisma, empresaId }) {
 async function cuentasResultadoBajaSugeridas({ db = prisma, empresaId }) {
   const plan = await detectarPlan(db, empresaId);
   if (plan === 'supercias') {
-    const [ganancia, perdida] = await Promise.all([
+    const [ganancia, perdida, resultadosAcumulados] = await Promise.all([
       buscarOCrearCuenta(db, empresaId, CUENTAS_RESULTADO_BAJA.supercias.ganancia, null, { crear: false }),
       buscarOCrearCuenta(db, empresaId, CUENTAS_RESULTADO_BAJA.supercias.perdida, null, { crear: false }),
+      buscarOCrearCuenta(db, empresaId, CUENTAS_RESULTADO_BAJA.supercias.resultadosAcumulados, null, { crear: false }),
     ]);
-    return { ganancia, perdida };
+    return { ganancia, perdida, resultadosAcumulados };
   }
-  const [ganancia, perdida] = await Promise.all([
+  const [ganancia, perdida, resultadosAcumulados] = await Promise.all([
     buscarOCrearCuenta(db, empresaId, ...CUENTAS_RESULTADO_BAJA.base.ganancia, { tipo: 'INGRESO', naturaleza: 'CREDITO', crear: false }),
     buscarOCrearCuenta(db, empresaId, ...CUENTAS_RESULTADO_BAJA.base.perdida, { tipo: 'GASTO', naturaleza: 'DEBITO', crear: false }),
+    buscarOCrearCuenta(db, empresaId, ...CUENTAS_RESULTADO_BAJA.base.resultadosAcumulados, { tipo: 'PATRIMONIO', naturaleza: 'CREDITO', crear: false }),
   ]);
-  return { ganancia, perdida };
+  return { ganancia, perdida, resultadosAcumulados };
 }
 
 // ─── Validaciones de BD ──────────────────────────────────────────────
@@ -706,6 +733,7 @@ async function anularDepreciacionPeriodo({ db = prisma, empresaId, periodo, usua
 async function registrarBaja({
   db = prisma, empresaId, activoId, tipo, fecha, motivo, valorVenta = 0,
   cuentaContrapartidaId = null, cuentaGananciaId = null, cuentaPerdidaId = null, usuarioId = null,
+  trasladarSuperavit = true, cuentaResultadosAcumuladosId = null, facturaVentaId = null, tarifaIvaVenta = null,
 }) {
   if (!['BAJA', 'VENTA'].includes(tipo)) throw new Error('Tipo de baja inválido (BAJA o VENTA)');
   const fechaBaja = fechaSoloDia(fecha);
@@ -731,8 +759,45 @@ async function registrarBaja({
   const calc = calcularBaja({ costo: valor.costoTotal, acumulada: valor.acumulada, deterioro: valor.deterioro, valorVenta: venta });
   await validarPeriodoAbierto(db, empresaId, fechaBaja);
 
+  // Factura de venta emitida en AELA (opcional): permite informar la venta
+  // como activo fijo en el F104.
+  let factura = null;
+  let tarifa = null;
+  if (tipo === 'VENTA' && facturaVentaId) {
+    factura = await db.facturas.findFirst({
+      where: { id: Number(facturaVentaId), empresaId, anulada: false, estadoSri: { in: ['AUTORIZADO', 'HISTORICO'] } },
+      select: { id: true, numeroFactura: true, subtotal0: true, subtotal5: true, subtotal12: true, subtotal15: true },
+    });
+    if (!factura) throw new Error('La factura de venta no existe, está anulada o no está autorizada');
+    tarifa = tarifaIvaVenta === null || tarifaIvaVenta === undefined || tarifaIvaVenta === ''
+      ? TARIFAS_IVA_VENTA.find((t) => baseFacturaPorTarifa(factura, t) >= venta)
+      : Number(tarifaIvaVenta);
+    if (!TARIFAS_IVA_VENTA.includes(tarifa)) throw new Error(`La factura ${factura.numeroFactura} no tiene una base que cubra el valor de venta`);
+    const vinculados = await db.activos_fijos.findMany({
+      where: { empresaId, facturaVentaId: factura.id, tarifaIvaVenta: tarifa, id: { not: activo.id } },
+      select: { valorVenta: true },
+    });
+    const usado = round2(vinculados.reduce((s, a) => s + num(a.valorVenta), 0));
+    const disponible = round2(baseFacturaPorTarifa(factura, tarifa) - usado);
+    if (venta > disponible) {
+      throw new Error(`El valor de venta (${venta.toFixed(2)}) supera la base con IVA ${tarifa}% disponible en la factura ${factura.numeroFactura} (${disponible.toFixed(2)})`);
+    }
+  }
+
   const cat = activo.categoria;
   const cuentaActivo = await obtenerCuenta(db, empresaId, cat.cuentaActivoId, `activo de la categoría ${cat.nombre}`);
+  const superavit = trasladarSuperavit ? superavitRevaluacion(activo.ajustes, cat.cuentaSuperavitRevalId) : 0;
+  let lineasSuperavit = [];
+  if (superavit > 0) {
+    const sup = await obtenerCuenta(db, empresaId, cat.cuentaSuperavitRevalId, `superávit por revaluación de la categoría ${cat.nombre}`);
+    // Sin cuenta indicada se usa la sugerida (3.1.03.002 / 30601).
+    const idAcumulados = cuentaResultadosAcumuladosId || (await cuentasResultadoBajaSugeridas({ db, empresaId })).resultadosAcumulados?.id;
+    const acumulados = await obtenerCuenta(db, empresaId, idAcumulados, 'resultados acumulados (traslado del superávit)');
+    lineasSuperavit = [
+      { cuentaId: sup.id, descripcion: `Superávit realizado ${activo.codigo}`, debe: superavit, haber: 0 },
+      { cuentaId: acumulados.id, descripcion: `Superávit realizado ${activo.codigo} (NIC 16 p.41)`, debe: 0, haber: superavit },
+    ];
+  }
   const detalles = [];
   if (calc.acumulada > 0) {
     const dep = await obtenerCuenta(db, empresaId, cat.cuentaDepAcumuladaId, `depreciación acumulada de la categoría ${cat.nombre}`);
@@ -755,6 +820,7 @@ async function registrarBaja({
     const ganancia = await obtenerCuenta(db, empresaId, cuentaGananciaId, 'ganancia en venta de activos');
     detalles.push({ cuentaId: ganancia.id, descripcion: `Ganancia en venta de ${activo.codigo}`, debe: 0, haber: calc.ganancia });
   }
+  detalles.push(...lineasSuperavit);
 
   return db.$transaction(async (tx) => {
     const asiento = await crearAsientoContable({
@@ -774,10 +840,13 @@ async function registrarBaja({
         fechaBaja,
         motivoBaja: String(motivo).trim().slice(0, 500),
         valorVenta: tipo === 'VENTA' ? calc.valorVenta : null,
+        facturaVentaId: factura?.id ?? null,
+        tarifaIvaVenta: factura ? tarifa : null,
+        superavitTrasladado: superavit > 0 ? superavit : null,
         asientoBajaId: asiento.id,
       },
     });
-    return { activo: actualizado, calculo: calc, asiento: { id: asiento.id, numero: asiento.numero } };
+    return { activo: actualizado, calculo: { ...calc, superavit }, asiento: { id: asiento.id, numero: asiento.numero } };
   });
 }
 
@@ -1088,6 +1157,9 @@ async function reporteTributarioDepreciacion({ db = prisma, empresaId, anio }) {
 }
 
 module.exports = {
+  superavitRevaluacion,
+  baseFacturaPorTarifa,
+  TARIFAS_IVA_VENTA,
   ESTADOS_VIGENTES,
   TIPOS_AJUSTE,
   ETIQUETA_AJUSTE,

@@ -172,6 +172,7 @@ async function calcularF104(db, empresaId, anio, mes) {
     const facturas = await db.facturas.findMany({
       where: { empresaId, fechaEmision: filtroFecha, anulada: false, estadoSri: { in: ESTADOS_FACTURA_VALIDOS } },
       select: {
+        id: true,
         subtotal0: true, subtotal5: true, subtotal12: true, subtotal15: true,
         subtotalNoObjetoIva: true,
         totalIva: true, importeTotal: true,
@@ -209,6 +210,21 @@ async function calcularF104(db, empresaId, anio, mes) {
         ncIva      += d(nc.totalIva);
       });
     });
+
+    // Ventas de activos fijos: los activos vendidos en Activos Fijos con la
+    // factura de AELA vinculada (valor de venta y tarifa guardados en el activo).
+    // La tarifa 5% no tiene casillero propio de activos y queda en 425.
+    const ventasActivosFijos = { subtotal0: 0, subtotal12: 0, subtotal15: 0 };
+    if (facturas.length) {
+      const vendidos = await db.activos_fijos.findMany({
+        where: { empresaId, estado: 'VENDIDO', facturaVentaId: { in: facturas.map((f) => f.id) } },
+        select: { valorVenta: true, tarifaIvaVenta: true },
+      });
+      vendidos.forEach((a) => {
+        const clave = `subtotal${a.tarifaIvaVenta}`;
+        if (clave in ventasActivosFijos) ventasActivosFijos[clave] += d(a.valorVenta);
+      });
+    }
 
     // Ventas netas (descontando notas de crédito del período)
     const _totBaseVentas = ventasSubtotal0 + ventasSubtotal5 + ventasSubtotal12 + ventasSubtotal15 + 0.001;
@@ -457,6 +473,11 @@ async function calcularF104(db, empresaId, anio, mes) {
         subtotalNeto5:  ventasNetas5,
         subtotalNeto12: ventasNetas12,
         subtotalNeto15: ventasNetas15,
+        activosFijos: {
+          subtotal0:  parseFloat(ventasActivosFijos.subtotal0.toFixed(2)),
+          subtotal12: parseFloat(ventasActivosFijos.subtotal12.toFixed(2)),
+          subtotal15: parseFloat(ventasActivosFijos.subtotal15.toFixed(2)),
+        },
         ivaGenerado,
       },
       compras: {
@@ -537,6 +558,13 @@ function casillerosF104(f104) {
   const ivaDif0Ventas = round2(v.subtotalNeto12 * 0.12 + v.subtotalNeto15 * 0.15);
   const iva5Ventas    = round2(v.subtotalNeto5 * 0.05);
   const baseTotalVentas = round2(v.subtotalNeto0 + v.subtotalNeto12 + v.subtotalNeto15 + v.subtotalNeto5);
+  // Ventas de activos fijos: se separan de 401 y de 403/405 sin cambiar el total 409.
+  const afv = v.activosFijos || { subtotal0: 0, subtotal12: 0, subtotal15: 0 };
+  const afv12 = Math.min(afv.subtotal12, v.subtotalNeto12);
+  const afv15 = Math.min(afv.subtotal15, v.subtotalNeto15);
+  const afvBase = round2(afv12 + afv15);
+  const afvIva = round2(afv12 * 0.12 + afv15 * 0.15);
+  const afv0 = round2(Math.min(afv.subtotal0, v.subtotalNeto0));
 
   const c = f104.compras;
   const compBase0    = round2(c.subtotal0 + c.liquidaciones.subtotal0);
@@ -555,9 +583,11 @@ function casillerosF104(f104) {
 
   return {
     ventas: [
-      { cas: '401/411/421', desc: 'Ventas locales gravadas tarifa general (12%/15%)', base: round2(v.subtotalNeto12 + v.subtotalNeto15), iva: ivaDif0Ventas },
+      { cas: '401/411/421', desc: 'Ventas locales gravadas tarifa general (12%/15%), excluye activos fijos', base: round2(v.subtotalNeto12 + v.subtotalNeto15 - afvBase), iva: round2(ivaDif0Ventas - afvIva) },
+      { cas: '402/412/422', desc: 'Ventas de activos fijos gravadas tarifa general (ventas registradas en Activos Fijos con su factura vinculada)', base: afvBase, iva: afvIva },
       { cas: '425/435/445', desc: 'Ventas locales gravadas tarifa 5% (materiales de construcción)', base: v.subtotalNeto5, iva: iva5Ventas },
-      { cas: '403-406/413-416', desc: 'Ventas tarifa 0% (sistema no distingue si dan o no derecho a crédito)', base: v.subtotalNeto0, iva: 0 },
+      { cas: '403/405/413/415', desc: 'Ventas tarifa 0%, excluye activos fijos (sistema no distingue si dan o no derecho a crédito)', base: round2(v.subtotalNeto0 - afv0), iva: 0 },
+      { cas: '404/406/414/416', desc: 'Ventas de activos fijos tarifa 0% (ventas registradas en Activos Fijos con su factura vinculada)', base: afv0, iva: 0 },
       { cas: '409/419/429', desc: 'TOTAL VENTAS Y OTRAS OPERACIONES', base: baseTotalVentas, iva: v.ivaGenerado, destacado: true },
       { cas: '431/441', desc: 'Transferencias no objeto o exentas de IVA (informativo, fuera del total 429)', base: v.subtotalNoObjeto, iva: null },
     ],
@@ -715,7 +745,7 @@ router.get('/f104/pdf', async (req, res) => {
     doc.fontSize(9).font('Helvetica-Bold').text('Casilleros no incluidos — requieren revisión y llenado manual');
     doc.font('Helvetica').fontSize(7.5).fillColor('#334155');
     [
-      'Ventas de activos fijos (402/412/422): AELA no distingue en la factura de venta si el bien es un activo fijo. Las compras de activos fijos (501/511/521) se toman de las compras clasificadas como "Activo Fijo".',
+      'Ventas de activos fijos (402/412/422 y 404/406): se toman de las ventas registradas en Activos Fijos con su factura de AELA vinculada; las facturadas fuera de AELA o sin vincular quedan en 401/403. Las compras de activos fijos (501/511/521) se toman de las compras clasificadas como "Activo Fijo".',
       'Exportaciones de bienes y servicios (407/408/417/418): no se registran en AELA.',
       'Importaciones de bienes, servicios y activos fijos (503/504/505 y DIM/DAU): revisar aduana manualmente.',
       'Tarifa turística variable (410/420/430, requiere casilla 203): no aplica salvo sector turismo.',

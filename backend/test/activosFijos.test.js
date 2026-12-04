@@ -519,3 +519,23 @@ test('reporte tributario: exceso sobre la vida útil tributaria, revaluación y 
   assert.deepEqual([a2.depreciacionContable, a2.noDeducibleRevaluacion, a2.depreciacionDeducible, a2.deterioroNoDeducible], [100, 10, 90, 50]);
   assert.equal(r.totales.totalNoDeducible, 160);
 });
+
+test('superávit por revaluación: suma lo cargado al superávit y omite anulados y lo cargado a otra cuenta', () => {
+  const ajustes = [
+    { id: 1, tipo: 'REVALUACION', periodo: '2026-01', valor: 1000, cuentaContrapartidaId: null },
+    { id: 2, tipo: 'REVALUACION', periodo: '2026-02', valor: -300, cuentaContrapartidaId: 50 },
+    { id: 3, tipo: 'REVALUACION', periodo: '2026-03', valor: -200, cuentaContrapartidaId: 99 },
+    { id: 4, tipo: 'REVALUACION', periodo: '2026-04', valor: 500, cuentaContrapartidaId: null, anulado: true },
+    { id: 5, tipo: 'MEJORA', periodo: '2026-04', valor: 400, cuentaContrapartidaId: null },
+  ];
+  assert.equal(af.superavitRevaluacion(ajustes, 50), 700);
+  assert.equal(af.superavitRevaluacion([{ id: 1, tipo: 'REVALUACION', periodo: '2026-01', valor: -100, cuentaContrapartidaId: null }], 50), 0);
+  assert.equal(af.superavitRevaluacion([], 50), 0);
+});
+
+test('baseFacturaPorTarifa toma la base de la tarifa indicada', () => {
+  const f = { subtotal0: '10.00', subtotal5: 0, subtotal12: 0, subtotal15: '250.50' };
+  assert.equal(af.baseFacturaPorTarifa(f, 15), 250.5);
+  assert.equal(af.baseFacturaPorTarifa(f, 0), 10);
+  assert.equal(af.baseFacturaPorTarifa(f, 12), 0);
+});

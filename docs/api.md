@@ -180,7 +180,8 @@ Plan Pro y módulo `contabilidadHabilitada`. `GET` exige `contabilidad.ver`; el 
 - `PUT /api/activos-fijos/:id`
 - `DELETE /api/activos-fijos/:id` (solo sin movimientos contables)
 - `GET /api/activos-fijos/:id/baja/calculo?tipo=BAJA|VENTA&valorVenta=&fecha=`
-- `POST /api/activos-fijos/:id/baja`
+- `POST /api/activos-fijos/:id/baja` `{ tipo, fecha, motivo, valorVenta, cuentaContrapartidaId, cuentaGananciaId, cuentaPerdidaId, trasladarSuperavit (true), cuentaResultadosAcumuladosId, facturaVentaId, tarifaIvaVenta }`
+- `GET /api/activos-fijos/facturas-venta?q=` (facturas autorizadas de los últimos 6 meses para vincular a la venta)
 - `GET /api/activos-fijos/depreciacion/previa?periodo=AAAA-MM`
 - `POST /api/activos-fijos/depreciacion/generar` `{ periodo }`
 - `POST /api/activos-fijos/depreciacion/anular` `{ periodo }` (solo el último)

@@ -101,6 +101,7 @@ código: SVEHCSA usa NestJS y Next.js.
 - Lectura del QR con la cámara dentro del sistema, sin lector externo.
 - Indicadores: costo de mantenimiento por activo y por año, y
   disponibilidad.
-- Pendientes de las fases anteriores, todavía abiertos: traslado del
-  superávit por revaluación en la baja, impuesto diferido y ventas de
-  activos en el F104 (402/412/422).
+- Pendientes de las fases anteriores: el traslado del superávit en la baja
+  y las ventas de activos en el F104 quedaron resueltos en
+  `pendientes-2026-12-04-activos-venta-superavit.md`; sigue pendiente el
+  impuesto diferido.

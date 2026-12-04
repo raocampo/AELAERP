@@ -31,3 +31,23 @@ test('F104: sin compras de activos fijos el casillero 501 queda en cero', () => 
   assert.equal(fila(cas, '501/511/521').base, 0);
   assert.equal(fila(cas, '500/510/520').base, 3000);
 });
+
+const ventas = (cas, codigo) => cas.ventas.find((f) => f.cas === codigo);
+
+test('F104: separa las ventas de activos fijos en 402/412/422 y 404/406 sin cambiar el total 409', () => {
+  const datos = f104(undefined);
+  datos.ventas = { subtotalNeto0: 300, subtotalNeto5: 0, subtotalNeto12: 0, subtotalNeto15: 1000, subtotalNoObjeto: 0, ivaGenerado: 150,
+    activosFijos: { subtotal0: 100, subtotal12: 0, subtotal15: 400 } };
+  const cas = casillerosF104(datos);
+  assert.deepEqual([ventas(cas, '401/411/421').base, ventas(cas, '401/411/421').iva], [600, 90]);
+  assert.deepEqual([ventas(cas, '402/412/422').base, ventas(cas, '402/412/422').iva], [400, 60]);
+  assert.equal(ventas(cas, '403/405/413/415').base, 200);
+  assert.equal(ventas(cas, '404/406/414/416').base, 100);
+  assert.equal(ventas(cas, '409/419/429').base, 1300);
+});
+
+test('F104: sin ventas de activos fijos 402 queda en cero y 401 completo', () => {
+  const cas = casillerosF104(f104(undefined));
+  assert.equal(ventas(cas, '402/412/422').base, 0);
+  assert.equal(ventas(cas, '401/411/421').base, 1000);
+});

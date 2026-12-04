@@ -182,7 +182,7 @@ Ruta `/activos-fijos` (menú Contabilidad). Plan Pro, módulo `contabilidadHabil
   - Compra ya registrada: sin asiento, salvo que la compra se haya contabilizado como gasto y se quiera reclasificar.
   - Saldo inicial: activos que ya estaban en libros; nunca genera asiento y admite la depreciación acumulada previa.
 - **Depreciación**: línea recta mensual sobre costo − valor residual; la suma de las cuotas cierra exacta en el último mes. Se revisa una vista previa y se registra un asiento por mes (Debe gasto / Haber depreciación acumulada, agrupado por cuentas) con fecha del último día del mes. Los meses van en orden por activo, no se puede saltar un mes ni repetirlo, y se respeta el cierre de períodos contables. Solo se puede anular el último mes registrado, con asiento de reverso.
-- **Baja o venta**: retira el costo y la depreciación acumulada, registra el cobro en la venta y la ganancia o pérdida. Avisa si faltan meses de depreciación antes de la fecha de baja.
+- **Baja o venta**: retira el costo, la depreciación y el deterioro acumulados, registra el cobro en la venta y la ganancia o pérdida. Avisa si faltan meses de depreciación antes de la fecha de baja. Si el activo fue revaluado, traslada el superávit a resultados acumulados (NIC 16 párr. 41). En la venta se puede vincular la factura emitida en AELA para informarla en el F104 como venta de activo fijo (402/412/422 o 404/406).
 - **Reportes**: resumen por categoría, tabla de depreciación proyectada por activo y exportación del registro a Excel.
 - Un activo con depreciaciones, ajustes o asiento de alta no permite cambiar costo, fechas, vida útil ni categoría; solo se elimina si no tiene movimientos contables.
 - **Ajustes de valor** (fase PRO): mejora, revaluación (NIC 16), deterioro y su reversión (NIC 36), cada uno con su asiento. Se aplican al cierre del mes, con la depreciación al día, y desde el mes siguiente la cuota se recalcula sobre el nuevo valor en libros y la vida restante.
@@ -190,7 +190,7 @@ Ruta `/activos-fijos` (menú Contabilidad). Plan Pro, módulo `contabilidadHabil
 - **Traslados**: el cambio de ubicación o custodio queda en un historial y genera el acta de entrega-recepción en PDF.
 - **Reporte tributario**: depreciación deducible vs no deducible del año (límite por vida útil tributaria, revaluación y deterioro), en pantalla y Excel, como apoyo para el F101.
 - **Importación Excel**: plantilla descargable para cargar activos existentes como saldo inicial; se valida y luego se confirma, todo o nada.
-- En el F104, las compras clasificadas como "Activo Fijo" se informan en los casilleros 501/511/521.
+- En el F104, las compras clasificadas como "Activo Fijo" se informan en los casilleros 501/511/521 y las ventas de activos con factura vinculada en 402/412/422 y 404/406/414/416.
 - **Ficha técnica** (fase 3): cada categoría define sus campos (texto, número, fecha o lista); el activo guarda sus especificaciones, condición física y garantía. Se editan aunque el activo tenga movimientos contables.
 - **Fotos y documentos**: hasta 15 archivos por activo (3 MB c/u); la foto principal sale en la hoja de vida.
 - **Mantenimiento**: órdenes preventivas, correctivas o de inspección (`MT-#####`), con asiento opcional del costo; plan preventivo por frecuencia en meses que se reprograma solo; alertas a 30 días de mantenimientos y garantías.
