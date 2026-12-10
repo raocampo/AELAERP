@@ -4,6 +4,8 @@ Este directorio concentra la documentacion funcional y tecnica principal del pro
 
 ## Indice
 
+- [Precisión y conciliación de compras](pendientes-2026-12-10-precision-compras.md)
+  - despliegues verificados y seguimiento de una factura histórica pendiente de conciliar en producción
 - `pendientes-2026-12-04-cierre-sesion.md`
   - resumen de lo realizado el 3 y 4 de diciembre (commits y documentos) y lista para retomar: pruebas en producción, estado-proyecto, SBU 2027, sucursales, offline, seguridad
 - `pendientes-2026-12-04-bajas-inventario.md`

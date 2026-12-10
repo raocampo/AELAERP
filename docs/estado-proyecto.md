@@ -2,6 +2,8 @@
 
 Fecha de referencia: `2026-07-29`
 
+Actualización de Compras del 10 de diciembre de 2026 en [Precisión y conciliación de compras](pendientes-2026-12-10-precision-compras.md).
+
 ## Resumen general
 
 AELA ya cuenta con una base funcional operativa para:

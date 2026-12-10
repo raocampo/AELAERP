@@ -80,11 +80,16 @@ Campos principales:
 - `GET /api/compras`
 - `GET /api/compras/:id`
 - `POST /api/compras`
+- `POST /api/compras/:id/conciliar-xml`
 - `POST /api/compras/importar/xml`
 - `POST /api/compras/importar/autorizacion`
 
 Notas:
 - `GET /api/compras/:id` devuelve tambien proveedor maestro vinculado y retenciones no anuladas asociadas cuando existan.
+
+- `POST /api/compras/:id/conciliar-xml` requiere el permiso `compras.gestionar` y usa el XML guardado de la compra de la empresa activa. La solicitud no lleva importes. Valida la clave, el emisor, el número del comprobante y la correspondencia de las líneas.
+- Devuelve `200` con `conciliada: true` cuando actualiza el registro o `conciliada: false` cuando ya coincide con el XML. Devuelve `404` si la compra no existe en la empresa activa y `409` cuando no puede conciliarse, con el motivo en `mensaje`.
+- Corrige los importes del comprobante, el desglose de líneas y las formas de pago declaradas. Actualiza el asiento existente en la misma transacción y registra la operación en auditoría. Los pagos efectivos se gestionan en Cuentas por pagar.
 
 ## Proveedores
 
