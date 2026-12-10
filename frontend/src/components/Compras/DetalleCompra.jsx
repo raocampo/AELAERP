@@ -33,8 +33,8 @@ function fmtFecha(valor, withTime = false) {
   return fecha.toLocaleString('es-EC', { dateStyle: 'medium' });
 }
 
-function fmtMoneda(valor) {
-  return new Intl.NumberFormat('es-EC', { style: 'currency', currency: 'USD', minimumFractionDigits: 2 }).format(Number(valor || 0));
+function fmtMoneda(valor, decimales = 2) {
+  return new Intl.NumberFormat('es-EC', { style: 'currency', currency: 'USD', minimumFractionDigits: decimales, maximumFractionDigits: decimales }).format(Number(valor || 0));
 }
 
 function fmtNumero(valor, digits = 2) {
@@ -538,7 +538,7 @@ export default function DetalleCompra() {
                           />
                           <span style={{ flex: 1 }}>{d.descripcion || codigo}</span>
                           <span style={{ color: '#64748b', whiteSpace: 'nowrap' }}>
-                            {fmtNumero(d.cantidad, 2)} × {fmtMoneda(d.precioUnitario)}
+                            {fmtNumero(d.cantidad, 2)} × {fmtMoneda(d.precioUnitario, 4)}
                           </span>
                         </label>
                       );
@@ -694,7 +694,7 @@ export default function DetalleCompra() {
               <h3>Utilidad / PVP — ítem {itemPvpIndex + 1}</h3>
               <p style={{ fontSize: '.85rem', color: '#64748b', marginBottom: '.75rem' }}>
                 <strong>{item.descripcion || item.codigoPrincipal}</strong><br />
-                Costo unitario: <strong>{fmtMoneda(costo)}</strong>
+                Costo unitario: <strong>{fmtMoneda(costo, 4)}</strong>
               </p>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '.75rem', marginBottom: '1rem' }}>
                 <label className="dc-modal-label" style={{ margin: 0 }}>
@@ -961,7 +961,7 @@ export default function DetalleCompra() {
                   <td>{detalle.codigoAuxiliar || '—'}</td>
                   <td>{detalle.descripcion}</td>
                   <td className="text-right">{fmtNumero(detalle.cantidad, 3)}</td>
-                  <td className="text-right">{fmtMoneda(detalle.precioUnitario)}</td>
+                  <td className="text-right">{fmtMoneda(detalle.precioUnitario, 4)}</td>
                   <td className="text-right">{fmtMoneda(detalle.descuento)}</td>
                   <td><span className="detalle-compra-mini-badge">{Number(detalle.porcentajeIva || 0)}%</span></td>
                   <td>
@@ -977,7 +977,7 @@ export default function DetalleCompra() {
                     {detalle.utilidadPct != null ? `${Number(detalle.utilidadPct).toFixed(2)}%` : '—'}
                   </td>
                   <td className="text-right" style={{ color: detalle.precioVentaReferencial != null ? '#0284c7' : '#94a3b8' }}>
-                    {detalle.precioVentaReferencial != null ? fmtMoneda(detalle.precioVentaReferencial) : '—'}
+                    {detalle.precioVentaReferencial != null ? fmtMoneda(detalle.precioVentaReferencial, 4) : '—'}
                   </td>
                   <td className="text-right">{fmtMoneda(detalle.subtotal)}</td>
                   <td className="text-right"><strong>{fmtMoneda(detalle.total)}</strong></td>

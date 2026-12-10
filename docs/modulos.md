@@ -125,6 +125,7 @@ Items bloqueados por plan o modulo desactivado muestran un candado visual. El gr
 - detalle con retenciones vinculadas y acceso directo para emitirlas
 - precarga desde XML
 - precarga desde clave de acceso / autorizacion del SRI
+- las compras importadas conservan la precisión del precio unitario. Si se mantienen los datos monetarios de las líneas, el formulario y el registro respetan los importes del XML, incluidos los redondeos del emisor.
 - creacion automatica de productos faltantes
 - actualizacion opcional de costos en productos existentes
 - entrada opcional a inventario desde la compra

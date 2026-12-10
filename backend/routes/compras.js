@@ -172,19 +172,19 @@ async function upsertProveedorCompra(tx, {
   });
 }
 
-function normalizarDetalle(detalle, index = 0) {
+function normalizarDetalle(detalle, index = 0, original = null) {
   const descripcion = limpiarTexto(detalle?.descripcion || detalle?.nombre || '');
-  const cantidad = Number(toNumber(detalle?.cantidad, 0).toFixed(3));
-  const precioUnitario = Number(toNumber(detalle?.precioUnitario, 0).toFixed(4));
-  const descuento = Number(toNumber(detalle?.descuento, 0).toFixed(2));
+  const cantidad = original?.cantidad ?? Number(toNumber(detalle?.cantidad, 0).toFixed(3));
+  const precioUnitario = original?.precioUnitario ?? Number(toNumber(detalle?.precioUnitario, 0).toFixed(4));
+  const descuento = original?.descuento ?? Number(toNumber(detalle?.descuento, 0).toFixed(4));
   // No objeto de IVA (código 6) y Exenta de IVA (código 7) — dos categorías
   // legales distintas del SRI (tabla 17), ambas distintas de tarifa 0%.
   // Confirmado contra el XSD oficial del ATS: baseNoGraIva y baseImpExe son
   // 2 campos separados y obligatorios en detalleCompras — se combinaban en
   // un solo campo hasta esta sesión por una lectura incorrecta de la ficha
   // técnica en PDF. Una línea marcada con cualquiera de las dos nunca lleva IVA.
-  const esNoObjetoIva = toBoolean(detalle?.esNoObjetoIva, false);
-  const esExentoIva   = toBoolean(detalle?.esExentoIva, false);
+  const esNoObjetoIva = original ? original.porcentajeIva === 6 : toBoolean(detalle?.esNoObjetoIva, false);
+  const esExentoIva = original ? original.porcentajeIva === 7 : toBoolean(detalle?.esExentoIva, false);
   const porcentajeIva = (esNoObjetoIva || esExentoIva) ? 0 : Math.max(0, Math.round(toNumber(detalle?.porcentajeIva, 0)));
 
   if (!descripcion) {
@@ -197,9 +197,9 @@ function normalizarDetalle(detalle, index = 0) {
     throw new Error(`El precio unitario no puede ser negativo en la linea ${index + 1}`);
   }
 
-  const subtotal = Number(Math.max((cantidad * precioUnitario) - descuento, 0).toFixed(2));
-  const totalIva = Number((subtotal * (porcentajeIva / 100)).toFixed(2));
-  const total = Number((subtotal + totalIva).toFixed(2));
+  const subtotal = original?.subtotal ?? Number(Math.max((cantidad * precioUnitario) - descuento, 0).toFixed(2));
+  const totalIva = original?.totalIva ?? Number((subtotal * (porcentajeIva / 100)).toFixed(2));
+  const total = original?.total ?? Number((subtotal + totalIva).toFixed(2));
 
   return {
     productoId: detalle?.productoId ? parseInt(detalle.productoId, 10) : null,
@@ -215,6 +215,8 @@ function normalizarDetalle(detalle, index = 0) {
     subtotal,
     totalIva,
     total,
+    ...(original?.valorIce ? { valorIce: original.valorIce } : {}),
+    ...(original?.valorIrbpnr ? { valorIrbpnr: original.valorIrbpnr } : {}),
     inventariable: toBoolean(detalle?.inventariable, true),
     precioVentaReferencial: Number(toNumber(detalle?.precioVentaReferencial, precioUnitario).toFixed(4)),
     utilidadPct: detalle?.utilidadPct != null ? Number(toNumber(detalle.utilidadPct, 0).toFixed(2)) : null,
@@ -1229,12 +1231,29 @@ router.post('/', async (req, res) => {
     const registrarInventarioEfectivo = esGastoPersonalBool ? false : registrarInventario;
     const crearProductosFaltantesEfectivo = esGastoPersonalBool ? false : crearProductosFaltantes;
 
-    const detallesNormalizados = ensureArray(detalles).map((detalle, index) => normalizarDetalle(detalle, index));
+    const lineas = ensureArray(detalles);
+    const origen = limpiarTexto(origenRegistro).toUpperCase();
+    const documentoXml = xmlOrigen && ['XML', 'AUTORIZACION'].includes(origen) &&
+      normalizarTipoComprobante(tipoComprobante) === 'FACTURA'
+      ? parsearFacturaCompraDesdeXml(xmlOrigen)
+      : null;
+    const coincideXml = documentoXml?.proveedor.identificacionProveedor === limpiarTexto(identificacionProveedor) &&
+      documentoXml.comprobante.numeroFactura === normalizarNumeroFactura(numeroFactura) &&
+      documentoXml.detalles.length === lineas.length &&
+      lineas.every((linea, index) => {
+        const original = documentoXml.detalles[index];
+        const tarifa = toBoolean(linea.esNoObjetoIva) ? 6 : toBoolean(linea.esExentoIva) ? 7 : toNumber(linea.porcentajeIva);
+        return tarifa === original.porcentajeIva &&
+          ['cantidad', 'precioUnitario', 'descuento'].every((campo) => toNumber(linea[campo]) === original[campo]);
+      });
+
+    const detallesNormalizados = lineas.map((linea, index) =>
+      normalizarDetalle(linea, index, coincideXml ? documentoXml.detalles[index] : null));
     if (detallesNormalizados.length === 0) {
       return res.status(400).json({ success: false, mensaje: 'Debes incluir al menos una línea de detalle' });
     }
 
-    const totales = detallesNormalizados.reduce((acc, detalle) => {
+    const totales = coincideXml ? { ...documentoXml.totales } : detallesNormalizados.reduce((acc, detalle) => {
       const pct = parseInt(detalle.porcentajeIva) || 0;
       if (detalle.esNoObjetoIva)          acc.subtotalNoObjeto += detalle.subtotal;
       else if (detalle.esExentoIva)       acc.subtotalExento += detalle.subtotal;
@@ -1304,7 +1323,10 @@ router.post('/', async (req, res) => {
           plazo: pago?.plazo ? parseInt(pago.plazo, 10) : null,
           unidadTiempo: limpiarTexto(pago?.unidadTiempo || '') || null,
         }))
-      : [{ formaPago: '20', total: Number(totales.importeTotal.toFixed(2)), plazo: null, unidadTiempo: null }];
+      : coincideXml ? documentoXml.pagos : [{ formaPago: '20', total: Number(totales.importeTotal.toFixed(2)), plazo: null, unidadTiempo: null }];
+    if (coincideXml && ensureArray(pagos).length === 1) {
+      pagosFinales[0].total = totales.importeTotal;
+    }
 
     const fechaDoc = fechaEmision ? new Date(fechaEmision) : new Date();
     const compra = await prisma.$transaction(async (tx) => {
@@ -1391,6 +1413,7 @@ router.post('/', async (req, res) => {
           tipoGasto: limpiarTexto(tipoGasto) || null,
           esGastoPersonal: toBoolean(esGastoPersonal, false),
           categoriaGastoPersonal: limpiarTexto(categoriaGastoPersonal) || null,
+          ...(coincideXml && totales.valorIce ? { valorIce: totales.valorIce } : {}),
           ...(datosImportacion || {}),
         },
       });

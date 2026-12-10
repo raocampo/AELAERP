@@ -44,9 +44,11 @@ function fmtFechaInput(valor) {
 function calcularLinea(detalle) {
   const cantidad = parseFloat(detalle.cantidad) || 0;
   const precioUnitario = parseFloat(detalle.precioUnitario) || 0;
-  const descuento = parseFloat(detalle.descuento) || 0;
-  const subtotal = Math.max((cantidad * precioUnitario) - descuento, 0);
-  const iva = (!detalle.esNoObjetoIva && !detalle.esExentoIva && detalle.porcentajeIva > 0) ? subtotal * (detalle.porcentajeIva / 100) : 0;
+  const descuento = Number((parseFloat(detalle.descuento) || 0).toFixed(4));
+  const subtotal = Number(Math.max((cantidad * precioUnitario) - descuento, 0).toFixed(2));
+  const iva = (!detalle.esNoObjetoIva && !detalle.esExentoIva && detalle.porcentajeIva > 0)
+    ? Number((subtotal * (detalle.porcentajeIva / 100)).toFixed(2))
+    : 0;
   return {
     subtotal,
     iva,
@@ -64,6 +66,7 @@ export default function FormCompra() {
   const { sistema } = useAuth();
   const [loading, setLoading] = useState(false);
   const [importando, setImportando] = useState(false);
+  const [documentoImportado, setDocumentoImportado] = useState(null);
   const [buscandoSRI, setBuscandoSRI] = useState(false);
   const [mensajeSRI, setMensajeSRI] = useState('');
   const [claveAcceso, setClaveAcceso] = useState('');
@@ -148,6 +151,7 @@ export default function FormCompra() {
   const reiniciarFormulario = () => {
     setGuardado(null);
     setResumenGuardado(null);
+    setDocumentoImportado(null);
     setClaveAcceso('');
     setProveedorBusqueda('');
     setProveedoresSugeridos([]);
@@ -352,6 +356,7 @@ export default function FormCompra() {
   };
 
   const aplicarImportacion = (data, origen = 'XML') => {
+    setDocumentoImportado(data);
     const proveedor = data?.proveedor || {};
     const comprobante = data?.comprobante || {};
 
@@ -369,7 +374,7 @@ export default function FormCompra() {
       fechaEmision: fmtFechaInput(comprobante.fechaEmision),
       formaPago: data?.pagos?.[0]?.formaPago || prev.formaPago,
       origenRegistro: origen,
-      xmlOrigen: data?.xmlOrigen || prev.xmlOrigen,
+      xmlOrigen: data?.xmlOrigen || '',
     }));
     if (!proveedorSeleccionado || proveedorSeleccionado.identificacion !== proveedor.identificacionProveedor) {
       setProveedorSeleccionado(null);
@@ -384,10 +389,12 @@ export default function FormCompra() {
         codigoAuxiliar: detalle.codigoAuxiliar || '',
         descripcion: detalle.descripcion || '',
         cantidad: String(detalle.cantidad || ''),
-        precioUnitario: String(detalle.precioUnitario || ''),
-        precioVentaReferencial: String(detalle.precioVentaReferencial || detalle.precioUnitario || ''),
+        precioUnitario: String(detalle.precioUnitario ?? ''),
+        precioVentaReferencial: Number(detalle.precioVentaReferencial ?? detalle.precioUnitario ?? 0).toFixed(4),
         utilidadPct: detalle.utilidadPct != null ? String(detalle.utilidadPct) : '',
-        porcentajeIva: Number(detalle.porcentajeIva ?? 15),
+        porcentajeIva: [6, 7].includes(detalle.porcentajeIva) ? 0 : Number(detalle.porcentajeIva ?? 15),
+        esNoObjetoIva: detalle.porcentajeIva === 6,
+        esExentoIva: detalle.porcentajeIva === 7,
         descuento: String(detalle.descuento || 0),
         inventariable: detalle.inventariable !== false,
       })));
@@ -431,13 +438,24 @@ export default function FormCompra() {
     }
   };
 
-  const resumen = detalles.reduce((acc, detalle) => {
+  const coincideXml = form.tipoComprobante === 'FACTURA' &&
+    documentoImportado?.proveedor.identificacionProveedor === form.identificacionProveedor.trim() &&
+    documentoImportado.comprobante.numeroFactura === form.numeroFactura.trim() &&
+    documentoImportado.detalles.length === detalles.length &&
+    detalles.every((detalle, index) => {
+      const original = documentoImportado.detalles[index];
+      const tarifa = detalle.esNoObjetoIva ? 6 : detalle.esExentoIva ? 7 : Number(detalle.porcentajeIva);
+      return tarifa === original.porcentajeIva &&
+        ['cantidad', 'precioUnitario', 'descuento'].every((campo) => Number(detalle[campo]) === original[campo]);
+    });
+
+  const resumen = coincideXml ? documentoImportado.totales : detalles.reduce((acc, detalle) => {
     const calc = calcularLinea(detalle);
     const pct = Number(detalle.porcentajeIva);
     if (detalle.esNoObjetoIva) acc.subtotalNoObjeto += calc.subtotal;
     else if (detalle.esExentoIva) acc.subtotalExento += calc.subtotal;
     else if (pct === 5) acc.subtotal5 += calc.subtotal;
-    else if (pct === 12 || pct === 8) acc.subtotal12 += calc.subtotal;
+    else if (pct === 12 || pct === 14 || pct === 8) acc.subtotal12 += calc.subtotal;
     else if (pct === 15) acc.subtotal15 += calc.subtotal;
     else acc.subtotal0 += calc.subtotal;
     acc.totalIva += calc.iva;
@@ -456,7 +474,7 @@ export default function FormCompra() {
     totalDescuento: 0,
   });
 
-  const totalGeneral = resumen.total;
+  const totalGeneral = coincideXml ? resumen.importeTotal : resumen.total;
 
   const guardar = async (event) => {
     event.preventDefault();
@@ -512,7 +530,7 @@ export default function FormCompra() {
           tasaIvaImportacion: form.tasaIvaImportacion,
           tributosAduanerosPagados: form.tributosAduanerosPagados,
         } : {}),
-        pagos: [{
+        pagos: coincideXml && documentoImportado.pagos[0]?.formaPago === form.formaPago ? undefined : [{
           formaPago: form.formaPago,
           total: totalGeneral.toFixed(2),
         }],
@@ -939,14 +957,14 @@ export default function FormCompra() {
               </thead>
               <tbody>
                 {detalles.map((detalle, index) => {
-                  const calc = calcularLinea(detalle);
+                  const calc = coincideXml ? documentoImportado.detalles[index] : calcularLinea(detalle);
                   return (
                     <tr key={`${index}-${detalle.codigoPrincipal}`}>
                       <td><input value={detalle.codigoPrincipal} onChange={(e) => actualizarDetalle(index, 'codigoPrincipal', e.target.value)} /></td>
                       <td><input value={detalle.codigoAuxiliar} onChange={(e) => actualizarDetalle(index, 'codigoAuxiliar', e.target.value)} /></td>
                       <td><input value={detalle.descripcion} onChange={(e) => actualizarDetalle(index, 'descripcion', e.target.value)} /></td>
-                      <td><input type="number" step="0.001" min="0" value={detalle.cantidad} onChange={(e) => actualizarDetalle(index, 'cantidad', e.target.value)} /></td>
-                      <td><input type="number" step="0.0001" min="0" value={detalle.precioUnitario} onChange={(e) => actualizarDetalle(index, 'precioUnitario', e.target.value)} /></td>
+                      <td><input type="number" step={coincideXml ? "any" : "0.001"} min="0" value={detalle.cantidad} onChange={(e) => actualizarDetalle(index, 'cantidad', e.target.value)} /></td>
+                      <td><input type="number" step={coincideXml ? "any" : "0.0001"} min="0" value={detalle.precioUnitario} onChange={(e) => actualizarDetalle(index, 'precioUnitario', e.target.value)} /></td>
                       <td>
                         <input
                           type="number" step="0.01" min="0"
@@ -975,12 +993,13 @@ export default function FormCompra() {
                           <option value={5}>5%</option>
                           <option value={8}>8% (feriado)</option>
                           <option value={12}>12%</option>
+                          <option value={14}>14%</option>
                           <option value={15}>15%</option>
                           <option value="NO_OBJETO">No objeto de IVA</option>
                           <option value="EXENTO">Exenta de IVA</option>
                         </select>
                       </td>
-                      <td><input type="number" step="0.01" min="0" value={detalle.descuento} onChange={(e) => actualizarDetalle(index, 'descuento', e.target.value)} /></td>
+                      <td><input type="number" step={coincideXml ? "any" : "0.0001"} min="0" value={detalle.descuento} onChange={(e) => actualizarDetalle(index, 'descuento', e.target.value)} /></td>
                       <td>
                         <input type="checkbox" checked={detalle.inventariable} onChange={(e) => actualizarDetalle(index, 'inventariable', e.target.checked)} />
                       </td>

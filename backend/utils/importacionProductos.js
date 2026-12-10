@@ -520,7 +520,6 @@ function parsearFacturaCompraDesdeXml(xmlString) {
     acc.totalIva += iva;
     acc.valorIce += ice;
     acc.valorIrbpnr += irbpnr;
-    acc.importeTotal += subtotal + iva + ice + irbpnr;
     return acc;
   }, {
     valorIce: 0,
@@ -533,7 +532,6 @@ function parsearFacturaCompraDesdeXml(xmlString) {
     subtotalExento: 0,
     totalDescuento: 0,
     totalIva: 0,
-    importeTotal: 0,
   });
 
   // Totales oficiales de la cabecera (<totalConImpuestos>): son los que el SRI
@@ -544,12 +542,30 @@ function parsearFacturaCompraDesdeXml(xmlString) {
     const items = totalesCabecera.filter((i) => String(i.codigo ?? '').trim() === codigo);
     return items.length ? items.reduce((acc, i) => acc + toNumber(i.valor, 0), 0) : null;
   };
+  const clavesBase = { 0: 'subtotal0', 5: 'subtotal5', 6: 'subtotalNoObjeto', 7: 'subtotalExento', 8: 'subtotal12', 12: 'subtotal12', 14: 'subtotal12', 15: 'subtotal15' };
+  const basesCabecera = {};
+  for (const impuesto of totalesCabecera) {
+    if (String(impuesto.codigo) !== '2') continue;
+    const base = toNumber(impuesto.baseImponible, NaN);
+    if (!Number.isFinite(base)) continue;
+    const clave = clavesBase[extraerTarifaIvaDetalle(impuesto)];
+    basesCabecera[clave] = (basesCabecera[clave] || 0) + base;
+  }
   const ivaCabecera = sumaCabecera('2');
   const iceCabecera = sumaCabecera('3');
   const irbpnrCabecera = sumaCabecera('5');
   if (ivaCabecera !== null) totales.totalIva = ivaCabecera;
   if (iceCabecera !== null) totales.valorIce = iceCabecera;
   if (irbpnrCabecera !== null) totales.valorIrbpnr = irbpnrCabecera;
+
+  // Con ICE, la base del IVA puede incluir ese impuesto.
+  if (!totales.valorIce) Object.assign(totales, basesCabecera);
+  totales.totalDescuento = toNumber(infoFactura.totalDescuento, totales.totalDescuento);
+  const baseTotal = [...new Set(Object.values(clavesBase))]
+    .reduce((suma, clave) => suma + totales[clave], 0);
+  totales.importeTotal = toNumber(infoFactura.importeTotal,
+    toNumber(infoFactura.totalSinImpuestos, baseTotal) + totales.totalIva +
+    totales.valorIce + totales.valorIrbpnr + toNumber(infoFactura.propina, 0));
 
   const pagos = ensureArray(infoFactura?.pagos?.pago).map((pago) => ({
     formaPago: limpiarTexto(pago.formaPago || pago.codigo || '20') || '20',
@@ -587,9 +603,7 @@ function parsearFacturaCompraDesdeXml(xmlString) {
       totalIva: Number(totales.totalIva.toFixed(2)),
       valorIce: Number(totales.valorIce.toFixed(2)),
       valorIrbpnr: Number(totales.valorIrbpnr.toFixed(2)),
-      // El importeTotal del XML manda (incluye propina u otros cargos que no
-      // van por línea); el calculado queda solo como respaldo.
-      importeTotal: Number(toNumber(infoFactura.importeTotal, totales.importeTotal).toFixed(2)),
+      importeTotal: Number(totales.importeTotal.toFixed(2)),
     },
     xmlOrigen: xmlPrincipal,
   };
