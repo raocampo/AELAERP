@@ -126,6 +126,7 @@ Items bloqueados por plan o modulo desactivado muestran un candado visual. El gr
 - precarga desde XML
 - precarga desde clave de acceso / autorizacion del SRI
 - las compras importadas conservan la precisión del precio unitario. Si se mantienen los datos monetarios de las líneas, el formulario y el registro respetan los importes del XML, incluidos los redondeos del emisor.
+- **Conciliar con XML** permite restaurar el desglose, los importes y las formas de pago del comprobante guardado. Actualiza el asiento existente en la misma transacción y conserva el inventario aplicado. Si cambian los importes y hay pagos efectivos, retenciones o movimientos de caja vinculados, la compra requiere revisión contable.
 - creacion automatica de productos faltantes
 - actualizacion opcional de costos en productos existentes
 - entrada opcional a inventario desde la compra

@@ -160,6 +160,22 @@ export default function DetalleCompra() {
     }
   };
 
+  const [conciliandoXml, setConciliandoXml] = useState(false);
+
+  const conciliarXml = async () => {
+    if (!window.confirm('¿Restaurar los importes del XML original en esta compra y actualizar su asiento contable?')) return;
+    setConciliandoXml(true);
+    try {
+      const res = await api.post(`/compras/${id}/conciliar-xml`);
+      toast.success(res.data.mensaje);
+      if (res.data.conciliada) cargar();
+    } catch (error) {
+      toast.error(error.response?.data?.mensaje || 'No se pudo conciliar la compra con el XML');
+    } finally {
+      setConciliandoXml(false);
+    }
+  };
+
   const abrirEditar = () => {
     setEditObs(compra?.observaciones || '');
     setEditTipoGasto(compra?.tipoGasto || '');
@@ -820,6 +836,11 @@ export default function DetalleCompra() {
           <button className="btn-secondary" onClick={verAsiento} disabled={cargandoAsiento}>
             {cargandoAsiento ? 'Cargando...' : '📒 Ver asiento'}
           </button>
+          {!compra.anulada && compra.tipoComprobante === 'FACTURA' && compra.xmlOrigen && (
+            <button className="btn-secondary" onClick={conciliarXml} disabled={conciliandoXml}>
+              {conciliandoXml ? 'Conciliando…' : 'Conciliar con XML'}
+            </button>
+          )}
           {!compra.anulada && (
             <button className="btn-secondary" onClick={abrirEditar}>✏️ Editar</button>
           )}

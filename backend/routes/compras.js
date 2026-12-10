@@ -1,3 +1,4 @@
+const { isDeepStrictEqual } = require('node:util');
 const express = require('express');
 const multer = require('multer');
 const prisma = require('../config/prisma');
@@ -919,6 +920,112 @@ router.post('/:id/reparar-proveedor', async (req, res) => {
   } catch (error) {
     console.error('POST /compras/:id/reparar-proveedor:', error);
     res.status(500).json({ success: false, mensaje: 'No se pudo reparar los datos del proveedor' });
+  }
+});
+
+// Restituye importes de una compra existente desde su comprobante original.
+router.post('/:id/conciliar-xml', async (req, res) => {
+  try {
+    const compraId = Number(req.params.id);
+    const empresaId = req.empresa.id;
+    if (!Number.isInteger(compraId) || compraId <= 0) {
+      return res.status(400).json({ success: false, mensaje: 'Compra inválida' });
+    }
+
+    const resultado = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM facturas_compra WHERE id = ${compraId} AND "empresaId" = ${empresaId} FOR UPDATE`;
+      const compra = await tx.facturas_compra.findFirst({ where: { id: compraId, empresaId } });
+      if (!compra) return { status: 404, mensaje: 'Compra no encontrada' };
+      if (compra.anulada || compra.tipoComprobante !== 'FACTURA' || !compra.xmlOrigen) {
+        return { status: 409, mensaje: 'La conciliación requiere una factura activa con su XML guardado' };
+      }
+
+      const xml = parsearFacturaCompraDesdeXml(compra.xmlOrigen);
+      const clave = compra.claveAcceso || compra.numeroAutorizacion;
+      const lineas = ensureArray(compra.detalles);
+      const mismoComprobante = clave && xml.comprobante.claveAcceso === clave &&
+        xml.comprobante.numeroFactura === compra.numeroFactura &&
+        xml.proveedor.identificacionProveedor === compra.identificacionProveedor;
+      const mismasLineas = lineas.length > 0 && lineas.length === xml.detalles.length &&
+        lineas.every((linea, i) => {
+          const original = xml.detalles[i];
+          return limpiarCodigo(linea.codigoPrincipal) === original.codigoPrincipal &&
+            Number(linea.cantidad) === original.cantidad &&
+            Number(Number(linea.precioUnitario).toFixed(4)) === Number(original.precioUnitario.toFixed(4));
+        });
+      if (!mismoComprobante || !mismasLineas) {
+        return { status: 409, mensaje: 'El XML no coincide con la identidad de la factura o sus líneas de compra' };
+      }
+
+      const importes = { ...xml.totales, valorIce: xml.totales.valorIce || null };
+      delete importes.valorIrbpnr;
+      const detalles = lineas.map((linea, i) => {
+        const { descuento, subtotal, totalIva, total, porcentajeIva, valorIce, valorIrbpnr } = xml.detalles[i];
+        const { valorIce: _ice, valorIrbpnr: _irbpnr, ...resto } = linea;
+        return {
+          ...resto, descuento, subtotal, totalIva, total,
+          porcentajeIva: [6, 7].includes(porcentajeIva) ? 0 : porcentajeIva,
+          esNoObjetoIva: porcentajeIva === 6,
+          esExentoIva: porcentajeIva === 7,
+          ...(valorIce ? { valorIce } : {}),
+          ...(valorIrbpnr ? { valorIrbpnr } : {}),
+        };
+      });
+
+      const datosAnteriores = Object.fromEntries(Object.keys(importes).map((campo) => [campo, Number(compra[campo])]));
+      const cambiaImportes = Object.entries(importes).some(([campo, valor]) => datosAnteriores[campo] !== Number(valor));
+      const data = { ...importes, detalles, pagos: xml.pagos };
+      const cambianDetalles = !isDeepStrictEqual(lineas, detalles);
+      if (!cambiaImportes && !cambianDetalles && isDeepStrictEqual(compra.pagos, data.pagos)) {
+        return { mensaje: 'Los importes de la compra ya coinciden con el XML' };
+      }
+
+      const asiento = await tx.asientos_contables.findFirst({
+        where: { empresaId, tipo: 'COMPRA', referencia: `COMP-${compraId}` },
+      });
+      const fechas = [compra.fechaEmision, asiento?.fecha].filter(Boolean);
+      const periodoCerrado = await tx.periodos_contables.findFirst({
+        where: {
+          empresaId, estado: { not: 'ABIERTO' },
+          OR: fechas.map((fecha) => ({
+            fechaInicio: { lt: new Date(new Date(fecha).setUTCHours(24, 0, 0, 0)) },
+            fechaFin: { gte: new Date(new Date(fecha).setUTCHours(0, 0, 0, 0)) },
+          })),
+        },
+      });
+      if (periodoCerrado || asiento?.cerrado || asiento?.bloqueado) {
+        return { status: 409, mensaje: 'El período contable o el asiento de la compra está cerrado o bloqueado' };
+      }
+      if (cambiaImportes && (compra.egresoCajaRegistrado ||
+        await tx.movimientos_caja_chica.count({ where: { empresaId, facturaCompraId: compraId } }) ||
+        await tx.pagos_proveedor.count({ where: { empresaId, compraId, anulado: false } }) ||
+        await tx.retenciones.count({ where: { empresaId, compraId, anulada: false } }))) {
+        return { status: 409, mensaje: 'La compra tiene pagos, caja o retenciones vinculados que requieren revisión contable' };
+      }
+
+      await tx.facturas_compra.update({ where: { id: compraId }, data });
+      if (asiento && (cambiaImportes || cambianDetalles)) {
+        await crearAsientoFacturaCompraRegistrada({
+          compraId, db: tx, actualizarExistente: true,
+        });
+      }
+      return { datosAnteriores, importes, mensaje: 'Importes conciliados con el XML original' };
+    }, { isolationLevel: 'Serializable' });
+
+    if (resultado.status) return res.status(resultado.status).json({ success: false, mensaje: resultado.mensaje });
+    if (resultado.importes) {
+      await registrarAuditoria({
+        usuarioId: req.usuario.id, accion: 'UPDATE', tabla: 'facturas_compra', registroId: compraId,
+        datosAnteriores: resultado.datosAnteriores, datosNuevos: resultado.importes, req,
+      });
+    }
+    res.json({ success: true, conciliada: Boolean(resultado.importes), mensaje: resultado.mensaje });
+  } catch (error) {
+    if (['P2025', 'P2034'].includes(error.code)) {
+      return res.status(409).json({ success: false, mensaje: 'La compra o el asiento cambió durante la conciliación. Vuelve a revisar el registro' });
+    }
+    console.error('POST /compras/:id/conciliar-xml:', error);
+    res.status(500).json({ success: false, mensaje: 'No se pudo conciliar la compra con el XML' });
   }
 });
 

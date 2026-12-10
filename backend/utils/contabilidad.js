@@ -1760,7 +1760,7 @@ async function _crearAsientoCompraImportacion({ compra, referencia, usuarioId, f
   return { asiento, creado: true };
 }
 
-async function crearAsientoFacturaCompraRegistrada({ compraId, usuarioId, fecha = new Date(), db = prisma }) {
+async function crearAsientoFacturaCompraRegistrada({ compraId, usuarioId, fecha = new Date(), db = prisma, actualizarExistente = false }) {
   const compraIdNum = toInt(compraId);
   const compra = await db.facturas_compra.findUnique({ where: { id: compraIdNum } });
   if (!compra) throw new Error('Factura de compra no encontrada');
@@ -1773,7 +1773,7 @@ async function crearAsientoFacturaCompraRegistrada({ compraId, usuarioId, fecha 
       referencia,
     },
   });
-  if (existente) return { asiento: existente, creado: false };
+  if (existente && !actualizarExistente) return { asiento: existente, creado: false };
 
   if (compra.tipoComprobante === 'IMPORTACION') {
     return _crearAsientoCompraImportacion({ compra, referencia, usuarioId, fecha, db });
@@ -1864,6 +1864,16 @@ async function crearAsientoFacturaCompraRegistrada({ compraId, usuarioId, fecha 
     debe: 0,
     haber: total,
   });
+
+  if (existente) {
+    const { normalizados, totalDebe, totalHaber } = normalizarDetalles(movimientos);
+    await validarCuentasMovimiento({ empresaId: compra.empresaId, detalles: normalizados, tx: db });
+    const asiento = await db.asientos_contables.update({
+      where: { id: existente.id, cerrado: false, bloqueado: false },
+      data: { totalDebe, totalHaber, detalles: { deleteMany: {}, create: normalizados } },
+    });
+    return { asiento, creado: false };
+  }
 
   const asiento = await crearAsientoContable({
     empresaId: compra.empresaId,

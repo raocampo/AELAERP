@@ -73,3 +73,77 @@ test('precarga y registro de compras conservan el precio y los centavos de la ca
   assert.equal(editada.importeTotal, 0.99);
   assert.equal(editada.pagos[0].total, 0.99);
 });
+
+test('concilia una compra histórica y su asiento con los importes declarados por el emisor', async () => {
+  const clave = '0'.repeat(49);
+  const xmlOrigen = xml
+    .replace('</infoTributaria>', `<claveAcceso>${clave}</claveAcceso></infoTributaria>`)
+    .replaceAll('1.00', '25.59').replace('0.15', '3.84').replace('1.15', '29.42')
+    .replace('</infoFactura>', '<totalDescuento>2.42</totalDescuento></infoFactura>')
+    .replaceAll('<precioTotalSinImpuesto>0.33', '<precioTotalSinImpuesto>1.87');
+  const compra = {
+    id: 1, empresaId: 1, tipoComprobante: 'FACTURA', numeroFactura: '001-001-000000001',
+    identificacionProveedor: '1790016919001', claveAcceso: clave, xmlOrigen,
+    fechaEmision: new Date('2026-11-12'), subtotal15: 25.56, totalIva: 3.83,
+    totalDescuento: 2.44, importeTotal: 29.39, movimientosInventario: 3,
+    pagos: [{ formaPago: '20', total: 29.4 }],
+    detalles: [1, 2, 3].map((id) => ({
+      codigoPrincipal: `P${id}`, cantidad: 1, precioUnitario: 0.3333, subtotal: 1.86,
+      productoId: id, inventariable: true, precioVentaReferencial: 0.9,
+    })),
+  };
+
+  const referencias = ['INVENTARIO_COMPRAS', 'COMPRAS_GASTO', 'IVA_COMPRAS', 'CXP_PROVEEDORES'];
+  const asiento = { id: 2, numero: 'AS-2', bloqueado: true };
+  const sinVinculos = { count: async () => 0 };
+  let actualizaciones = 0;
+  let asientoActualizado;
+  const db = {
+    $queryRaw: async () => [],
+    $transaction: async (fn) => fn(db),
+    facturas_compra: {
+      findFirst: async () => compra,
+      findUnique: async () => compra,
+      update: async ({ data }) => { actualizaciones += 1; Object.assign(compra, data); },
+    },
+    asientos_contables: {
+      findFirst: async () => asiento,
+      update: async ({ where, data }) => { assert.equal(where.id, asiento.id); asientoActualizado = data; },
+    },
+    periodos_contables: { findFirst: async () => null },
+    movimientos_caja_chica: sinVinculos,
+    pagos_proveedor: sinVinculos,
+    retenciones: sinVinculos,
+    auditoria: { create: async () => ({}) },
+    configuracion_contable: { findUnique: async () => null },
+    configuracion_cuentas_referencia: { findMany: async () => referencias.map(
+      (codigoReferencia, i) => ({ codigoReferencia, cuenta: { id: i + 1, activo: true, aceptaMovimiento: true } }),
+    ) },
+    plan_cuentas: { findMany: async ({ where }) => where.id.in.map((id) => ({ id, activo: true, aceptaMovimiento: true })) },
+  };
+  const conciliar = async () => {
+    const res = respuesta();
+    await prisma.runWithClient(db, () => handler('/:id/conciliar-xml')({
+      params: { id: '1' }, empresa: { id: 1 }, usuario: { id: 1 }, headers: {},
+    }, res));
+    return res;
+  };
+
+  assert.equal((await conciliar()).statusCode, 409);
+  assert.equal(actualizaciones, 0);
+  asiento.bloqueado = false;
+  assert.equal((await conciliar()).body.conciliada, true);
+  assert.equal(compra.importeTotal, 29.42);
+  assert.equal(compra.totalIva, 3.84);
+  assert.equal(compra.subtotal15, 25.59);
+  assert.equal(compra.totalDescuento, 2.42);
+  assert.equal(compra.pagos[0].total, 29.42);
+  assert.equal(compra.detalles[0].subtotal, 1.87);
+  assert.equal(compra.detalles[0].productoId, 1);
+  assert.equal(compra.detalles[0].precioVentaReferencial, 0.9);
+  assert.equal(compra.movimientosInventario, 3);
+  assert.equal(asientoActualizado.totalDebe, 29.42);
+  assert.equal(asientoActualizado.totalHaber, 29.42);
+  assert.equal((await conciliar()).body.conciliada, false);
+  assert.equal(actualizaciones, 1);
+});
