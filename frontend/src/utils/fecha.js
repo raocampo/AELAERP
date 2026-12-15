@@ -103,16 +103,27 @@ export function hoyLocal() {
 }
 
 /**
- * A partir del día 7 del mes siguiente a la emisión, la anulación de una
- * factura autorizada ya no ofrece la opción de "sin NC" — se fuerza la Nota
- * de Crédito automática (mismo criterio que el backend, ver
- * backend/utils/anulacionFactura.js — mantener ambos en sync).
+ * Último día para anular una factura autorizada en el portal del SRI: día 7
+ * del mes siguiente a la emisión, o el lunes siguiente si cae en fin de
+ * semana (Res. NAC-DGERCGC25-00000014, reformada por la -00000017). Mismo
+ * criterio que backend/utils/anulacionFactura.js — mantener ambos en sync.
+ * @returns {string|null} AAAA-MM-DD
  */
-export function ventanaLibreAnulacionVencida(fechaEmision, fechaActual = new Date()) {
+export function fechaLimiteAnulacionSri(fechaEmision) {
   const fe = parseFechaLocal(fechaEmision);
-  if (Number.isNaN(fe.getTime())) return true;
-  const corte = new Date(fe.getFullYear(), fe.getMonth() + 1, 7);
-  return new Date(fechaActual) >= corte;
+  if (Number.isNaN(fe.getTime())) return null;
+  const dia = new Date(fe.getFullYear(), fe.getMonth() + 1, 7);
+  while (dia.getDay() === 0 || dia.getDay() === 6) dia.setDate(dia.getDate() + 1);
+  const p = (n) => String(n).padStart(2, '0');
+  return `${dia.getFullYear()}-${p(dia.getMonth() + 1)}-${p(dia.getDate())}`;
+}
+
+/** true cuando ya no se puede anular en el SRI: solo queda la nota de crédito. */
+export function ventanaLibreAnulacionVencida(fechaEmision, fechaActual = new Date()) {
+  const limite = fechaLimiteAnulacionSri(fechaEmision);
+  if (!limite) return true;
+  const [y, m, d] = limite.split('-').map(Number);
+  return new Date(fechaActual) >= new Date(y, m - 1, d + 1);
 }
 
 /**

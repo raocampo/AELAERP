@@ -426,7 +426,7 @@ router.get('/preview', async (req, res) => {
       }),
       // Anulados: facturas emitidas anuladas del período
       prisma.facturas.findMany({
-        where: { empresaId, anulada: true, ...periodoWhere },
+        where: { empresaId, anulada: true, anulacionModo: 'SRI', ...periodoWhere },
         select: {
           id: true, numeroFactura: true, fechaEmision: true,
           numeroAutorizacion: true, estadoSri: true,
@@ -562,7 +562,7 @@ router.get('/exportar', async (req, res) => {
         orderBy: { fechaEmision: 'asc' },
       }),
       prisma.facturas.findMany({
-        where: { empresaId, anulada: true, ...periodoWhere },
+        where: { empresaId, anulada: true, anulacionModo: 'SRI', ...periodoWhere },
         orderBy: { secuencial: 'asc' },
       }),
       // Notas de venta (RIMPE Negocio Popular) — código ATS 02, sin desglose de IVA.
@@ -869,6 +869,9 @@ router.get('/exportar', async (req, res) => {
     });
 
     // ── <anulados> ────────────────────────────────────────────────────────────
+    // Solo facturas anuladas EN EL PORTAL DEL SRI (anulacionModo SRI). Las
+    // compensadas con nota de crédito siguen vigentes y van en <ventas> junto
+    // con la NC (tipo 04); las nunca autorizadas no existen para el SRI.
     let anuladosXML = '';
     anuladosFacturas.forEach(f => {
       const { estab, pto, sec } = parseNumero(f.numeroFactura);
@@ -937,7 +940,7 @@ router.get('/exportar/pdf', async (req, res) => {
       }),
       prisma.notas_credito.findMany({ where: { empresaId, estadoSri: 'AUTORIZADO', fechaEmision: { gte: desde, lte: hasta } } }),
       prisma.retenciones.findMany({ where: { empresaId, estadoSri: 'AUTORIZADO', anulada: false, ...periodoWhere } }),
-      prisma.facturas.findMany({ where: { empresaId, anulada: true, ...periodoWhere }, select: { id: true } }),
+      prisma.facturas.findMany({ where: { empresaId, anulada: true, anulacionModo: 'SRI', ...periodoWhere }, select: { id: true } }),
       prisma.retenciones_recibidas.findMany({
         where: { empresaId, anulada: false, fechaEmision: { gte: desde, lte: hasta } },
         select: { totalRetencionIva: true, totalRetencionRenta: true },

@@ -487,7 +487,12 @@ router.post('/facturas/anular', async (req, res) => {
 
     await req.prisma.facturas.update({
       where: { id: factura.id },
-      data: { anulada: true, estadoSri: 'ANULADO', motivoAnulacion: String(motivo).slice(0, 500) },
+      // Anulada en el SRI por el emisor (no con nota de crédito): ver utils/anulacionFactura.js.
+      data: {
+        anulada: true, estadoSri: 'ANULADO', motivoAnulacion: String(motivo).slice(0, 500),
+        anulacionModo: factura.numeroAutorizacion ? 'SRI' : 'NO_AUTORIZADA',
+        anulacionSriConfirmadaEn: factura.numeroAutorizacion ? new Date() : null,
+      },
     });
 
     let asientoOk = false;

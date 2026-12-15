@@ -80,6 +80,7 @@ Items bloqueados por plan o modulo desactivado muestran un candado visual. El gr
 - consulta y detalle
 - integracion con configuracion SRI
 - asientos automaticos al autorizar
+- **anulación** (Res. NAC-DGERCGC25-00000014/17): una factura autorizada se anula en el portal del SRI hasta el día 7 del mes siguiente (el lunes si cae en fin de semana) o con nota de crédito; después solo con nota de crédito; consumidor final, ninguna de las dos. La nota de crédito **no anula** la factura ante el SRI: la factura se sigue declarando como venta y la NC se resta en su mes. La anulación en el portal se confirma en AELA ("Confirmar anulación en el SRI"); mientras no se confirme, cuenta como venta vigente. Modo guardado en `facturas.anulacionModo` (NO_AUTORIZADA, NOTA_CREDITO, SRI_PENDIENTE, SRI)
 
 ## Notas de venta
 

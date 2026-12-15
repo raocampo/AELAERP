@@ -162,6 +162,28 @@ function dibujarTablaPdf(doc, columnas, filas, startY) {
   return doc.y;
 }
 
+/**
+ * Base de una nota de crédito por tarifa de IVA (0, 5, 12, 15), a partir de
+ * sus líneas (cantidad × precioUnitario, ivaPorcentaje), ajustada al
+ * totalSinImpuestos de la NC. null si no tiene líneas legibles.
+ */
+function basesNotaCreditoPorTarifa(nc) {
+  const lineas = Array.isArray(nc.detalles) ? nc.detalles : [];
+  const bases = { 0: 0, 5: 0, 12: 0, 15: 0 };
+  let suma = 0;
+  for (const l of lineas) {
+    const base = (parseFloat(l.cantidad) || 0) * (parseFloat(l.precioUnitario) || 0);
+    const t = parseInt(l.ivaPorcentaje ?? l.porcentajeIva, 10) || 0;
+    if (!(t in bases) || !(base > 0)) continue;
+    bases[t] += base;
+    suma += base;
+  }
+  if (!(suma > 0)) return null;
+  const total = d(nc.totalSinImpuestos) || suma;
+  Object.keys(bases).forEach((t) => { bases[t] = Math.round((bases[t] * total / suma) * 100) / 100; });
+  return bases;
+}
+
 // ─── calcularF104 — cálculo completo del Formulario 104, reutilizado por el
 // endpoint JSON (GET /f104) y por el generador de PDF (GET /f104/pdf) ─────────
 async function calcularF104(db, empresaId, anio, mes) {
@@ -169,21 +191,28 @@ async function calcularF104(db, empresaId, anio, mes) {
     const filtroFecha = { gte: desde, lte: hasta };
 
     // ── VENTAS ──────────────────────────────────────────────────────────────────
+    // Facturas VIGENTES EN EL SRI del mes: incluye las anuladas en AELA con
+    // nota de crédito o con anulación pendiente en el portal, porque la NC no
+    // anula la factura (Res. NAC-DGERCGC25-00000014); las anuladas en el SRI
+    // y las nunca autorizadas tienen estadoSri ANULADO y quedan fuera.
     const facturas = await db.facturas.findMany({
-      where: { empresaId, fechaEmision: filtroFecha, anulada: false, estadoSri: { in: ESTADOS_FACTURA_VALIDOS } },
+      where: { empresaId, fechaEmision: filtroFecha, estadoSri: { in: ESTADOS_FACTURA_VALIDOS } },
       select: {
-        id: true,
+        id: true, numeroFactura: true, anulada: true, anulacionModo: true,
         subtotal0: true, subtotal5: true, subtotal12: true, subtotal15: true,
         subtotalNoObjetoIva: true,
         totalIva: true, importeTotal: true,
-        notas_credito: {
-          where: { estadoSri: 'AUTORIZADO' },
-          select: {
-            totalSinImpuestos: true, totalIva: true, importeTotal: true,
-          },
-        },
       },
     });
+    // Notas de crédito emitidas y autorizadas EN EL MES, sean de facturas de
+    // este mes o de meses anteriores (se declaran en el período de la NC).
+    const notasCreditoMes = await db.notas_credito.findMany({
+      where: { empresaId, fechaEmision: filtroFecha, estadoSri: 'AUTORIZADO' },
+      select: { totalSinImpuestos: true, totalIva: true, detalles: true },
+    });
+    const anulacionesSriPendientes = facturas
+      .filter((f) => f.anulacionModo === 'SRI_PENDIENTE')
+      .map((f) => f.numeroFactura);
 
     let ventasSubtotal0  = 0;
     let ventasSubtotal5  = 0;
@@ -205,10 +234,17 @@ async function calcularF104(db, empresaId, anio, mes) {
       ventasSubtotal15 += d(f.subtotal15);
       ventasSubtotalNoObjeto += d(f.subtotalNoObjetoIva);
       ventasIva        += d(f.totalIva);
-      f.notas_credito?.forEach((nc) => {
-        ncSubtotal += d(nc.totalSinImpuestos);
-        ncIva      += d(nc.totalIva);
-      });
+    });
+    // Base de cada NC por tarifa, según sus propias líneas (una NC puede ser
+    // de una factura de otro mes, con otra mezcla de tarifas).
+    const ncPorTarifa = { 0: 0, 5: 0, 12: 0, 15: 0 };
+    let ncSinDesglose = 0;
+    notasCreditoMes.forEach((nc) => {
+      ncSubtotal += d(nc.totalSinImpuestos);
+      ncIva      += d(nc.totalIva);
+      const bases = basesNotaCreditoPorTarifa(nc);
+      if (bases) Object.keys(ncPorTarifa).forEach((t) => { ncPorTarifa[t] += bases[t]; });
+      else ncSinDesglose += d(nc.totalSinImpuestos);
     });
 
     // Ventas de activos fijos: los activos vendidos en Activos Fijos con la
@@ -226,12 +262,14 @@ async function calcularF104(db, empresaId, anio, mes) {
       });
     }
 
-    // Ventas netas (descontando notas de crédito del período)
+    // Ventas netas (descontando las notas de crédito del período por tarifa;
+    // una NC sin líneas legibles se reparte según la mezcla de ventas del mes).
     const _totBaseVentas = ventasSubtotal0 + ventasSubtotal5 + ventasSubtotal12 + ventasSubtotal15 + 0.001;
-    const ventasNetas0  = Math.max(0, parseFloat((ventasSubtotal0  - ncSubtotal * (ventasSubtotal0  / _totBaseVentas)).toFixed(2)));
-    const ventasNetas5  = Math.max(0, parseFloat((ventasSubtotal5  - ncSubtotal * (ventasSubtotal5  / _totBaseVentas)).toFixed(2)));
-    const ventasNetas12 = Math.max(0, parseFloat((ventasSubtotal12 - ncSubtotal * (ventasSubtotal12 / _totBaseVentas)).toFixed(2)));
-    const ventasNetas15 = Math.max(0, parseFloat((ventasSubtotal15 - ncSubtotal * (ventasSubtotal15 / _totBaseVentas)).toFixed(2)));
+    const ncTarifa = (base, t) => ncPorTarifa[t] + ncSinDesglose * (base / _totBaseVentas);
+    const ventasNetas0  = Math.max(0, parseFloat((ventasSubtotal0  - ncTarifa(ventasSubtotal0, 0)).toFixed(2)));
+    const ventasNetas5  = Math.max(0, parseFloat((ventasSubtotal5  - ncTarifa(ventasSubtotal5, 5)).toFixed(2)));
+    const ventasNetas12 = Math.max(0, parseFloat((ventasSubtotal12 - ncTarifa(ventasSubtotal12, 12)).toFixed(2)));
+    const ventasNetas15 = Math.max(0, parseFloat((ventasSubtotal15 - ncTarifa(ventasSubtotal15, 15)).toFixed(2)));
     const ivaVentasNeto = parseFloat((ventasIva - ncIva).toFixed(2));
 
     // ── COMPRAS ─────────────────────────────────────────────────────────────────
@@ -468,7 +506,10 @@ async function calcularF104(db, empresaId, anio, mes) {
         subtotal15:     parseFloat(ventasSubtotal15.toFixed(2)),
         subtotalNoObjeto: parseFloat(ventasSubtotalNoObjeto.toFixed(2)),
         ivaVentas:      parseFloat(ventasIva.toFixed(2)),
-        notasCredito:   { subtotal: parseFloat(ncSubtotal.toFixed(2)), iva: parseFloat(ncIva.toFixed(2)) },
+        notasCredito:   { subtotal: parseFloat(ncSubtotal.toFixed(2)), iva: parseFloat(ncIva.toFixed(2)), cantidad: notasCreditoMes.length },
+        // Facturas anuladas en AELA que el usuario aún no confirma como
+        // anuladas en el portal del SRI: siguen declarándose como venta.
+        anulacionesSriPendientes,
         subtotalNeto0:  ventasNetas0,
         subtotalNeto5:  ventasNetas5,
         subtotalNeto12: ventasNetas12,
@@ -1156,8 +1197,9 @@ async function calcularF101(db, empresaId, anio) {
   const filtroFecha = { gte: desde, lte: hasta };
 
   const [facturas, compras, retenciones, retencionesRecibidas] = await Promise.all([
+    // Vigentes en el SRI (ver calcularF104); las NC del año se restan abajo.
     db.facturas.aggregate({
-      where: { empresaId, fechaEmision: filtroFecha, anulada: false, estadoSri: { in: ESTADOS_FACTURA_VALIDOS } },
+      where: { empresaId, fechaEmision: filtroFecha, estadoSri: { in: ESTADOS_FACTURA_VALIDOS } },
       _sum:   { importeTotal: true, totalIva: true },
       _count: { id: true },
     }),
@@ -1178,7 +1220,12 @@ async function calcularF101(db, empresaId, anio) {
 
   // Ingresos/costos NETOS de IVA (importeTotal ya incluye IVA — para el
   // casillero real hace falta la base imponible, no el total facturado).
-  const ingresosNetos = parseFloat((d(facturas._sum.importeTotal) - d(facturas._sum.totalIva)).toFixed(2));
+  const ncAnio = await db.notas_credito.aggregate({
+    where: { empresaId, fechaEmision: filtroFecha, estadoSri: 'AUTORIZADO' },
+    _sum: { totalSinImpuestos: true },
+    _count: { id: true },
+  });
+  const ingresosNetos = parseFloat((d(facturas._sum.importeTotal) - d(facturas._sum.totalIva) - d(ncAnio._sum.totalSinImpuestos)).toFixed(2));
   const costosGastosNetos = parseFloat((d(compras._sum.importeTotal) - d(compras._sum.totalIva)).toFixed(2));
   const utilidadContable = parseFloat((ingresosNetos - costosGastosNetos).toFixed(2));
 
@@ -1207,6 +1254,8 @@ async function calcularF101(db, empresaId, anio) {
       totalFacturado: d(facturas._sum.importeTotal),
       totalIvaVentas: d(facturas._sum.totalIva),
       cantidadFacturas: facturas._count.id,
+      notasCredito: d(ncAnio._sum.totalSinImpuestos),
+      cantidadNotasCredito: ncAnio._count.id,
     },
     gastos: {
       totalCompras: d(compras._sum.importeTotal),
@@ -1439,5 +1488,6 @@ router.get('/disponibles', async (req, res) => {
 
 // Expuesto para pruebas (mismo patrón que obtenerBalanceGeneral en contabilidad.js).
 router.casillerosF104 = casillerosF104;
+router.basesNotaCreditoPorTarifa = basesNotaCreditoPorTarifa;
 
 module.exports = router;

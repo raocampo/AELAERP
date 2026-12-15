@@ -797,6 +797,10 @@ model facturas {
   correoIntentos              Int       @default(0)
   anulada                     Boolean   @default(false)
   motivoAnulacion             String?
+  // NO_AUTORIZADA | NOTA_CREDITO | SRI_PENDIENTE | SRI (utils/anulacionFactura.js).
+  // Con NOTA_CREDITO o SRI_PENDIENTE la factura sigue vigente en el SRI.
+  anulacionModo               String?   @db.VarChar(20)
+  anulacionSriConfirmadaEn    DateTime?
   cobrada                     Boolean   @default(false)
   fechaCobro                  DateTime?
   vendedor                    String?   @db.VarChar(200)

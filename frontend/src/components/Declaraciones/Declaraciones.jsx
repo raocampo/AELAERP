@@ -382,6 +382,14 @@ function F104View({ data, onRecargar }) {
           {meta.cantidadRetencionesRecibidas > 0 && <span>{meta.cantidadRetencionesRecibidas} retenciones recibidas</span>}
         </div>
 
+        {ventas?.anulacionesSriPendientes?.length > 0 && (
+          <div className="alert-danger" style={{ marginTop: 8, fontSize: 12 }}>
+            ⚠️ {ventas.anulacionesSriPendientes.length} factura(s) anulada(s) en AELA siguen vigentes en el SRI y por eso
+            se incluyen como venta: {ventas.anulacionesSriPendientes.join(', ')}. Si ya las anuló en el portal del SRI,
+            confírmelo en el detalle de cada factura (Facturación → factura → "Confirmar anulación en el SRI"); si no,
+            anúlelas allí hasta el día 7 del mes siguiente o emita la nota de crédito.
+          </div>
+        )}
         {meta.comprasExcluidasCedula > 0 && (
           <div className="alert-danger" style={{ marginTop: 8, fontSize: 12 }}>
             ⚠️ {meta.comprasExcluidasCedula} compra(s) de este período están facturadas a una cédula personal, no al RUC

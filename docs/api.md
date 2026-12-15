@@ -105,7 +105,9 @@ Notas:
 - `GET /api/facturas`
 - `POST /api/facturas`
 - `GET /api/facturas/:id`
-- `POST /api/facturas/:id/anular`
+- `POST /api/facturas/:id/anular` `{ motivo, crearNC }` (autorizada en plazo: crearNC false = anular en el portal del SRI → SRI_PENDIENTE; fuera de plazo siempre NC)
+- `POST /api/facturas/:id/confirmar-anulacion-sri` (SRI_PENDIENTE → SRI)
+- `POST /api/facturas/:id/anular-con-nc` (SRI_PENDIENTE → NOTA_CREDITO, sin segundo reverso contable)
 - `POST /api/facturas/:id/nota-credito`
 
 ## Notas de venta

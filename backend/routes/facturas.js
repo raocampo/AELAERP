@@ -35,7 +35,7 @@ const { getCertBuffer, tieneCertificado, getCertInfo } = require('../utils/certU
 const { enviarDocumentoFiscal } = require('../utils/email');
 const { enviarCorreoFactura } = require('../utils/correoFacturas');
 const { condicionComprasDeducibles } = require('../utils/comprasFiscal');
-const { requiereNCAutomaticaPorVentana } = require('../utils/anulacionFactura');
+const { requiereNCAutomaticaPorVentana, fechaLimiteAnulacionSri, MODOS_ANULACION } = require('../utils/anulacionFactura');
 const { validarIvaFactura } = require('../utils/ivaFactura');
 const { normalizarTelefonoContacto } = require('../utils/telefonoContacto');
 
@@ -779,7 +779,8 @@ router.get('/exportar/pdf', permitirVerFacturacion, async (req, res) => {
     const { estado, fechaDesde, fechaHasta, busqueda } = req.query;
     const where = { empresaId: req.empresa.id };
 
-    if (estado) where.estadoSri = estado;
+    if (estado === 'ANULADO') where.anulada = true;
+    else if (estado) { where.estadoSri = estado; where.anulada = false; }
     if (fechaDesde || fechaHasta) {
       where.fechaEmision = {};
       if (fechaDesde) where.fechaEmision.gte = new Date(fechaDesde);
@@ -884,7 +885,7 @@ router.get('/exportar/pdf', permitirVerFacturacion, async (req, res) => {
         f.numeroFactura || '', fmtDate(f.fechaEmision),
         (f.razonSocialComprador || '').slice(0, 30), f.identificacionComprador || '',
         fmtNum(f.subtotal0), fmtNum(f.subtotal15), fmtNum(f.importeTotal),
-        ESTADO_LABEL[f.estadoSri] || f.estadoSri || '',
+        f.anulada ? 'Anulada' : (ESTADO_LABEL[f.estadoSri] || f.estadoSri || ''),
       ];
       COLS.forEach((c, i) => doc.text(cells[i], c.x, y, { width: c.w, align: c.align, lineBreak: false }));
       y += ROWH;
@@ -917,7 +918,8 @@ router.get('/exportar/xlsx', permitirVerFacturacion, async (req, res) => {
     const { estado, fechaDesde, fechaHasta, busqueda } = req.query;
     const where = { empresaId: req.empresa.id };
 
-    if (estado)    where.estadoSri = estado;
+    if (estado === 'ANULADO') where.anulada = true;
+    else if (estado) { where.estadoSri = estado; where.anulada = false; }
     if (fechaDesde || fechaHasta) {
       where.fechaEmision = {};
       if (fechaDesde) where.fechaEmision.gte = new Date(fechaDesde);
@@ -1025,7 +1027,8 @@ router.get('/', permitirVerFacturacion, async (req, res) => {
   try {
     const { estado, clienteId, fechaDesde, fechaHasta, busqueda } = req.query;
     const where = { empresaId: req.empresa.id };
-    if (estado)    where.estadoSri = estado;
+    if (estado === 'ANULADO') where.anulada = true;
+    else if (estado) { where.estadoSri = estado; where.anulada = false; }
     if (clienteId) where.clienteId = parseInt(clienteId);
     if (fechaDesde || fechaHasta) {
       where.fechaEmision = {};
@@ -1047,7 +1050,7 @@ router.get('/', permitirVerFacturacion, async (req, res) => {
         id: true, numeroFactura: true, fechaEmision: true,
         razonSocialComprador: true, identificacionComprador: true,
         tipoIdentificacionComprador: true,
-        importeTotal: true, estadoSri: true, anulada: true,
+        importeTotal: true, estadoSri: true, anulada: true, anulacionModo: true, motivoAnulacion: true,
         numeroAutorizacion: true, pdfUrl: true, clienteId: true,
         createdAt: true,
         // Solo para el resumen (no se devuelven en `data`)
@@ -1465,13 +1468,94 @@ router.post('/:id/reenviar', permitirEmitirFacturacion, async (req, res) => {
   }
 });
 
-// POST /api/facturas/:id/anular
-// ─── Lógica SRI para anulación ────────────────────────────────────────────────
-// El SRI Ecuador NO dispone de un endpoint de "anulación directa".
-// Para facturas AUTORIZADAS: el procedimiento fiscal correcto es emitir una
-// Nota de Crédito al 100% del valor. Esta NC se envía al SRI y compensa la factura.
-// Para facturas NO autorizadas (PENDIENTE_FIRMA, RECHAZADO, ENVIADO, etc.):
-// basta con marcarlas como ANULADO localmente (nunca fueron aceptadas por el SRI).
+// ─── Anulación de facturas (Res. NAC-DGERCGC25-00000014, reformada por la -00000017) ───
+// Ver utils/anulacionFactura.js. Resumen:
+// - Factura NO autorizada: se anula solo en AELA (nunca existió para el SRI).
+// - Factura AUTORIZADA, hasta el día 7 del mes siguiente: el emisor elige
+//   anularla en el PORTAL DEL SRI (el SRI no tiene servicio web para esto;
+//   queda SRI_PENDIENTE hasta que el usuario confirme que la anuló) o emitir
+//   una nota de crédito.
+// - Después de ese plazo: solo nota de crédito.
+// - Con nota de crédito la factura SIGUE VIGENTE en el SRI: conserva el estado
+//   AUTORIZADO y se declara como venta; la NC se declara en su propio mes.
+// - Consumidor final autorizada: ni anulación ni nota de crédito.
+// En todos los casos AELA revierte la venta (inventario, caja, bancos y, sin
+// NC, el asiento) porque la operación no se realizó.
+
+// Crea la nota de crédito al 100 % de la factura, numerada en su mismo punto
+// de emisión. Con `contabilizar` genera el asiento de la NC (que hace de
+// reverso contable de la venta).
+async function crearNCAnulacion({ factura, motivo, config, empresaId, usuarioId, contabilizar }) {
+  const detallesFact = Array.isArray(factura.detalles)
+    ? factura.detalles
+    : (typeof factura.detalles === 'string' ? JSON.parse(factura.detalles) : []);
+  const detallesNC = detallesFact.map(d => ({
+    descripcion:    d.descripcion,
+    cantidad:       Number(d.cantidad)        || 1,
+    precioUnitario: Number(d.precioUnitario)  || 0,
+    ivaPorcentaje:  Number(d.ivaPorcentaje ?? d.porcentajeIva) || 0,
+  }));
+  if (!detallesNC.length) throw Object.assign(new Error('La factura no tiene detalles para incluir en la Nota de Crédito'), { status: 400 });
+
+  const establecimiento = factura.establecimiento || config.establecimiento;
+  const puntoEmision = factura.puntoEmision || config.puntoEmision;
+  const lastNC = await prisma.notas_credito.findFirst({
+    where: { empresaId, establecimiento, puntoEmision },
+    orderBy: { secuencial: 'desc' },
+  });
+  const maxEnBD_nc = lastNC ? (parseInt(String(lastNC.secuencial), 10) || 0) : 0;
+  const secuencialNum_nc = await siguienteSecuencial(prisma, empresaId, establecimiento, puntoEmision, maxEnBD_nc, 'secInicialNotaCredito');
+  const secuencial = String(secuencialNum_nc).padStart(9, '0');
+
+  const fecha = new Date();
+  const claveAcceso = sri.generarClaveAcceso({
+    fecha, tipoCod: '04', ruc: config.ruc, ambiente: config.ambiente, estab: establecimiento, ptoEmi: puntoEmision, secuencial,
+  });
+  const numeroNC = sri.formatearNumeroFactura(establecimiento, puntoEmision, secuencial);
+  const { xml, totales } = sri.generarXMLNotaCredito({
+    claveAcceso, secuencial, fechaEmision: fecha,
+    tipoIdentificacionComprador: factura.tipoIdentificacionComprador,
+    identificacionComprador:     factura.identificacionComprador,
+    razonSocialComprador:        factura.razonSocialComprador,
+    numeroFacturaAfectada:       factura.numeroFactura,
+    fechaEmisionDocSustento:     factura.fechaEmision,
+    motivoModificacion:          motivo,
+    detalles:                    detallesNC,
+  }, config);
+
+  const nc = await prisma.notas_credito.create({
+    data: {
+      empresaId, claveAcceso, numeroNC, secuencial, establecimiento, puntoEmision,
+      tipoIdentificacionComprador: factura.tipoIdentificacionComprador,
+      identificacionComprador:     factura.identificacionComprador,
+      razonSocialComprador:        factura.razonSocialComprador,
+      facturaId:                   factura.id,
+      numeroFacturaAfectada:       factura.numeroFactura,
+      fechaEmisionDocSustento:     factura.fechaEmision,
+      motivoModificacion:          motivo,
+      fechaEmision:                fecha,
+      totalSinImpuestos:           totales.totalSinImpuestos,
+      totalIva:                    totales.totalIva,
+      importeTotal:                totales.importeTotal,
+      detalles:                    detallesNC,
+      estadoSri:                   'PENDIENTE_FIRMA',
+      xmlGenerado:                 xml,
+      emisorId:                    usuarioId,
+    },
+  });
+  if (contabilizar) {
+    try {
+      await crearAsientoNotaCreditoEmitida({ notaCreditoId: nc.id, usuarioId, fecha });
+    } catch (contErr) {
+      console.error('Error creando asiento de NC por anulación:', contErr.message);
+    }
+  }
+  return nc;
+}
+
+const MSJ_CONSUMIDOR_FINAL = 'No se puede anular ni emitir Nota de Crédito sobre una factura a "Consumidor Final" ya autorizada por el SRI (Resolución NAC-DGERCGC25-00000014, Art. 3, vigente desde 2026-01-01). Si la venta fue errónea, contacta al SRI directamente.';
+
+// POST /api/facturas/:id/anular  { motivo, crearNC }
 router.post('/:id/anular', permitirAnularFacturacion, async (req, res) => {
   try {
     const factura = await prisma.facturas.findFirst({
@@ -1481,145 +1565,39 @@ router.post('/:id/anular', permitirAnularFacturacion, async (req, res) => {
     if (factura.anulada) return res.status(400).json({ ok: false, error: 'La factura ya está anulada' });
 
     const motivo = req.body.motivo || 'Anulada por el emisor';
+    const autorizada = factura.estadoSri === 'AUTORIZADO';
+    const limite = fechaLimiteAnulacionSri(factura.fechaEmision);
+    const ventanaLibreVencida = requiereNCAutomaticaPorVentana(factura.fechaEmision, new Date());
+    const crearNC = autorizada && (ventanaLibreVencida || req.body.crearNC !== false);
     let ncCreada = null;
     let config = null;
-    // A partir del día 7 del mes siguiente a la emisión ya no se ofrece la
-    // opción de anular sin NC — se fuerza el procedimiento histórico (NC
-    // automática), sin importar lo que envíe el cliente en `crearNC`. Dentro
-    // de la ventana libre, el emisor elige (modal en el frontend); fuera de
-    // ella, ni siquiera se le pregunta.
-    const ventanaLibreVencida = requiereNCAutomaticaPorVentana(factura.fechaEmision, new Date());
-    const crearNC = ventanaLibreVencida ? true : (req.body.crearNC !== false);
+    let modo = MODOS_ANULACION.NO_AUTORIZADA;
 
-    // ── Para facturas AUTORIZADAS: emitir NC total como mecanismo SRI ───────
-    if (factura.estadoSri === 'AUTORIZADO') {
-      // Res. SRI NAC-DGERCGC25-00000014, Art. 3 (último inciso, vigente desde
-      // 2026-01-01): las facturas emitidas a "consumidor final" (tipo '07'), una
-      // vez emitidas y transmitidas al SRI, no se pueden anular ni se les puede
-      // emitir Nota de Crédito. Es una restricción legal, no técnica — no hay
-      // forma de "forzarlo" sin violar la resolución.
-      if (factura.tipoIdentificacionComprador === '07') {
-        return res.status(400).json({
-          ok: false,
-          error: 'No se puede anular ni emitir Nota de Crédito sobre una factura a "Consumidor Final" ya autorizada por el SRI (Resolución NAC-DGERCGC25-00000014, Art. 3, vigente desde 2026-01-01). Si la venta fue errónea, contacta al SRI directamente.',
+    if (autorizada) {
+      if (factura.tipoIdentificacionComprador === '07') return res.status(400).json({ ok: false, error: MSJ_CONSUMIDOR_FINAL });
+      if (crearNC) {
+        config = await getConfigSRI(req.empresa.id);
+        if (!config) return res.status(400).json({ ok: false, error: 'Configure primero el SRI para emitir la Nota de Crédito de anulación' });
+        ncCreada = await crearNCAnulacion({
+          factura, motivo, config, empresaId: req.empresa.id, usuarioId: req.usuario.id, contabilizar: true,
         });
-      }
-
-      if (!crearNC) {
-        // El emisor eligió anular sin NC (dentro de la ventana libre): el
-        // comprobante autorizado queda intacto en el SRI — debe anularlo
-        // manualmente en el portal del SRI. El sistema solo revierte sus
-        // propios efectos (inventario, caja, contabilidad) más abajo.
-        config = null;
+        modo = MODOS_ANULACION.NOTA_CREDITO;
       } else {
-
-      config = await getConfigSRI(req.empresa.id);
-      if (!config) {
-        return res.status(400).json({ ok: false, error: 'Configure primero el SRI para emitir la Nota de Crédito de anulación' });
-      }
-
-      // Obtener detalles y construir items de NC
-      const detallesFact = Array.isArray(factura.detalles)
-        ? factura.detalles
-        : (typeof factura.detalles === 'string' ? JSON.parse(factura.detalles) : []);
-
-      const detallesNC = detallesFact.map(d => ({
-        descripcion:    d.descripcion,
-        cantidad:       Number(d.cantidad)        || 1,
-        precioUnitario: Number(d.precioUnitario)  || 0,
-        ivaPorcentaje:  Number(d.ivaPorcentaje ?? d.porcentajeIva) || 0,
-      }));
-
-      if (!detallesNC.length) {
-        return res.status(400).json({ ok: false, error: 'La factura no tiene detalles para incluir en la Nota de Crédito' });
-      }
-
-      // NC de anulación automática: se numera bajo el MISMO punto de venta que
-      // emitió la factura original (corrección de ese documento específico),
-      // no el punto activo de quien la anula.
-      const establecimiento = factura.establecimiento || config.establecimiento;
-      const puntoEmision = factura.puntoEmision || config.puntoEmision;
-
-      // Siguiente secuencial de NC — filtrado por establecimiento+puntoEmision
-      // (ver nota de POST / arriba sobre por qué no puede ser solo por empresaId).
-      const lastNC = await prisma.notas_credito.findFirst({
-        where: { empresaId: req.empresa.id, establecimiento, puntoEmision },
-        orderBy: { secuencial: 'desc' },
-      });
-      const maxEnBD_nc = lastNC ? (parseInt(String(lastNC.secuencial), 10) || 0) : 0;
-      const secuencialNum_nc = await siguienteSecuencial(
-        prisma, req.empresa.id, establecimiento, puntoEmision,
-        maxEnBD_nc, 'secInicialNotaCredito'
-      );
-      const secuencial = String(secuencialNum_nc).padStart(9, '0');
-
-      const fecha = new Date();
-      const claveAcceso = sri.generarClaveAcceso({
-        fecha,
-        tipoCod:    '04',
-        ruc:        config.ruc,
-        ambiente:   config.ambiente,
-        estab:      establecimiento,
-        ptoEmi:     puntoEmision,
-        secuencial,
-      });
-      const numeroNC = sri.formatearNumeroFactura(establecimiento, puntoEmision, secuencial);
-
-      const { xml, totales } = sri.generarXMLNotaCredito({
-        claveAcceso, secuencial, fechaEmision: fecha,
-        tipoIdentificacionComprador: factura.tipoIdentificacionComprador,
-        identificacionComprador:     factura.identificacionComprador,
-        razonSocialComprador:        factura.razonSocialComprador,
-        numeroFacturaAfectada:       factura.numeroFactura,
-        fechaEmisionDocSustento:     factura.fechaEmision,
-        motivoModificacion:          motivo,
-        detalles:                    detallesNC,
-      }, config);
-
-      ncCreada = await prisma.notas_credito.create({
-        data: {
-          empresaId:                   req.empresa.id,
-          claveAcceso, numeroNC, secuencial,
-          establecimiento, puntoEmision,
-          tipoIdentificacionComprador: factura.tipoIdentificacionComprador,
-          identificacionComprador:     factura.identificacionComprador,
-          razonSocialComprador:        factura.razonSocialComprador,
-          facturaId:                   factura.id,
-          numeroFacturaAfectada:       factura.numeroFactura,
-          fechaEmisionDocSustento:     factura.fechaEmision,
-          motivoModificacion:          motivo,
-          fechaEmision:                fecha,
-          totalSinImpuestos:           totales.totalSinImpuestos,
-          totalIva:                    totales.totalIva,
-          importeTotal:                totales.importeTotal,
-          detalles:                    detallesNC,
-          estadoSri:                   'PENDIENTE_FIRMA',
-          xmlGenerado:                 xml,
-          emisorId:                    req.usuario.id,
-        },
-      });
-
-      // Registrar asiento contable de la NC
-      try {
-        await crearAsientoNotaCreditoEmitida({
-          notaCreditoId: ncCreada.id,
-          usuarioId: req.usuario.id,
-          fecha,
-        });
-      } catch (contErr) {
-        console.error('Error creando asiento de NC por anulación:', contErr.message);
-      }
+        modo = MODOS_ANULACION.SRI_PENDIENTE;
       }
     }
 
-    // ── Marcar factura como ANULADO y revertir inventario/caja ──────────────
+    // ── Marcar la venta como anulada y revertir inventario/caja ──────────────
+    // Solo una factura NO autorizada pasa a estadoSri ANULADO: las autorizadas
+    // siguen vigentes en el SRI (con NC, o hasta que se anulen en el portal).
     const updated = await prisma.$transaction(async (tx) => {
       const anulada = await tx.facturas.update({
         where: { id: factura.id },
         data: {
           anulada: true,
-          estadoSri: 'ANULADO',
           motivoAnulacion: motivo,
+          anulacionModo: modo,
+          ...(modo === MODOS_ANULACION.NO_AUTORIZADA ? { estadoSri: 'ANULADO' } : {}),
         },
       });
 
@@ -1674,8 +1652,8 @@ router.post('/:id/anular', permitirAnularFacturacion, async (req, res) => {
     await registrarAuditoria({
       usuarioId: req.usuario.id, accion: 'UPDATE',
       tabla: 'facturas', registroId: factura.id,
-      datosAnteriores: { estadoSri: factura.estadoSri },
-      datosNuevos:     { estadoSri: 'ANULADO', motivoAnulacion: motivo, ncAnulacionId: ncCreada?.id },
+      datosAnteriores: { estadoSri: factura.estadoSri, anulada: false },
+      datosNuevos:     { estadoSri: updated.estadoSri, anulada: true, anulacionModo: modo, motivoAnulacion: motivo, ncAnulacionId: ncCreada?.id },
       req,
     });
 
@@ -1693,20 +1671,82 @@ router.post('/:id/anular', permitirAnularFacturacion, async (req, res) => {
       }
     }
 
-    const mensaje = ncCreada
-      ? `Factura anulada. Se emitió la Nota de Crédito ${ncCreada.numeroNC} (enviando al SRI…).`
-      : (factura.estadoSri === 'AUTORIZADO'
-          ? 'Factura anulada localmente (sin Nota de Crédito). IMPORTANTE: debes ingresar al portal del SRI y anular manualmente este comprobante autorizado.'
-          : 'Factura anulada correctamente (no estaba autorizada en el SRI).');
+    const mensaje = modo === MODOS_ANULACION.NOTA_CREDITO
+      ? `Venta anulada con la Nota de Crédito ${ncCreada.numeroNC} (enviando al SRI…). La factura sigue vigente en el SRI y se declara junto con la nota de crédito.`
+      : modo === MODOS_ANULACION.SRI_PENDIENTE
+        ? `Venta anulada en AELA. IMPORTANTE: anule la factura en el portal del SRI hasta el ${limite?.fecha} y luego pulse "Confirmar anulación en el SRI". Mientras no lo confirme, se declara como venta vigente.`
+        : 'Factura anulada correctamente (no estaba autorizada en el SRI).';
 
-    res.json({ ok: true, data: updated, ncAnulacion: ncCreada, ventanaLibreVencida, mensaje });
+    res.json({ ok: true, data: updated, ncAnulacion: ncCreada, ventanaLibreVencida, fechaLimiteSri: limite?.fecha || null, mensaje });
 
     // Firmar y enviar la NC al SRI de forma asíncrona (sin bloquear la respuesta)
     if (ncCreada && config) {
       setImmediate(() => procesarNCEnSRI(ncCreada.id, ncCreada.xmlGenerado, config));
     }
   } catch (err) {
+    if (err.status === 400) return res.status(400).json({ ok: false, error: err.message });
     console.error('Error al anular factura:', err);
+    res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+// POST /api/facturas/:id/confirmar-anulacion-sri
+// El usuario confirma que anuló la factura en el portal del SRI: deja de
+// declararse como venta y se informa en <anulados> del ATS.
+router.post('/:id/confirmar-anulacion-sri', permitirAnularFacturacion, async (req, res) => {
+  try {
+    const factura = await prisma.facturas.findFirst({ where: { id: parseInt(req.params.id, 10), empresaId: req.empresa.id } });
+    if (!factura) return res.status(404).json({ ok: false, error: 'Factura no encontrada' });
+    if (factura.anulacionModo !== MODOS_ANULACION.SRI_PENDIENTE) {
+      return res.status(400).json({ ok: false, error: 'La factura no tiene una anulación pendiente en el SRI' });
+    }
+    const updated = await prisma.facturas.update({
+      where: { id: factura.id },
+      data: { anulacionModo: MODOS_ANULACION.SRI, estadoSri: 'ANULADO', anulacionSriConfirmadaEn: new Date() },
+    });
+    await registrarAuditoria({
+      usuarioId: req.usuario.id, accion: 'UPDATE', tabla: 'facturas', registroId: factura.id,
+      datosAnteriores: { anulacionModo: factura.anulacionModo, estadoSri: factura.estadoSri },
+      datosNuevos: { anulacionModo: MODOS_ANULACION.SRI, estadoSri: 'ANULADO' },
+      req,
+    });
+    res.json({ ok: true, data: updated, mensaje: `Anulación de la factura ${factura.numeroFactura} confirmada en el SRI.` });
+  } catch (err) {
+    console.error('Error al confirmar anulación SRI:', err);
+    res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+// POST /api/facturas/:id/anular-con-nc
+// Para una anulación pendiente en el SRI que ya no se hizo (o venció el
+// plazo): emite la nota de crédito. La venta ya se revirtió en AELA al anular,
+// así que la NC no genera un segundo asiento de reverso.
+router.post('/:id/anular-con-nc', permitirAnularFacturacion, async (req, res) => {
+  try {
+    const factura = await prisma.facturas.findFirst({ where: { id: parseInt(req.params.id, 10), empresaId: req.empresa.id } });
+    if (!factura) return res.status(404).json({ ok: false, error: 'Factura no encontrada' });
+    if (factura.anulacionModo !== MODOS_ANULACION.SRI_PENDIENTE) {
+      return res.status(400).json({ ok: false, error: 'Solo aplica a facturas con anulación pendiente en el SRI' });
+    }
+    if (factura.tipoIdentificacionComprador === '07') return res.status(400).json({ ok: false, error: MSJ_CONSUMIDOR_FINAL });
+    const config = await getConfigSRI(req.empresa.id);
+    if (!config) return res.status(400).json({ ok: false, error: 'Configure primero el SRI para emitir la Nota de Crédito' });
+    const nc = await crearNCAnulacion({
+      factura, motivo: factura.motivoAnulacion || 'Anulación de la venta', config,
+      empresaId: req.empresa.id, usuarioId: req.usuario.id, contabilizar: false,
+    });
+    const updated = await prisma.facturas.update({ where: { id: factura.id }, data: { anulacionModo: MODOS_ANULACION.NOTA_CREDITO } });
+    await registrarAuditoria({
+      usuarioId: req.usuario.id, accion: 'UPDATE', tabla: 'facturas', registroId: factura.id,
+      datosAnteriores: { anulacionModo: factura.anulacionModo },
+      datosNuevos: { anulacionModo: MODOS_ANULACION.NOTA_CREDITO, ncAnulacionId: nc.id },
+      req,
+    });
+    res.json({ ok: true, data: updated, ncAnulacion: nc, mensaje: `Se emitió la Nota de Crédito ${nc.numeroNC} (enviando al SRI…). La factura sigue vigente en el SRI y se declara junto con la nota de crédito.` });
+    setImmediate(() => procesarNCEnSRI(nc.id, nc.xmlGenerado, config));
+  } catch (err) {
+    if (err.status === 400) return res.status(400).json({ ok: false, error: err.message });
+    console.error('Error al emitir NC de anulación:', err);
     res.status(500).json({ ok: false, error: err.message });
   }
 });

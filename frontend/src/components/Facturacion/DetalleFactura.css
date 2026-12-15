@@ -457,3 +457,34 @@
   padding: 60px;
   color: #ef4444;
 }
+
+/* Anulación: elección NC / portal del SRI y anulación pendiente */
+.nc-modal .anular-opcion {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+  cursor: pointer;
+  font-size: 0.85rem;
+  color: #78350f;
+  line-height: 1.45;
+}
+.nc-modal .anular-opcion input[type="radio"] { margin-top: 3px; flex-shrink: 0; }
+.det-anulacion-pendiente {
+  border: 1.5px solid #fecaca;
+  background: #fef2f2;
+  color: #7f1d1d;
+}
+.det-anulacion-pendiente h2 { color: #991b1b; }
+.det-anulacion-pendiente p { margin: 6px 0; line-height: 1.5; }
+.det-anulacion-acciones { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+.det-anulacion-nc {
+  border: 1px solid #bfdbfe;
+  background: #eff6ff;
+  color: #1e3a8a;
+}
+.det-anulacion-nc p { margin: 0; line-height: 1.5; }

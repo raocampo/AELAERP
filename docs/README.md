@@ -4,6 +4,9 @@ Este directorio concentra la documentacion funcional y tecnica principal del pro
 
 ## Indice
 
+- `pendientes-2026-12-15-anulacion-facturas-sri.md`
+  - anular una factura: en el portal del SRI (hasta el día 7 del mes siguiente) o con nota de crédito, que NO anula la factura ante el SRI
+  - corrige F104, F101 y ATS (la factura con NC sigue siendo venta; NC por su fecha) y reclasifica las anulaciones antiguas
 - `pendientes-2026-12-15-estado-sbu-ir.md`
   - estado-proyecto.md con la lista de pendientes vigente; SBU 2027 (USD 500, Decreto 538) y tabla de impuesto a la renta por año
 - [Precisión y conciliación de compras](pendientes-2026-12-10-precision-compras.md)

@@ -51,3 +51,17 @@ test('F104: sin ventas de activos fijos 402 queda en cero y 401 completo', () =>
   assert.equal(ventas(cas, '402/412/422').base, 0);
   assert.equal(ventas(cas, '401/411/421').base, 1000);
 });
+
+const { basesNotaCreditoPorTarifa } = require('../routes/declaraciones');
+
+test('nota de crédito: base por tarifa según sus líneas, ajustada al total', () => {
+  const b = basesNotaCreditoPorTarifa({
+    totalSinImpuestos: 130,
+    detalles: [
+      { cantidad: 2, precioUnitario: 50, ivaPorcentaje: 15 },
+      { cantidad: 1, precioUnitario: 30, ivaPorcentaje: 0 },
+    ],
+  });
+  assert.deepEqual(b, { 0: 30, 5: 0, 12: 0, 15: 100 });
+  assert.equal(basesNotaCreditoPorTarifa({ totalSinImpuestos: 10, detalles: [] }), null);
+});

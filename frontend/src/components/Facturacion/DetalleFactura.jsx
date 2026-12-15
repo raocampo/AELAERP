@@ -7,7 +7,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import api from '../../services/api';
 import toast from 'react-hot-toast';
-import { formatFechaLarga, formatFechaHora } from '../../utils/fecha';
+import { formatFechaLarga, formatFechaHora, formatFechaCorta, fechaLimiteAnulacionSri, ventanaLibreAnulacionVencida } from '../../utils/fecha';
 import { abrirBlobEnNuevaPestana, descargarXml } from '../../utils/exportCsv';
 import { errorIvaFactura } from '../../utils/ivaFactura';
 import './DetalleFactura.css';
@@ -60,6 +60,9 @@ const DetalleFactura = () => {
   const [motivoAnular, setMotivoAnular] = useState('');
   const [anulando,     setAnulando]     = useState(false);
   const [ncAnulacion,  setNcAnulacion]  = useState(null);
+  // Dentro del plazo del SRI: emitir NC (por defecto) o anularla en el portal.
+  const [crearNCEleccion, setCrearNCEleccion] = useState(true);
+  const [procesandoSri, setProcesandoSri] = useState(false);
 
   const cargar = useCallback(async () => {
     setLoading(true);
@@ -165,9 +168,12 @@ const DetalleFactura = () => {
     if (!motivoAnular.trim()) return toast.error('Escribe el motivo de anulación');
     setAnulando(true);
     try {
-      const res = await api.post(`/facturas/${id}/anular`, { motivo: motivoAnular });
-      toast.success(res.data.mensaje || 'Factura anulada');
+      const body = { motivo: motivoAnular };
+      if (enPlazoSri) body.crearNC = crearNCEleccion;
+      const res = await api.post(`/facturas/${id}/anular`, body);
+      toast.success(res.data.mensaje || 'Factura anulada', { duration: res.data.ncAnulacion ? 5000 : 9000 });
       setModalAnular(false);
+      setCrearNCEleccion(true);
       setMotivoAnular('');
       if (res.data.ncAnulacion) setNcAnulacion(res.data.ncAnulacion);
       await cargar();
@@ -175,6 +181,37 @@ const DetalleFactura = () => {
       toast.error(err.response?.data?.error || 'Error al anular');
     } finally {
       setAnulando(false);
+    }
+  };
+
+  // Anulación pendiente en el portal del SRI: el usuario confirma que la hizo
+  // o, si ya no puede (plazo vencido), emite la nota de crédito.
+  const confirmarAnulacionSri = async () => {
+    if (!window.confirm(`¿Confirma que la factura ${factura.numeroFactura} ya fue ANULADA en el portal del SRI? Dejará de declararse como venta y se informará como anulada en el ATS.`)) return;
+    setProcesandoSri(true);
+    try {
+      const res = await api.post(`/facturas/${id}/confirmar-anulacion-sri`);
+      toast.success(res.data.mensaje || 'Anulación confirmada');
+      await cargar();
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'No se pudo confirmar');
+    } finally {
+      setProcesandoSri(false);
+    }
+  };
+
+  const anularConNC = async () => {
+    if (!window.confirm(`Se emitirá una Nota de Crédito al 100% de la factura ${factura.numeroFactura} y se enviará al SRI. La factura seguirá vigente y se declarará junto con la NC. ¿Continuar?`)) return;
+    setProcesandoSri(true);
+    try {
+      const res = await api.post(`/facturas/${id}/anular-con-nc`);
+      toast.success(res.data.mensaje || 'Nota de crédito emitida', { duration: 6000 });
+      if (res.data.ncAnulacion) setNcAnulacion(res.data.ncAnulacion);
+      await cargar();
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'No se pudo emitir la nota de crédito');
+    } finally {
+      setProcesandoSri(false);
     }
   };
 
@@ -200,6 +237,14 @@ const DetalleFactura = () => {
   // facturas a "Consumidor Final" (tipo '07') ya autorizadas por el SRI no se
   // pueden anular ni tener Nota de Crédito — es una restricción legal.
   const bloqueadoConsumidorFinal = factura.tipoIdentificacionComprador === '07' && factura.estadoSri === 'AUTORIZADO';
+  const limiteSri = fechaLimiteAnulacionSri(factura.fechaEmision);
+  const enPlazoSri = factura.estadoSri === 'AUTORIZADO' && !ventanaLibreAnulacionVencida(factura.fechaEmision);
+  const pendienteSri = factura.anulada && factura.anulacionModo === 'SRI_PENDIENTE';
+  const etiquetaAnulada = {
+    NOTA_CREDITO: 'ANULADA CON NOTA DE CRÉDITO',
+    SRI_PENDIENTE: 'ANULACIÓN PENDIENTE EN EL SRI',
+    SRI: 'ANULADA EN EL SRI',
+  }[factura.anulacionModo] || 'ANULADA';
 
   return (
     <div className="detalle-factura-container">
@@ -209,7 +254,7 @@ const DetalleFactura = () => {
           <h1>Factura {factura.numeroFactura}</h1>
           <p className="det-fact-fecha">
             Emitida el {formatFechaLarga(factura.fechaEmision)}
-            {factura.anulada && <span className="badge-anulada">ANULADA</span>}
+            {factura.anulada && <span className="badge-anulada">{etiquetaAnulada}</span>}
           </p>
         </div>
         <div className="det-fact-acciones">
@@ -243,6 +288,43 @@ const DetalleFactura = () => {
           )}
         </div>
       </div>
+
+      {pendienteSri && (
+        <div className="det-card det-anulacion-pendiente" role="alert">
+          <h2>⚠️ Falta anularla en el SRI</h2>
+          <p>
+            La venta se anuló en AELA, pero ante el SRI la factura <strong>sigue vigente</strong> y por eso
+            se sigue declarando en el F104 y el ATS. AELA no puede anularla en el SRI por usted.
+          </p>
+          {enPlazoSri ? (
+            <p>
+              Ingrese a <strong>SRI en línea → Facturación electrónica → Anulación de comprobantes</strong> y
+              anúlela hasta el <strong>{formatFechaCorta(limiteSri)}</strong>. Luego confirme aquí.
+            </p>
+          ) : (
+            <p>
+              El plazo para anularla en el SRI venció el <strong>{formatFechaCorta(limiteSri)}</strong>. Si no
+              alcanzó a anularla, emita la nota de crédito: es la única vía que queda.
+            </p>
+          )}
+          <div className="det-anulacion-acciones">
+            <button className="btn-primary" onClick={confirmarAnulacionSri} disabled={procesandoSri}>
+              ✅ Confirmar anulación en el SRI
+            </button>
+            <button className="btn-secondary" onClick={anularConNC} disabled={procesandoSri}>
+              📝 Emitir nota de crédito
+            </button>
+          </div>
+        </div>
+      )}
+      {factura.anulada && factura.anulacionModo === 'NOTA_CREDITO' && (
+        <div className="det-card det-anulacion-nc">
+          <p>
+            Venta anulada con nota de crédito. La factura <strong>sigue vigente en el SRI</strong>: se declara
+            como venta de su mes y la nota de crédito se descuenta en el mes en que se emitió.
+          </p>
+        </div>
+      )}
 
       {/* Timeline SRI */}
       <div className="det-card">
@@ -400,13 +482,37 @@ const DetalleFactura = () => {
           <div className="modal-content nc-modal" onClick={e => e.stopPropagation()}>
             <h3>🚫 Anular Factura {factura.numeroFactura}</h3>
 
-            {factura.estadoSri === 'AUTORIZADO' ? (
+            {factura.estadoSri === 'AUTORIZADO' && enPlazoSri ? (
+              <div className="anular-warning">
+                <p>⚠️ <strong>Esta factura ya fue autorizada por el SRI.</strong></p>
+                <p style={{ marginTop: 8, marginBottom: 10 }}>
+                  Puede anularla en el portal del SRI hasta el <strong>{formatFechaCorta(limiteSri)}</strong>{' '}
+                  (día 7 del mes siguiente, Res. NAC-DGERCGC25-00000014). Elija cómo proceder:
+                </p>
+                <label className="anular-opcion">
+                  <input type="radio" name="crearNCdet" checked={crearNCEleccion === true}
+                    onChange={() => setCrearNCEleccion(true)} />
+                  <span>
+                    <strong>Emitir Nota de Crédito</strong> — AELA la genera y la envía al SRI. La factura
+                    <u> sigue vigente</u> y se declara junto con la nota de crédito.
+                  </span>
+                </label>
+                <label className="anular-opcion">
+                  <input type="radio" name="crearNCdet" checked={crearNCEleccion === false}
+                    onChange={() => setCrearNCEleccion(false)} />
+                  <span>
+                    <strong>Anularla en el portal del SRI</strong> — para facturas con errores o ventas no
+                    realizadas. Después de anularla allí, confírmelo en esta pantalla.
+                  </span>
+                </label>
+              </div>
+            ) : factura.estadoSri === 'AUTORIZADO' ? (
               <div className="anular-warning">
                 <p>⚠️ <strong>Esta factura ya fue autorizada por el SRI.</strong></p>
                 <p style={{ marginTop: 8 }}>
-                  El sistema generará automáticamente una <strong>Nota de Crédito al 100%</strong>
-                  {' '}con el motivo indicado. La NC quedará pendiente de envío al SRI y
-                  compensará esta factura en el registro tributario.
+                  Ya pasó el plazo para anularla en el SRI (día 7 del mes siguiente). AELA emitirá una{' '}
+                  <strong>Nota de Crédito al 100%</strong> con el motivo indicado y la enviará al SRI. La
+                  factura sigue vigente y se declara junto con la nota de crédito.
                 </p>
               </div>
             ) : (
@@ -427,7 +533,7 @@ const DetalleFactura = () => {
             </div>
 
             <div className="modal-actions">
-              <button className="btn-secondary" onClick={() => { setModalAnular(false); setMotivoAnular(''); }}>
+              <button className="btn-secondary" onClick={() => { setModalAnular(false); setMotivoAnular(''); setCrearNCEleccion(true); }}>
                 Cancelar
               </button>
               <button
@@ -435,7 +541,11 @@ const DetalleFactura = () => {
                 onClick={anularFactura}
                 disabled={anulando || !motivoAnular.trim()}
               >
-                {anulando ? 'Anulando...' : (factura.estadoSri === 'AUTORIZADO' ? '🚫 Anular + emitir NC' : '🚫 Anular factura')}
+                {anulando
+                  ? 'Anulando...'
+                  : factura.estadoSri !== 'AUTORIZADO'
+                    ? '🚫 Anular factura'
+                    : (enPlazoSri && crearNCEleccion === false) ? '🚫 Anular (completar en el SRI)' : '🚫 Anular + emitir NC'}
               </button>
             </div>
           </div>
