@@ -1,8 +1,12 @@
 # Estado del Proyecto AELA
 
-Fecha de referencia: `2026-07-29`
+Fecha de referencia: `2026-12-15`
 
-Actualización de Compras del 10 de diciembre de 2026 en [Precisión y conciliación de compras](pendientes-2026-12-10-precision-compras.md).
+Actualizaciones recientes:
+
+- 3 y 4 de diciembre de 2026: Activos Fijos completo, novedades SRI, bajas de inventario y lint sin advertencias ([cierre de sesión](pendientes-2026-12-04-cierre-sesion.md)).
+- 10 de diciembre de 2026: [Precisión y conciliación de compras](pendientes-2026-12-10-precision-compras.md).
+- 15 de diciembre de 2026: SBU 2027 (USD 500), tabla de impuesto a la renta por año y esta revisión de pendientes.
 
 ## Resumen general
 
@@ -37,6 +41,11 @@ AELA ya cuenta con una base funcional operativa para:
 - **Buzón SRI — Descarga automática**: validación de credenciales corregida (ROPC ahora usa la clave hasheada, igual que el portal real) — falla en <1s si la clave es incorrecta en vez de esperar 3 min. Diagnóstico a fondo (con credenciales reales) confirmó que el flujo sin navegador nunca puede llegar a la página de comprobantes (bloqueo del propio portal SRI vía el puente `GeneraToken.jsp`, no un bug de AELA) — solo Puppeteer (navegador real) puede completarlo. En Railway el Nivel 1 de Chromium (nixpacks) se cuelga al lanzar sin dar error (confirmado con logs reales, dos intentos); se agregó timeout duro por nivel y se reordenó para probar primero `@sparticuz/chromium` (autocontenido, no depende de librerías del sistema) — **pendiente confirmar en producción si con esto ya completa la navegación real**
 - **Selector de cuenta buscable** (asientos, Libro Mayor): corregido a fondo — la lista de resultados ahora se dibuja vía portal a `document.body` (ya no queda recortada por el scroll de la tabla), con posicionamiento calculado antes de pintar (sin parpadeo), volteo automático hacia arriba cuando no hay espacio abajo, y z-index por encima del modal. Verificado en navegador real con Playwright.
 - **Modo oscuro en Contabilidad**: pasada completa de cobertura — tarjetas, KPIs, tablas, formularios, filtros, y en particular el modal "Ver/Editar asiento" (reportado con texto invisible) ahora se ven correctamente en modo oscuro.
+- **Activos Fijos** (plan Pro, diciembre 2026): categorías con vida útil SRI, depreciación mensual con asiento, ajustes de valor (mejora, revaluación, deterioro), traslados con acta, reporte tributario, importación Excel, ficha técnica, fotos y documentos, mantenimiento con plan preventivo y alertas, toma física con lector de QR, etiquetas QR, hoja de vida y baja o venta con superávit trasladado y venta informada en el F104 (402/412/422)
+- **Bajas de inventario** (diciembre 2026): destrucción o donación con acta, asiento y datos de la declaración juramentada exigida por la Circular NAC-DGECCGC26-00000006; permiso propio `inventario.bajas` que incluye a contabilidad
+- **Novedades SRI 2026**: Anexo 24 (gran contribuyente), Anexo 23 (materiales de construcción, tarifa 5 %), pago a cuenta de utilidades no distribuidas, liquidaciones de compra en el ATS
+- **Nómina**: SBU oficial por año (2027: USD 500) e impuesto a la renta calculado con la tabla del año fiscal y la rebaja por gastos personales
+- **Compras desde XML** con cuatro decimales y "Conciliar con XML" (diciembre 2026)
 - **Config. asientos automáticos** (Plan de Cuentas) y pantallas hermanas (Nueva cuenta, Config. cuentas, Importar Excel): más espaciosas — ya no se ven apretadas con texto truncado.
 
 
@@ -977,317 +986,75 @@ DB_ENCRYPT_KEY        → 64 hex chars para cifrar dbPass de tenants
 
 ## Pendiente
 
-### 🔴 Prioridad alta — ANTES de producción
+Lista vigente al 15 de diciembre de 2026. Reemplaza la lista anterior, que se
+fue acumulando por sesión desde julio y tenía puntos ya resueltos (salida a
+producción, panel SuperAdmin, pasarela PayPhone, correo de bienvenida,
+cifrado de credenciales, impuesto a la renta en nómina, SBU por año). El
+detalle de cada sesión sigue en su `pendientes-AAAA-MM-DD-*.md`.
 
-1. **Subir a producción** — ver `despliegue.md` para la guía completa
-   - Crear repositorio GitHub (si no existe)
-   - Railway: backend + BD master (`aela_master`) + PostgreSQL
-   - Vercel: frontend React
-   - Cloudflare Pages: landing page
-   - Cambiar variables de entorno para producción
-   - Ejecutar migraciones en producción
-   - Cambiar `API_URL` y `APP_URL` en `landing/registro.html`
-   - Cambiar `APP_URL` en `landing/main.js`
+### 1. Pruebas en producción a cargo del usuario
 
-2. **SMTP para emails de bienvenida** — actualmente el provisioning crea la BD pero NO envía email
-   - Completar `enviarEmailBienvenida()` en `registro.js`
-   - Configurar `SMTP_*` en `.env` de producción
-   - Template de email con URL de acceso `https://slug.dominio.com`
+| Qué probar | Estado | Referencia |
+|---|---|---|
+| Recibos en la impresora térmica del POS | ✅ Funciona (confirmado 2026-12-04) | `pendientes-2026-07-26-parte2.md` |
+| Etiquetas de productos en la impresora térmica | Pendiente | `pendientes-2026-07-23.md`, `pendientes-2026-07-26-parte2.md` |
+| Venta sin internet (modo offline del POS) | Pendiente | `pendientes-2026-07-27.md` |
+| Conciliar con XML la compra del caso de soporte del 10-dic | Pendiente | `pendientes-2026-12-10-precision-compras.md` |
+| Primera baja de inventario real con el usuario de contabilidad | Pendiente | `pendientes-2026-12-04-bajas-inventario.md` |
+| Activos Fijos: cargar fichas técnicas ("Crear categorías predeterminadas") e imprimir etiquetas QR | Pendiente | `pendientes-2026-12-04-activos-fijos-fase3.md` |
+| Primera nómina de enero 2027: SBU USD 500 y tabla de IR 2027 | Pendiente (ver punto 2) | este documento |
+| Buzón SRI: descarga automática con Chromium autocontenido en Railway | Sin confirmar | `pendientes-2026-09-29-buzon-sri-reintento.md` |
+| Facturación con certificado real en el ambiente de producción del SRI | Validación operativa continua | — |
 
-3. **Revisar flujo SRI en producción** con certificado real y ambiente de producción del SRI
+Las verificaciones de julio 2026 que no se confirmaron por escrito
+(cajas por punto de emisión, regalos en compras, notas de crédito
+recibidas, IVA 12 %, etc.) siguen detalladas en sus documentos de sesión.
+Se pueden dar por cerradas si el uso diario no mostró problemas.
 
-### 🟡 Prioridad media — mejoras funcionales
+### 2. Cambios normativos con fecha
 
-4. **Pasarela de pagos** para planes Medium y Pro
-   - Integrar PayPhone (Ecuador) o Stripe
-   - Webhook `POST /api/webhooks/pago` → `actualizarPlanTenant(slug, 'medium'|'pro')`
-   - Actualización automática del plan tras pago confirmado
+- **Tabla de impuesto a la renta 2027** (personas naturales): el SRI la
+  publica a fines de diciembre (la de 2026 salió el 29-dic-2025, Res.
+  NAC-DGERCGC25-00000043). AELA ya elige la tabla por año
+  (`backend/utils/tablaRentaPN.js`, `TABLAS_LORTI`): solo hay que agregar
+  la de 2027. Mientras falte, la nómina de 2027 usa la de 2026 y la
+  calculadora de IR lo indica (`tablaOficial: false`).
+- **Canasta familiar básica 2027** para la rebaja por gastos personales
+  (`backend/utils/rebajaGastosPersonales.js`, `CFB_2026`): el SRI la
+  publica en enero/febrero. Actualizar al salir el boletín.
+- **SBU 2027**: cargado en USD 500 (Decreto Ejecutivo 538,
+  23-nov-2026). Falta el número del acuerdo ministerial de formalización
+  para la referencia; el valor no cambia.
+- **Pago a cuenta de utilidades no distribuidas**: confirmar con el
+  contador la tabla de tramos del art. 39.2.1 antes de la primera
+  declaración (la pantalla lo advierte).
 
-5. **Polling de estado de registro** en `registro.html` ✅ **Completado**
-   - `setInterval` cada 3 s llama `GET /api/registro/estado/:email`
-   - Barra de progreso animada con mensajes rotativos (6 etapas)
-   - Cuando `estado = 'activo'` → barra verde al 100% + botón "🚀 Ir a mi sistema ahora →" con `urlAcceso` real
-   - Cuando `estado = 'error'` → mensaje con contacto WhatsApp / email soporte
-   - Timeout a los 3 min (60 intentos) → nota informativa sin cortar la experiencia
+### 3. Desarrollo pendiente (orden sugerido)
 
-6. ✅ **Encriptación de credenciales de BD** — completado 2026-05-01
-   - `dbPass` cifrado con AES-256-GCM (`utils/cifrado.js`), clave independiente `DB_ENCRYPT_KEY`
+1. **Sucursales, fases 2 a 4**: caja diaria por caja, stock por sucursal y
+   reportes por sucursal (`pendientes-2026-07-24.md`).
+2. **Modo sin conexión en Compras y Caja Diaria** (hoy solo en el POS).
+3. **Seguridad**: verificación en dos pasos para administradores, política
+   de contraseñas configurable y ampliar la auditoría a anulaciones,
+   eliminaciones y cambios de rol (hoy registra solo algunas acciones de
+   documentos).
+4. **Talento Humano**: exportación de la nómina a PDF/Excel, historial
+   salarial por empleado y aviso de ausencias por aprobar.
+5. **Reportes**: ventas por período y compras por proveedor, más allá de
+   Estadísticas.
+6. **Activos Fijos, opcional**: lectura del QR con la cámara dentro del
+   sistema, indicadores de costo de mantenimiento e impuesto diferido
+   (NIC 12).
+7. **Pruebas automáticas de pantallas completas** (Playwright) para venta,
+   compra y cierre de caja.
 
-7. **Panel de administración SaaS** (backoffice CorpSimtelec)
-   - Ver todos los tenants, planes, estado
-   - Activar/suspender tenants
-   - Ver logs de provisioning fallidos
+### 4. Dependen de terceros o de decisiones del cliente
 
-### 🔴 Prioridad alta — Verificar en producción (sesión 2026-07-27 — Auditoría AVALAB + Modo offline del POS + Libro Mayor)
-
-Ver `docs/pendientes-2026-07-27.md` (3 partes + addendum). Todo verificado con
-scripts/HTTP real contra `scfi_dev` local o revisión visual de PDFs reales,
-**nada probado todavía en un navegador real ni en producción**:
-
-1. **AVALAB**: bug de establecimiento/puntoEmision corregido (verificado
-   antes/después). Sigue pendiente coordinar con AVALAB la primera llamada
-   HTTP real usando `docs/integracion-avalab.md` — no depende de código.
-2. **Modo offline del POS** (Facturas/Notas de Venta): existía toda la
-   infraestructura (Service Worker, cola IndexedDB) pero nunca conectada a
-   ninguna pantalla — ahora sí. Idempotencia verificada con 2 requests HTTP
-   reales seguidas (no duplica). **Probar en navegador real**: DevTools →
-   Network → Offline, vender desde el POS, confirmar que sincroniza sola al
-   volver la señal. Alcance: solo POS — Compras y Caja Diaria quedan para
-   después.
-3. **Libro Mayor**: PDF pasó de texto plano a tabla real con encabezado
-   corporativo (logo/razón social/RUC — confirmado que hoy ningún tenant
-   con contabilidad tiene logo cargado, así que el caso ya probado es el
-   real), paginación cliente-side y selector de cuenta buscable por texto
-   (antes un `<select>` plano). Falta probar el selector/paginador en un
-   navegador real.
-
-### 🔴 Prioridad alta — Verificar en producción (sesión 2026-07-26 parte 2 — Impresión térmica por USB/WebUSB)
-
-Ver `docs/pendientes-2026-07-26-parte2.md` sección "PARA RETOMAR". Todo verificado a
-nivel de bytes con Node, **nunca contra un navegador Chromium real ni una impresora
-física** (no hay entorno de navegador disponible para desarrollo):
-
-1. **Configuración del Sistema → Impresión**: probar modo USB con una impresora real
-   conectada — "Conectar impresora USB" (diálogo nativo del navegador) y "Probar
-   impresión" deben imprimir un ticket real.
-2. **Riesgo conocido en Windows**: si falla al "reclamar" el dispositivo, es porque
-   Windows ya le asignó su driver genérico — hay que reasignarlo a WinUSB (ej. Zadig).
-   No es un bug, es una limitación conocida de WebUSB en Windows.
-3. Confirmar que Etiquetas de Productos y el ticket térmico/cajón del POS imprimen
-   bien en ambos modos (red y usb).
-4. Confirmar el modelo exacto de la impresora 3nstar del cliente (línea de recibos =
-   debería funcionar; línea de etiquetas dedicada podría usar TSPL, no cubierto).
-5. Confirmar `[schema-fix]` en logs de Railway para `configuracion_sistema.impresoraModo`.
-
-### 🔴 Prioridad alta — Verificar en producción (sesión 2026-07-26 — Cajas físicas por Punto de Emisión + límite SuperAdmin)
-
-Ver `docs/pendientes-2026-07-26.md` sección "PARA RETOMAR". Incluye además un fix
-mismo día (commit `16cbd7e`): el selector de Caja/menú "Sucursales y Puntos de Venta"
-ahora queda oculto hasta activarlo explícitamente en Configuración del Sistema
-(antes aparecía solo, aunque nadie lo hubiera configurado).
-
-1. Confirmar `[schema-fix]` en logs de Railway (tabla `cajas`, columna
-   `ultimoSecuencialFactura` con backfill, `maxSucursales`/`maxCajas`).
-2. Crear una 2ª caja bajo el MISMO punto de emisión en un tenant real y facturar
-   desde ambas — confirmar que la numeración no se pisa (verificado con 20
-   transacciones concurrentes independientes en local, no en navegador).
-3. Confirmar que el bloqueo 403 aparece al alcanzar el límite maxSucursales/maxCajas
-   seteado desde SuperAdmin.
-4. Confirmar que "Corp Simtelec" (u otro tenant con puntos de emisión históricos)
-   ya NO muestra el selector de caja hasta activar "Sucursales y Puntos de Venta"
-   en Configuración del Sistema.
-
-### 🔴 Prioridad alta — Verificar en producción (sesión 2026-07-24 — Sucursales y Puntos de Venta + landing)
-
-Ver `docs/pendientes-2026-07-24.md` sección "PARA RETOMAR". Nota: el modelo de
-Sucursales evolucionó el 07-26 (ver arriba) a Sucursal → Punto de Emisión → Cajas.
-
-1. Ir a Configuración → Sucursales y Puntos de Venta con un tenant real, confirmar
-   Matriz + Caja General automáticas.
-2. Revisar la landing en navegador real (links de WhatsApp en móvil/desktop,
-   `registro.html` sigue igual para Lite/Medium/Pro).
-3. Fases 2-4 (Caja Diaria por caja, Stock por sucursal, Reportes por sucursal) —
-   NO implementadas, documentadas a propósito para no olvidarlas.
-
-### 🔴 Prioridad alta — Verificar en producción (sesión 2026-07-22/23 — Regalos/combos en compras + Etiquetas + fix SRI)
-
-Ver `docs/pendientes-2026-07-23.md` sección "PARA RETOMAR". Incluye un incidente de
-producción ya corregido (`0c536ac`, migración de `items_compra_pendientes` faltaba
-en `applySchemaFixes.js`).
-
-1. Cargar una compra real de Comercial S&S con líneas de regalo (`P-1043664`, etc.)
-   y confirmar que no crea productos huérfanos.
-2. Imprimir una etiqueta real en la impresora térmica de un cliente (sigue
-   pendiente — ver también la sesión 07-26 parte 2, que agregó el modo USB).
-3. Confirmar que el autocompletado de datos de empresa desde el RUC (SRI) funciona
-   en Configuración Inicial con un RUC nuevo real.
-
-### 🔴 Prioridad alta — Verificar en producción (sesión 2026-07-21 — Notas de Crédito recibidas: ATS/contabilidad/CxC-CxP)
-
-Ver `docs/pendientes-2026-07-21.md` sección "PARA RETOMAR MAÑANA DESDE LA OFICINA".
-
-1. **Decisión pendiente del cliente, NO tocar hasta respuesta**: ¿corregir
-   retroactivamente los 2 asientos de NC recibida de LSAC (junio 2026) que quedaron
-   con la lógica vieja (IVA sin separar)?
-2. Confirmar despliegue sin `P2022` para la migración `subtotal_exento_compras`.
-3. Probar en producción: columna "N. Créd." en CxC/CxP, compra "Exenta de IVA",
-   importación Excel con `tipo_sin_iva`.
-4. Preguntar al cliente si alguna vez tuvo que corregir manualmente el XML del ATS
-   antes de subirlo (los 4 bugs del XSD encontrados esta sesión afectaban TODAS las
-   declaraciones ATS del sistema, no solo las de NC).
-
-### 🟢 Sesión 2026-07-20 — Catch-up de documentación (módulos activables por cliente)
-
-Ver `docs/pendientes-2026-07-20.md`. Sesión de recuperación: había un commit
-(`51602db`) y un diff sin commitear que continuaba la misma feature, sin ningún
-`docs/pendientes-*.md` que lo cubriera. Ya verificado y documentado — sin pendientes
-nuevos más allá de los ya listados en ese documento.
-
-### 🔴 Prioridad alta — Verificar en producción (sesión 2026-07-17 — No objeto/Exento IVA + Notas de Venta RIMPE en ATS)
-
-Ver `docs/pendientes-2026-07-17.md` sección "PARA RETOMAR MAÑANA DESDE LA OFICINA" para el
-checklist completo. Implementado y verificado localmente contra `scfi_dev`, pero **nada de
-esto ha tocado producción todavía**:
-
-1. **Desplegar backend a Railway y frontend a Vercel** — el deploy normal ya corre
-   `prisma migrate deploy` + `applySchemaFixes.js`, así que las migraciones
-   `subtotalNoObjeto` y `tipoComprobante` deberían aplicarse solas. Revisar logs de
-   arranque en Railway, confirmar que no hay `P2022` en ninguna BD de tenant.
-2. **Preguntar al cliente**: ¿su reporte de "otras compras exentas/no objeto" era sobre
-   compras manuales (`FormCompra`, ya cubierto) o sobre carga masiva/Excel histórica (NO
-   cubierto esta sesión)?
-3. **Preguntar al cliente**: ¿tiene marcado "Negocio Popular" en Configuración SRI? Si no,
-   las Notas de Venta que él emite no le van a aparecer en el ATS (es el gate intencional).
-4. **Probar con datos reales**: registrar una compra con la nueva opción "No objeto /
-   Exento" y generar el talón resumen ATS del mes — confirmar que la columna "No Obj." ya
-   no sale en 0.00. Si el cliente es Negocio Popular, generar el ATS de un mes con notas
-   de venta emitidas y confirmar que aparecen (tipo `02`, sección VENTAS).
-5. **Probar con datos reales**: registrar una compra marcada como "🧾 Nota de Venta
-   (proveedor RIMPE)" — confirmar que en el talón resumen COMPRAS aparece como fila
-   separada `02 NOTA DE VENTA`, no mezclada con "01 FACTURA".
-6. Si el cliente tiene compras viejas ya registradas con una nota de venta de proveedor
-   (mal clasificadas como factura antes de este fix), corregirlas una por una editándolas
-   (ya soportado) — no hay backfill automático posible.
-7. Si las notas de venta del cliente en la práctica venden productos gravados (no solo
-   tarifa 0%), el tratamiento actual (todo a "Base 0%") es una simplificación deliberada
-   que puede necesitar revisión con la contadora — ver detalle en el doc de la sesión.
-
-### 🔴 Prioridad alta — Verificar en producción (sesión 2026-07-15 — IVA 12%)
-
-Ver `docs/pendientes-2026-07-15.md` sección "VERIFICAR EN PRODUCCIÓN". Requieren navegador
-con datos reales de PUCHAICELA (2023):
-
-1. **ATS 2023** — columnas "BI T.12%" e "IVA 12%" con valores correctos; "BI T.15%" = $0.
-2. **PDF talón resumen ATS 2023** — las 11 columnas caben sin desbordarse, IVA 12% correcto.
-3. **F104 2023** — `subtotalNeto12` con base ventas gravadas 12%; `compras.subtotal12` correcto.
-4. **Nueva factura con IVA 12%** — totalizador muestra "Base 12%" y "IVA 12%".
-5. **Verificar `totalIva` en compras 2023** — comparar con `subtotal12 * 0.12` (pueden diferir
-   si se importaron antes del backfill).
-
-### 🔴 Prioridad alta — Verificar en producción (sesión 2026-07-14, parte 2)
-
-Ver `docs/pendientes-2026-07-14-parte2.md` sección "VERIFICAR EN PRODUCCIÓN". Requieren navegador:
-
-1. **Períodos automáticos** — Contabilidad → Períodos → "Crear períodos sugeridos" → deben aparecer
-   los años con asientos (2023, 2024, 2025, 2026) según la BD de producción.
-2. **KPI cards** — Contabilidad → "Cierre y Estados", seleccionar un período, confirmar los 4 KPIs
-   y el indicador "Balanceado: Sí/No" con color correcto.
-3. **Estados jerárquicos** — verificar los 3 sub-tabs con jerarquía (grupos en negrita, hojas
-   indentadas, totales acumulados correctos). Comparar con SISOFIA.
-4. **Paginación ATS** — período con 108 compras → paginador "Página 1 de 3 (108 registros)".
-5. **PDF ATS** — pulsar "Imprimir PDF" → verificar header SRI, tabla empresa, secciones A/B/C/D
-   con bordes y campos SRI visibles.
-
-### ✅ Verificado en producción (sesión 2026-07-13/14, parte 4) — confirmado 2026-07-14
-
-Ver `docs/pendientes-2026-07-14.md` para el detalle completo.
-
-1. ✅ **Configuración de cuentas por referencia** — guarda correctamente (fix P2000 confirmado).
-2. ✅ **Importar retenciones desde Excel** — pestaña nueva en Retenciones Recibidas, funcionando.
-3. ✅ **Importar ventas desde XML** — modo nuevo en Importar Históricas, funcionando.
-4. ✅ **Carga real de contabilidad atrasada de Daniel Ramiro Puchaicela Abendaño** (RUC/cédula
-   1104196546) — completada: 2 lotes de compras, 3 Excel de retenciones y 35 XML de ventas
-   ya subidos y correctos. **"Comercial S&S" es un cliente distinto y no relacionado** —
-   empieza su contabilidad desde cero, sin datos históricos que migrar.
-
-### 🔴 Pendiente — prueba mañana desde la oficina, con otro cliente
-5. **WebServices API con AVALAB** — generar API key de prueba desde SuperAdmin y hacer un
-   POST real a `/api/ext/v1/facturas` antes de conectar AVALAB de verdad.
-
-### 🔴 Prioridad alta — Verificar en producción (sesión 2026-07-13, parte 3 — bugs críticos)
-
-Ver `docs/pendientes-2026-07-13-parte3.md` sección "VERIFICAR EN PRODUCCIÓN". Los 2 más
-urgentes, porque antes de estos fixes el módulo entero no funcionaba:
-
-1. **Cuentas por Cobrar → Vigentes** — debe mostrar facturas pendientes reales por primera
-   vez (antes siempre vacío por el bug `estadoSri: 'AUTORIZADA'` vs `'AUTORIZADO'`).
-2. **WebServices API con AVALAB** — antes de conectar AVALAB en serio, probar
-   `POST /api/ext/v1/facturas` con una API key de prueba y datos reales, y confirmar que la
-   factura y su asiento contable aparecen en el Libro Diario del tenant correcto.
-3. Confirmar en Railway que existe `SUPER_ADMIN_KEY` (aprobar pagos de suscripción
-   manualmente) y las variables de `PAYPHONE_*`/`BANCO_*` si ya se va a usar esa pasarela.
-
-### 🔴 Prioridad alta — Verificar en producción (sesión 2026-07-13)
-
-Ver `docs/pendientes-2026-07-13.md` sección "VERIFICAR EN PRODUCCIÓN" para la lista detallada.
-Los más críticos (todos requieren navegador):
-
-1. **Rol contadora** — usuario con rol `contador` puede crear facturas desde `/facturacion/nueva`.
-2. **Gastos personales** — marcar compra como gasto personal → F104 baja ese importe + aviso.
-3. **Libro bancos** — depósito con contrapartida → columna 📒; "Contabilizar pendientes" en lote.
-4. **Regenerar asiento** — compra con cuenta contable asignada → asiento usa esa cuenta, no Inventario.
-5. **NC Proveedores** — Compras → "📋 NC Proveedores" muestra notas de crédito del buzón SRI.
-6. **Utilidad ítem ya registrado** — compra `001-010-000523799`, botón ✏️ en ítem VIA320 ($1.32),
-   ingresar 30% → PVP = $1.72, guardar, verificar en catálogo.
-7. **4 decimales en facturas** — precio 1.2575 × 3 → total $3.7725 en línea; XML generado ok.
-
-### 🔴 Prioridad alta — Verificar en producción (sesión 2026-07-04/05)
-
-Ver `docs/pendientes-2026-07-04.md` sección "PENDIENTES PARA MAÑANA" para lista completa de 12 puntos.
-Los más críticos:
-
-0. **Generar asientos faltantes** — facturas históricas ya importadas antes del fix `3a032cf`:
-   ir a Ventas → Importar históricas → "Generar asientos faltantes". Idempotente, seguro.
-1. **Confirmar deploy Railway** — verificar que el deployment activo corresponde al commit
-   `62ed9f6` (o posterior). Si no, forzar "Clear build cache & redeploy".
-2. **Bancos en Consorcio Vial** — modal sólido (no transparente), selector cuenta contable funcional.
-3. **Configuración contable de compras** — configurar cuenta de gasto propia, importar una compra,
-   confirmar en Libro Diario que usa esa cuenta (no la genérica).
-4. **Costo de ventas en facturas** — factura con producto inventariable → asiento `COSTO_VENTA`.
-5. **Asientos de Notas de Venta** — nota de venta + anulación → asientos `NOTA_VENTA`, `COSTO_VENTA`, `ANULACION_NOTA`.
-10. **Centros de Costo** — crear centro de costo, asignarlo en un asiento manual.
-11. **Provisiones de nómina** — procesar nómina → asiento `NOMINA` de provisión; pagar → asiento de pago.
-12. **Importar compras históricas** — importar un lote y confirmar asientos `COMPRA` con fecha histórica.
-
-### 🔴 Prioridad alta — Verificar en producción (sesión 2026-07-07)
-
-Ver `docs/pendientes-2026-07-07.md` para la lista completa. Los más críticos (probar en
-navegador — todo lo demás ya se verificó con scripts de integración contra Postgres real):
-
-1. **Cuentas por Cobrar/Pagar** — registrar un cobro parcial y uno total sobre una factura real,
-   confirmar que pasa de "Vigentes" a "Canceladas" y que el asiento `COBRO` aparece en el Libro
-   Diario; repetir el flujo simétrico en Cuentas por Pagar con una compra.
-2. **Anular una compra que ya tenga asiento generado** — confirmar que ahora SÍ aparece el
-   asiento `ANULACION` de reverso en el Libro Diario (antes de este fix, no se generaba).
-3. **Ver asiento desde el detalle de una compra** — botón nuevo en `DetalleCompra.jsx`.
-4. **Editar una retención NO autorizada** — cambiar un monto, confirmar que se puede reenviar
-   después con los datos nuevos.
-5. **Comprobantes bancarios numerados** — registrar un depósito y un retiro, confirmar que
-   aparecen con número `ING-AAAAMM-NNNN`/`EGR-AAAAMM-NNNN` en la tabla de movimientos.
-6. **Transportistas en Guías de Remisión** — crear una guía con un transportista nuevo, crear
-   una segunda guía y confirmar que aparece sugerido al escribir el nombre.
-7. **Configuración de cuentas por referencia** (Parte 1) — configurar una cuenta específica para
-   un código de retención, generar una retención con ese código, confirmar que el asiento usa
-   la cuenta configurada y no la genérica.
-
-### 🟢 Prioridad funcional (mejoras del sistema)
-
-8. **Contabilidad — mejoras opcionales**
-   - ~~Motor automático SRI → cuenta~~ ✅ resuelto 2026-07-07 — "Configuración de cuentas por
-     referencia" (retenciones por código SRI, nómina, general). Ver sección 25.
-   - **Puppeteer en Railway** — solo si el scraper SRI sigue fallando tras el fix fetch+JSF
-
-9. **Talento Humano**
-   - Impuesto a la Renta auto-calculado (tabla progresiva LORTI)
-   - Historial salarial por empleado (contratos)
-   - Notificaciones de ausencias pendientes de aprobación
-   - SBU actualizable desde Configuración (ya existe campo, confirmar UI)
-
-10. **Reportes**
-    - Exportación PDF/Excel de nómina (más allá del CSV actual)
-    - Reportes de ventas por período
-    - Reportes de compras por proveedor
-
-11. **Seguridad adicional**
-    - 2FA para roles administrador
-    - Log de auditoría de acciones críticas (eliminar, anular, cambiar rol)
-    - Política de contraseñas configurable
-
-12. **Pruebas automatizadas**
-    - Ampliar cobertura de rutas críticas (registro, provisioning, nomina)
-    - Tests de integración frontend con Playwright o Cypress
-
-
+- **AVALAB**: reenvío de facturas faltantes, notas de crédito y cobros
+  (`pendientes-2026-11-10-avalab-conciliacion-cobros-bancos.md`).
+- **Notas de venta RIMPE con productos gravados**: hoy se tratan todas
+  como base 0 %; revisar con la contadora si algún cliente las usa
+  (`pendientes-2026-07-17.md`).
 
 ## Riesgos o consideraciones actuales
 
@@ -1295,18 +1062,17 @@ navegador — todo lo demás ya se verificó con scripts de integración contra 
 - los servicios publicos del SRI no siempre devuelven toda la informacion esperada; por eso el sistema ya contempla carga manual cuando el detalle no esta disponible
 - en Windows, `prisma generate` puede fallar con `EPERM` si el backend esta usando el cliente Prisma al mismo tiempo
 - el plan de cuentas base es un punto de partida; el contador debe adaptarlo a la realidad contable de la empresa
-- el SBU Ecuador esta hardcodeado en `$460` (2024); debe revisarse anualmente o llevarse a configuracion del sistema
-- la tabla de Impuesto a la Renta no esta implementada aun en nomina; actualmente se ingresa manualmente como descuento
+- valores que cambian cada año y se actualizan en código: SBU (`utils/sbuEcuador.js`, diciembre), tabla de IR de personas naturales (`utils/tablaRentaPN.js`, fines de diciembre) y canasta familiar básica (`utils/rebajaGastosPersonales.js`, enero/febrero)
+- las migraciones nuevas deben ser idempotentes y agregarse también a `backend/scripts/applySchemaFixes.js`, que las aplica a todas las BD de tenants
+- `ensureCuentaMovimiento` renombra una cuenta existente con el mismo código; los módulos nuevos solo sugieren cuentas existentes
 
 ## Recomendacion de siguientes pasos
 
-1. completar y probar Configuracion SRI de la empresa activa con datos reales
-2. cargar algunos productos iniciales o importarlos desde compras
-3. probar flujo completo de compra -> retencion -> inventario -> venta -> caja
-4. revisar contabilidad con el contador y ajustar plan de cuentas
-5. validar con operaciones reales el maestro de proveedores y la vinculacion compra -> retencion
-6. registrar empleados reales y procesar primera nomina de prueba
-7. revisar si el SBU debe llevarse a un campo configurable en Configuracion del Sistema
+1. hacer las pruebas en producción de la sección 1 (etiquetas, venta sin internet, conciliación de la compra de soporte, primera baja de inventario)
+2. cargar la tabla de IR 2027 apenas el SRI publique la resolución, antes de procesar la nómina de enero
+3. avanzar con Sucursales fases 2 a 4
+4. modo sin conexión en Compras y Caja Diaria
+5. seguridad: verificación en dos pasos y auditoría ampliada
 
 ## Criterio de estado actual
 

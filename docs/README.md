@@ -4,6 +4,8 @@ Este directorio concentra la documentacion funcional y tecnica principal del pro
 
 ## Indice
 
+- `pendientes-2026-12-15-estado-sbu-ir.md`
+  - estado-proyecto.md con la lista de pendientes vigente; SBU 2027 (USD 500, Decreto 538) y tabla de impuesto a la renta por año
 - [Precisión y conciliación de compras](pendientes-2026-12-10-precision-compras.md)
   - despliegues verificados y seguimiento de una factura histórica pendiente de conciliar en producción
 - `pendientes-2026-12-04-cierre-sesion.md`
