@@ -14,7 +14,7 @@ const {
   round2,
 } = require('../utils/contabilidad');
 const { diaCalendarioEC, mesAnioActualEC } = require('../utils/fechas');
-const { aplicarTablaProgresivaRenta } = require('../utils/tablaRentaPN');
+const { aplicarTablaProgresivaRenta, tablaRentaPorAnio } = require('../utils/tablaRentaPN');
 const { sbuVigente } = require('../utils/sbuEcuador');
 const { calcularRebajaGastosPersonales } = require('../utils/rebajaGastosPersonales');
 
@@ -83,6 +83,7 @@ const APORTE_PATRONAL_IESS = 0.1115;
  * @param {number} [params.gastosPersonalesProyectados=0] - total anual proyectado por el empleado
  * @param {number} [params.cargasFamiliares=0]
  * @param {boolean} [params.tieneDiscapacidadOEnfermedadCatastrofica=false]
+ * @param {number} [params.anio] - año fiscal: elige la tabla de IR de ese año
  * @returns {{ irMensual: number, irAnual: number, baseImponible: number, ingresoGravadoAnual: number, rebajaGastosPersonales: number }}
  */
 function calcularImpuestoRentaMensual({
@@ -94,6 +95,7 @@ function calcularImpuestoRentaMensual({
   gastosPersonalesProyectados = 0,
   cargasFamiliares = 0,
   tieneDiscapacidadOEnfermedadCatastrofica = false,
+  anio,
 }) {
   const ingresosMensualesBase = salarioMensual + horasExtraMes + otrosIngresosMes;
 
@@ -106,7 +108,7 @@ function calcularImpuestoRentaMensual({
   const aporteIESSAnual = afiliadoIESS ? salarioMensual * 12 * APORTE_PERSONAL_IESS : 0;
   const baseImponible = Math.max(0, ingresosAnuales - aporteIESSAnual);
 
-  const irAnualBruto = aplicarTablaProgresivaRenta(baseImponible);
+  const irAnualBruto = aplicarTablaProgresivaRenta(baseImponible, anio);
   const { rebaja: rebajaGastosPersonales } = calcularRebajaGastosPersonales({
     gastosPersonalesProyectados,
     cargasFamiliares,
@@ -622,6 +624,7 @@ router.post('/nomina', ...nominaRRHH, async (req, res) => {
 
       // Impuesto a la Renta calculado con tabla LORTI
       const { irMensual } = calcularImpuestoRentaMensual({
+        anio: anioInt,
         salarioMensual: salario,
         sbu,
         afiliadoIESS: Boolean(emp.afiliadoIESS),
@@ -726,6 +729,7 @@ router.put('/nomina/:nominaId/detalle/:empleadoId', ...nominaRRHH, async (req, r
       const sbuIR = sbuVigente(nomina.anio, configIR?.sbuEcuador);
       const emp = await prisma.empleados.findUnique({ where: { id: empleadoId } });
       const { irMensual } = calcularImpuestoRentaMensual({
+        anio: nomina.anio,
         salarioMensual: salario,
         sbu: sbuIR,
         horasExtraMes: valHS + valHE,
@@ -794,10 +798,12 @@ router.get('/nomina/calcular-ir/:empleadoId', ...nominaRRHH, async (req, res) =>
     if (!emp) return res.status(404).json({ success: false, mensaje: 'Empleado no encontrado' });
 
     const config = await prisma.configuracion_sistema.findUnique({ where: { empresaId: req.empresa.id } });
-    const sbu = sbuVigente(Number(req.query.anio) || mesAnioActualEC().anio, config?.sbuEcuador);
+    const anioIR = Number(req.query.anio) || mesAnioActualEC().anio;
+    const sbu = sbuVigente(anioIR, config?.sbuEcuador);
 
     const { horasExtraMes = 0, otrosIngresosMes = 0 } = req.query;
     const resultado = calcularImpuestoRentaMensual({
+      anio: anioIR,
       salarioMensual: parseFloat(emp.salarioBase),
       sbu,
       horasExtraMes: parseFloat(horasExtraMes) || 0,
@@ -812,7 +818,9 @@ router.get('/nomina/calcular-ir/:empleadoId', ...nominaRRHH, async (req, res) =>
       success: true,
       data: {
         ...resultado,
-        tablaAnio: 2026,
+        // Año de la tabla de IR usada; tablaOficial false = aún no está la del año pedido.
+        tablaAnio: tablaRentaPorAnio(anioIR).anio,
+        tablaOficial: tablaRentaPorAnio(anioIR).oficial,
         empleado: `${emp.nombres} ${emp.apellidos}`,
         salarioBase: parseFloat(emp.salarioBase),
       },

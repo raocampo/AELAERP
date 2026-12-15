@@ -96,7 +96,7 @@ export function construirSistemaFallback(empresaActual = null, {
     cierreCajaObligatorio: false,
     documentoPosDefault: plan === 'lite' ? 'nota_venta' : 'factura',
     permitirStockNegativo: false,
-    sbuEcuador: 482.00,
+    sbuEcuador: 500.00,
     ...caps,
   };
 }

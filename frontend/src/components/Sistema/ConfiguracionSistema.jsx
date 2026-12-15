@@ -65,7 +65,7 @@ const FORM_INICIAL = {
   vendedorHabilitado: true,
   comisionVendedorFacturar: '2.00',
   comisionVendedorCobrar: '1.00',
-  sbuEcuador: '482.00',
+  sbuEcuador: '500.00',
   regimenDecimoCuarto: 'sierra',
   importacionesHabilitado: false,
   restauranteHabilitado: false,
@@ -806,7 +806,7 @@ export default function ConfiguracionSistema() {
                 />
               </div>
               <small className="syscfg-hint">
-                La nómina usa automáticamente el SBU oficial del año del período (2024: $460, 2025: $470, 2026: $482). Este valor solo se aplica a años posteriores que AELA aún no tenga registrados.
+                La nómina usa automáticamente el SBU oficial del año del período (2024: $460, 2025: $470, 2026: $482, 2027: $500). Este valor solo se aplica a años posteriores que AELA aún no tenga registrados.
               </small>
             </div>
             <div className="syscfg-field">

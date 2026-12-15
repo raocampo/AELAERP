@@ -75,7 +75,7 @@ function calcularAnticipoIR(f101, empresa, config) {
     impuestoCausado = parseFloat((baseImponibleSimplificada * TARIFA_SOCIEDADES_2026).toFixed(2));
     tarifaDesc = `${(TARIFA_SOCIEDADES_2026 * 100).toFixed(0)}% tarifa general sociedades (Art. 37 LRTI)`;
   } else {
-    impuestoCausado = aplicarTablaProgresivaRenta(baseImponibleSimplificada);
+    impuestoCausado = aplicarTablaProgresivaRenta(baseImponibleSimplificada, f101.anio);
     tarifaDesc = 'Tabla progresiva LORTI (persona natural obligada a llevar contabilidad)';
   }
 

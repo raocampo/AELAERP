@@ -17,6 +17,7 @@ const SBU_POR_ANIO = {
   2024: 460, // Acuerdo MDT-2023-175
   2025: 470, // Acuerdo MDT-2024-246
   2026: 482, // Acuerdo MDT-2025-195 (R.O. Supl. 187, 18-dic-2025)
+  2027: 500, // Decreto Ejecutivo 538 (23-nov-2026); acuerdo ministerial de formalización pendiente
 };
 
 const ANIOS = Object.keys(SBU_POR_ANIO).map(Number).sort((a, b) => a - b);
