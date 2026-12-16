@@ -98,6 +98,8 @@ app.use((req, _res, next) => {
 });
 
 app.use('/api/registro', registroRoutes);
+// Herramientas SRI gratuitas de la página web (sin sesión, con límite por IP).
+app.use('/api/herramientas', require('./routes/herramientasPublicas'));
 app.use('/api/auth', authRoutes);
 app.use('/api/usuarios', usuariosRoutes);
 app.use('/api/empresas', empresasRoutes);

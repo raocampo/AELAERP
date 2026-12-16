@@ -4,6 +4,9 @@ Este directorio concentra la documentacion funcional y tecnica principal del pro
 
 ## Indice
 
+- `pendientes-2026-12-16-herramientas-sri-web.md`
+  - página web: herramientas SRI gratuitas (consultar RUC, comprobante por clave de acceso, XML a PDF, calculadora de retenciones) y guía para anular una factura
+  - backend público /api/herramientas con límite por IP, sin guardar datos
 - `pendientes-2026-12-15-anulacion-facturas-sri.md`
   - anular una factura: en el portal del SRI (hasta el día 7 del mes siguiente) o con nota de crédito, que NO anula la factura ante el SRI
   - corrige F104, F101 y ATS (la factura con NC sigue siendo venta; NC por su fecha) y reclasifica las anulaciones antiguas

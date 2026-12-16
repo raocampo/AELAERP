@@ -222,6 +222,15 @@ Plan Pro y módulo `contabilidadHabilitada`. `GET` exige `contabilidad.ver`; el 
 - `POST /api/activos-fijos/importacion?confirmar=1` (multipart `archivo`; sin confirmar, vista previa)
 - `GET /api/declaraciones/utilidades-no-distribuidas?anio=&saldoUtilidades=&dividendosDistribuidos=&utilidadesCapitalizadas=&montoRestringido=`
 
+## Herramientas públicas de la página web
+
+Sin autenticación, con límite por IP (`routes/herramientasPublicas.js`):
+
+- `GET /api/herramientas/ruc/:ruc`
+- `GET /api/herramientas/comprobante/:clave`, `GET .../:clave/xml`, `GET .../:clave/pdf` (facturas)
+- `POST /api/herramientas/xml-a-pdf` (multipart `archivo`)
+- `GET /api/herramientas/retenciones`
+
 ## Notas
 
 - Todas las rutas protegidas usan JWT Bearer.

@@ -1557,7 +1557,13 @@ async function generarRIDEFactura(factura, configSri, outputPath, opciones = {})
 
     // ── Información Adicional ─────────────────────────────────────────────────
     // Datos del comprador (correo, teléfono, dirección) + vendedor + observaciones
-    const camposIA = _campoGranContribuyente(configSri).map((c) => ({ n: c.nombre, v: c.valor }));
+    // opciones.camposAdicionales: RIDE de un XML ajeno (herramientas de la web):
+    // se muestran tal cual los <campoAdicional> del comprobante, sin los de AELA.
+    const camposXml = Array.isArray(opciones.camposAdicionales) ? opciones.camposAdicionales : null;
+    const camposIA = camposXml
+      ? camposXml.map((c) => ({ n: c.nombre, v: c.valor }))
+      : _campoGranContribuyente(configSri).map((c) => ({ n: c.nombre, v: c.valor }));
+    if (!camposXml) {
     if (factura.emailComprador)     camposIA.push({ n: 'Correo',      v: factura.emailComprador });
     if (factura.telefonoComprador)  camposIA.push({ n: 'Teléfono',    v: factura.telefonoComprador });
     if (factura.direccionComprador) camposIA.push({ n: 'Dirección',   v: factura.direccionComprador });
@@ -1565,6 +1571,7 @@ async function generarRIDEFactura(factura, configSri, outputPath, opciones = {})
     if (factura.observaciones)      camposIA.push({ n: 'Observación', v: factura.observaciones });
     if (factura.placaVehiculo)      camposIA.push({ n: 'Placa Vehículo', v: factura.placaVehiculo });
     camposIA.push({ n: 'RUC Proveedor', v: RUC_PROVEEDOR_SISTEMA });
+    }
 
     const IA_H    = 12;
     const LABEL_W = FP_W * 0.30;

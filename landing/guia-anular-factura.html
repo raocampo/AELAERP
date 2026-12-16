@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <meta name="theme-color" content="#7C3AED" />
+  <meta name="description" content="Cómo anular una factura electrónica en Ecuador: plazo hasta el día 7 del mes siguiente, cuándo usar nota de crédito, consumidor final y cómo se declara en el F104 y el ATS (Res. NAC-DGERCGC25-00000014)." />
+  <meta property="og:title" content="¿Anular la factura o emitir nota de crédito? — Guía SRI 2026" />
+  <meta property="og:type" content="article" />
+  <title>Anular una factura electrónica o emitir nota de crédito — Guía SRI | AELA ERP</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css?v=3" />
+</head>
+<body>
+
+  <nav class="nav scrolled" id="nav">
+    <div class="nav-inner">
+      <a href="index.html" class="nav-brand">
+        <span class="nav-logo-icon">
+          <svg width="28" height="28" viewBox="0 0 28 28" xmlns="http://www.w3.org/2000/svg">
+            <rect width="28" height="28" rx="7" fill="#7C3AED"/>
+            <rect x="6" y="8" width="16" height="11" rx="2.5" fill="none" stroke="white" stroke-width="1.8"/>
+            <rect x="9" y="17" width="10" height="7" rx="2" fill="white" opacity="0.95"/>
+            <circle cx="14" cy="13" r="2" fill="white"/>
+          </svg>
+        </span>
+        <span class="nav-sigla">AELA</span>
+        <span class="nav-sub">ERP Ecuador</span>
+      </a>
+      <ul class="nav-links">
+        <li><a href="index.html#caracteristicas">Características</a></li>
+        <li><a href="index.html#modulos">Módulos</a></li>
+        <li><a href="index.html#planes">Planes</a></li>
+        <li><a href="herramientas.html">Herramientas SRI</a></li>
+        <li><a href="index.html#contacto">Contacto</a></li>
+      </ul>
+      <a href="index.html#contacto" class="btn-nav">Solicitar Demo</a>
+      <a href="#" class="btn-nav-login" id="btn-acceder" title="Ingresar al sistema">🔐 Acceder</a>
+      <button class="nav-hamburger" id="hamburger" aria-label="Menú">☰</button>
+    </div>
+    <div class="nav-mobile" id="nav-mobile">
+      <a href="index.html#caracteristicas">Características</a>
+      <a href="index.html#modulos">Módulos</a>
+      <a href="index.html#planes">Planes</a>
+      <a href="herramientas.html">Herramientas SRI</a>
+      <a href="index.html#contacto">Contacto</a>
+      <a href="#" class="btn-nav-mobile-login" id="btn-acceder-mobile">🔐 Ya tengo cuenta — Acceder</a>
+    </div>
+  </nav>
+
+  <header class="hz-hero">
+    <div class="container">
+      <span class="section-badge">Guía SRI · Actualizada diciembre 2026</span>
+      <h1>¿Anular la factura o emitir una nota de crédito?</h1>
+      <p>Qué permite el SRI, hasta cuándo, y cómo se declara cada caso para que el F104 y el ATS cuadren con lo que el SRI ya tiene registrado.</p>
+    </div>
+  </header>
+
+  <article class="guia">
+    <div class="guia-nota">
+      <strong>En resumen:</strong> una factura autorizada se anula <strong>en el portal del SRI hasta el día 7 del mes siguiente</strong>.
+      Después, la única vía es una <strong>nota de crédito</strong>, que <strong>no anula</strong> la factura: la compensa.
+      Las facturas a consumidor final no se anulan ni admiten nota de crédito.
+    </div>
+
+    <h2>Las dos vías que reconoce el SRI</h2>
+    <p>La Resolución NAC-DGERCGC25-00000014 (reformada por la NAC-DGERCGC25-00000017) establece que un comprobante de venta
+      electrónico se anula <em>en línea</em> o <em>mediante una nota de crédito</em>. Solo se anulan comprobantes emitidos con errores
+      o cuya operación no se realizó.</p>
+    <table>
+      <thead><tr><th></th><th>Anulación en línea</th><th>Nota de crédito</th></tr></thead>
+      <tbody>
+        <tr><th>Dónde</th><td>Portal SRI en línea (o Facturador SRI)</td><td>Se emite como un comprobante electrónico más</td></tr>
+        <tr><th>Plazo</th><td>Hasta el día 7 del mes siguiente a la emisión (si es feriado o fin de semana, el siguiente día hábil)</td><td>Después de ese plazo, o cuando hay devolución o descuento</td></tr>
+        <tr><th>Aceptación del cliente</th><td>No se requiere para facturas</td><td>Para anular una nota de crédito sí: el receptor tiene 5 días hábiles</td></tr>
+        <tr><th>Efecto ante el SRI</th><td>La factura deja de existir como venta</td><td>La factura <strong>sigue vigente</strong>; la nota de crédito la compensa</td></tr>
+      </tbody>
+    </table>
+
+    <h2>Cómo anular una factura en el portal del SRI</h2>
+    <ol>
+      <li>Ingrese a <strong>SRI en línea</strong> con el RUC y la clave del emisor.</li>
+      <li>Vaya a <strong>Facturación electrónica → Anulación de comprobantes</strong>.</li>
+      <li>Busque la factura por su clave de acceso o número y confirme la anulación.</li>
+      <li>Hágalo <strong>antes de que termine el día 7</strong> del mes siguiente al de la emisión.</li>
+    </ol>
+    <p>Recuerde informar al cliente: la norma exige comunicar a los receptores cualquier cambio en el estado de sus comprobantes.</p>
+
+    <h2>Cuándo usar nota de crédito</h2>
+    <ul>
+      <li>Pasó el día 7 del mes siguiente y la factura ya no se puede anular en línea.</li>
+      <li>El cliente devolvió la mercadería (total o parcialmente).</li>
+      <li>Se concede un descuento o bonificación después de facturar.</li>
+    </ul>
+    <p>La nota de crédito debe indicar el número de la factura que modifica.</p>
+
+    <h2>El error más común al declarar</h2>
+    <p>Como la nota de crédito <strong>no anula</strong> la factura, el SRI tiene registradas <strong>las dos</strong>. Si en su declaración la
+      factura desaparece y además resta la nota de crédito, sus ventas quedan descontadas dos veces y los valores no cuadran con los
+      que el SRI ya conoce.</p>
+    <ul>
+      <li><strong>F104:</strong> la factura se declara en su mes; la nota de crédito se resta en el mes en que se emitió, aunque la factura sea de un mes anterior.</li>
+      <li><strong>ATS:</strong> la factura va en ventas y la nota de crédito como comprobante 04. En la sección de anulados solo van las facturas anuladas en el portal del SRI.</li>
+    </ul>
+
+    <h2>Consumidor final</h2>
+    <p>Desde el 1 de enero de 2026, las facturas emitidas a <strong>consumidor final</strong> no se pueden anular una vez transmitidas al SRI,
+      y tampoco procede emitirles nota de crédito. Revise bien los datos antes de emitir.</p>
+
+    <h2>¿Y si la factura sustenta una devolución de impuestos?</h2>
+    <p>Los comprobantes que sustentan una solicitud de devolución de impuestos no se pueden anular ni modificar con nota de crédito.</p>
+
+    <div class="guia-nota">
+      <strong>En AELA ERP</strong> esto se resuelve solo: al anular una factura el sistema le muestra la fecha límite, le deja elegir entre
+      anularla en el SRI o emitir la nota de crédito, y arma el F104 y el ATS como los tiene el SRI.
+      <a href="registro.html">Crear cuenta gratis →</a>
+    </div>
+
+    <p class="guia-fuente">Fuentes: Resolución NAC-DGERCGC25-00000014 (R.O. 3er Supl. 70, 30-jun-2025), reformada por la
+      NAC-DGERCGC25-00000017 (R.O. 3er Supl. 92, 30-jul-2025); Boletín SRI NAC-COM-25-033. Esta guía es informativa y no reemplaza
+      la asesoría de su contador.</p>
+    <p><a href="herramientas.html">← Herramientas SRI gratuitas</a></p>
+  </article>
+
+  <footer class="footer">
+    <div class="footer-bottom">
+      <p>© 2026 <strong>AELA ERP</strong> — Gestión Empresarial Inteligente · Ecuador</p>
+      <p>Desarrollado por <a href="mailto:info@corpsimtelec.com"><strong>CorpSimtelec</strong></a>. AELA no está afiliado al SRI.</p>
+    </div>
+  </footer>
+
+  <script src="main.js"></script>
+</body>
+</html>

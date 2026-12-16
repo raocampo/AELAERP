@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <meta name="theme-color" content="#7C3AED" />
+  <meta name="description" content="Herramientas SRI gratuitas: consulta un RUC, valida y descarga comprobantes por clave de acceso, convierte el XML de una factura a PDF (RIDE) y calcula retenciones. Sin registro." />
+  <meta name="keywords" content="consultar RUC Ecuador, clave de acceso SRI, XML a PDF factura, RIDE, calculadora retenciones Ecuador, comprobantes electrónicos" />
+  <meta property="og:title" content="Herramientas SRI gratuitas — AELA ERP" />
+  <meta property="og:description" content="Consulta RUC, comprobantes por clave de acceso, XML a PDF y calculadora de retenciones. Gratis y sin registro." />
+  <meta property="og:type" content="website" />
+  <title>Herramientas SRI gratuitas — AELA ERP</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css?v=3" />
+</head>
+<body>
+
+  <!-- ── NAV ── -->
+  <nav class="nav scrolled" id="nav">
+    <div class="nav-inner">
+      <a href="index.html" class="nav-brand">
+        <span class="nav-logo-icon">
+          <svg width="28" height="28" viewBox="0 0 28 28" xmlns="http://www.w3.org/2000/svg">
+            <rect width="28" height="28" rx="7" fill="#7C3AED"/>
+            <rect x="6" y="8" width="16" height="11" rx="2.5" fill="none" stroke="white" stroke-width="1.8"/>
+            <rect x="9" y="17" width="10" height="7" rx="2" fill="white" opacity="0.95"/>
+            <circle cx="14" cy="13" r="2" fill="white"/>
+          </svg>
+        </span>
+        <span class="nav-sigla">AELA</span>
+        <span class="nav-sub">ERP Ecuador</span>
+      </a>
+      <ul class="nav-links">
+        <li><a href="index.html#caracteristicas">Características</a></li>
+        <li><a href="index.html#modulos">Módulos</a></li>
+        <li><a href="index.html#planes">Planes</a></li>
+        <li><a href="herramientas.html" class="active">Herramientas SRI</a></li>
+        <li><a href="index.html#contacto">Contacto</a></li>
+      </ul>
+      <a href="index.html#contacto" class="btn-nav">Solicitar Demo</a>
+      <a href="#" class="btn-nav-login" id="btn-acceder" title="Ingresar al sistema">🔐 Acceder</a>
+      <button class="nav-hamburger" id="hamburger" aria-label="Menú">☰</button>
+    </div>
+    <div class="nav-mobile" id="nav-mobile">
+      <a href="index.html#caracteristicas">Características</a>
+      <a href="index.html#modulos">Módulos</a>
+      <a href="index.html#planes">Planes</a>
+      <a href="herramientas.html">Herramientas SRI</a>
+      <a href="index.html#contacto">Contacto</a>
+      <a href="index.html#contacto" class="btn-nav-mobile">Solicitar Demo</a>
+      <a href="#" class="btn-nav-mobile-login" id="btn-acceder-mobile">🔐 Ya tengo cuenta — Acceder</a>
+    </div>
+  </nav>
+
+  <!-- ── ENCABEZADO ── -->
+  <header class="hz-hero">
+    <div class="container">
+      <span class="section-badge">Gratis · Sin registro</span>
+      <h1>Herramientas SRI para el día a día</h1>
+      <p>Consulta un RUC, valida un comprobante con su clave de acceso, convierte el XML de una factura a PDF
+        y calcula retenciones. Usamos los servicios públicos del SRI y no guardamos lo que consultas.</p>
+    </div>
+  </header>
+
+  <main class="container hz-main">
+    <div class="hz-tabs" role="tablist" aria-label="Herramientas">
+      <button class="hz-tab active" role="tab" aria-selected="true" data-tab="ruc">🔎 Consultar RUC</button>
+      <button class="hz-tab" role="tab" aria-selected="false" data-tab="clave">🔑 Comprobante por clave</button>
+      <button class="hz-tab" role="tab" aria-selected="false" data-tab="xml">📄 XML a PDF</button>
+      <button class="hz-tab" role="tab" aria-selected="false" data-tab="ret">🧮 Calculadora de retenciones</button>
+    </div>
+
+    <!-- Consultar RUC -->
+    <section class="hz-panel active" id="panel-ruc" role="tabpanel">
+      <h2>Consultar un RUC</h2>
+      <p class="hz-ayuda">Datos públicos del catastro del SRI: razón social, estado, régimen, actividad y si es agente de retención.</p>
+      <form class="hz-form" id="form-ruc">
+        <input id="ruc" inputmode="numeric" maxlength="13" placeholder="RUC de 13 dígitos (termina en 001)" required />
+        <button class="btn-primary" type="submit">Consultar</button>
+      </form>
+      <div class="hz-resultado" id="res-ruc" aria-live="polite"></div>
+    </section>
+
+    <!-- Comprobante por clave -->
+    <section class="hz-panel" id="panel-clave" role="tabpanel" hidden>
+      <h2>Comprobante por clave de acceso</h2>
+      <p class="hz-ayuda">Pega la clave de 49 dígitos que aparece en el RIDE o en el correo. Verificamos si el SRI la autorizó y,
+        si es así, puedes descargar el XML y, para facturas, el PDF.</p>
+      <form class="hz-form" id="form-clave">
+        <input id="clave" inputmode="numeric" maxlength="60" placeholder="Clave de acceso (49 dígitos)" required />
+        <button class="btn-primary" type="submit">Consultar</button>
+      </form>
+      <div class="hz-resultado" id="res-clave" aria-live="polite"></div>
+    </section>
+
+    <!-- XML a PDF -->
+    <section class="hz-panel" id="panel-xml" role="tabpanel" hidden>
+      <h2>Convertir el XML de una factura a PDF</h2>
+      <p class="hz-ayuda">Sube el XML de una factura electrónica autorizada (el que llega por correo o se descarga del SRI) y
+        obtén su RIDE en PDF. El archivo se procesa al momento y no se guarda.</p>
+      <form class="hz-form hz-form-archivo" id="form-xml">
+        <label class="hz-archivo">
+          <input type="file" id="xml" accept=".xml,text/xml,application/xml" required />
+          <span id="xml-nombre">Seleccionar archivo XML…</span>
+        </label>
+        <button class="btn-primary" type="submit">Generar PDF</button>
+      </form>
+      <div class="hz-resultado" id="res-xml" aria-live="polite"></div>
+    </section>
+
+    <!-- Calculadora de retenciones -->
+    <section class="hz-panel" id="panel-ret" role="tabpanel" hidden>
+      <h2>Calculadora de retenciones</h2>
+      <p class="hz-ayuda">Porcentajes vigentes desde el 1 de marzo de 2026. Es una referencia: el porcentaje correcto depende de
+        quién compra, quién vende y el concepto; confírmalo con tu contador.</p>
+      <form class="hz-grid" id="form-ret" onsubmit="return false">
+        <label>Base imponible (sin IVA)
+          <input id="ret-base" type="number" min="0" step="0.01" placeholder="0.00" />
+        </label>
+        <label>IVA de la factura
+          <select id="ret-tarifa">
+            <option value="15">15 %</option>
+            <option value="5">5 %</option>
+            <option value="0">0 %</option>
+          </select>
+        </label>
+        <label class="hz-col-2">Concepto de retención de renta
+          <select id="ret-renta"><option value="">Cargando…</option></select>
+        </label>
+        <label class="hz-col-2">Retención de IVA
+          <select id="ret-iva"><option value="0">No retiene IVA</option></select>
+        </label>
+      </form>
+      <div class="hz-resultado" id="res-ret" aria-live="polite"></div>
+    </section>
+
+    <aside class="hz-cta">
+      <div>
+        <h3>¿Emites facturas todos los días?</h3>
+        <p>Con AELA ERP la facturación electrónica, las retenciones, el ATS y el F104 se hacen solos y cuadran con el SRI.</p>
+      </div>
+      <div class="hz-cta-botones">
+        <a href="registro.html" class="btn-primary">Crear cuenta gratis →</a>
+        <a href="guia-anular-factura.html" class="btn-ghost">Guía: anular una factura</a>
+      </div>
+    </aside>
+  </main>
+
+  <!-- ── FOOTER ── -->
+  <footer class="footer">
+    <div class="footer-bottom">
+      <p>© 2026 <strong>AELA ERP</strong> — Gestión Empresarial Inteligente · Ecuador</p>
+      <p>Las consultas usan los servicios públicos del <a href="https://www.sri.gob.ec" target="_blank" rel="noopener">SRI</a>. AELA no está afiliado al SRI.
+        Desarrollado por <a href="mailto:info@corpsimtelec.com"><strong>CorpSimtelec</strong></a>.</p>
+    </div>
+  </footer>
+
+  <script src="main.js"></script>
+  <script src="herramientas.js"></script>
+</body>
+</html>
