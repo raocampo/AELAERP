@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { crearFiltroRepetidos, mensajeErrorCamara } from './lectorCamara';
+import { crearFiltroRepetidos, esEnlaceVinculacion, mensajeErrorCamara } from './lectorCamara';
 
 describe('crearFiltroRepetidos', () => {
   it('ignora el mismo código mientras sigue frente a la cámara', () => {
@@ -22,6 +22,14 @@ describe('crearFiltroRepetidos', () => {
     expect(aceptar('456')).toBe(true);
     t = 200;
     expect(aceptar('123')).toBe(true);
+  });
+});
+
+describe('esEnlaceVinculacion', () => {
+  it('reconoce el QR de vinculación y no confunde productos ni activos', () => {
+    expect(esEnlaceVinculacion('https://aela.corpsimtelec.com/lector/Ct4QiwHU0KwAGqQWvCwwjC_XYf-ph71C')).toBe(true);
+    expect(esEnlaceVinculacion('7861111431144')).toBe(false);
+    expect(esEnlaceVinculacion('https://aela.corpsimtelec.com/activos-fijos?codigo=AF-00001')).toBe(false);
   });
 });
 

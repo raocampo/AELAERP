@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import EscanerCamara from '../shared/EscanerCamara';
+import { esEnlaceVinculacion } from '../../utils/lectorCamara';
 import './LectorCelular.css';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5600/api';
@@ -16,6 +17,7 @@ export default function LectorCelular() {
   const base = `${API_URL}/lector-remoto/t/${encodeURIComponent(token || '')}`;
   const [estado, setEstado] = useState('comprobando'); // comprobando | listo | caducado | sin-red
   const [usuario, setUsuario] = useState('');
+  const [pcConectado, setPcConectado] = useState(true);
   const [escaneando, setEscaneando] = useState(false);
   const [enviados, setEnviados] = useState([]); // { id, codigo, estado: enviando|ok|error }
   const [manual, setManual] = useState('');
@@ -29,6 +31,7 @@ export default function LectorCelular() {
       const j = await r.json();
       if (!r.ok) throw new Error(j.error);
       setUsuario(j.data?.usuario || '');
+      if (typeof j.data?.computadorConectado === 'boolean') setPcConectado(j.data.computadorConectado);
       setEstado('listo');
       return true;
     } catch {
@@ -58,7 +61,7 @@ export default function LectorCelular() {
     contador.current += 1;
     const id = contador.current;
     setEnviados((prev) => [{ id, codigo, estado: 'enviando' }, ...prev].slice(0, 30));
-    const marcar = (e) => setEnviados((prev) => prev.map((x) => (x.id === id ? { ...x, estado: e } : x)));
+    const marcar = (cambios) => setEnviados((prev) => prev.map((x) => (x.id === id ? { ...x, ...cambios } : x)));
     for (let intento = 0; intento < 3; intento += 1) {
       try {
         const r = await fetch(`${base}/codigos`, {
@@ -66,18 +69,33 @@ export default function LectorCelular() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ codigo }),
         });
-        if (r.status === 404) { marcar('error'); setEstado('caducado'); setEscaneando(false); return; }
-        if (r.ok) { marcar('ok'); return; }
-      } catch { /* reintentar */ }
+        if (r.status === 404) { marcar({ estado: 'error' }); setEstado('caducado'); setEscaneando(false); return; }
+        const j = await r.json().catch(() => ({}));
+        if (r.ok) {
+          const d = j.data || {};
+          if (typeof d.computadorConectado === 'boolean') setPcConectado(d.computadorConectado);
+          marcar({
+            estado: 'ok',
+            producto: d.producto,                 // { nombre, precio } | null | undefined
+            pcConectado: d.computadorConectado !== false,
+          });
+          return;
+        }
+        // Rechazado por el servidor (código no válido): reintentar no sirve.
+        if (r.status >= 400 && r.status < 500 && r.status !== 429) {
+          marcar({ estado: 'error', mensaje: j.error || 'Código no válido' });
+          return;
+        }
+      } catch { /* sin red: reintentar */ }
       await new Promise((res) => setTimeout(res, 800 * (intento + 1)));
     }
-    marcar('error');
+    marcar({ estado: 'error' });
   }, [base]);
 
   const enviarManual = (e) => {
     e.preventDefault();
     const codigo = manual.trim();
-    if (!codigo) return;
+    if (!codigo || esEnlaceVinculacion(codigo)) { setManual(''); return; }
     enviar(codigo);
     setManual('');
   };
@@ -103,6 +121,16 @@ export default function LectorCelular() {
           <strong>Sin conexión con el servidor.</strong>
           <p>Revise el internet del celular. Se reintenta automáticamente.</p>
           <button type="button" className="lc-btn" onClick={comprobar}>Reintentar ahora</button>
+        </div>
+      )}
+
+      {estado === 'listo' && !pcConectado && (
+        <div className="lc-alerta">
+          <strong>El computador no está recibiendo los códigos.</strong>
+          <p>
+            En el computador abra AELA (la misma pestaña donde generó el QR) y entre al POS, a una factura o
+            a una compra. Si cerró esa pestaña, genere un QR nuevo con <em>📱 Lector celular</em>.
+          </p>
         </div>
       )}
 
@@ -140,12 +168,28 @@ export default function LectorCelular() {
           <h2>Enviados</h2>
           <ul>
             {enviados.map((x) => (
-              <li key={x.id} className={`lc-item lc-item-${x.estado}`}>
-                <span className="lc-codigo">{x.codigo}</span>
+              <li key={x.id} className={`lc-item lc-item-${x.estado}${x.estado === 'ok' && x.producto === null ? ' lc-item-aviso' : ''}`}>
+                <div className="lc-item-texto">
+                  <span className="lc-codigo">{x.codigo}</span>
+                  {x.estado === 'ok' && x.producto && (
+                    <span className="lc-producto">
+                      {x.producto.nombre} · ${Number(x.producto.precio || 0).toFixed(2)}
+                    </span>
+                  )}
+                  {x.estado === 'ok' && x.producto === null && (
+                    <span className="lc-producto lc-producto-no">
+                      ⚠ No está en el catálogo. Créelo en Productos con este código (o como código auxiliar).
+                    </span>
+                  )}
+                  {x.estado === 'ok' && !x.pcConectado && (
+                    <span className="lc-producto lc-producto-no">⚠ El computador no estaba recibiendo.</span>
+                  )}
+                  {x.estado === 'error' && x.mensaje && <span className="lc-producto lc-producto-no">{x.mensaje}</span>}
+                </div>
                 <span className="lc-est">
                   {x.estado === 'ok' ? '✔ Enviado' : x.estado === 'error' ? '✖ No se envió' : 'Enviando…'}
                 </span>
-                {x.estado === 'error' && estado === 'listo' && (
+                {x.estado === 'error' && !x.mensaje && estado === 'listo' && (
                   <button type="button" className="lc-reenviar" onClick={() => enviar(x.codigo)}>Reenviar</button>
                 )}
               </li>

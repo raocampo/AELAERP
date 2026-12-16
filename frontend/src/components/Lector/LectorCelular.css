@@ -85,7 +85,11 @@
   font-size: 0.9rem;
 }
 
-.lc-codigo { flex: 1; font-family: ui-monospace, Consolas, monospace; word-break: break-all; }
+.lc-item-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.lc-codigo { font-family: ui-monospace, Consolas, monospace; word-break: break-all; }
+.lc-producto { font-size: 0.85rem; color: #166534; font-weight: 600; }
+.lc-producto-no { color: #b45309; font-weight: 500; }
+.lc-item-aviso { border-color: #fde68a; background: #fffbeb; }
 .lc-est { font-size: 0.8rem; color: #64748b; white-space: nowrap; }
 .lc-item-ok .lc-est { color: #16a34a; }
 .lc-item-error { border-color: #fecaca; }

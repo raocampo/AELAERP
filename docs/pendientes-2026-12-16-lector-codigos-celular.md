@@ -86,3 +86,25 @@ a la pistola USB, tanto en el computador (desktop) como desde el mismo celular.
 - Probar con un celular real (Android y iPhone) sobre productos reales, y con la
   cámara web de un computador.
 - Si se quiere, añadir el 📷 también en Proformas y en el buscador de Productos.
+
+## Corrección tras la primera prueba en producción (mismo día)
+
+Prueba del usuario con un celular real: el código `7861111431144` se envió, pero
+"no llegó" al sistema; además aparecían filas en rojo con el enlace del QR.
+
+- **Filas en rojo:** el celular leía también el **QR de vinculación** que estaba en la
+  pantalla del computador; el servidor lo rechazaba por largo (> 64) y se
+  reintentaba. Ahora la cámara descarta en silencio los enlaces `…/lector/<token>`
+  (`esEnlaceVinculacion`), los rechazos 4xx no se reintentan y el límite subió a
+  300 caracteres (los QR de activos fijos traen un enlace completo).
+- **"No llegó":** la consulta larga se verificó (el código llega en ~1 s). Lo más
+  probable es que el producto no esté en el catálogo (el PC solo mostraba un aviso
+  breve) o que el PC no tuviera abierta una pantalla de venta. Para que el usuario
+  lo sepa en el celular:
+  - el envío devuelve el producto (`nombre · precio`) o "⚠ No está en el catálogo"
+    (búsqueda por código principal o auxiliar, sin distinguir mayúsculas, solo en
+    la empresa del usuario que generó el QR);
+  - el celular avisa "El computador no está recibiendo" si el PC no consultó en
+    los últimos 60 s (`computadorConectado`).
+- La cancelación de la espera ahora usa `res.on('close')` (más fiable que
+  `req.on('close')`).

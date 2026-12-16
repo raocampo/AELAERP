@@ -99,6 +99,11 @@ export function abrirCamara(deviceId) {
   return navigator.mediaDevices.getUserMedia({ audio: false, video });
 }
 
+/** ¿Es el QR de vinculación del propio AELA (…/lector/<token>)? No es un producto. */
+export function esEnlaceVinculacion(codigo) {
+  return /\/lector\/[\w-]{20,}/.test(String(codigo || ''));
+}
+
 let audioCtx = null;
 /** Pitido corto y vibración al leer un código. */
 export function avisarLectura() {

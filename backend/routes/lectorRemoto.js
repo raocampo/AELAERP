@@ -13,6 +13,7 @@
 const express = require('express');
 const QRCode = require('qrcode');
 const { proteger } = require('../middleware/auth');
+const prisma = require('../config/prisma');
 const lector = require('../utils/lectorRemoto');
 
 const router = express.Router();
@@ -51,7 +52,11 @@ function limiteCelular(req, res, next) {
 // ─── Computador ───────────────────────────────────────────────────────
 router.post('/sesiones', proteger, async (req, res) => {
   try {
-    const sesion = lector.crearSesion(duenoDe(req), { etiqueta: req.usuario.nombre });
+    const sesion = lector.crearSesion(duenoDe(req), {
+      etiqueta: req.usuario.nombre,
+      empresaId: req.empresa?.id ?? req.usuario.empresaId ?? null,
+      db: req.prisma || prisma,
+    });
     const url = `${origenFrontend(req.body?.origen)}/lector/${sesion.token}`;
     const qr = await QRCode.toDataURL(url, { margin: 1, width: 280, errorCorrectionLevel: 'M' });
     res.json({
@@ -68,9 +73,12 @@ router.get('/sesiones/:id/codigos', proteger, async (req, res) => {
   const sesion = lector.obtenerPorId(req.params.id, duenoDe(req));
   if (!sesion) return res.status(404).json({ ok: false, error: 'La vinculación del celular terminó. Vuelva a vincularlo.' });
   const espera = Math.min(Math.max(Number(req.query.espera) || 0, 0), ESPERA_MAX_MS);
+  lector.senalComputador(sesion);
   const { promesa, cancelar } = lector.esperarCambios(sesion, req.query.desde, espera);
-  req.on('close', cancelar);
+  // Si el computador corta la conexión antes de responder, dejar de esperar.
+  res.on('close', () => { if (!res.writableFinished) cancelar(); });
   const datos = await promesa;
+  lector.senalComputador(sesion);
   if (res.headersSent || res.writableEnded) return undefined;
   if (!datos.activa) return res.status(404).json({ ok: false, error: 'La vinculación del celular terminó. Vuelva a vincularlo.' });
   return res.json({ ok: true, data: datos });
@@ -86,15 +94,53 @@ router.get('/t/:token', limiteCelular, (req, res) => {
   const sesion = lector.obtenerPorToken(req.params.token);
   if (!sesion) return res.status(404).json({ ok: false, error: 'El enlace caducó o fue cerrado. Escanee de nuevo el QR que muestra el computador.' });
   lector.senalCelular(sesion);
-  return res.json({ ok: true, data: { usuario: sesion.etiqueta, expira: new Date(sesion.expira).toISOString() } });
+  return res.json({
+    ok: true,
+    data: {
+      usuario: sesion.etiqueta,
+      expira: new Date(sesion.expira).toISOString(),
+      computadorConectado: lector.computadorConectado(sesion),
+    },
+  });
 });
 
-router.post('/t/:token/codigos', limiteCelular, (req, res) => {
+/** Producto del catálogo con ese código (principal o auxiliar), para confirmarlo en el celular. */
+async function buscarProducto(sesion, codigo) {
+  if (!sesion.db || !sesion.empresaId) return undefined;
+  try {
+    const p = await sesion.db.productos_servicios.findFirst({
+      where: {
+        empresaId: sesion.empresaId,
+        activo: true,
+        OR: [
+          { codigoPrincipal: { equals: codigo, mode: 'insensitive' } },
+          { codigoAuxiliar: { equals: codigo, mode: 'insensitive' } },
+        ],
+      },
+      select: { nombre: true, precioUnitario: true },
+    });
+    return p ? { nombre: p.nombre, precio: Number(p.precioUnitario) } : null;
+  } catch (err) {
+    console.error('[lector-remoto] buscar producto:', err.message);
+    return undefined; // no se pudo consultar: el celular no muestra nada
+  }
+}
+
+router.post('/t/:token/codigos', limiteCelular, async (req, res) => {
   const sesion = lector.obtenerPorToken(req.params.token);
   if (!sesion) return res.status(404).json({ ok: false, error: 'El enlace caducó o fue cerrado. Escanee de nuevo el QR que muestra el computador.' });
   const registro = lector.agregarCodigo(sesion, req.body?.codigo);
-  if (!registro) return res.status(400).json({ ok: false, error: 'Código no válido.' });
-  return res.json({ ok: true, data: { n: registro.n, codigo: registro.codigo } });
+  if (!registro) return res.status(400).json({ ok: false, error: 'Código no válido (vacío o demasiado largo).' });
+  const producto = await buscarProducto(sesion, registro.codigo);
+  return res.json({
+    ok: true,
+    data: {
+      n: registro.n,
+      codigo: registro.codigo,
+      producto, // { nombre, precio } | null (no está en el catálogo) | undefined (no se pudo consultar)
+      computadorConectado: lector.computadorConectado(sesion),
+    },
+  });
 });
 
 module.exports = router;

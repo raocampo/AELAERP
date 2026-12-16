@@ -11,7 +11,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   abrirCamara, avisarLectura, camaraDisponible, crearDetector,
-  crearFiltroRepetidos, mensajeErrorCamara,
+  crearFiltroRepetidos, esEnlaceVinculacion, mensajeErrorCamara,
 } from '../../utils/lectorCamara';
 import './EscanerCamara.css';
 
@@ -20,10 +20,12 @@ const INTERVALO_MS = 120;
 export default function EscanerCamara({
   onCodigo, onCerrar, continuo = true, incrustado = false,
   titulo = 'Escanear con la cámara',
+  ignorar, // (codigo) => true para descartar en silencio (p. ej. el QR de vinculación)
 }) {
   const videoRef = useRef(null);
   const onCodigoRef = useRef(onCodigo);
   const onCerrarRef = useRef(onCerrar);
+  const ignorarRef = useRef(ignorar);
   const [estado, setEstado] = useState('abriendo'); // abriendo | leyendo | error
   const [error, setError] = useState('');
   const [camaras, setCamaras] = useState([]);
@@ -31,7 +33,7 @@ export default function EscanerCamara({
   const [leidos, setLeidos] = useState([]);
   const [destello, setDestello] = useState(false);
 
-  useEffect(() => { onCodigoRef.current = onCodigo; onCerrarRef.current = onCerrar; });
+  useEffect(() => { onCodigoRef.current = onCodigo; onCerrarRef.current = onCerrar; ignorarRef.current = ignorar; });
 
   useEffect(() => {
     if (!camaraDisponible()) {
@@ -67,6 +69,8 @@ export default function EscanerCamara({
             try { codigo = await detector.leer(video); } catch { codigo = null; }
           }
           if (!activo) return;
+          // El QR de vinculación del celular nunca es un producto: se descarta sin pitido.
+          if (codigo && (esEnlaceVinculacion(codigo) || ignorarRef.current?.(codigo))) codigo = null;
           if (codigo && aceptar(codigo)) {
             avisarLectura();
             setDestello(true);

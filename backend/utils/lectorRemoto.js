@@ -19,7 +19,9 @@ const DURACION_MS = 12 * 60 * 60 * 1000;   // vigencia de una sesión
 const MAX_CODIGOS = 200;                    // códigos que se conservan por sesión
 const MAX_SESIONES_POR_DUENO = 3;           // computadores vinculados por usuario
 const CELULAR_ACTIVO_MS = 45 * 1000;        // "conectado" si envió señal hace poco
-const LARGO_MAX_CODIGO = 64;
+const COMPUTADOR_ACTIVO_MS = 60 * 1000;     // el PC consulta cada ≤25 s mientras escucha
+// Los QR de activos fijos traen un enlace completo (…/activos-fijos?codigo=AF-00001).
+const LARGO_MAX_CODIGO = 300;
 
 const sesiones = new Map();   // id -> sesión
 const porToken = new Map();   // token -> id
@@ -56,7 +58,7 @@ function normalizarCodigo(valor) {
  * Crea una sesión para `dueno` (cadena "tenant:usuarioId"). Si el usuario ya
  * tiene el máximo, se descarta la más antigua.
  */
-function crearSesion(dueno, { etiqueta = '' } = {}) {
+function crearSesion(dueno, { etiqueta = '', empresaId = null, db = null } = {}) {
   limpiarVencidas();
   const propias = [...sesiones.values()].filter((s) => s.dueno === dueno)
     .sort((a, b) => a.creada - b.creada);
@@ -71,6 +73,9 @@ function crearSesion(dueno, { etiqueta = '' } = {}) {
     creada: t,
     expira: t + DURACION_MS,
     ultimoCelular: 0,
+    ultimoComputador: t,
+    empresaId,
+    db,              // cliente Prisma del tenant (para mostrar el producto en el celular)
     secuencia: 0,
     codigos: [],
   };
@@ -106,6 +111,15 @@ function senalCelular(sesion) {
   const estabaConectado = celularConectado(sesion);
   sesion.ultimoCelular = ahora();
   if (!estabaConectado) eventos.emit(`cambio:${sesion.id}`);
+}
+
+/** El computador está escuchando (consulta larga en curso o reciente). */
+function senalComputador(sesion) {
+  sesion.ultimoComputador = ahora();
+}
+
+function computadorConectado(sesion) {
+  return ahora() - sesion.ultimoComputador < COMPUTADOR_ACTIVO_MS;
 }
 
 function celularConectado(sesion) {
@@ -179,6 +193,8 @@ module.exports = {
   cerrarSesion,
   senalCelular,
   celularConectado,
+  senalComputador,
+  computadorConectado,
   agregarCodigo,
   codigosDesde,
   estado,
