@@ -75,11 +75,13 @@ const LIMITE_PRODUCTOS_LITE = 200;
 // Crea en el catálogo, ANTES de aplicar los movimientos de venta, los
 // productos nuevos que el usuario pidió explícitamente agregar desde una
 // línea manual de POS/Factura/Nota de Venta (checkbox "Añadir al
-// catálogo" — ver PuntoVenta.jsx). Idempotente: si el código ya existe
+// catálogo" — ver PuntoVenta.jsx, FormFactura.jsx y FormNotaVenta.jsx). Idempotente: si el código ya existe
 // (fue creado por otra línea de la misma venta, o ya estaba en el
 // catálogo) no hace nada con él. Solo llamar en el sentido "aplicar"
 // (nunca al revertir/anular — ver aplicarMovimientosVentaDesdeDetalles).
-async function _asegurarProductosDesdeDetalles({ tx, empresaId, detalles }) {
+// Con el módulo de inventario apagado el producto igual se crea (sin control
+// de stock: inventariable false), para no tener que volver a escribirlo.
+async function _asegurarProductosDesdeDetalles({ tx, empresaId, detalles, inventariable = true }) {
   const porCodigo = new Map();
   for (const d of detalles) {
     if (!d?.crearEnCatalogo) continue;
@@ -117,7 +119,7 @@ async function _asegurarProductosDesdeDetalles({ tx, empresaId, detalles }) {
           nombre: String(d.descripcion || codigo).trim().slice(0, 300) || codigo,
           precioUnitario: Number(d.precioUnitario || 0),
           tarifaIva: Number(d.ivaPorcentaje ?? d.tarifaIva ?? 15),
-          inventariable: true,
+          inventariable,
           unidadMedida: 'UND',
         },
       });
@@ -140,11 +142,12 @@ async function aplicarMovimientosVentaDesdeDetalles({
   revertir = false,
 }) {
   const config = await asegurarConfiguracionSistemaEmpresa(empresaId, tx);
-  if (!config?.inventarioHabilitado) return [];
-
+  // Las líneas manuales marcadas "Añadir al catálogo" se guardan como producto
+  // siempre, también sin el módulo de inventario (antes se omitían).
   if (!revertir) {
-    await _asegurarProductosDesdeDetalles({ tx, empresaId, detalles });
+    await _asegurarProductosDesdeDetalles({ tx, empresaId, detalles, inventariable: Boolean(config?.inventarioHabilitado) });
   }
+  if (!config?.inventarioHabilitado) return [];
 
   // Buscar los productos ANTES de sumar cantidades (y no después, como
   // antes) — una línea vendida "por paquete" (detalle.esPaquete) descuenta

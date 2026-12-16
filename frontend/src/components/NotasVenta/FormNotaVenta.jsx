@@ -5,6 +5,7 @@
 // ====================================
 
 import { useState, useEffect, useRef } from 'react';
+import { completarCodigosManuales } from '../../utils/productoManual';
 import { useNavigate, useParams } from 'react-router-dom';
 import { format } from 'date-fns';
 import api from '../../services/api';
@@ -46,6 +47,8 @@ const PAGO_VACIO = { formaPago: 'Efectivo', monto: '', bancoId: '' };
 const DETALLE_VACIO = {
   descripcion: '', cantidad: '1', precioUnitario: '', descuento: '0',
   codigoPrincipal: '', codigoAuxiliar: '',
+  // Línea escrita a mano: por defecto se guarda como producto al emitir.
+  manual: true, crearEnCatalogo: true,
 };
 
 export default function FormNotaVenta() {
@@ -340,7 +343,7 @@ export default function FormNotaVenta() {
         direccion:    direccion    || undefined,
         email:        email        || undefined,
         clienteId:    clienteId    || undefined,
-        detalles:     detalles.map(d => ({
+        detalles:     completarCodigosManuales(detalles).map(d => ({
           descripcion:     d.descripcion,
           cantidad:        parseFloat(d.cantidad)       || 1,
           precioUnitario:  parseFloat(d.precioUnitario) || 0,
@@ -348,6 +351,7 @@ export default function FormNotaVenta() {
           codigoPrincipal: d.codigoPrincipal || undefined,
           codigoAuxiliar:  d.codigoAuxiliar  || undefined,
           ...(d.esPaquete && { esPaquete: true }),
+          ...(d.manual && d.crearEnCatalogo && { crearEnCatalogo: true }),
         })),
         formaPago: pagos.length === 1 ? pagos[0].formaPago : 'Mixto',
         pagos: pagos.length > 1
@@ -515,6 +519,13 @@ export default function FormNotaVenta() {
                         <input type="text" value={d.codigoPrincipal} style={{ width: '100%' }}
                           onChange={e => actualizarDetalle(idx, 'codigoPrincipal', e.target.value)}
                           placeholder="SRV001" />
+                        {d.manual && (
+                          <label className="fnv-check-catalogo" title="Al emitir, se crea como producto en Gestión de Productos (si el código no existe). Sin código, se genera uno.">
+                            <input type="checkbox" checked={!!d.crearEnCatalogo}
+                              onChange={e => actualizarDetalle(idx, 'crearEnCatalogo', e.target.checked)} />
+                            Añadir al catálogo
+                          </label>
+                        )}
                       </td>
                       <td>
                         <input type="text" value={d.descripcion} style={{ width: '100%' }}

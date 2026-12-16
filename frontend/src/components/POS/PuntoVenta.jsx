@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { completarCodigosManuales } from '../../utils/productoManual';
 import toast from 'react-hot-toast';
 import api from '../../services/api';
 import { useAuth } from '../../context/useAuth';
@@ -355,7 +356,9 @@ export default function PuntoVenta() {
   const agregarLineaManual = () => {
     setCarrito((prev) => [
       ...prev,
-      { uid: nuevoUid(), codigoPrincipal: '', descripcion: '', cantidad: 1, precioUnitario: 0, ivaPorcentaje: 15, descuento: 0, manual: true, crearEnCatalogo: false },
+      // Marcado por defecto: lo escrito a mano queda en Gestión de Productos
+      // para la próxima venta (se puede desmarcar para un cobro de una vez).
+      { uid: nuevoUid(), codigoPrincipal: '', descripcion: '', cantidad: 1, precioUnitario: 0, ivaPorcentaje: 15, descuento: 0, manual: true, crearEnCatalogo: true },
     ]);
   };
 
@@ -498,8 +501,11 @@ export default function PuntoVenta() {
       );
       return;
     }
+    // Líneas manuales para el catálogo sin código: se les genera uno (y se
+    // muestra en el carrito) en lugar de bloquear la venta.
     if (carrito.some((item) => item.crearEnCatalogo && !String(item.codigoPrincipal || '').trim())) {
-      toast.error('Para añadir una línea manual al catálogo necesita un código (revisa las líneas marcadas)');
+      setCarrito(completarCodigosManuales(carrito));
+      toast('Se generó el código de las líneas manuales que se guardarán en el catálogo. Revise y cobre de nuevo.', { icon: 'ℹ️' });
       return;
     }
     if (Number(descuentoGeneral || 0) > subtotalAntesDescGeneral) {

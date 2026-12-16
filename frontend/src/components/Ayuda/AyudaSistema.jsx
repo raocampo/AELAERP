@@ -200,7 +200,9 @@ const SECCIONES = [
             <tr><td>🔵 Enviada</td><td>Enviada al SRI, esperando autorización</td></tr>
             <tr><td>🟢 Autorizada</td><td>Autorizada por el SRI — tiene validez legal</td></tr>
             <tr><td>🔴 Rechazada</td><td>El SRI rechazó el comprobante — revisa los datos</td></tr>
-            <tr><td>⚫ Anulada</td><td>Anulada. Debes emitir una nueva si fue un error</td></tr>
+            <tr><td>⚫ Anulada con NC</td><td>Venta anulada con nota de crédito: la factura sigue vigente en el SRI y se declara junto con la NC</td></tr>
+            <tr><td>⚠️ Anular en el SRI</td><td>Venta anulada en AELA; falta anularla en el portal del SRI y confirmarlo</td></tr>
+            <tr><td>⚫ Anulada en el SRI</td><td>Anulada en el portal del SRI y confirmada en AELA</td></tr>
           </tbody>
         </table>
         <div className="ayuda-nota ayuda-nota-warning">
@@ -213,14 +215,14 @@ const SECCIONES = [
           <thead><tr><th>Mecanismo</th><th>Dónde se hace</th><th>Plazo</th></tr></thead>
           <tbody>
             <tr>
-              <td><strong>Anulación en línea</strong> (deja el comprobante como si nunca hubiera existido)</td>
-              <td>Directamente en el portal <strong>srienlinea.sri.gob.ec</strong>, con tu propia clave de acceso al SRI — <strong>no se hace desde AELA</strong></td>
-              <td>Hasta el día 7 del mes siguiente a la emisión. El receptor tiene 5 días hábiles para aceptarla; si no responde, queda sin efecto.</td>
+              <td><strong>Anulación en línea</strong> (la factura deja de existir como venta)</td>
+              <td>En el portal <strong>srienlinea.sri.gob.ec</strong>, con tu clave del SRI. En AELA eliges "Anularla en el portal del SRI" al anular y, después de hacerlo allí, pulsas <strong>"Confirmar anulación en el SRI"</strong> en el detalle de la factura.</td>
+              <td>Hasta el día 7 del mes siguiente a la emisión (el siguiente día hábil si cae en fin de semana o feriado). Las facturas <strong>no</strong> requieren aceptación del cliente (sí las notas de crédito, notas de débito y retenciones).</td>
             </tr>
             <tr>
-              <td><strong>Nota de Crédito</strong> (botón "🚫 Anular factura" o "📝 Nota de Crédito" en AELA)</td>
-              <td>En AELA — genera y transmite el documento al SRI automáticamente</td>
-              <td>Sin límite de tiempo (se eliminó el plazo de 12 meses)</td>
+              <td><strong>Nota de Crédito</strong> (opción "Emitir Nota de Crédito" al anular, o botón "📝 Nota de Crédito")</td>
+              <td>En AELA: genera y transmite el documento al SRI automáticamente</td>
+              <td>Es la única vía después del día 7. La factura <strong>sigue vigente</strong> en el SRI: se declara en su mes y la NC se resta en el mes en que se emite.</td>
             </tr>
           </tbody>
         </table>
@@ -540,6 +542,9 @@ const SECCIONES = [
           <li>Opcionalmente selecciona un <strong>margen de utilidad</strong> para calcular el PVP de cada producto automáticamente.</li>
           <li>Confirma. El sistema creará las entradas de stock y actualizará el PVP si seleccionaste un margen.</li>
         </ol>
+
+        <h4>Producto escrito a mano en una venta</h4>
+        <p>En el <strong>POS</strong>, <strong>Nueva factura</strong> y <strong>Nota de venta</strong>, una línea agregada a mano trae marcada la opción <strong>"Añadir al catálogo"</strong>: al emitir, se crea el producto (código, descripción, precio e IVA de la línea) para no volver a escribirlo. Si la línea no tiene código, AELA genera uno. Desmárcala para un cobro de una sola vez (por ejemplo, un flete). Con el inventario activo, el producto queda inventariable y la venta descuenta su stock; sin inventario, se guarda solo en el catálogo.</p>
 
         <h4>Productos inventariables</h4>
         <p>Para que un producto participe en el control de stock, debe estar marcado como <strong>Inventariable</strong> en el catálogo de productos. Ve a <em>Productos → editar producto → activar "Es inventariable"</em>.</p>

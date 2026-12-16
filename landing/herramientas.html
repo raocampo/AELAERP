@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=3" />
+  <link rel="stylesheet" href="style.css?v=4" />
 </head>
 <body>
 
@@ -37,10 +37,31 @@
         <li><a href="index.html#caracteristicas">Características</a></li>
         <li><a href="index.html#modulos">Módulos</a></li>
         <li><a href="index.html#planes">Planes</a></li>
-        <li><a href="herramientas.html" class="active">Herramientas SRI</a></li>
+        <li class="nav-dropdown">
+          <button type="button" class="nav-dropdown-btn active" aria-expanded="false" aria-haspopup="true">Recursos</button>
+          <div class="nav-dropdown-panel">
+            <div>
+              <div class="nav-dd-titulo">Herramientas SRI gratis</div>
+              <a class="nav-dd-item" href="herramientas.html#ruc"><span class="nav-dd-icono">🔎</span><span><strong>Consultar un RUC</strong><small>Datos públicos del catastro del SRI</small></span></a>
+              <a class="nav-dd-item" href="herramientas.html#clave"><span class="nav-dd-icono">🔑</span><span><strong>Comprobante por clave de acceso</strong><small>Verifica la autorización y descarga XML o PDF</small></span></a>
+              <a class="nav-dd-item" href="herramientas.html#xml"><span class="nav-dd-icono">📄</span><span><strong>XML a PDF</strong><small>El RIDE de una factura a partir de su XML</small></span></a>
+              <a class="nav-dd-item" href="herramientas.html#retenciones"><span class="nav-dd-icono">🧮</span><span><strong>Calculadora de retenciones</strong><small>Renta e IVA con los porcentajes vigentes</small></span></a>
+            </div>
+            <div>
+              <div class="nav-dd-titulo">Guías</div>
+              <a class="nav-dd-guia" href="guias.html#primeros-pasos">Primeros pasos: SRI y firma electrónica</a>
+              <a class="nav-dd-guia" href="guias.html#primera-factura">Emitir tu primera factura</a>
+              <a class="nav-dd-guia" href="guias.html#productos">Productos y catálogo</a>
+              <a class="nav-dd-guia" href="guias.html#pos-caja">POS y caja diaria</a>
+              <a class="nav-dd-guia" href="guias.html#sin-internet">Vender sin internet</a>
+              <a class="nav-dd-guia" href="guia-anular-factura.html">Anular factura o nota de crédito</a>
+              <a class="nav-dd-guia nav-dd-todas" href="guias.html">Todas las guías →</a>
+            </div>
+          </div>
+        </li>
         <li><a href="index.html#contacto">Contacto</a></li>
       </ul>
-      <a href="index.html#contacto" class="btn-nav">Solicitar Demo</a>
+      <a href="registro.html?plan=pro" class="btn-nav">Prueba gratis</a>
       <a href="#" class="btn-nav-login" id="btn-acceder" title="Ingresar al sistema">🔐 Acceder</a>
       <button class="nav-hamburger" id="hamburger" aria-label="Menú">☰</button>
     </div>
@@ -48,9 +69,12 @@
       <a href="index.html#caracteristicas">Características</a>
       <a href="index.html#modulos">Módulos</a>
       <a href="index.html#planes">Planes</a>
-      <a href="herramientas.html">Herramientas SRI</a>
+      <div class="nav-mobile-titulo">Recursos</div>
+      <a class="nav-mobile-sub" href="herramientas.html">Herramientas SRI gratis</a>
+      <a class="nav-mobile-sub" href="guias.html">Guías de uso</a>
+      <a class="nav-mobile-sub" href="guia-anular-factura.html">Anular factura o nota de crédito</a>
       <a href="index.html#contacto">Contacto</a>
-      <a href="index.html#contacto" class="btn-nav-mobile">Solicitar Demo</a>
+      <a href="registro.html?plan=pro" class="btn-nav-mobile">Prueba gratis</a>
       <a href="#" class="btn-nav-mobile-login" id="btn-acceder-mobile">🔐 Ya tengo cuenta — Acceder</a>
     </div>
   </nav>
@@ -159,6 +183,7 @@
   </footer>
 
   <script src="main.js"></script>
+  <script src="whatsapp.js"></script>
   <script src="herramientas.js"></script>
 </body>
 </html>

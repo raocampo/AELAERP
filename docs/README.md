@@ -4,6 +4,9 @@ Este directorio concentra la documentacion funcional y tecnica principal del pro
 
 ## Indice
 
+- `pendientes-2026-12-16-web-recursos-producto-manual.md`
+  - producto escrito a mano en POS/Factura/Nota de venta ahora se guarda en el catálogo (también sin inventario)
+  - web: WhatsApp flotante (número corregido), menú Recursos con herramientas y guías, "Prueba gratis"
 - `pendientes-2026-12-16-herramientas-sri-web.md`
   - página web: herramientas SRI gratuitas (consultar RUC, comprobante por clave de acceso, XML a PDF, calculadora de retenciones) y guía para anular una factura
   - backend público /api/herramientas con límite por IP, sin guardar datos

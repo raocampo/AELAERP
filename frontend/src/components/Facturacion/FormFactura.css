@@ -600,3 +600,17 @@
   .fact-busq-prod-bar { flex-direction: column; align-items: stretch; }
   .btn-busq-prod { width: 100%; }
 }
+
+/* Línea manual: "Añadir al catálogo de productos" en su propio renglón */
+.fact-det-row { flex-wrap: wrap; }
+.fact-check-catalogo {
+  flex: 1 0 100%;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 0 2px 2px;
+  font-size: 0.72rem;
+  color: #64748b;
+  cursor: pointer;
+}
+.fact-check-catalogo input[type="checkbox"] { width: auto; margin: 0; }

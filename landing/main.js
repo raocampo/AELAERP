@@ -129,3 +129,18 @@
   });
 
 })();
+
+// ── Menú "Recursos" desplegable: clic para abrir/cerrar (y teclado); en
+//    escritorio también se abre al pasar el mouse (CSS). ──
+(function () {
+  'use strict';
+  document.querySelectorAll('.nav-dropdown').forEach((dd) => {
+    const btn = dd.querySelector('.nav-dropdown-btn');
+    if (!btn) return;
+    const fijar = (abierto) => { dd.classList.toggle('abierto', abierto); btn.setAttribute('aria-expanded', String(abierto)); };
+    btn.addEventListener('click', (e) => { e.stopPropagation(); fijar(!dd.classList.contains('abierto')); });
+    document.addEventListener('click', (e) => { if (!dd.contains(e.target)) fijar(false); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fijar(false); });
+    dd.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => fijar(false)));
+  });
+})();

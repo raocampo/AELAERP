@@ -4,6 +4,7 @@
 // ====================================
 
 import { useState, useEffect, useRef } from 'react';
+import { completarCodigosManuales } from '../../utils/productoManual';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { format } from 'date-fns';
 import api from '../../services/api';
@@ -531,7 +532,9 @@ const FormFactura = () => {
   const actualizarDetalle = (idx, campo, valor) =>
     setDetalles(prev => prev.map((d, i) => i === idx ? { ...d, [campo]: valor } : d));
 
-  const agregarLineaVacia = () => setDetalles(prev => [...prev, { ...DETALLE_VACIO }]);
+  // Línea manual: por defecto se guarda como producto al emitir ("Añadir al
+  // catálogo"); se puede desmarcar para un cobro de una sola vez.
+  const agregarLineaVacia = () => setDetalles(prev => [...prev, { ...DETALLE_VACIO, manual: true, crearEnCatalogo: true }]);
 
   const eliminarDetalle = (idx) => {
     if (detalles.length === 0) return;
@@ -596,7 +599,7 @@ const FormFactura = () => {
         direccionComprador:          direccion    || undefined,
         emailComprador:              email        || undefined,
         telefonoComprador:           telefono     || undefined,
-        detalles: detallesConDescGeneral.map(d => ({
+        detalles: completarCodigosManuales(detallesConDescGeneral).map(d => ({
           codigoPrincipal: d.codigoPrincipal || 'SRV001',
           descripcion:     d.descripcion,
           cantidad:        parseFloat(d.cantidad)       || 1,
@@ -604,6 +607,7 @@ const FormFactura = () => {
           descuento:       parseFloat(d.descuento)      || 0,
           ivaPorcentaje:   parseInt(d.ivaPorcentaje)    || 0,
           ...(d.esPaquete && { esPaquete: true }),
+          ...(d.manual && d.crearEnCatalogo && { crearEnCatalogo: true }),
         })),
         pagos: pagos.map(p => ({
           formaPago:    p.codigoFormaPago,
@@ -869,6 +873,13 @@ const FormFactura = () => {
                     <button type="button" className="btn-icon danger"
                       style={{ flex: '0 0 20px', padding: '2px', fontSize: '0.75rem' }}
                       onClick={() => eliminarDetalle(idx)} title="Eliminar">✕</button>
+                    {det.manual && (
+                      <label className="fact-check-catalogo" title="Al emitir, se crea como producto en Gestión de Productos (si el código no existe). Sin código, se genera uno.">
+                        <input type="checkbox" checked={!!det.crearEnCatalogo}
+                          onChange={e => actualizarDetalle(idx, 'crearEnCatalogo', e.target.checked)} />
+                        Añadir al catálogo de productos
+                      </label>
+                    )}
                   </div>
                 );
               })

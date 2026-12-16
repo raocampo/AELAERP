@@ -1255,3 +1255,58 @@ a.feature-card { display: block; color: inherit; }
 a.feature-card:hover { border-color: var(--blue-l); transform: translateY(-2px); }
 /* En la calculadora los campos van dentro de <label> en columna: sin flex-basis. */
 .hz-grid input, .hz-grid select { flex: none; width: 100%; }
+
+/* ── WHATSAPP FLOTANTE (whatsapp.js) ── */
+.wa-flotante { position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 150; display: flex; align-items: center; gap: .6rem; }
+.wa-boton {
+  width: 58px; height: 58px; border-radius: 50%; background: #25D366; display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 6px 20px rgba(37,211,102,.45); transition: transform .15s;
+}
+.wa-boton:hover { transform: scale(1.06); }
+.wa-aviso {
+  display: flex; align-items: center; gap: .5rem; background: #25D366; color: #fff; border-radius: 12px; padding: .55rem .6rem .55rem .9rem;
+  box-shadow: 0 6px 20px rgba(0,0,0,.15);
+}
+.wa-aviso a { color: #fff; display: flex; flex-direction: column; line-height: 1.25; }
+.wa-aviso a strong { font-size: .92rem; }
+.wa-aviso a span { font-size: .78rem; opacity: .95; }
+.wa-aviso-cerrar { background: none; border: 0; color: #fff; font-size: 1.2rem; line-height: 1; cursor: pointer; padding: 0 .2rem; }
+/* El botón "volver arriba" sube para no tapar el de WhatsApp */
+#scroll-top { bottom: 5.5rem; right: 1.85rem; }
+@media (max-width: 640px) { .wa-aviso { display: none; } .wa-boton { width: 52px; height: 52px; } }
+
+/* ── MENÚ RECURSOS (desplegable) ── */
+.nav-links { align-items: center; }
+.nav-dropdown { position: relative; }
+.nav-dropdown-btn {
+  background: none; border: 0; font: inherit; color: var(--muted); font-size: .9rem; font-weight: 500; cursor: pointer;
+  display: flex; align-items: center; gap: .3rem; padding: 0;
+}
+.nav-dropdown-btn:hover, .nav-dropdown.abierto .nav-dropdown-btn, .nav-dropdown-btn.active { color: var(--blue); }
+.nav-dropdown-btn::after { content: '▾'; font-size: .75rem; transition: transform .2s; }
+.nav-dropdown.abierto .nav-dropdown-btn::after { transform: rotate(180deg); }
+.nav-dropdown-panel {
+  position: absolute; top: calc(100% + 14px); left: 50%; transform: translateX(-50%); width: 620px; max-width: 90vw;
+  background: #fff; border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 18px 40px rgba(15,23,42,.14);
+  display: none; grid-template-columns: 1.15fr 1fr; gap: 1rem 1.5rem; padding: 1.2rem 1.4rem;
+}
+.nav-dropdown-panel::before { content: ''; position: absolute; top: -14px; left: 0; right: 0; height: 14px; }
+.nav-dropdown.abierto .nav-dropdown-panel { display: grid; }
+@media (hover: hover) { .nav-dropdown:hover .nav-dropdown-panel { display: grid; } }
+.nav-dd-titulo { font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: .35rem; }
+.nav-dd-item { display: flex; gap: .6rem; padding: .45rem .5rem; border-radius: 8px; color: var(--text) !important; }
+.nav-dd-item:hover { background: var(--surf2); }
+.nav-dd-icono { font-size: 1.05rem; line-height: 1.4; }
+.nav-dd-item strong { display: block; font-size: .88rem; font-weight: 600; }
+.nav-dd-item small { display: block; color: var(--muted); font-size: .78rem; line-height: 1.35; }
+.nav-dd-guia { display: block; padding: .4rem .5rem; border-radius: 8px; font-size: .88rem; color: var(--text) !important; }
+.nav-dd-guia:hover { background: var(--surf2); }
+.nav-dd-todas { color: var(--blue) !important; font-weight: 600; }
+/* Menú móvil: sección Recursos */
+.nav-mobile-titulo { font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); padding: .6rem 0 .2rem; }
+.nav-mobile a.nav-mobile-sub { padding-left: .9rem; font-size: .92rem; }
+/* Índice de las guías */
+.guia-indice { display: flex; flex-direction: column; gap: .3rem; padding: 1rem 1.2rem; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); margin-bottom: .5rem; }
+.guia-indice a { font-weight: 500; }
+/* Al saltar a una sección (#primeros-pasos…), el título no queda bajo el menú fijo */
+.guia h2[id] { scroll-margin-top: 90px; }
