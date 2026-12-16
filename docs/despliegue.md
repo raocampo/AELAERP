@@ -18,15 +18,11 @@
 |---|---|---|---|
 | Backend | https://aelaerp-production.up.railway.app | Railway (servicio `hopeful-cat`) | Sí |
 | Sistema (frontend) | https://aela.corpsimtelec.com | Vercel, proyectos `aelaerp` y `aelaerp-x5iy` | Sí |
-| Página web (landing) | https://aelaerp.corpsimtelec.com | Vercel, **tercer proyecto** (no es ninguno de los dos anteriores) | **No**: su última publicación es del 2026-12-10 |
+| Página web (landing) | https://aelaerp.corpsimtelec.com | Vercel, proyecto `aela-erp` (Root Directory `landing`) | Sí, desde el 2026-12-16; solo cuando cambia algo en `landing/` ("Skip deployments") |
 
 El dominio `aela.ec` del diagrama de abajo todavía no existe.
 
-**Para que la landing se publique sola con cada push**, en Vercel abra el
-proyecto que tiene el dominio `aelaerp.corpsimtelec.com` y en
-*Settings → Git* conéctelo al repositorio `raocampo/AELAERP`, rama `main`,
-con *Root Directory* `landing`, sin comando de build ni directorio de
-salida. La landing es HTML/CSS/JS puro y no necesita `vercel.json`.
+Hasta el 2026-12-16 la landing se publicaba a mano ("Vercel Drop"). Ese día el usuario conectó el proyecto `aela-erp` a GitHub con Root Directory `landing`. Como está activado "Skip deployments", un commit sin cambios en `landing/` no la publica: para forzarla hay que tocar un archivo de `landing/`.
 
 **Cómo verificar un despliegue**:
 - Backend: una ruta pública nueva debe responder; por ejemplo,
@@ -37,8 +33,8 @@ salida. La landing es HTML/CSS/JS puro y no necesita `vercel.json`.
 **Incidente 2026-12-10 → 2026-12-16**: Railway y la landing dejaron de
 recibir despliegues desde GitHub. Los commits `bcabf0f`, `d9f72df` y
 `be37a91` quedaron sin desplegar hasta que un commit vacío (`b5a18c4`)
-volvió a disparar Railway el 16-dic a las 09:41. La landing sigue
-pendiente (ver arriba).
+volvió a disparar Railway el 16-dic a las 09:41. La landing quedó publicada
+desde GitHub ese mismo día con el commit `572cf23`.
 
 ## Diagrama de comunicación
 

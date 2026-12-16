@@ -98,8 +98,15 @@ router.get('/ruc/:ruc', limiteSri, async (req, res) => {
     return res.status(400).json({ ok: false, error: 'Ingrese un RUC de 13 dígitos que termine en 001' });
   }
   try {
-    const datos = await consultarContribuyenteSri(ruc);
-    if (!datos) return res.status(404).json({ ok: false, error: 'El SRI no tiene registrado ese RUC' });
+    // El catastro del SRI a veces responde vacío por un momento: un reintento.
+    let datos = await consultarContribuyenteSri(ruc);
+    if (!datos) {
+      await new Promise((r) => setTimeout(r, 1200));
+      datos = await consultarContribuyenteSri(ruc);
+    }
+    if (!datos) {
+      return res.status(404).json({ ok: false, error: 'El SRI no devolvió datos para ese RUC. Verifique el número; si está seguro de que existe, el servicio del SRI puede estar lento: intente de nuevo en unos segundos.' });
+    }
     const c = parsearContribuyenteSri(datos, ruc) || {};
     // Solo datos de identificación tributaria: sin correo ni teléfono.
     res.json({
