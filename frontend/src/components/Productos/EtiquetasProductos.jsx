@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
+import { avisarProductoNoEncontrado } from '../../utils/avisoProductoNoEncontrado';
 import api from '../../services/api';
 import { enviarBufferUSB } from '../../utils/impresoraUsb';
 import BotonEscaner from '../shared/BotonEscaner';
@@ -71,7 +72,7 @@ export default function EtiquetasProductos() {
       ) || (items.length === 1 ? items[0] : null);
       if (!p) {
         if (items.length > 1) { setBusqueda(codigo); toast('Varios productos coinciden. Elija uno de la lista.'); }
-        else toast.error(`No se encontró un producto con el código ${codigo}`);
+        else avisarProductoNoEncontrado(codigo);
         return;
       }
       setLista((prev) => (prev.some((item) => item.productoId === p.id)

@@ -178,7 +178,7 @@ export default function LectorCelular() {
                   )}
                   {x.estado === 'ok' && x.producto === null && (
                     <span className="lc-producto lc-producto-no">
-                      ⚠ No está en el catálogo. Créelo en Productos con este código (o como código auxiliar).
+                      ⚠ Aún no está en el catálogo. Con Productos abierto en el computador, se carga en el formulario de nuevo producto.
                     </span>
                   )}
                   {x.estado === 'ok' && !x.pcConectado && (

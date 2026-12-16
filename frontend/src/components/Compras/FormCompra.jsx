@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
+import { avisarProductoNoEncontrado } from '../../utils/avisoProductoNoEncontrado';
 import api from '../../services/api';
 import { useAuth } from '../../context/useAuth';
 import { toInputFecha, hoyLocal } from '../../utils/fecha';
@@ -352,7 +353,7 @@ export default function FormCompra() {
       if (exacto) { agregarLineaDesdeProducto(exacto); return; }
       if (items.length === 1) { agregarLineaDesdeProducto(items[0]); return; }
       if (items.length > 1) { toast('Varios productos coinciden — usa un código más específico'); return; }
-      toast.error(`No se encontró un producto con el código ${codigo}`);
+      avisarProductoNoEncontrado(codigo);
     } catch {
       toast.error('Error al buscar el producto');
     }

@@ -10,6 +10,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { format } from 'date-fns';
 import api from '../../services/api';
 import toast from 'react-hot-toast';
+import { avisarProductoNoEncontrado } from '../../utils/avisoProductoNoEncontrado';
 import { parseFechaLocal } from '../../utils/fecha';
 import { requiereBanco } from '../../utils/formasPago';
 import { useBancos } from '../../hooks/useBancos';
@@ -273,7 +274,7 @@ export default function FormNotaVenta() {
       if (items.length === 1) { agregarDesdeProducto(items[0]); return; }
       if (leido) {
         setBusqProd(codigo);
-        if (!items.length) toast.error(`No se encontró un producto con el código ${codigo}`);
+        if (!items.length) avisarProductoNoEncontrado(codigo);
       }
       setProdResults(items);
       setProdDropOpen(items.length > 0);

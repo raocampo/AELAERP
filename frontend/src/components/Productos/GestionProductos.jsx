@@ -6,7 +6,11 @@ import { descargarCsv } from '../../utils/exportCsv';
 import { IcEditar, IcEliminar } from '../../utils/icons';
 import { adivinarUnidadesDesdeNombre } from '../../utils/adivinarPaquete';
 import { CODIGOS_MATERIALES_CONSTRUCCION, materialConstruccionPorCodigo } from '../../utils/catalogosSri';
+import { useSearchParams } from 'react-router-dom';
 import DropZone from '../shared/DropZone';
+import BotonEscaner from '../shared/BotonEscaner';
+import { useLectorCodigo } from '../../context/useLectorCodigo';
+import { campoDestinoLector, NOMBRE_CAMPO_CODIGO as NOMBRE_CAMPO } from '../../utils/lectorProducto';
 import './GestionProductos.css';
 
 const FORM_INICIAL = {
@@ -52,7 +56,12 @@ export default function GestionProductos({ initialTab = 'catalogo' }) {
   const [guardando, setGuardando] = useState(false);
   const [guardandoMovimiento, setGuardandoMovimiento] = useState(false);
   const [busqueda, setBusqueda] = useState('');
-  const [form, setForm] = useState(FORM_INICIAL);
+  // /productos?nuevo=<código>: viene del aviso "Crear producto" de POS, factura, compras…
+  const [searchParams, setSearchParams] = useSearchParams();
+  const codigoNuevoUrl = searchParams.get('nuevo');
+  const [form, setForm] = useState(() => (codigoNuevoUrl ? { ...FORM_INICIAL, codigoPrincipal: codigoNuevoUrl.slice(0, 50) } : FORM_INICIAL));
+  // Campo de código que llenan la cámara o el celular (null = automático).
+  const [campoLector, setCampoLector] = useState(null);
   const [movimientoForm, setMovimientoForm] = useState(MOVIMIENTO_INICIAL);
   const [archivoExcel, setArchivoExcel] = useState(null);
   const [archivoXml, setArchivoXml] = useState(null);
@@ -63,7 +72,7 @@ export default function GestionProductos({ initialTab = 'catalogo' }) {
   const [resultadoImportacion, setResultadoImportacion] = useState(null);
   const [exportandoInv, setExportandoInv] = useState(false);
   const [exportandoInvExcel, setExportandoInvExcel] = useState(false);
-  const [modalProducto,   setModalProducto]   = useState(false);
+  const [modalProducto,   setModalProducto]   = useState(() => Boolean(codigoNuevoUrl));
   const [modalMovimiento, setModalMovimiento] = useState(false);
   // Fusionar productos duplicados (2026-09-15)
   const [modalFusion, setModalFusion] = useState(null); // producto origen (duplicado) o null
@@ -137,7 +146,63 @@ export default function GestionProductos({ initialTab = 'catalogo' }) {
     [productos],
   );
 
-  const limpiarForm = () => setForm(FORM_INICIAL);
+  const limpiarForm = () => { setForm(FORM_INICIAL); setCampoLector(null); };
+
+  // Quitar ?nuevo= de la dirección una vez abierto el formulario.
+  useEffect(() => {
+    if (searchParams.get('nuevo')) {
+      setSearchParams((p) => { p.delete('nuevo'); return p; }, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
+
+  const abrirNuevoConCodigo = (codigo) => {
+    setForm({ ...FORM_INICIAL, codigoPrincipal: String(codigo || '').slice(0, 50) });
+    setCampoLector(null);
+    setModalProducto(true);
+  };
+
+  /** Busca otro producto que ya use ese código (principal o auxiliar). */
+  const productoConCodigo = async (codigo, exceptoId) => {
+    const r = await api.get('/productos/buscar', { params: { q: codigo } });
+    const buscado = codigo.toUpperCase();
+    return (r.data?.data || []).find((p) => p.id !== exceptoId
+      && [p.codigoPrincipal, p.codigoAuxiliar].some((c) => String(c || '').trim().toUpperCase() === buscado)) || null;
+  };
+
+  /** Pone un código leído (cámara o celular) en el campo indicado del formulario. */
+  const ponerCodigoLeido = async (campo, valor) => {
+    const codigo = String(valor || '').trim().slice(0, 50);
+    if (!codigo) return;
+    setForm((prev) => ({ ...prev, [campo]: codigo }));
+    try {
+      const otro = await productoConCodigo(codigo, form.id);
+      if (otro) toast(`Atención: el código ${codigo} ya lo usa "${otro.nombre}".`, { icon: '⚠️', duration: 6000 });
+      else toast.success(`${NOMBRE_CAMPO[campo]}: ${codigo}`);
+    } catch { /* sin verificación: el backend valida al guardar */ }
+  };
+
+  // Celular vinculado (📱 Lector celular):
+  //  - con el formulario abierto, llena el código principal o el auxiliar;
+  //  - con el formulario cerrado, busca el producto o abre "Nuevo producto" con ese código.
+  useLectorCodigo(async (valor) => {
+    const codigo = String(valor || '').trim();
+    if (!codigo) return;
+    if (modalProducto) { ponerCodigoLeido(campoDestinoLector(form, campoLector), codigo); return; }
+    try {
+      const existente = await productoConCodigo(codigo);
+      if (existente) {
+        setTab('catalogo');
+        setBusqueda(codigo);
+        cargar({ busquedaActual: codigo });
+        toast.success(`Ya existe: ${existente.nombre}`);
+      } else {
+        abrirNuevoConCodigo(codigo);
+        toast(`Código ${codigo} nuevo: complete los datos del producto.`, { icon: '🆕' });
+      }
+    } catch {
+      abrirNuevoConCodigo(codigo);
+    }
+  });
 
   const editarProducto = (producto) => {
     setForm({
@@ -163,6 +228,7 @@ export default function GestionProductos({ initialTab = 'catalogo' }) {
       visibleEnMenu: Boolean(producto.visibleEnMenu),
       ordenMenu: producto.ordenMenu ?? 0,
     });
+    setCampoLector(null);
     setModalProducto(true);
   };
 
@@ -865,14 +931,36 @@ export default function GestionProductos({ initialTab = 'catalogo' }) {
               <button className="prod-modal-close" onClick={() => setModalProducto(false)}>✕</button>
             </div>
             <form className="prod-form prod-modal-body" onSubmit={guardarProducto}>
-              <label>
-                <span>Código principal</span>
-                <input value={form.codigoPrincipal} onChange={(e) => setForm((prev) => ({ ...prev, codigoPrincipal: e.target.value }))} required />
-              </label>
-              <label>
-                <span>Código auxiliar</span>
-                <input value={form.codigoAuxiliar} list="codigos-materiales-construccion"
-                  onChange={(e) => setForm((prev) => ({ ...prev, codigoAuxiliar: e.target.value }))} />
+              <div className="prod-lector-destino full">
+                <span>📷 / 📱 El código leído se carga en:</span>
+                {[['', 'Automático'], ['codigoPrincipal', 'Principal'], ['codigoAuxiliar', 'Auxiliar']].map(([valor, texto]) => (
+                  <button key={texto} type="button"
+                    className={`prod-lector-chip ${(campoLector || '') === valor ? 'activo' : ''}`}
+                    onClick={() => setCampoLector(valor || null)}>
+                    {texto}
+                  </button>
+                ))}
+                <small>Ahora: <strong>{NOMBRE_CAMPO[campoDestinoLector(form, campoLector)]}</strong></small>
+              </div>
+              <div className="prod-campo-codigo">
+                <label htmlFor="prod-codigo-principal"><span>Código principal</span></label>
+                <div className="prod-codigo-fila">
+                  <input id="prod-codigo-principal" value={form.codigoPrincipal} required
+                    onFocus={() => setCampoLector('codigoPrincipal')}
+                    onChange={(e) => setForm((prev) => ({ ...prev, codigoPrincipal: e.target.value }))} />
+                  <BotonEscaner texto="" continuo={false} titulo="Leer el código principal"
+                    onCodigo={(c) => ponerCodigoLeido('codigoPrincipal', c)} />
+                </div>
+              </div>
+              <div className="prod-campo-codigo">
+                <label htmlFor="prod-codigo-auxiliar"><span>Código auxiliar</span></label>
+                <div className="prod-codigo-fila">
+                  <input id="prod-codigo-auxiliar" value={form.codigoAuxiliar} list="codigos-materiales-construccion"
+                    onFocus={() => setCampoLector('codigoAuxiliar')}
+                    onChange={(e) => setForm((prev) => ({ ...prev, codigoAuxiliar: e.target.value }))} />
+                  <BotonEscaner texto="" continuo={false} titulo="Leer el código auxiliar"
+                    onCodigo={(c) => ponerCodigoLeido('codigoAuxiliar', c)} />
+                </div>
                 <datalist id="codigos-materiales-construccion">
                   {CODIGOS_MATERIALES_CONSTRUCCION.map((m) => <option key={m.codigo} value={m.codigo}>{m.descripcion}</option>)}
                 </datalist>
@@ -881,7 +969,7 @@ export default function GestionProductos({ initialTab = 'catalogo' }) {
                     Material de construcción SRI: {materialConstruccionPorCodigo(form.codigoAuxiliar).descripcion}
                   </small>
                 )}
-              </label>
+              </div>
               <label className="full">
                 <span>Nombre</span>
                 <input value={form.nombre} onChange={(e) => setForm((prev) => ({ ...prev, nombre: e.target.value }))} required />

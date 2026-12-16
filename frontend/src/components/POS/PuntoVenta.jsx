@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { completarCodigosManuales } from '../../utils/productoManual';
 import toast from 'react-hot-toast';
+import { avisarProductoNoEncontrado } from '../../utils/avisoProductoNoEncontrado';
 import api from '../../services/api';
 import { useAuth } from '../../context/useAuth';
 import { abrirBlobEnNuevaPestana } from '../../utils/exportCsv';
@@ -399,7 +400,7 @@ export default function PuntoVenta() {
         return;
       }
 
-      toast.error(`No se encontró un producto con el código ${codigo}`);
+      avisarProductoNoEncontrado(codigo);
     } catch (error) {
       toast.error(error.response?.data?.mensaje || 'No se pudo buscar el producto por código');
     }

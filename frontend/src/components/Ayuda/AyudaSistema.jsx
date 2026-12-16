@@ -412,6 +412,15 @@ const SECCIONES = [
           <li>Toque <strong>Comenzar a escanear</strong>. Cada código que lea el celular aparece en la pantalla abierta del computador (POS, factura, compra, etiquetas…).</li>
           <li>El punto del botón se pone <strong>verde</strong> cuando el celular está conectado. Para terminar, use <strong>Desvincular</strong>.</li>
         </ol>
+
+        <h4>3. Ingresar productos nuevos con el lector</h4>
+        <ol>
+          <li>Abra <strong>Inventario → Productos</strong> en el computador (con el celular vinculado) y lea el código del artículo.</li>
+          <li>Si el producto ya existe, se muestra en la lista. Si es nuevo, se abre <strong>Nuevo producto</strong> con el código cargado en el <strong>Código principal</strong>.</li>
+          <li>Si lee un segundo código, va al <strong>Código auxiliar</strong>. Puede elegir el campo con los botones <em>Automático / Principal / Auxiliar</em> o tocando el campo. Cada campo tiene también su botón 📷.</li>
+          <li>Si el código ya lo usa otro producto, el sistema le avisa antes de guardar.</li>
+        </ol>
+        <p>En POS, factura, nota de venta, compras y etiquetas, cuando un código no existe aparece el aviso con el botón <strong>+ Crear producto con este código</strong>: abre Productos en otra pestaña con el código cargado, sin perder la venta en curso.</p>
         <div className="ayuda-nota">
           💡 El enlace del QR funciona solo para su usuario y caduca en 12 horas. Si alguien más lo vio, use <strong>Nuevo QR</strong>. En Etiquetas, leer el mismo producto varias veces suma una etiqueta por lectura.
         </div>

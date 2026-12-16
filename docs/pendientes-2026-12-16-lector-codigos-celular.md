@@ -108,3 +108,26 @@ Prueba del usuario con un celular real: el código `7861111431144` se envió, pe
     los últimos 60 s (`computadorConectado`).
 - La cancelación de la espera ahora usa `res.on('close')` (más fiable que
   `req.on('close')`).
+
+## Ingresar productos con el lector (mismo día, 3.ª entrega)
+
+Pedido: al crear un producto, el código leído debe cargarse en el código principal
+o en el auxiliar, para ingresar el catálogo y luego probar los otros módulos.
+
+- `GestionProductos.jsx`:
+  - formulario con botón 📷 en **Código principal** y en **Código auxiliar**;
+  - selector *Automático / Principal / Auxiliar* (automático = primero vacío,
+    principal → auxiliar; tocar un campo lo elige). `utils/lectorProducto.js`;
+  - el celular vinculado llena el campo elegido; avisa si el código ya lo usa otro
+    producto;
+  - con el formulario cerrado, leer un código busca el producto (si existe) o abre
+    **Nuevo producto** con ese código;
+  - `/productos?nuevo=<código>` abre el formulario con el código cargado.
+- POS, Factura, Nota de venta, Compras y Etiquetas: el aviso "No se encontró…"
+  trae el botón **+ Crear producto con este código** (`utils/avisoProductoNoEncontrado.jsx`),
+  que abre Productos en otra pestaña (`noopener`, para que esa pestaña no copie la
+  vinculación del celular y no reciba los códigos dos veces).
+- Prueba real (Chrome + cámara simulada + base temporal): código nuevo → formulario
+  con principal `7869998887771`; segundo código → auxiliar `AUX-555`; guardar;
+  leer de nuevo → no abre formulario y el celular muestra "Producto de prueba
+  lector · $2.50"; `?nuevo=7861111431144` precarga el código.

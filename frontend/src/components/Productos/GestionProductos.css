@@ -156,6 +156,39 @@
   grid-column: 1 / -1;
 }
 
+/* Códigos con lector (cámara o celular) */
+.prod-campo-codigo { display: flex; flex-direction: column; gap: 7px; }
+.prod-campo-codigo label span { font-size: 0.9rem; color: #64748b; font-weight: 600; }
+.prod-codigo-fila { display: flex; gap: 6px; }
+.prod-codigo-fila input { flex: 1; min-width: 0; }
+.prod-codigo-fila .btn-escaner-camara { min-height: auto; border-radius: 10px; }
+
+.prod-lector-destino {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 0.82rem;
+  color: #475569;
+  background: #f8fafc;
+  border: 1px dashed #cbd5e1;
+  border-radius: 10px;
+  padding: 6px 10px;
+}
+
+.prod-lector-chip {
+  border: 1px solid #cbd5e1;
+  background: #fff;
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 0.8rem;
+  cursor: pointer;
+  color: #334155;
+}
+
+.prod-lector-chip.activo { background: #7c3aed; border-color: #7c3aed; color: #fff; }
+.prod-lector-destino small { margin-left: auto; color: #64748b; }
+
 .prod-check {
   flex-direction: row;
   align-items: center;
