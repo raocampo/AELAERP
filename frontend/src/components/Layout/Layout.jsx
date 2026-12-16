@@ -204,6 +204,7 @@ const GRUPOS_MENU = [
       { to: '/configuracion-sistema',      icon: '🛠️', label: 'Config Sistema', permiso: 'sistema.configurar' },
       { to: '/configuracion/utilidades',   icon: '📊', label: 'Utilidades',     permiso: 'sistema.configurar' },
       { to: '/configuracion/sucursales',   icon: '🏬', label: 'Sucursales y Puntos de Venta', permiso: 'sucursales.gestionar', modulo: 'sucursalesHabilitado' },
+      { to: '/asistente-ia',              icon: '🤖', label: 'Asistente IA' },
       { to: '/suscripcion',               icon: '💳', label: 'Mi Suscripción',  permiso: 'sistema.configurar' },
     ],
   },

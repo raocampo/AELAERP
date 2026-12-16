@@ -955,6 +955,9 @@ const FIXES = [
   fs.readFileSync(path.join(__dirname, '../prisma/migrations/20261205000000_activos_fijos_venta_superavit/migration.sql'), 'utf8'),
   // Bajas de inventario con su respaldo (2026-12-04).
   fs.readFileSync(path.join(__dirname, '../prisma/migrations/20261206000000_bajas_inventario/migration.sql'), 'utf8'),
+  // Claves de asistentes de IA — servidor MCP (2026-12-16). La tabla también
+  // se crea sola al primer uso (utils/mcpTokens.js).
+  ...require('../utils/mcpTokens').SQL_TABLA,
   // Modo de anulación de facturas (2026-12-15): NC no anula la factura ante el SRI.
   fs.readFileSync(path.join(__dirname, '../prisma/migrations/20261215000000_facturas_modo_anulacion/migration.sql'), 'utf8'),
 ];

@@ -401,6 +401,33 @@ const SECCIONES = [
     ),
   },
   {
+    id: 'asistente-ia',
+    icono: '🤖',
+    titulo: 'Asistente IA — consultar AELA desde Claude, ChatGPT o Cursor',
+    contenido: (
+      <div className="ayuda-contenido">
+        <p>AELA se puede conectar con asistentes de inteligencia artificial compatibles con <strong>MCP</strong> (Model Context Protocol) para hacer preguntas en lenguaje natural: <em>“¿cuánto vendí este mes?”</em>, <em>“¿quién me debe más?”</em>, <em>“¿qué compras esperan el check del contador?”</em>.</p>
+        <h4>Cómo conectarlo</h4>
+        <ol>
+          <li>Ve a <strong>Configuración → 🤖 Asistente IA</strong> y crea una clave. Cópiala: solo se muestra una vez.</li>
+          <li>Elige tu asistente (Claude Code, Claude Desktop o Cursor/VS Code) y copia la configuración que te da la pantalla.</li>
+          <li>Pregunta. El asistente consulta AELA por ti y te responde con los datos reales.</li>
+        </ol>
+        <h4>Qué puede consultar</h4>
+        <ul>
+          <li>Resumen de ventas del período (IVA, formas de cobro, notas de crédito, mejores clientes).</li>
+          <li>Facturas y su estado en el SRI, con el error si fueron rechazadas, el envío por correo y el saldo.</li>
+          <li>Clientes, cuentas por cobrar y estado de cuenta.</li>
+          <li>Productos, precios, existencias y stock bajo.</li>
+          <li>Compras del período y cuáles cuentan en la declaración o esperan el check del contador.</li>
+        </ul>
+        <div className="ayuda-nota">
+          🔒 Es de <strong>solo lectura</strong>: el asistente no puede emitir, anular ni modificar nada, y solo ve lo que tu rol permite en la empresa donde creaste la clave. Trata la clave como una contraseña y revócala desde la misma pantalla si ya no la usas (máximo 5 claves activas por usuario).
+        </div>
+      </div>
+    ),
+  },
+  {
     id: 'lector-celular',
     icono: '📷',
     titulo: 'Leer códigos de barras con la cámara o el celular',

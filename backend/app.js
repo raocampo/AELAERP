@@ -101,6 +101,7 @@ app.use('/api/registro', registroRoutes);
 // Herramientas SRI gratuitas de la página web (sin sesión, con límite por IP).
 app.use('/api/herramientas', require('./routes/herramientasPublicas'));
 app.use('/api/lector-remoto', require('./routes/lectorRemoto')); // celular como lector de códigos
+app.use('/api/mcp', require('./routes/mcp')); // asistentes de IA (MCP, solo lectura)
 app.use('/api/auth', authRoutes);
 app.use('/api/usuarios', usuariosRoutes);
 app.use('/api/empresas', empresasRoutes);

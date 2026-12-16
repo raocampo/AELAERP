@@ -4,6 +4,9 @@ Este directorio concentra la documentacion funcional y tecnica principal del pro
 
 ## Indice
 
+- `pendientes-2026-12-16-asistente-ia-mcp.md`
+  - comparación con fiscalbase.io; servidor MCP de solo lectura (/api/mcp) para Claude, ChatGPT, Cursor
+  - claves por usuario (Configuración → 🤖 Asistente IA), 10 herramientas, permisos por rol
 - `pendientes-2026-12-16-compras-contador-lote.md`
   - Compras: selección en lote (página o todas las del filtro) y check del contador para la declaración por RUC/proveedor
   - resumen ✅ cuentan / ⏳ falta check / 🚫 no cuentan, filtro Declaración, POST /api/compras/lote con auditoría

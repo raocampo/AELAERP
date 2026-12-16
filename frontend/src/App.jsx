@@ -83,6 +83,7 @@ const ComprobantePublico = lazy(() => import('./components/Facturacion/Comproban
 const LectorCelular = lazy(() => import('./components/Lector/LectorCelular'));
 const ConfiguracionSistema = lazy(() => import('./components/Sistema/ConfiguracionSistema'));
 const TablaUtilidades      = lazy(() => import('./components/Configuracion/TablaUtilidades'));
+const AsistenteIA          = lazy(() => import('./components/AsistenteIA/AsistenteIA'));
 const Sucursales           = lazy(() => import('./components/Configuracion/Sucursales'));
 const ListaFacturas = lazy(() => import('./components/Facturacion/ListaFacturas'));
 const FormFactura = lazy(() => import('./components/Facturacion/FormFactura'));
@@ -326,6 +327,7 @@ function App() {
                 <Route path="configuracion-sistema" element={<PermissionRoute permission="sistema.configurar"><ConfiguracionSistema /></PermissionRoute>} />
                 <Route path="configuracion/utilidades" element={<PermissionRoute permission="sistema.configurar"><TablaUtilidades /></PermissionRoute>} />
                 <Route path="configuracion/sucursales" element={<PermissionRoute permission="sucursales.gestionar"><Sucursales /></PermissionRoute>} />
+                <Route path="asistente-ia" element={<AsistenteIA />} />
                 <Route path="suscripcion" element={<PagarSuscripcion />} />
 
                 {/* Hub financiero — Medium y Pro */}
