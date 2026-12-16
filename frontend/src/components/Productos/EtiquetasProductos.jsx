@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { avisarProductoNoEncontrado } from '../../utils/avisoProductoNoEncontrado';
+import CrearProductoRapido from '../shared/CrearProductoRapido';
 import api from '../../services/api';
 import { enviarBufferUSB } from '../../utils/impresoraUsb';
 import BotonEscaner from '../shared/BotonEscaner';
@@ -10,6 +10,8 @@ import '../Compras/ListaCompras.css';
 
 export default function EtiquetasProductos() {
   const navigate = useNavigate();
+  // Código leído que no existe: abre la ventana "Crear producto" con él.
+  const [codigoNuevo, setCodigoNuevo] = useState(null);
   const [busqueda, setBusqueda] = useState('');
   const [resultados, setResultados] = useState([]);
   const [buscando, setBuscando] = useState(false);
@@ -72,7 +74,7 @@ export default function EtiquetasProductos() {
       ) || (items.length === 1 ? items[0] : null);
       if (!p) {
         if (items.length > 1) { setBusqueda(codigo); toast('Varios productos coinciden. Elija uno de la lista.'); }
-        else avisarProductoNoEncontrado(codigo);
+        else setCodigoNuevo(codigo); // abre "Crear producto" con el código ya cargado
         return;
       }
       setLista((prev) => (prev.some((item) => item.productoId === p.id)
@@ -175,6 +177,10 @@ export default function EtiquetasProductos() {
             )}
           </div>
           <BotonEscaner onCodigo={(codigo) => agregarPorCodigo(codigo)} titulo="Agregar productos con la cámara" />
+          {codigoNuevo && (
+            <CrearProductoRapido codigo={codigoNuevo} onCerrar={() => setCodigoNuevo(null)}
+              onCreado={(p) => { setCodigoNuevo(null); if (p) agregarProducto(p); }} />
+          )}
           <label>
             Ancho de papel
             <select value={ancho} onChange={(e) => setAncho(parseInt(e.target.value, 10))}>

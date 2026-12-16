@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { avisarProductoNoEncontrado } from '../../utils/avisoProductoNoEncontrado';
+import CrearProductoRapido from '../shared/CrearProductoRapido';
 import api from '../../services/api';
 import { useAuth } from '../../context/useAuth';
 import { toInputFecha, hoyLocal } from '../../utils/fecha';
@@ -67,6 +67,8 @@ function labelProveedor(proveedor) {
 export default function FormCompra() {
   const navigate = useNavigate();
   const { sistema } = useAuth();
+  // Código leído que no existe: abre la ventana "Crear producto" con él.
+  const [codigoNuevo, setCodigoNuevo] = useState(null);
   const [loading, setLoading] = useState(false);
   const [importando, setImportando] = useState(false);
   const [documentoImportado, setDocumentoImportado] = useState(null);
@@ -353,7 +355,8 @@ export default function FormCompra() {
       if (exacto) { agregarLineaDesdeProducto(exacto); return; }
       if (items.length === 1) { agregarLineaDesdeProducto(items[0]); return; }
       if (items.length > 1) { toast('Varios productos coinciden — usa un código más específico'); return; }
-      avisarProductoNoEncontrado(codigo);
+      setCodigoScanner('');
+      setCodigoNuevo(codigo); // abre "Crear producto" con el código ya cargado
     } catch {
       toast.error('Error al buscar el producto');
     }
@@ -943,6 +946,10 @@ export default function FormCompra() {
             />
             <button type="button" className="btn-secondary" onClick={() => buscarPorScanner()}>Agregar por código</button>
             <BotonEscaner onCodigo={(codigo) => buscarPorScanner(codigo)} titulo="Agregar productos con la cámara" />
+            {codigoNuevo && (
+              <CrearProductoRapido compra codigo={codigoNuevo} onCerrar={() => setCodigoNuevo(null)}
+                onCreado={(p) => { setCodigoNuevo(null); if (p) agregarLineaDesdeProducto(p); }} />
+            )}
           </div>
 
           <div className="compra-table-wrap">

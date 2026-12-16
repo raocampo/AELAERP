@@ -420,7 +420,7 @@ const SECCIONES = [
           <li>Si lee un segundo código, va al <strong>Código auxiliar</strong>. Puede elegir el campo con los botones <em>Automático / Principal / Auxiliar</em> o tocando el campo. Cada campo tiene también su botón 📷.</li>
           <li>Si el código ya lo usa otro producto, el sistema le avisa antes de guardar.</li>
         </ol>
-        <p>En POS, factura, nota de venta, compras y etiquetas, cuando un código no existe aparece el aviso con el botón <strong>+ Crear producto con este código</strong>: abre Productos en otra pestaña con el código cargado, sin perder la venta en curso.</p>
+        <p>En POS, factura, nota de venta, compras y etiquetas, cuando se lee un código que no existe se abre ahí mismo la ventana <strong>Crear producto</strong> con el código ya cargado. Solo complete nombre, precio e IVA y toque <strong>Crear y agregar a la venta</strong> (o a la compra): el producto queda en el catálogo y se agrega a la venta sin volver a leerlo.</p>
         <div className="ayuda-nota">
           💡 El enlace del QR funciona solo para su usuario y caduca en 12 horas. Si alguien más lo vio, use <strong>Nuevo QR</strong>. En Etiquetas, leer el mismo producto varias veces suma una etiqueta por lectura.
         </div>

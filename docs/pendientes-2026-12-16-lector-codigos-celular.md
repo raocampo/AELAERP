@@ -131,3 +131,29 @@ o en el auxiliar, para ingresar el catálogo y luego probar los otros módulos.
   con principal `7869998887771`; segundo código → auxiliar `AUX-555`; guardar;
   leer de nuevo → no abre formulario y el celular muestra "Producto de prueba
   lector · $2.50"; `?nuevo=7861111431144` precarga el código.
+
+## Crear el producto desde la venta (mismo día, 4.ª entrega)
+
+Pedido: en POS o en una venta, si el código leído no existe, la ventana de crear
+producto debe traer ya el código capturado, para solo completar lo que falta.
+
+- Nuevo `components/shared/CrearProductoRapido.jsx/.css`: ventana "Crear producto"
+  con el código leído en **Código principal**, auxiliar opcional (📷 en cada uno),
+  nombre (con el cursor), precio, costo, IVA, unidad y "maneja stock" (según el
+  inventario de la empresa). Al guardar (`POST /productos`) se agrega a la venta o
+  compra con la misma función que un producto encontrado.
+  - Se dibuja con un *portal* y detiene el `submit`: las pantallas de factura y
+    compra son un `<form>`, y guardar el producto no debe emitir la factura.
+  - Con la ventana abierta, un código del celular llena el campo de código vacío.
+  - 403 → "su usuario no tiene permiso para crear productos"; 409 → código repetido.
+- Se abre automáticamente en: POS (campo de código, cámara, celular y pistola USB),
+  Nueva factura y Nota de venta (cámara/celular, y pistola USB cuando lo escrito
+  tiene forma de código: sin espacios y con algún número), Compras (`compra`: el
+  precio de venta no es obligatorio) y Etiquetas.
+- Se quitó el aviso con botón que abría Productos en otra pestaña
+  (`utils/avisoProductoNoEncontrado.jsx`); `/productos?nuevo=<código>` sigue
+  funcionando.
+- Prueba real: POS + celular `NUEVO-321` → ventana con el código → "Galletas de
+  prueba" queda en el carrito; POS + pistola USB `USB-777` → igual; Nueva factura +
+  celular `NUEVO-654` → línea agregada, único POST fue `/api/productos` (la factura
+  no se emitió) y la pantalla sigue en Nueva factura.

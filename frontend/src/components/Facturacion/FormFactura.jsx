@@ -9,7 +9,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { format } from 'date-fns';
 import api from '../../services/api';
 import toast from 'react-hot-toast';
-import { avisarProductoNoEncontrado } from '../../utils/avisoProductoNoEncontrado';
+import CrearProductoRapido from '../shared/CrearProductoRapido';
 import { fmtLinea } from '../../utils/formato';
 import { distribuirDescuentoGeneral, subtotalBase } from '../../utils/descuentoGeneral';
 import { requiereBanco } from '../../utils/formasPago';
@@ -293,6 +293,8 @@ const FormFactura = () => {
 
   // Autocomplete global de productos (para la barra de búsqueda superior)
   const [busqProd,     setBusqProd]     = useState('');
+  // Código leído que no existe: abre la ventana "Crear producto" con él.
+  const [codigoNuevo, setCodigoNuevo] = useState(null);
   const [prodResults,  setProdResults]  = useState([]);
   const [prodDropOpen, setProdDropOpen] = useState(false);
   const prodRef = useRef();
@@ -500,10 +502,13 @@ const FormFactura = () => {
       );
       if (exacto) { agregarDesdeProducto(exacto); return; }
       if (items.length === 1) { agregarDesdeProducto(items[0]); return; }
-      if (leido) {
-        setBusqProd(codigo);
-        if (!items.length) avisarProductoNoEncontrado(codigo);
+      if (!items.length && (leido || /^[\w.-]*\d[\w.-]*$/.test(codigo))) {
+        setBusqProd('');
+        setProdDropOpen(false);
+        setCodigoNuevo(codigo); // abre "Crear producto" con el código ya cargado
+        return;
       }
+      if (leido) setBusqProd(codigo);
       setProdResults(items);
       setProdDropOpen(items.length > 0);
     } catch { /* ignore */ }
@@ -824,6 +829,10 @@ const FormFactura = () => {
               🔍 Buscar en listado
             </button>
             <BotonEscaner onCodigo={(codigo) => buscarPorScanner(codigo)} titulo="Agregar productos con la cámara" />
+            {codigoNuevo && (
+              <CrearProductoRapido codigo={codigoNuevo} onCerrar={() => setCodigoNuevo(null)}
+                onCreado={(p) => { setCodigoNuevo(null); if (p) agregarDesdeProducto(p); }} />
+            )}
           </div>
 
           {/* Tabla de ítems — envuelto en fact-tabla-outer para contener el scroll horizontal */}

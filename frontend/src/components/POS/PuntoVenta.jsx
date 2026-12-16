@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { completarCodigosManuales } from '../../utils/productoManual';
 import toast from 'react-hot-toast';
-import { avisarProductoNoEncontrado } from '../../utils/avisoProductoNoEncontrado';
+import CrearProductoRapido from '../shared/CrearProductoRapido';
 import api from '../../services/api';
 import { useAuth } from '../../context/useAuth';
 import { abrirBlobEnNuevaPestana } from '../../utils/exportCsv';
@@ -72,6 +72,8 @@ export default function PuntoVenta() {
   const fechaEmisionMin = fechaLocalOffset(-3);
   const fechaEmisionMax = hoyLocal();
   const [codigoBarras, setCodigoBarras] = useState('');
+  // Código leído que no existe: abre la ventana "Crear producto" con él.
+  const [codigoNuevo, setCodigoNuevo] = useState(null);
   const [busqueda, setBusqueda] = useState('');
   const [resultados, setResultados] = useState([]);
   // Descuento sobre el total de la venta (no por producto) — a veces el
@@ -400,7 +402,8 @@ export default function PuntoVenta() {
         return;
       }
 
-      avisarProductoNoEncontrado(codigo);
+      setCodigoBarras('');
+      setCodigoNuevo(codigo); // abre "Crear producto" con el código ya cargado
     } catch (error) {
       toast.error(error.response?.data?.mensaje || 'No se pudo buscar el producto por código');
     }
@@ -883,6 +886,10 @@ export default function PuntoVenta() {
               Agregar por código
             </button>
             <BotonEscaner onCodigo={(codigo) => agregarProductoPorCodigo(codigo)} titulo="Agregar productos con la cámara" />
+            {codigoNuevo && (
+              <CrearProductoRapido codigo={codigoNuevo} onCerrar={() => setCodigoNuevo(null)}
+                onCreado={(p) => { setCodigoNuevo(null); if (p) agregarProducto(p); }} />
+            )}
           </div>
           <div className="pos-search-wrap" ref={dropRef}>
             <input

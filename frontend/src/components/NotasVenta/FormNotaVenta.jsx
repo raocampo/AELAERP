@@ -10,7 +10,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { format } from 'date-fns';
 import api from '../../services/api';
 import toast from 'react-hot-toast';
-import { avisarProductoNoEncontrado } from '../../utils/avisoProductoNoEncontrado';
+import CrearProductoRapido from '../shared/CrearProductoRapido';
 import { parseFechaLocal } from '../../utils/fecha';
 import { requiereBanco } from '../../utils/formasPago';
 import { useBancos } from '../../hooks/useBancos';
@@ -58,6 +58,8 @@ export default function FormNotaVenta() {
   const navigate = useNavigate();
   const { id } = useParams();
   const editando = Boolean(id);
+  // Código leído que no existe: abre la ventana "Crear producto" con él.
+  const [codigoNuevo, setCodigoNuevo] = useState(null);
   const [cargandoNota, setCargandoNota] = useState(editando);
   const [numeroNota, setNumeroNota] = useState('');
 
@@ -272,10 +274,13 @@ export default function FormNotaVenta() {
       );
       if (exacto) { agregarDesdeProducto(exacto); return; }
       if (items.length === 1) { agregarDesdeProducto(items[0]); return; }
-      if (leido) {
-        setBusqProd(codigo);
-        if (!items.length) avisarProductoNoEncontrado(codigo);
+      if (!items.length && (leido || /^[\w.-]*\d[\w.-]*$/.test(codigo))) {
+        setBusqProd('');
+        setProdDropOpen(false);
+        setCodigoNuevo(codigo); // abre "Crear producto" con el código ya cargado
+        return;
       }
+      if (leido) setBusqProd(codigo);
       setProdResults(items);
       setProdDropOpen(items.length > 0);
     } catch { /* ignore */ }
@@ -508,6 +513,10 @@ export default function FormNotaVenta() {
               )}
             </div>
             <BotonEscaner onCodigo={(codigo) => buscarPorScanner(codigo)} titulo="Agregar productos con la cámara" />
+            {codigoNuevo && (
+              <CrearProductoRapido codigo={codigoNuevo} onCerrar={() => setCodigoNuevo(null)}
+                onCreado={(p) => { setCodigoNuevo(null); if (p) agregarDesdeProducto(p); }} />
+            )}
           </div>
 
           <div className="fnv-table-wrap">
