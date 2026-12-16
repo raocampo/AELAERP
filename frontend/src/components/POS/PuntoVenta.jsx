@@ -13,6 +13,8 @@ import { requiereBanco } from '../../utils/formasPago';
 import { useBancos } from '../../hooks/useBancos';
 import SelectorPuntoVenta from '../shared/SelectorPuntoVenta';
 import SelectorIvaFactura from '../shared/SelectorIvaFactura';
+import BotonEscaner from '../shared/BotonEscaner';
+import { useLectorCodigo } from '../../context/useLectorCodigo';
 import { errorIvaFactura } from '../../utils/ivaFactura';
 import './PuntoVenta.css';
 
@@ -362,8 +364,10 @@ export default function PuntoVenta() {
     ]);
   };
 
-  const agregarProductoPorCodigo = async () => {
-    const codigo = codigoBarras.trim();
+  // `codigoLeido`: viene de la cámara o del celular vinculado como lector;
+  // sin él se usa lo escrito (o lo que dejó la pistola USB) en el campo.
+  const agregarProductoPorCodigo = async (codigoLeido) => {
+    const codigo = String(typeof codigoLeido === 'string' ? codigoLeido : codigoBarras).trim();
     if (!codigo) return;
 
     try {
@@ -395,11 +399,14 @@ export default function PuntoVenta() {
         return;
       }
 
-      toast.error('No se encontró un producto con ese código');
+      toast.error(`No se encontró un producto con el código ${codigo}`);
     } catch (error) {
       toast.error(error.response?.data?.mensaje || 'No se pudo buscar el producto por código');
     }
   };
+
+  // Códigos leídos con el celular vinculado (botón 📱 Lector celular).
+  useLectorCodigo((codigo) => agregarProductoPorCodigo(codigo));
 
   const actualizarLinea = (uid, campo, valor) => {
     setCarrito((prev) => prev.map((item) => (
@@ -871,9 +878,10 @@ export default function PuntoVenta() {
               }}
               placeholder="Escanea o escribe el código de barras / código del producto"
             />
-            <button type="button" className="btn-secondary" onClick={agregarProductoPorCodigo}>
+            <button type="button" className="btn-secondary" onClick={() => agregarProductoPorCodigo()}>
               Agregar por código
             </button>
+            <BotonEscaner onCodigo={(codigo) => agregarProductoPorCodigo(codigo)} titulo="Agregar productos con la cámara" />
           </div>
           <div className="pos-search-wrap" ref={dropRef}>
             <input

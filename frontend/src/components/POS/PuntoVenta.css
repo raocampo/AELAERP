@@ -158,10 +158,12 @@
 
 .pos-scan-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   gap: 10px;
   margin-bottom: 14px;
 }
+
+.pos-scan-row .btn-escaner-camara { border-radius: 12px; }
 
 .pos-scan-row input {
   border: 1px solid #e2e8f0;
@@ -499,6 +501,10 @@
   }
 
   .pos-scan-row {
-    grid-template-columns: 1fr;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .pos-scan-row input {
+    grid-column: 1 / -1;
   }
 }

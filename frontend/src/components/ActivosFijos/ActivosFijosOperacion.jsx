@@ -7,6 +7,8 @@ import {
   CONDICION_LABEL, TIPO_MT_LABEL, ESTADO_MT_LABEL, RESULTADO_MT_LABEL, RESULTADO_TOMA_LABEL, TIPOS_CAMPO_FICHA,
 } from './activosFijosUtils';
 import { SelectCuenta, Modal } from './ActivosFijosComunes';
+import BotonEscaner from '../shared/BotonEscaner';
+import { useLectorCodigo } from '../../context/useLectorCodigo';
 
 const VIGENTES = ['ACTIVO', 'DEPRECIADO'];
 
@@ -812,10 +814,7 @@ function DetalleToma({ tomaId, ubicaciones, puedeGestionar, onVolver, onToast, o
     return r.data?.data;
   };
 
-  const leer = async (e) => {
-    e.preventDefault();
-    const texto = lectura.trim();
-    if (!texto || procesando) return;
+  const registrarLectura = async (texto) => {
     setProcesando(true);
     try {
       const item = await verificar({ lectura: texto, ubicacionEncontrada: ubicacionActual.trim() || undefined });
@@ -828,6 +827,23 @@ function DetalleToma({ tomaId, ubicaciones, puedeGestionar, onVolver, onToast, o
       enfocar();
     }
   };
+
+  const leer = async (e) => {
+    e.preventDefault();
+    const texto = lectura.trim();
+    if (!texto || procesando) return;
+    await registrarLectura(texto);
+  };
+
+  // Lecturas con la cámara o con el celular vinculado: se registran en orden,
+  // una tras otra, aunque lleguen varias seguidas.
+  const colaLecturas = useRef(Promise.resolve());
+  const leerCodigo = (codigo) => {
+    const texto = String(codigo || '').trim();
+    if (!texto) return;
+    colaLecturas.current = colaLecturas.current.then(() => registrarLectura(texto)).catch(() => {});
+  };
+  useLectorCodigo(leerCodigo, { activo: abierta });
 
   const marcar = async (item, resultado) => {
     try {
@@ -913,7 +929,10 @@ function DetalleToma({ tomaId, ubicaciones, puedeGestionar, onVolver, onToast, o
             <input list="af-ubicaciones-toma" value={ubicacionActual} onChange={(e) => setUbicacionActual(e.target.value)} placeholder="Opcional" maxLength={150} />
             <datalist id="af-ubicaciones-toma">{ubicaciones.map((u) => <option key={u} value={u} />)}</datalist>
           </label>
-          <button type="submit" className="af-btn af-btn-primary" disabled={procesando || !lectura.trim()}>Registrar</button>
+          <div className="af-lector-botones">
+            <button type="submit" className="af-btn af-btn-primary" disabled={procesando || !lectura.trim()}>Registrar</button>
+            <BotonEscaner onCodigo={leerCodigo} titulo="Leer etiquetas de activos con la cámara" />
+          </div>
           {ultima && (
             <div className={`af-alert ${ultima.ok ? (ultima.otra ? 'af-alert-aviso' : 'af-alert-ok') : 'af-alert-error'} af-lector-resultado`}>
               {ultima.ok ? '✔ ' : '✖ '}{ultima.texto}

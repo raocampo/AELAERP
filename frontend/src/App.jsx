@@ -80,6 +80,7 @@ const VistaCocina = lazy(() => import('./components/Restaurante/VistaCocina'));
 const ReportesRestaurante = lazy(() => import('./components/Restaurante/ReportesRestaurante'));
 const MenuPublico = lazy(() => import('./components/Restaurante/MenuPublico'));
 const ComprobantePublico = lazy(() => import('./components/Facturacion/ComprobantePublico'));
+const LectorCelular = lazy(() => import('./components/Lector/LectorCelular'));
 const ConfiguracionSistema = lazy(() => import('./components/Sistema/ConfiguracionSistema'));
 const TablaUtilidades      = lazy(() => import('./components/Configuracion/TablaUtilidades'));
 const Sucursales           = lazy(() => import('./components/Configuracion/Sucursales'));
@@ -213,6 +214,8 @@ function App() {
                   dentro del tenant), solo el slug opcional (monoinstancia). */}
               <Route path="/comprobante" element={<ComprobantePublico />} />
               <Route path="/comprobante/:slug" element={<ComprobantePublico />} />
+              {/* Celular como lector de códigos: el token del enlace (QR) es la credencial. */}
+              <Route path="/lector/:token" element={<LectorCelular />} />
 
               {/* Protegidas dentro del Layout */}
               <Route path="/" element={

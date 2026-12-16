@@ -18,6 +18,8 @@ import UpgradeModal from '../Upgrade/UpgradeModal';
 import CambiarPassword from '../Auth/CambiarPassword';
 import QuickBar from './QuickBar';
 import EmpresaSwitcher from './EmpresaSwitcher';
+import VincularCelular from './VincularCelular';
+import LectorCodigoProvider from '../../context/LectorCodigoProvider';
 import api from '../../services/api';
 import { procesarCola, pendientesLocales } from '../../utils/syncQueue';
 import './Layout.css';
@@ -358,6 +360,7 @@ export default function Layout() {
   };
 
   return (
+    <LectorCodigoProvider>
     <div className={`layout-root${sidebarColapsado ? ' sidebar-is-colapsado' : ''}`}>
 
       {/* ── BACKDROP MOBILE (cierra el sidebar al tocar fuera) ── */}
@@ -598,6 +601,7 @@ export default function Layout() {
         <TrialBanner empresa={empresa} />
         <div className="layout-topbar">
           <QuickBar />
+          <VincularCelular />
           <NavLink to="/ayuda" className="layout-help-btn" title="Ayuda del sistema">
             ❓ Ayuda
           </NavLink>
@@ -690,6 +694,7 @@ export default function Layout() {
         </div>
       )}
     </div>
+    </LectorCodigoProvider>
   );
 }
 

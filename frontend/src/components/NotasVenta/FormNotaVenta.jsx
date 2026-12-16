@@ -13,6 +13,8 @@ import toast from 'react-hot-toast';
 import { parseFechaLocal } from '../../utils/fecha';
 import { requiereBanco } from '../../utils/formasPago';
 import { useBancos } from '../../hooks/useBancos';
+import BotonEscaner from '../shared/BotonEscaner';
+import { useLectorCodigo } from '../../context/useLectorCodigo';
 import './FormNotaVenta.css';
 
 const TIPOS_ID = [
@@ -255,8 +257,10 @@ export default function FormNotaVenta() {
     } catch { /* ignore */ }
   };
 
-  const buscarPorScanner = async () => {
-    const codigo = busqProd.trim();
+  // `codigoLeido`: viene de la cámara o del celular vinculado como lector.
+  const buscarPorScanner = async (codigoLeido) => {
+    const leido = typeof codigoLeido === 'string';
+    const codigo = String(leido ? codigoLeido : busqProd).trim();
     if (!codigo) return;
     try {
       const res = await api.get('/productos/buscar', { params: { q: codigo } });
@@ -267,10 +271,17 @@ export default function FormNotaVenta() {
       );
       if (exacto) { agregarDesdeProducto(exacto); return; }
       if (items.length === 1) { agregarDesdeProducto(items[0]); return; }
+      if (leido) {
+        setBusqProd(codigo);
+        if (!items.length) toast.error(`No se encontró un producto con el código ${codigo}`);
+      }
       setProdResults(items);
       setProdDropOpen(items.length > 0);
     } catch { /* ignore */ }
   };
+
+  // Códigos leídos con el celular vinculado (botón 📱 Lector celular).
+  useLectorCodigo((codigo) => buscarPorScanner(codigo));
 
   // `esPaquete`: vender la presentación empacada completa (ej. "Funda x10")
   // en vez de la unidad suelta — el backend resuelve el factor real de
@@ -495,6 +506,7 @@ export default function FormNotaVenta() {
                 </div>
               )}
             </div>
+            <BotonEscaner onCodigo={(codigo) => buscarPorScanner(codigo)} titulo="Agregar productos con la cámara" />
           </div>
 
           <div className="fnv-table-wrap">

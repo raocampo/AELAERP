@@ -390,6 +390,38 @@ const SECCIONES = [
     ),
   },
   {
+    id: 'lector-celular',
+    icono: '📷',
+    titulo: 'Leer códigos de barras con la cámara o el celular',
+    contenido: (
+      <div className="ayuda-contenido">
+        <p>Además de la pistola lectora USB, AELA lee códigos de barras (EAN-13, EAN-8, UPC, Code 128, Code 39, ITF) y códigos QR de dos formas más, sin instalar nada:</p>
+
+        <h4>1. Con la cámara del mismo equipo (botón 📷 Cámara)</h4>
+        <p>Junto al campo de código de <strong>POS, Nueva factura, Nota de venta, Compras, Etiquetas y Toma física de activos</strong> está el botón <strong>📷 Cámara</strong>. Sirve en celulares, tablets y computadores con cámara web.</p>
+        <ol>
+          <li>Toque <strong>📷 Cámara</strong> y permita el uso de la cámara la primera vez.</li>
+          <li>Coloque el código dentro del recuadro, a unos 15 cm. Suena un pitido y el producto se agrega.</li>
+          <li>La cámara sigue abierta para leer el siguiente producto. Toque <strong>Terminar</strong> al acabar.</li>
+        </ol>
+
+        <h4>2. Su celular como lector del computador (botón 📱 Lector celular)</h4>
+        <ol>
+          <li>En el computador, toque <strong>📱 Lector celular</strong> (arriba, junto a Ayuda). Aparece un código QR.</li>
+          <li>Abra la cámara del celular, apunte al QR y toque el enlace. Se abre el lector de AELA; no hace falta iniciar sesión.</li>
+          <li>Toque <strong>Comenzar a escanear</strong>. Cada código que lea el celular aparece en la pantalla abierta del computador (POS, factura, compra, etiquetas…).</li>
+          <li>El punto del botón se pone <strong>verde</strong> cuando el celular está conectado. Para terminar, use <strong>Desvincular</strong>.</li>
+        </ol>
+        <div className="ayuda-nota">
+          💡 El enlace del QR funciona solo para su usuario y caduca en 12 horas. Si alguien más lo vio, use <strong>Nuevo QR</strong>. En Etiquetas, leer el mismo producto varias veces suma una etiqueta por lectura.
+        </div>
+        <div className="ayuda-nota">
+          ⚠️ Si la cámara no abre: revise el permiso en el candado de la barra de direcciones del navegador y cierre otras aplicaciones que la estén usando (videollamadas). Con poca luz, acérquese a una lámpara.
+        </div>
+      </div>
+    ),
+  },
+  {
     id: 'pos',
     icono: '🛍️',
     titulo: 'POS — Punto de Venta',
@@ -399,7 +431,7 @@ const SECCIONES = [
         <h4>Cómo usar el POS</h4>
         <ol>
           <li>Ve a <strong>POS</strong> desde el menú lateral.</li>
-          <li>Busca productos por código o descripción. Usa el escáner si tienes uno conectado.</li>
+          <li>Busca productos por código o descripción. Usa el escáner si tienes uno conectado, el botón <strong>📷 Cámara</strong> o tu celular como lector (<strong>📱 Lector celular</strong>).</li>
           <li>Ajusta cantidades con los botones +/- o editando el campo directamente.</li>
           <li>Selecciona el tipo de documento: <strong>Factura</strong> o <strong>Nota de Venta</strong>.</li>
           <li>Si necesitas factura, ingresa el RUC/cédula del cliente. Para consumidor final deja en blanco.</li>

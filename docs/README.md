@@ -4,6 +4,9 @@ Este directorio concentra la documentacion funcional y tecnica principal del pro
 
 ## Indice
 
+- `pendientes-2026-12-16-lector-codigos-celular.md`
+  - botón 📷 Cámara (leer códigos con la cámara del equipo) en POS, Factura, Nota de venta, Compras, Etiquetas y Toma física de activos
+  - celular como lector del computador: QR "📱 Lector celular", página pública /lector/:token, /api/lector-remoto (en memoria)
 - `pendientes-2026-12-16-web-recursos-producto-manual.md`
   - producto escrito a mano en POS/Factura/Nota de venta ahora se guarda en el catálogo (también sin inventario)
   - web: WhatsApp flotante (número corregido), menú Recursos con herramientas y guías, "Prueba gratis"

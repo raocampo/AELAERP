@@ -739,6 +739,7 @@
   margin-bottom: 1rem;
 }
 .af-lector-input input { font-size: 1.05rem; padding: 0.6rem 0.75rem; }
+.af-lector-botones { display: flex; gap: 0.5rem; align-items: stretch; flex-wrap: wrap; }
 .af-lector-resultado, .af-lector-ayuda { grid-column: 1 / -1; margin: 0; }
 .af-chips { display: flex; gap: 0.35rem; flex-wrap: wrap; }
 .af-chip {

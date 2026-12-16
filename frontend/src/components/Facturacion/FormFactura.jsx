@@ -15,6 +15,8 @@ import { requiereBanco } from '../../utils/formasPago';
 import { useBancos } from '../../hooks/useBancos';
 import SelectorPuntoVenta from '../shared/SelectorPuntoVenta';
 import SelectorIvaFactura from '../shared/SelectorIvaFactura';
+import BotonEscaner from '../shared/BotonEscaner';
+import { useLectorCodigo } from '../../context/useLectorCodigo';
 import { errorIvaFactura } from '../../utils/ivaFactura';
 import './FormFactura.css';
 
@@ -483,8 +485,10 @@ const FormFactura = () => {
   // Pistola de código de barras: al presionar Enter, busca match exacto por
   // codigoPrincipal/codigoAuxiliar y agrega la línea directo (mismo patrón que
   // PuntoVenta.jsx). Si hay varios resultados, deja el dropdown abierto para elegir.
-  const buscarPorScanner = async () => {
-    const codigo = busqProd.trim();
+  // `codigoLeido`: viene de la cámara o del celular vinculado como lector.
+  const buscarPorScanner = async (codigoLeido) => {
+    const leido = typeof codigoLeido === 'string';
+    const codigo = String(leido ? codigoLeido : busqProd).trim();
     if (!codigo) return;
     try {
       const res = await api.get('/productos/buscar', { params: { q: codigo } });
@@ -495,10 +499,17 @@ const FormFactura = () => {
       );
       if (exacto) { agregarDesdeProducto(exacto); return; }
       if (items.length === 1) { agregarDesdeProducto(items[0]); return; }
+      if (leido) {
+        setBusqProd(codigo);
+        if (!items.length) toast.error(`No se encontró un producto con el código ${codigo}`);
+      }
       setProdResults(items);
       setProdDropOpen(items.length > 0);
     } catch { /* ignore */ }
   };
+
+  // Códigos leídos con el celular vinculado (botón 📱 Lector celular).
+  useLectorCodigo((codigo) => buscarPorScanner(codigo));
 
   // `esPaquete`: vender la presentación empacada completa (ej. "Funda x10")
   // en vez de la unidad suelta — el backend resuelve el factor real de
@@ -811,6 +822,7 @@ const FormFactura = () => {
             <button type="button" className="btn-busq-prod" onClick={() => { if (busqProd) buscarProducto(busqProd); }}>
               🔍 Buscar en listado
             </button>
+            <BotonEscaner onCodigo={(codigo) => buscarPorScanner(codigo)} titulo="Agregar productos con la cámara" />
           </div>
 
           {/* Tabla de ítems — envuelto en fact-tabla-outer para contener el scroll horizontal */}

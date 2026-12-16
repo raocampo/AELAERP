@@ -5,6 +5,8 @@ import api from '../../services/api';
 import { useAuth } from '../../context/useAuth';
 import { toInputFecha, hoyLocal } from '../../utils/fecha';
 import DropZone from '../shared/DropZone';
+import BotonEscaner from '../shared/BotonEscaner';
+import { useLectorCodigo } from '../../context/useLectorCodigo';
 import './FormCompra.css';
 
 const FORMAS_PAGO = [
@@ -336,8 +338,9 @@ export default function FormCompra() {
     setCodigoScanner('');
   };
 
-  const buscarPorScanner = async () => {
-    const codigo = codigoScanner.trim();
+  // `codigoLeido`: viene de la cámara o del celular vinculado como lector.
+  const buscarPorScanner = async (codigoLeido) => {
+    const codigo = String(typeof codigoLeido === 'string' ? codigoLeido : codigoScanner).trim();
     if (!codigo) return;
     try {
       const res = await api.get('/productos/buscar', { params: { q: codigo } });
@@ -349,11 +352,14 @@ export default function FormCompra() {
       if (exacto) { agregarLineaDesdeProducto(exacto); return; }
       if (items.length === 1) { agregarLineaDesdeProducto(items[0]); return; }
       if (items.length > 1) { toast('Varios productos coinciden — usa un código más específico'); return; }
-      toast.error('No se encontró un producto con ese código');
+      toast.error(`No se encontró un producto con el código ${codigo}`);
     } catch {
       toast.error('Error al buscar el producto');
     }
   };
+
+  // Códigos leídos con el celular vinculado (botón 📱 Lector celular).
+  useLectorCodigo((codigo) => buscarPorScanner(codigo));
 
   const aplicarImportacion = (data, origen = 'XML') => {
     setDocumentoImportado(data);
@@ -934,7 +940,8 @@ export default function FormCompra() {
               onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); buscarPorScanner(); } }}
               placeholder="Código de barras o código interno del producto..."
             />
-            <button type="button" className="btn-secondary" onClick={buscarPorScanner}>Agregar por código</button>
+            <button type="button" className="btn-secondary" onClick={() => buscarPorScanner()}>Agregar por código</button>
+            <BotonEscaner onCodigo={(codigo) => buscarPorScanner(codigo)} titulo="Agregar productos con la cámara" />
           </div>
 
           <div className="compra-table-wrap">

@@ -1,0 +1,175 @@
+/* ── Lector de códigos con cámara ─────────────────────────────────── */
+.esc-cam-fondo {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  background: rgba(15, 23, 42, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+}
+
+.esc-cam {
+  background: #fff;
+  border-radius: 14px;
+  width: min(520px, 100%);
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
+  padding: 14px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.esc-cam-incrustado {
+  width: 100%;
+  box-shadow: none;
+  padding: 0;
+  max-height: none;
+  background: transparent;
+}
+
+.esc-cam-cab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #1e293b;
+}
+
+.esc-cam-cerrar {
+  border: none;
+  background: #f1f5f9;
+  border-radius: 8px;
+  width: 32px;
+  height: 32px;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.esc-cam-visor {
+  position: relative;
+  background: #0f172a;
+  border-radius: 10px;
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  border: 3px solid transparent;
+  transition: border-color 0.15s;
+}
+
+.esc-cam-visor.esc-cam-ok { border-color: #22c55e; }
+
+.esc-cam-visor video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.esc-cam-guia {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.esc-cam-guia span {
+  width: 78%;
+  height: 38%;
+  border: 2px solid rgba(255, 255, 255, 0.9);
+  border-radius: 10px;
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.28);
+  position: relative;
+}
+
+.esc-cam-guia span::after {
+  content: '';
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  top: 50%;
+  height: 2px;
+  background: #ef4444;
+  animation: esc-cam-linea 1.6s ease-in-out infinite;
+}
+
+@keyframes esc-cam-linea {
+  0%, 100% { transform: translateY(-40px); opacity: 0.6; }
+  50% { transform: translateY(40px); opacity: 1; }
+}
+
+.esc-cam-msg {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 20px;
+  color: #e2e8f0;
+  font-size: 0.95rem;
+}
+
+.esc-cam-error { color: #fecaca; }
+
+.esc-cam-ayuda {
+  margin: 0;
+  font-size: 0.82rem;
+  color: #64748b;
+}
+
+.esc-cam-selector {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+  color: #475569;
+}
+
+.esc-cam-selector select { flex: 1; padding: 6px 8px; border-radius: 8px; border: 1px solid #cbd5e1; }
+
+.esc-cam-leidos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.88rem;
+}
+
+.esc-cam-leidos li {
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-radius: 6px;
+  padding: 4px 8px;
+  color: #166534;
+}
+
+.esc-cam-pie { display: flex; justify-content: flex-end; }
+
+/* Botón 📷 junto a los campos de código */
+.btn-escaner-camara {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 0 12px;
+  min-height: 38px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #334155;
+  white-space: nowrap;
+  flex: none;
+}
+
+.btn-escaner-camara:hover { background: #ede9fe; border-color: #7c3aed; color: #6d28d9; }
+.btn-escaner-camara:disabled { opacity: 0.55; cursor: not-allowed; }

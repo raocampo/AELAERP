@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import api from '../../services/api';
 import { enviarBufferUSB } from '../../utils/impresoraUsb';
+import BotonEscaner from '../shared/BotonEscaner';
+import { useLectorCodigo } from '../../context/useLectorCodigo';
 import '../Compras/ListaCompras.css';
 
 export default function EtiquetasProductos() {
@@ -53,6 +55,41 @@ export default function EtiquetasProductos() {
     setBusqueda('');
     setResultados([]);
   };
+
+  // Código leído con la cámara o con el celular vinculado: si el producto ya
+  // está en la lista, suma una etiqueta más (leer 5 veces = 5 etiquetas).
+  const agregarPorCodigo = async (codigoLeido) => {
+    const codigo = String(codigoLeido || '').trim();
+    if (!codigo) return;
+    try {
+      const r = await api.get('/productos/buscar', { params: { q: codigo } });
+      const items = r.data?.data || [];
+      const buscado = codigo.toUpperCase();
+      const p = items.find((x) =>
+        String(x.codigoPrincipal || '').trim().toUpperCase() === buscado
+        || String(x.codigoAuxiliar || '').trim().toUpperCase() === buscado,
+      ) || (items.length === 1 ? items[0] : null);
+      if (!p) {
+        if (items.length > 1) { setBusqueda(codigo); toast('Varios productos coinciden. Elija uno de la lista.'); }
+        else toast.error(`No se encontró un producto con el código ${codigo}`);
+        return;
+      }
+      setLista((prev) => (prev.some((item) => item.productoId === p.id)
+        ? prev.map((item) => (item.productoId === p.id ? { ...item, cantidad: item.cantidad + 1 } : item))
+        : [...prev, {
+          productoId: p.id,
+          codigoPrincipal: p.codigoPrincipal,
+          codigoAuxiliar: p.codigoAuxiliar || '',
+          nombre: p.nombre,
+          precioUnitario: Number(p.precioUnitario || 0),
+          cantidad: 1,
+        }]));
+    } catch {
+      toast.error('No se pudo buscar el producto');
+    }
+  };
+
+  useLectorCodigo((codigo) => agregarPorCodigo(codigo));
 
   const quitarProducto = (productoId) => {
     setLista((prev) => prev.filter((item) => item.productoId !== productoId));
@@ -136,6 +173,7 @@ export default function EtiquetasProductos() {
               </div>
             )}
           </div>
+          <BotonEscaner onCodigo={(codigo) => agregarPorCodigo(codigo)} titulo="Agregar productos con la cámara" />
           <label>
             Ancho de papel
             <select value={ancho} onChange={(e) => setAncho(parseInt(e.target.value, 10))}>
