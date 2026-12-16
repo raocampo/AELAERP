@@ -386,6 +386,17 @@ const SECCIONES = [
         <h4>RUC vs. Cédula — cuáles compras cuentan para tus declaraciones</h4>
         <p>Una compra solo es deducible y genera crédito de IVA si el comprobante fue emitido a nombre del <strong>RUC</strong> de tu empresa. Si un proveedor te facturó a una <strong>cédula personal</strong> en vez de tu RUC, esa compra no es válida para declaraciones — el sistema la excluye automáticamente del F104/F101 y la marca con el badge <strong>"⚠️ A cédula"</strong> en el listado y en el detalle.</p>
         <p>Para compras importadas antes del 12 de julio de 2026, usa el botón <strong>"🪪 Marcar RUC/Cédula"</strong> (junto a "Auto-clasificar") una sola vez — revisa el XML original de cada compra y las clasifica retroactivamente.</p>
+
+        <h4>Revisión del contador en lote (aprobar todas las de un proveedor)</h4>
+        <ol>
+          <li>Escribe el <strong>RUC o el nombre del proveedor</strong> en el buscador (puedes sumar fechas, tipo de gasto o el filtro <strong>Declaración</strong>).</li>
+          <li>Arriba de la tabla verás cuántas facturas del filtro <strong>✅ cuentan</strong>, <strong>⏳ esperan el check</strong> y <strong>🚫 no cuentan</strong> (anuladas o gasto personal). Clic en cada contador para ver solo esas.</li>
+          <li>Marca la casilla del encabezado para seleccionar la página y luego <strong>"Seleccionar las N facturas del filtro"</strong> para tomarlas todas, aunque estén en varias páginas.</li>
+          <li>Elige la acción: <strong>✅ Aprobar para declaración</strong>, <strong>↩ Quitar aprobación</strong>, <strong>👤 Gasto personal</strong>, <strong>🏢 No es gasto personal</strong> o <strong>Clasificar</strong> por tipo de gasto.</li>
+        </ol>
+        <div className="ayuda-nota">
+          💡 El check solo cambia las facturas a cédula (las emitidas al RUC ya cuentan) y nunca toca facturas anuladas. Cada acción en lote queda registrada en la auditoría. La columna <strong>Declaración</strong> muestra el estado de cada factura.
+        </div>
       </div>
     ),
   },

@@ -15,8 +15,25 @@ const FILTROS_INICIALES = {
   tipoGasto: '',
   origenRegistro: '',
   pendienteRevisionCedula: '',
+  declaracion: '', // CUENTA | PENDIENTE | NO_CUENTA
+  limit: 15,
   page: 1,
 };
+
+// Estado de la compra frente a la declaración (F104/F101) — ver backend/utils/comprasFiltro.js
+const ESTADO_DECLARACION = {
+  CUENTA: { texto: '✅ Cuenta', clase: 'ok', ayuda: 'Se incluye en la declaración.' },
+  APROBADA: { texto: '✅ Aprobada', clase: 'ok', ayuda: 'Facturada a cédula, aprobada por el contador: se incluye en la declaración.' },
+  PENDIENTE: { texto: '⏳ Falta check', clase: 'pendiente', ayuda: 'Facturada a cédula: no cuenta hasta que el contador la apruebe.' },
+  GASTO_PERSONAL: { texto: '🚫 Gasto personal', clase: 'no', ayuda: 'Gasto personal: no cuenta en el crédito tributario.' },
+  ANULADA: { texto: '🚫 Anulada', clase: 'no', ayuda: 'Anulada: no cuenta.' },
+};
+
+// Filtros que se envían al backend (sin paginación) para "todas las del filtro".
+function filtrosParaLote(f) {
+  const { page: _p, limit: _l, ...resto } = f;
+  return Object.fromEntries(Object.entries(resto).filter(([, v]) => v !== '' && v != null));
+}
 
 const TIPO_GASTO_OPCIONES = [
   { value: '', label: 'Todos los tipos' },
@@ -252,6 +269,13 @@ export default function ListaCompras() {
   const [marcandoReceptor, setMarcandoReceptor] = useState(false);
   const [generandoAsientoId, setGenerandoAsientoId] = useState(null);
 
+  // Selección para acciones en lote (contador)
+  const [seleccion, setSeleccion] = useState(() => new Set());
+  const [todasDelFiltro, setTodasDelFiltro] = useState(false);
+  const [resumenDeclaracion, setResumenDeclaracion] = useState(null);
+  const [aplicandoLote, setAplicandoLote] = useState(false);
+  const [tipoGastoLote, setTipoGastoLote] = useState('');
+
   // Cuenta contable
   const [modalCuenta, setModalCuenta] = useState(null);
   const [cuentasContables, setCuentasContables] = useState([]);
@@ -272,6 +296,7 @@ export default function ListaCompras() {
           setPages(res.data?.pages || 1);
           setTotalesGenerales(res.data?.totalesGenerales || { base0: 0, base15: 0, iva: 0, total: 0 });
           setResumenGrupos(res.data?.resumenGrupos || []);
+          setResumenDeclaracion(res.data?.resumenDeclaracion || null);
         }
       } catch (error) {
         if (!ignore) toast.error(error.response?.data?.mensaje || 'No se pudo cargar el módulo de compras');
@@ -283,8 +308,65 @@ export default function ListaCompras() {
     return () => { ignore = true; };
   }, [filtros]);
 
+  const limpiarSeleccion = () => { setSeleccion(new Set()); setTodasDelFiltro(false); };
+
   const actualizarFiltro = (campo, valor) => {
+    // Cambiar el filtro cambia el conjunto de facturas: la selección se reinicia.
+    // Cambiar de página conserva las marcadas (se pueden marcar varias páginas).
+    if (campo !== 'page') limpiarSeleccion();
+    else setTodasDelFiltro(false);
     setFiltros((prev) => ({ ...prev, [campo]: valor, ...(campo !== 'page' ? { page: 1 } : {}) }));
+  };
+
+  // ─── Selección ──────────────────────────────────────────────
+  const idsPagina = items.map((it) => it.id);
+  const paginaCompleta = idsPagina.length > 0 && idsPagina.every((id) => seleccion.has(id));
+  const cantidadSeleccionada = todasDelFiltro ? total : seleccion.size;
+
+  const alternarFila = (id) => {
+    setTodasDelFiltro(false);
+    setSeleccion((prev) => {
+      const s = new Set(prev);
+      if (s.has(id)) s.delete(id); else s.add(id);
+      return s;
+    });
+  };
+
+  const alternarPagina = () => {
+    setTodasDelFiltro(false);
+    setSeleccion((prev) => {
+      const s = new Set(prev);
+      if (paginaCompleta) idsPagina.forEach((id) => s.delete(id));
+      else idsPagina.forEach((id) => s.add(id));
+      return s;
+    });
+  };
+
+  const aplicarLote = async (accion, valor) => {
+    if (!cantidadSeleccionada) return;
+    const textos = {
+      aprobar: 'aprobar para la declaración (check del contador)',
+      quitarAprobacion: 'quitar la aprobación del contador',
+      gastoPersonal: 'marcar como gasto personal (no cuenta en el crédito tributario)',
+      noGastoPersonal: 'desmarcar gasto personal',
+      tipoGasto: `clasificar como "${TIPO_GASTO_EDIT.find((o) => o.value === valor)?.label || 'Sin clasificar'}"`,
+    };
+    if (!window.confirm(`¿${textos[accion][0].toUpperCase()}${textos[accion].slice(1)} en ${cantidadSeleccionada} factura(s)?`)) return;
+    setAplicandoLote(true);
+    try {
+      const body = todasDelFiltro
+        ? { filtros: filtrosParaLote(filtros), accion, valor }
+        : { ids: [...seleccion], accion, valor };
+      const res = await api.post('/compras/lote', body);
+      toast.success(res.data?.mensaje || 'Facturas actualizadas', { duration: 6000 });
+      limpiarSeleccion();
+      setTipoGastoLote('');
+      cargarLista();
+    } catch (error) {
+      toast.error(error.response?.data?.mensaje || 'No se pudo aplicar la acción');
+    } finally {
+      setAplicandoLote(false);
+    }
   };
 
   const guardarTipoGasto = async () => {
@@ -538,8 +620,79 @@ export default function ListaCompras() {
         >
           {filtros.pendienteRevisionCedula === 'true' ? '✅ A revisar (cédula)' : '🪪 A revisar (cédula)'}
         </button>
-        <button className="btn-secondary" onClick={() => setFiltros(FILTROS_INICIALES)}>Limpiar</button>
+        <select value={filtros.declaracion} onChange={(e) => actualizarFiltro('declaracion', e.target.value)}
+          title="Estado de la factura frente a la declaración (F104 / F101)">
+          <option value="">Declaración: todas</option>
+          <option value="CUENTA">✅ Cuentan en la declaración</option>
+          <option value="PENDIENTE">⏳ Falta check del contador</option>
+          <option value="NO_CUENTA">🚫 No cuentan (anuladas / gasto personal)</option>
+        </select>
+        <select value={filtros.limit} onChange={(e) => actualizarFiltro('limit', Number(e.target.value))} title="Facturas por página">
+          {[15, 50, 100, 200].map((n) => <option key={n} value={n}>{n} por página</option>)}
+        </select>
+        <button className="btn-secondary" onClick={() => { limpiarSeleccion(); setFiltros(FILTROS_INICIALES); }}>Limpiar</button>
       </section>
+
+      {/* ── Resumen frente a la declaración (todo el filtro) ─────── */}
+      {resumenDeclaracion && total > 0 && (
+        <div className="compras-decl-resumen">
+          <span>Del filtro ({total}):</span>
+          <button type="button" className={`compras-decl-chip ok ${filtros.declaracion === 'CUENTA' ? 'activo' : ''}`}
+            onClick={() => actualizarFiltro('declaracion', filtros.declaracion === 'CUENTA' ? '' : 'CUENTA')}>
+            ✅ {resumenDeclaracion.cuentan} cuentan
+          </button>
+          <button type="button" className={`compras-decl-chip pendiente ${filtros.declaracion === 'PENDIENTE' ? 'activo' : ''}`}
+            onClick={() => actualizarFiltro('declaracion', filtros.declaracion === 'PENDIENTE' ? '' : 'PENDIENTE')}>
+            ⏳ {resumenDeclaracion.pendientes} falta check
+          </button>
+          <button type="button" className={`compras-decl-chip no ${filtros.declaracion === 'NO_CUENTA' ? 'activo' : ''}`}
+            onClick={() => actualizarFiltro('declaracion', filtros.declaracion === 'NO_CUENTA' ? '' : 'NO_CUENTA')}>
+            🚫 {resumenDeclaracion.noCuentan} no cuentan
+          </button>
+        </div>
+      )}
+
+      {/* ── Acciones en lote ─────────────────────────────────────── */}
+      {cantidadSeleccionada > 0 && (
+        <div className="compras-lote">
+          <div className="compras-lote-info">
+            <strong>{cantidadSeleccionada}</strong> factura(s) seleccionada(s)
+            {todasDelFiltro ? ' (todas las del filtro)' : ''}
+            {!todasDelFiltro && paginaCompleta && total > seleccion.size && (
+              <button type="button" className="btn-link" onClick={() => setTodasDelFiltro(true)}>
+                Seleccionar las {total} facturas del filtro
+              </button>
+            )}
+            <button type="button" className="btn-link" onClick={limpiarSeleccion}>Quitar selección</button>
+          </div>
+          <div className="compras-lote-acciones">
+            <button type="button" className="btn-primary" disabled={aplicandoLote} onClick={() => aplicarLote('aprobar')}
+              title="Check del contador: las facturadas a cédula pasan a contar en la declaración">
+              ✅ Aprobar para declaración
+            </button>
+            <button type="button" className="btn-secondary" disabled={aplicandoLote} onClick={() => aplicarLote('quitarAprobacion')}>
+              ↩ Quitar aprobación
+            </button>
+            <button type="button" className="btn-secondary" disabled={aplicandoLote} onClick={() => aplicarLote('gastoPersonal')}>
+              👤 Gasto personal
+            </button>
+            <button type="button" className="btn-secondary" disabled={aplicandoLote} onClick={() => aplicarLote('noGastoPersonal')}>
+              🏢 No es gasto personal
+            </button>
+            <span className="compras-lote-tipo">
+              <select value={tipoGastoLote} onChange={(e) => setTipoGastoLote(e.target.value)} disabled={aplicandoLote}>
+                <option value="">Tipo de gasto…</option>
+                {TIPO_GASTO_EDIT.filter((o) => o.value).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                <option value="__QUITAR__">— Quitar clasificación —</option>
+              </select>
+              <button type="button" className="btn-secondary" disabled={aplicandoLote || !tipoGastoLote}
+                onClick={() => aplicarLote('tipoGasto', tipoGastoLote === '__QUITAR__' ? '' : tipoGastoLote)}>
+                Clasificar
+              </button>
+            </span>
+          </div>
+        </div>
+      )}
 
       {/* ── Paginación superior ──────────────────────────────────── */}
       {pages > 1 && (
@@ -567,13 +720,24 @@ export default function ListaCompras() {
             <table className="compras-table">
               <thead>
                 <tr>
+                  <th className="compras-col-check">
+                    <input type="checkbox" checked={paginaCompleta || todasDelFiltro} onChange={alternarPagina}
+                      title="Seleccionar las facturas de esta página" aria-label="Seleccionar página" />
+                  </th>
                   <th>Fecha</th><th>Factura</th><th>Proveedor</th>
-                  <th className="compras-col-auth">Autorización</th><th>Total</th><th>Operación</th>
+                  <th className="compras-col-auth">Autorización</th><th>Total</th><th>Declaración</th><th>Operación</th>
                 </tr>
               </thead>
               <tbody>
-                {items.map((item) => (
-                  <tr key={item.id} className={item.anulada ? 'fila-anulada' : ''}>
+                {items.map((item) => {
+                  const marcada = todasDelFiltro || seleccion.has(item.id);
+                  const decl = ESTADO_DECLARACION[item.estadoDeclaracion] || null;
+                  return (
+                  <tr key={item.id} className={`${item.anulada ? 'fila-anulada' : ''}${marcada ? ' fila-seleccionada' : ''}`}>
+                    <td className="compras-col-check" data-label="">
+                      <input type="checkbox" checked={marcada} onChange={() => alternarFila(item.id)}
+                        aria-label={`Seleccionar factura ${item.numeroFactura}`} />
+                    </td>
                     <td data-label="Fecha">{fmtFecha(item.fechaEmision)}</td>
                     <td data-label="Factura">
                       <div>
@@ -595,6 +759,11 @@ export default function ListaCompras() {
                         : <span className="compras-muted">—</span>}
                     </td>
                     <td data-label="Total"><strong>{fmtMoneda(item.importeTotal)}</strong></td>
+                    <td data-label="Declaración">
+                      {decl ? (
+                        <span className={`compras-decl-badge ${decl.clase}`} title={decl.ayuda}>{decl.texto}</span>
+                      ) : <span className="compras-muted">—</span>}
+                    </td>
                     <td data-label="Operación">
                       <div className="compras-op-wrap">
                         <div className="compras-op-row">
@@ -628,7 +797,8 @@ export default function ListaCompras() {
                       </div>
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>

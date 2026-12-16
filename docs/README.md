@@ -4,6 +4,9 @@ Este directorio concentra la documentacion funcional y tecnica principal del pro
 
 ## Indice
 
+- `pendientes-2026-12-16-compras-contador-lote.md`
+  - Compras: selección en lote (página o todas las del filtro) y check del contador para la declaración por RUC/proveedor
+  - resumen ✅ cuentan / ⏳ falta check / 🚫 no cuentan, filtro Declaración, POST /api/compras/lote con auditoría
 - `pendientes-2026-12-16-lector-codigos-celular.md`
   - botón 📷 Cámara (leer códigos con la cámara del equipo) en POS, Factura, Nota de venta, Compras, Etiquetas y Toma física de activos
   - celular como lector del computador: QR "📱 Lector celular", página pública /lector/:token, /api/lector-remoto (en memoria)

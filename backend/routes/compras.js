@@ -22,7 +22,10 @@ const {
   generarPlantillaCompras,
 } = require('../utils/importarComprasHistoricas');
 const { extraerIdentificacionReceptorXml } = require('../utils/buzon');
-const { CUTOFF_APROBACION_CEDULA, necesitaRevisionCedula } = require('../utils/comprasFiscal');
+const { necesitaRevisionCedula } = require('../utils/comprasFiscal');
+const {
+  construirWhereCompras, estadoDeclaracionCompra, cambioLote, ACCIONES_LOTE,
+} = require('../utils/comprasFiltro');
 
 const router = express.Router();
 const upload = multer({ storage: multer.memoryStorage() });
@@ -327,30 +330,9 @@ router.get('/exportar/pdf', async (req, res) => {
   try {
     const PDFDocument = require('pdfkit');
     const { registrarFuentesPdf } = require('../utils/pdfFonts');
-    const { fechaDesde, fechaHasta, busqueda, proveedor, tipoGasto, origenRegistro } = req.query;
-    const where = { empresaId: req.empresa.id };
-
-    if (fechaDesde || fechaHasta) {
-      where.fechaEmision = {};
-      if (fechaDesde) where.fechaEmision.gte = new Date(fechaDesde);
-      if (fechaHasta) {
-        const hasta = new Date(fechaHasta); hasta.setHours(23, 59, 59, 999);
-        where.fechaEmision.lte = hasta;
-      }
-    }
-    const termino = limpiarTexto(proveedor || busqueda);
-    if (termino) {
-      where.OR = [
-        { razonSocialProveedor: { contains: termino, mode: 'insensitive' } },
-        { identificacionProveedor: { contains: termino, mode: 'insensitive' } },
-        { numeroFactura: { contains: termino, mode: 'insensitive' } },
-      ];
-    }
-    if (origenRegistro) where.origenRegistro = origenRegistro;
+    // Mismos filtros que el listado (incluye "Declaración" y "A revisar (cédula)").
     const cols = await getColsCompra();
-    if (cols.tipoGasto && tipoGasto) {
-      where.tipoGasto = tipoGasto === 'SIN_CLASIFICAR' ? null : tipoGasto;
-    }
+    const where = construirWhereCompras(req.query, req.empresa.id, { tipoGastoDisponible: cols.tipoGasto });
 
     const [items, cfg] = await Promise.all([
       prisma.facturas_compra.findMany({
@@ -475,34 +457,9 @@ router.get('/exportar/pdf', async (req, res) => {
 router.get('/exportar/xlsx', async (req, res) => {
   try {
     const ExcelJS = require('exceljs');
-    const { fechaDesde, fechaHasta, busqueda, proveedor, tipoGasto, origenRegistro } = req.query;
-    const where = { empresaId: req.empresa.id };
-
-    if (fechaDesde || fechaHasta) {
-      where.fechaEmision = {};
-      if (fechaDesde) where.fechaEmision.gte = new Date(fechaDesde);
-      if (fechaHasta) {
-        const hasta = new Date(fechaHasta);
-        hasta.setHours(23, 59, 59, 999);
-        where.fechaEmision.lte = hasta;
-      }
-    }
-
-    const termino = limpiarTexto(proveedor || busqueda);
-    if (termino) {
-      where.OR = [
-        { razonSocialProveedor: { contains: termino, mode: 'insensitive' } },
-        { identificacionProveedor: { contains: termino, mode: 'insensitive' } },
-        { numeroFactura: { contains: termino, mode: 'insensitive' } },
-      ];
-    }
-
-    if (origenRegistro) where.origenRegistro = origenRegistro;
-
+    // Mismos filtros que el listado (incluye "Declaración" y "A revisar (cédula)").
     const cols = await getColsCompra();
-    if (cols.tipoGasto && tipoGasto) {
-      where.tipoGasto = tipoGasto === 'SIN_CLASIFICAR' ? null : tipoGasto;
-    }
+    const where = construirWhereCompras(req.query, req.empresa.id, { tipoGastoDisponible: cols.tipoGasto });
 
     const items = await prisma.facturas_compra.findMany({
       where,
@@ -609,64 +566,18 @@ router.get('/exportar/xlsx', async (req, res) => {
 
 router.get('/', async (req, res) => {
   try {
-    const {
-      page = 1, limit = 15,
-      fechaDesde, fechaHasta,
-      proveedor, busqueda,
-      tipoGasto, origenRegistro,
-      pendienteRevisionCedula,
-    } = req.query;
-    const skip = (parseInt(page, 10) - 1) * parseInt(limit, 10);
-    const where = { empresaId: req.empresa.id };
-
-    if (fechaDesde || fechaHasta) {
-      where.fechaEmision = {};
-      if (fechaDesde) where.fechaEmision.gte = new Date(fechaDesde);
-      if (fechaHasta) {
-        const hasta = new Date(fechaHasta);
-        hasta.setHours(23, 59, 59, 999);
-        where.fechaEmision.lte = hasta;
-      }
-    }
-
-    const termino = limpiarTexto(proveedor || busqueda);
-    if (termino) {
-      where.OR = [
-        { razonSocialProveedor: { contains: termino, mode: 'insensitive' } },
-        { identificacionProveedor: { contains: termino, mode: 'insensitive' } },
-        { numeroFactura: { contains: termino, mode: 'insensitive' } },
-      ];
-    }
-
-    // Filtro por origen (MANUAL, BUZON_SRI, XML_IMPORTADO, etc.)
-    if (origenRegistro) where.origenRegistro = origenRegistro;
-
-    // Facturadas a cédula que el contador todavía no ha revisado/aprobado.
-    // Las de antes del corte (contabilidad atrasada) no necesitan revisión —
-    // ya cuentan automáticamente, así que se excluyen de este filtro.
-    if (pendienteRevisionCedula === 'true') {
-      where.receptorEsRuc = false;
-      where.aprobadaPorContador = false;
-      where.fechaEmision = {
-        ...(where.fechaEmision || {}),
-        gte: where.fechaEmision?.gte && where.fechaEmision.gte > CUTOFF_APROBACION_CEDULA
-          ? where.fechaEmision.gte
-          : CUTOFF_APROBACION_CEDULA,
-      };
-    }
+    const { page = 1 } = req.query;
+    // 15 por defecto; el contador puede pedir hasta 200 por página para revisar.
+    const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 15, 1), 200);
+    const skip = (Math.max(parseInt(page, 10) || 1, 1) - 1) * limit;
 
     // ─── Cache de columnas disponibles ──────────────────────────
     const cols = await getColsCompra();
     const usarTipoGasto = cols.tipoGasto;
 
-    const whereTipoGasto = { ...where };
-    if (usarTipoGasto && tipoGasto) {
-      if (tipoGasto === 'SIN_CLASIFICAR') {
-        whereTipoGasto.tipoGasto = null;
-      } else {
-        whereTipoGasto.tipoGasto = tipoGasto;
-      }
-    }
+    // Fechas, proveedor/RUC/número, origen, "a revisar (cédula)", tipo de gasto
+    // y estado frente a la declaración — el mismo filtro que usa POST /lote.
+    const whereTipoGasto = construirWhereCompras(req.query, req.empresa.id, { tipoGastoDisponible: usarTipoGasto });
 
     const selectConTipoGasto = {
       id: true, proveedorId: true, numeroFactura: true, numeroAutorizacion: true,
@@ -679,6 +590,7 @@ router.get('/', async (req, res) => {
       ...(cols.motivoAnulacion ? { motivoAnulacion: true } : {}),
       ...(cols.receptorEsRuc ? { receptorEsRuc: true, aprobadaPorContador: true } : {}),
       ...(cols.tipoComprobante ? { tipoComprobante: true } : {}),
+      esGastoPersonal: true,
       createdAt: true,
     };
 
@@ -689,7 +601,7 @@ router.get('/', async (req, res) => {
         where: whereTipoGasto,
         orderBy: { createdAt: 'desc' },
         skip,
-        take: parseInt(limit, 10),
+        take: limit,
         select: selectConTipoGasto,
       }),
       // Totales globales del filtro (no solo la página actual)
@@ -698,6 +610,19 @@ router.get('/', async (req, res) => {
         _sum: { subtotal0: true, subtotal5: true, subtotal12: true, subtotal15: true, totalIva: true, importeTotal: true },
       }),
     ]);
+
+    // Cuántas del filtro cuentan para la declaración, cuántas esperan el check
+    // del contador y cuántas no cuentan (anuladas / gasto personal).
+    let resumenDeclaracion = null;
+    try {
+      const contar = (declaracion) => prisma.facturas_compra.count({
+        where: construirWhereCompras({ ...req.query, declaracion }, req.empresa.id, { tipoGastoDisponible: usarTipoGasto }),
+      });
+      const [cuentan, pendientes, noCuentan] = await Promise.all([contar('CUENTA'), contar('PENDIENTE'), contar('NO_CUENTA')]);
+      resumenDeclaracion = { cuentan, pendientes, noCuentan };
+    } catch (err) {
+      console.error('GET /compras resumenDeclaracion:', err.message);
+    }
 
     // Resumen por clasificación de gasto (todos los registros del filtro)
     let resumenGrupos = [];
@@ -743,13 +668,16 @@ router.get('/', async (req, res) => {
       // Solo tiene sentido para receptorEsRuc===false: si es de antes del
       // corte, ya cuenta automáticamente y no necesita que el contador la revise.
       necesitaRevisionCedula: it.receptorEsRuc === false && !it.aprobadaPorContador && necesitaRevisionCedula(it.fechaEmision),
+      // CUENTA | APROBADA | PENDIENTE | GASTO_PERSONAL | ANULADA (columna "Declaración")
+      estadoDeclaracion: estadoDeclaracionCompra(it),
     }));
 
     res.json({
       success: true,
       data: itemsConAsiento,
       total,
-      pages: Math.ceil(total / parseInt(limit, 10)),
+      pages: Math.ceil(total / limit),
+      resumenDeclaracion,
       totalesGenerales,
       resumenGrupos,
     });
@@ -769,6 +697,72 @@ router.get('/', async (req, res) => {
 // Provienen del buzón SRI / docs_recibidos_otros
 // IMPORTANTE: debe registrarse antes de GET /:id — de lo contrario Express matchea
 // "notas-credito" como si fuera un :id y nunca llega a este handler.
+// POST /api/compras/lote — acciones sobre varias facturas a la vez (contador).
+//   body: { ids: [1,2,3] }  ó  { filtros: { …los mismos de GET /compras } }
+//         accion: aprobar | quitarAprobacion | gastoPersonal | noGastoPersonal | tipoGasto
+//         valor:  (solo tipoGasto) SALUD, EDUCACION, … o '' para quitar
+// Nunca toca compras anuladas. "aprobar"/"quitarAprobacion" solo cambian las
+// facturadas a cédula (las facturadas al RUC ya cuentan solas).
+const MAX_LOTE = 5000;
+router.post('/lote', autorizarPermiso('compras.gestionar'), async (req, res) => {
+  try {
+    const { ids, filtros, accion, valor } = req.body || {};
+    if (!ACCIONES_LOTE.includes(accion)) {
+      return res.status(400).json({ success: false, mensaje: 'Acción no válida' });
+    }
+    let cambio;
+    try { cambio = cambioLote(accion, valor); } catch (e) {
+      return res.status(400).json({ success: false, mensaje: e.message });
+    }
+
+    const empresaId = req.empresa.id;
+    let where;
+    if (Array.isArray(ids)) {
+      const lista = [...new Set(ids.map((x) => parseInt(x, 10)).filter((x) => Number.isInteger(x) && x > 0))];
+      if (!lista.length) return res.status(400).json({ success: false, mensaje: 'No hay facturas seleccionadas' });
+      if (lista.length > MAX_LOTE) return res.status(400).json({ success: false, mensaje: `Máximo ${MAX_LOTE} facturas por vez` });
+      where = { empresaId, id: { in: lista } };
+    } else if (filtros && typeof filtros === 'object') {
+      const cols = await getColsCompra();
+      where = construirWhereCompras(filtros, empresaId, { tipoGastoDisponible: cols.tipoGasto });
+    } else {
+      return res.status(400).json({ success: false, mensaje: 'Indique las facturas (ids) o el filtro' });
+    }
+
+    const seleccionadas = await prisma.facturas_compra.count({ where });
+    if (seleccionadas > MAX_LOTE) {
+      return res.status(400).json({ success: false, mensaje: `El filtro abarca ${seleccionadas} facturas; acótelo (máximo ${MAX_LOTE}).` });
+    }
+
+    const whereCambio = { AND: [where, { anulada: false }, ...(cambio.soloCedula ? [{ receptorEsRuc: false }] : [])] };
+    const resultado = await prisma.facturas_compra.updateMany({ where: whereCambio, data: cambio.data });
+
+    await registrarAuditoria({
+      usuarioId: req.usuario.id,
+      accion: 'UPDATE_LOTE',
+      tabla: 'facturas_compra',
+      datosNuevos: {
+        accion, valor: valor ?? null, cambio: cambio.data,
+        seleccionadas, actualizadas: resultado.count,
+        ...(Array.isArray(ids) ? { ids: ids.slice(0, 500) } : { filtros }),
+      },
+      req,
+    });
+
+    const sinEfecto = seleccionadas - resultado.count;
+    let mensaje = `${resultado.count} factura(s) actualizada(s)`;
+    if (sinEfecto > 0) {
+      mensaje += cambio.soloCedula
+        ? `. ${sinEfecto} no requieren el check (facturadas al RUC de la empresa: ya cuentan) o están anuladas.`
+        : `. ${sinEfecto} anulada(s) sin cambios.`;
+    }
+    return res.json({ success: true, seleccionadas, actualizadas: resultado.count, sinEfecto, mensaje });
+  } catch (error) {
+    console.error('POST /compras/lote:', error);
+    return res.status(500).json({ success: false, mensaje: 'No se pudo aplicar la acción a las facturas' });
+  }
+});
+
 router.get('/notas-credito', autorizarPermiso('compras.gestionar'), async (req, res) => {
   try {
     const empresaId = req.empresa.id;

@@ -71,11 +71,14 @@
 /* ── Filtros ────────────────────────────────────────────────────── */
 .compras-filtros {
   display: grid;
-  grid-template-columns: minmax(200px, 1.5fr) 1fr 1fr auto auto auto;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   gap: .75rem;
   padding: .9rem 1rem;
   align-items: center;
 }
+/* La búsqueda (proveedor, RUC o número) ocupa dos columnas. */
+.compras-filtros > input:first-child { grid-column: span 2; }
+
 .compras-filtros input,
 .compras-filtros select {
   width: 100%;
@@ -354,4 +357,84 @@
 @media (max-width: 480px) {
   .compras-summary { grid-template-columns: repeat(2, 1fr); }
   .compras-filtros { grid-template-columns: 1fr; }
+  .compras-filtros > input:first-child { grid-column: auto; }
+}
+
+/* ── Contador: estado frente a la declaración y acciones en lote ── */
+.compras-decl-resumen {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.75rem 0;
+  font-size: 0.85rem;
+  color: #475569;
+}
+
+.compras-decl-chip {
+  border: 1px solid #e2e8f0;
+  background: #fff;
+  border-radius: 999px;
+  padding: 0.3rem 0.8rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.compras-decl-chip.ok { color: #166534; border-color: #bbf7d0; }
+.compras-decl-chip.pendiente { color: #92400e; border-color: #fde68a; }
+.compras-decl-chip.no { color: #991b1b; border-color: #fecaca; }
+.compras-decl-chip.activo.ok { background: #dcfce7; }
+.compras-decl-chip.activo.pendiente { background: #fef3c7; }
+.compras-decl-chip.activo.no { background: #fee2e2; }
+
+.compras-decl-badge {
+  display: inline-block;
+  white-space: nowrap;
+  border-radius: 999px;
+  padding: 0.15rem 0.6rem;
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.compras-decl-badge.ok { background: #dcfce7; color: #166534; }
+.compras-decl-badge.pendiente { background: #fef3c7; color: #92400e; }
+.compras-decl-badge.no { background: #f1f5f9; color: #64748b; }
+
+.compras-col-check { width: 34px; text-align: center; }
+.compras-col-check input { width: 17px; height: 17px; cursor: pointer; accent-color: #6366f1; }
+.compras-table tr.fila-seleccionada td { background: #eef2ff; }
+
+.compras-lote {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin: 0.75rem 0;
+  padding: 0.75rem 1rem;
+  background: #eef2ff;
+  border: 1px solid #c7d2fe;
+  border-radius: 1rem;
+  box-shadow: 0 6px 18px rgba(79, 70, 229, 0.12);
+}
+
+.compras-lote-info { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; font-size: 0.9rem; color: #312e81; }
+.compras-lote .btn-link {
+  background: none;
+  border: none;
+  padding: 0;
+  color: #4f46e5;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.compras-lote-acciones { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
+.compras-lote-tipo { display: inline-flex; gap: 0.4rem; align-items: center; }
+.compras-lote-tipo select { padding: 0.45rem 0.6rem; border-radius: 0.6rem; border: 1px solid #c7d2fe; }
+
+@media (max-width: 768px) {
+  .compras-col-check { width: auto; text-align: left; }
 }
