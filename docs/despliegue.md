@@ -12,6 +12,34 @@
 
 ---
 
+## Estado real de producción (verificado 2026-12-16)
+
+| Qué | Dirección | Dónde | Se despliega con push a main |
+|---|---|---|---|
+| Backend | https://aelaerp-production.up.railway.app | Railway (servicio `hopeful-cat`) | Sí |
+| Sistema (frontend) | https://aela.corpsimtelec.com | Vercel, proyectos `aelaerp` y `aelaerp-x5iy` | Sí |
+| Página web (landing) | https://aelaerp.corpsimtelec.com | Vercel, **tercer proyecto** (no es ninguno de los dos anteriores) | **No**: su última publicación es del 2026-12-10 |
+
+El dominio `aela.ec` del diagrama de abajo todavía no existe.
+
+**Para que la landing se publique sola con cada push**, en Vercel abra el
+proyecto que tiene el dominio `aelaerp.corpsimtelec.com` y en
+*Settings → Git* conéctelo al repositorio `raocampo/AELAERP`, rama `main`,
+con *Root Directory* `landing`, sin comando de build ni directorio de
+salida. La landing es HTML/CSS/JS puro y no necesita `vercel.json`.
+
+**Cómo verificar un despliegue**:
+- Backend: una ruta pública nueva debe responder; por ejemplo,
+  `/api/herramientas/retenciones` debe dar 200. `/api/health` responde
+  aunque Railway siga con la versión anterior.
+- Landing: abrir `https://aelaerp.corpsimtelec.com/herramientas.html`.
+
+**Incidente 2026-12-10 → 2026-12-16**: Railway y la landing dejaron de
+recibir despliegues desde GitHub. Los commits `bcabf0f`, `d9f72df` y
+`be37a91` quedaron sin desplegar hasta que un commit vacío (`b5a18c4`)
+volvió a disparar Railway el 16-dic a las 09:41. La landing sigue
+pendiente (ver arriba).
+
 ## Diagrama de comunicación
 
 ```
