@@ -1266,44 +1266,49 @@ async function emitirFacturaVentaInterno({ empresaId, usuario, tenantSlug, req, 
     const establecimiento = String(establecimientoBody || config.establecimiento || '001').padStart(3, '0');
     const puntoEmision = String(puntoEmisionBody || config.puntoEmision || '001').padStart(3, '0');
 
-    // Siguiente secuencial — incremento ATÓMICO sobre puntos_emision
-    // (`ultimoSecuencialFactura`), no el cálculo viejo de 2 pasos
-    // (findFirst/max + luego crear) que quedaba expuesto a carrera en cuanto
-    // varias cajas físicas comparten un mismo punto de emisión (ver modelo
-    // `cajas`). El `UPDATE ... SET x = x+1` es atómico a nivel de fila en
-    // Postgres — dos requests concurrentes bajo el mismo punto de emisión
-    // nunca reciben el mismo número.
-    const secuencialNum = await siguienteSecuencialFacturaAtomico(
-      prisma, empresaId, establecimiento, puntoEmision
-    );
-    const secuencial = String(secuencialNum).padStart(9, '0');
-
-    // Generar clave de acceso
-    const claveAcceso = sri.generarClaveAcceso({
-      fecha,
-      tipoCod:    '01',
-      ruc:        config.ruc,
-      ambiente:   config.ambiente,
-      estab:      establecimiento,
-      ptoEmi:     puntoEmision,
-      secuencial,
-    });
-
-    const numeroFactura = sri.formatearNumeroFactura(establecimiento, puntoEmision, secuencial);
-
-    // Generar XML
-    const { xml, totales } = sri.generarXMLFactura({
-      claveAcceso, secuencial, fechaEmision: fecha,
-      tipoIdentificacionComprador, identificacionComprador,
-      razonSocialComprador, direccionComprador, emailComprador, telefonoComprador,
-      detalles: detallesFinales, pagos, propina, observaciones,
-      vendedor: usuario.nombre || null,
-      placaVehiculo: placaVehiculoNormalizada,
-    }, config);
-
-    // Guardar en BD
-    const pagosFinales = pagos || [{ formaPago: 'Efectivo', total: totales.importeTotal }];
+    // Número, XML, factura, inventario, caja y bancos en UNA sola transacción.
+    // El secuencial se reserva DENTRO de ella (2026-12-17): si algo falla
+    // después (p. ej. "Stock insuficiente" al descontar inventario, o un dato
+    // demasiado largo), el ROLLBACK también devuelve el número y no queda un
+    // salto en la numeración. Antes se reservaba fuera y se perdía.
+    //
+    // El incremento sigue siendo ATÓMICO sobre puntos_emision
+    // (`ultimoSecuencialFactura`, `UPDATE ... SET x = x+1`): dos ventas
+    // simultáneas del mismo punto de emisión nunca reciben el mismo número; la
+    // segunda espera a que la primera confirme o revierta (bloqueo de fila).
+    let xml;
+    let totales;
+    let numeroFactura;
+    let pagosFinales;
     const factura = await prisma.$transaction(async (tx) => {
+      const secuencialNum = await siguienteSecuencialFacturaAtomico(
+        tx, empresaId, establecimiento, puntoEmision
+      );
+      const secuencial = String(secuencialNum).padStart(9, '0');
+
+      const claveAcceso = sri.generarClaveAcceso({
+        fecha,
+        tipoCod:    '01',
+        ruc:        config.ruc,
+        ambiente:   config.ambiente,
+        estab:      establecimiento,
+        ptoEmi:     puntoEmision,
+        secuencial,
+      });
+
+      numeroFactura = sri.formatearNumeroFactura(establecimiento, puntoEmision, secuencial);
+
+      ({ xml, totales } = sri.generarXMLFactura({
+        claveAcceso, secuencial, fechaEmision: fecha,
+        tipoIdentificacionComprador, identificacionComprador,
+        razonSocialComprador, direccionComprador, emailComprador, telefonoComprador,
+        detalles: detallesFinales, pagos, propina, observaciones,
+        vendedor: usuario.nombre || null,
+        placaVehiculo: placaVehiculoNormalizada,
+      }, config));
+
+      pagosFinales = pagos || [{ formaPago: 'Efectivo', total: totales.importeTotal }];
+
       const creada = await tx.facturas.create({
         data: {
           empresaId: empresaId,
@@ -1383,7 +1388,9 @@ async function emitirFacturaVentaInterno({ empresaId, usuario, tenantSlug, req, 
       });
 
       return creada;
-    });
+    // Margen amplio: con varias cajas en el mismo punto de emisión, una venta
+    // puede esperar a que termine la anterior (bloqueo del secuencial).
+    }, { maxWait: 10000, timeout: 30000 });
 
     await registrarAuditoria({
       usuarioId: usuario.id, empresaId, accion: 'CREATE',

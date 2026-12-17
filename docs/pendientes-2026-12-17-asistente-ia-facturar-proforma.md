@@ -56,8 +56,17 @@ Continúa `pendientes-2026-12-16-asistente-ia-mcp.md` (fases 1, 2 y 2b).
 
 ## Observaciones
 
-- Comportamiento ya existente: si la emisión falla dentro de la transacción (p. ej. stock), el secuencial ya
-  reservado se pierde (salto de numeración). El asistente revisa el stock al preparar para evitarlo.
+- **Corregido (mismo día, a pedido del usuario): salto de numeración.** Antes el secuencial se reservaba fuera de
+  la transacción; si la venta fallaba después (stock insuficiente, dato demasiado largo) el número se perdía.
+  Ahora `emitirFacturaVenta` reserva el secuencial, genera clave de acceso y XML **dentro** de la misma transacción
+  que crea la factura y mueve inventario/caja/bancos: el ROLLBACK devuelve el número. El incremento sigue atómico
+  (bloqueo de fila en `puntos_emision`): ventas simultáneas del mismo punto se ordenan; la transacción tiene
+  `maxWait 10 s / timeout 30 s` para esa espera.
+  - Prueba real (POST /api/facturas, base temporal): venta OK → falla por stock → venta OK da 001 y 002; luego
+    12 ventas simultáneas con 4 fallas intercaladas → números 1 a 10 consecutivos, sin repetidos ni huecos, el
+    contador del punto de emisión = 10 e inventario correcto. En el flujo del asistente el reintento tras la falla
+    ahora sale 002 (antes 003). Backend 326/326.
+  - Las otras emisiones (notas de venta, etc.) calculan el número sin reservarlo antes, así que no tenían este problema.
 - **Corregido (mismo día, a pedido del usuario):** `utils/formasPago.js` → `FORMA_PAGO_DESC` (texto de la forma de
   pago en el RIDE) tenía 16/17/18/19 corridos (16 decía crédito, 19 prepago) y 01 decía "EFECTIVO". Ahora sigue la
   Tabla 24 oficial: 01 sin utilización del sistema financiero, 15 compensación de deudas, 16 tarjeta de débito,
