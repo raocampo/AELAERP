@@ -4,6 +4,8 @@ Este directorio concentra la documentacion funcional y tecnica principal del pro
 
 ## Indice
 
+- `plan-2026-12-17-app-movil-terminales.md` (PLAN, sin implementar)
+  - app móvil en terminales Sunmi V2s/V3, Zebra TC22/TC27 y PAX A920Pro: capa de terminal (impresora interna, Bluetooth, red directa, PDF), lectores (Sunmi, DataWedge, cámara), configuración por equipo
 - `plan-2026-12-17-modulo-equipos-servicio-tecnico.md` (PLAN, sin implementar)
   - módulo genérico por serie/IMEI activable por cliente: tipos de equipo, compras/ventas con serie, taller (mantenimiento y reparación), garantías, trade-in, reacondicionamiento, trazabilidad
 - `pendientes-2026-12-17-contacto-correo-precios.md`
