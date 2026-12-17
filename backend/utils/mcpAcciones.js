@@ -16,7 +16,8 @@
 // ============================================================
 const crypto = require('crypto');
 const { tienePermiso } = require('./roles');
-const { calcularTotales, crearProforma } = require('./proformas');
+const { calcularTotales, crearProforma, vincularFacturaAProforma } = require('./proformas');
+const { tieneCertificado } = require('./certUtils');
 const { validarDatosCobro, saldoFactura, registrarCobroFactura } = require('./cobrosCliente');
 const { obtenerConfiguracionSistemaOperativa } = require('./configuracionSistema');
 const { construirWhereCompras, aplicarCambioLote, MAX_LOTE } = require('./comprasFiltro');
@@ -55,7 +56,8 @@ function inferirTipoIdentificacion(ident) {
   return '06';
 }
 
-const permite = (usuario, permiso) => tienePermiso(usuario.rol, permiso, usuario.permisosExtra);
+// Con una lista de permisos se exigen todos.
+const permite = (usuario, permiso) => [].concat(permiso).every((p) => tienePermiso(usuario.rol, p, usuario.permisosExtra));
 
 async function exigirModuloCobros(empresa) {
   const plan = empresa.plan || process.env.AELA_EDITION || 'pro';
@@ -153,6 +155,19 @@ async function prepararProforma(args, { db, empresa }) {
   return { tipo: 'PROFORMA', datos, resumen };
 }
 
+// Cuenta bancaria donde ingresa el dinero (transferencia/tarjeta), por nombre,
+// banco o número de cuenta. Debe coincidir exactamente una.
+async function resolverBanco(db, empresaId, valor) {
+  const cuentas = await db.bancos.findMany({ where: { empresaId, activo: true }, select: { id: true, nombre: true, banco: true, numeroCuenta: true } });
+  const b = txt(valor, 100).toLowerCase();
+  const coinciden = b ? cuentas.filter((c) => [c.nombre, c.banco, c.numeroCuenta].some((v) => String(v || '').toLowerCase().includes(b))) : [];
+  if (coinciden.length !== 1) {
+    const lista = cuentas.map((c) => `"${c.nombre}" (cta. ${c.numeroCuenta})`).join('; ') || 'no hay cuentas bancarias registradas';
+    throw new ErrorAccion(`${b ? 'No identifiqué una única cuenta con ese dato.' : 'Indica en "banco" la cuenta donde ingresó el dinero.'} Cuentas disponibles: ${lista}.`);
+  }
+  return coinciden[0];
+}
+
 // ─── Preparar cobro ─────────────────────────────────────────────────────────
 async function prepararCobro(args, { db, empresa }) {
   await exigirModuloCobros(empresa);
@@ -179,17 +194,7 @@ async function prepararCobro(args, { db, empresa }) {
   if (!['efectivo', 'transferencia', 'tarjeta'].includes(metodo)) {
     throw new ErrorAccion('Método no soportado por el asistente: usa efectivo, transferencia o tarjeta (los cheques se registran desde AELA).');
   }
-  let banco = null;
-  if (metodo !== 'efectivo') {
-    const cuentas = await db.bancos.findMany({ where: { empresaId: empresa.id, activo: true }, select: { id: true, nombre: true, banco: true, numeroCuenta: true } });
-    const b = txt(args.banco, 100).toLowerCase();
-    const coinciden = b ? cuentas.filter((c) => [c.nombre, c.banco, c.numeroCuenta].some((v) => String(v || '').toLowerCase().includes(b))) : [];
-    if (coinciden.length !== 1) {
-      const lista = cuentas.map((c) => `"${c.nombre}" (cta. ${c.numeroCuenta})`).join('; ') || 'no hay cuentas bancarias registradas';
-      throw new ErrorAccion(`${b ? 'No identifiqué una única cuenta con ese dato.' : 'Indica en "banco" la cuenta donde ingresó el dinero.'} Cuentas disponibles: ${lista}.`);
-    }
-    [banco] = coinciden;
-  }
+  const banco = metodo === 'efectivo' ? null : await resolverBanco(db, empresa.id, args.banco);
   const fecha = args.fecha ? txt(args.fecha, 10) : hoyEc();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha) || Number.isNaN(new Date(fecha).getTime())) throw new ErrorAccion('"fecha" debe tener el formato AAAA-MM-DD.');
   if (fecha > hoyEc()) throw new ErrorAccion('La fecha del cobro no puede ser futura.');
@@ -302,12 +307,196 @@ async function prepararAprobacionCompras(args, { db, empresa }) {
   };
 }
 
+// ─── Preparar factura desde una proforma ────────────────────────────────────
+// Emisión: misma función que la pantalla "Nueva factura" (routes/facturas.js).
+const emitirFactura = (...a) => require('../routes/facturas').emitirFacturaVenta(...a);
+
+// Límite del SRI para facturar a consumidor final sin identificar al comprador.
+const LIMITE_CONSUMIDOR_FINAL = 50;
+
+// Códigos de la tabla de formas de pago del SRI, con el mismo uid que usa
+// FormFactura (así caja/bancos categorizan igual que desde la pantalla).
+const FORMAS_FACTURA = {
+  efectivo: { formaPago: '01', uid: '01', etiqueta: 'Efectivo' },
+  transferencia: { formaPago: '20', uid: 'TRF', etiqueta: 'Transferencia / depósito', banco: true },
+  tarjeta_credito: { formaPago: '19', uid: '19', etiqueta: 'Tarjeta de crédito', banco: true },
+  tarjeta_debito: { formaPago: '16', uid: '16', etiqueta: 'Tarjeta de débito', banco: true },
+  credito: { formaPago: '20', uid: '20', etiqueta: 'A crédito', plazo: true },
+};
+
+async function exigirModuloFacturacion(empresa) {
+  const config = await obtenerConfiguracionSistemaOperativa(empresa.id);
+  if (!config?.facturacionHabilitada) throw new ErrorAccion('El módulo de facturación está deshabilitado en la configuración del sistema.');
+  return config;
+}
+
+async function prepararFacturaProforma(args, { db, empresa }) {
+  const sistema = await exigirModuloFacturacion(empresa);
+  const sri = await db.configuracion_sri.findFirst({ where: { empresaId: empresa.id, activo: true } });
+  if (!sri?.ruc) throw new ErrorAccion('Configura primero los datos del SRI (RUC, razón social, etc.) en AELA.');
+  if (sri.negocioPopular) throw new ErrorAccion('Este contribuyente es Negocio Popular (RIMPE): no puede emitir facturas, solo notas de venta.');
+  if (!tieneCertificado(sri)) throw new ErrorAccion('No hay firma electrónica cargada: la factura no podría enviarse al SRI. Súbela en Configuración → SRI.');
+
+  const p = await buscarProforma(db, empresa.id, args.proforma);
+  const estado = String(p.estado || '').toUpperCase();
+  if (estado === 'CONVERTIDA') throw new ErrorAccion(`La proforma ${p.numero} ya fue convertida en factura.`);
+  if (estado === 'ANULADA') throw new ErrorAccion(`La proforma ${p.numero} está anulada.`);
+  const lineas = typeof p.detalles === 'string' ? JSON.parse(p.detalles) : (p.detalles || []);
+  if (!lineas.length) throw new ErrorAccion(`La proforma ${p.numero} no tiene ítems.`);
+
+  // Mismo armado de líneas que "Convertir a factura" en la pantalla (FormFactura).
+  const detalles = lineas.map((d) => ({
+    codigoPrincipal: d.codigoPrincipal || d.codigo_principal || 'SRV001',
+    descripcion: d.descripcion || '',
+    cantidad: n(d.cantidad ?? 1) || 1,
+    precioUnitario: n(d.precioUnitario ?? d.precio_unitario),
+    descuento: n(d.descuento),
+    ivaPorcentaje: parseInt(d.ivaPorcentaje ?? d.iva_porcentaje, 10) || 0,
+  }));
+  const totales = calcularTotales(detalles);
+
+  const tipoId = p.tipoIdentificacion || inferirTipoIdentificacion(p.identificacion);
+  if (tipoId === '07' && totales.importeTotal > LIMITE_CONSUMIDOR_FINAL) {
+    throw new ErrorAccion(`El total ($${totales.importeTotal}) supera los $${LIMITE_CONSUMIDOR_FINAL} permitidos a consumidor final: el SRI exige identificar al comprador. Actualiza la proforma con la cédula o RUC del cliente en AELA.`);
+  }
+  if (tipoId === '05' && !/^\d{10}$/.test(p.identificacion)) throw new ErrorAccion(`La cédula de la proforma (${p.identificacion}) no tiene 10 dígitos: corrígela en AELA.`);
+  if (tipoId === '04' && !/^\d{13}$/.test(p.identificacion)) throw new ErrorAccion(`El RUC de la proforma (${p.identificacion}) no tiene 13 dígitos: corrígelo en AELA.`);
+
+  const placa = txt(args.placa, 10).toUpperCase().replace(/\s+/g, '');
+  if (sri.sectorTransporte && !placa) throw new ErrorAccion('Tu empresa es de transporte comercial: indica la placa del vehículo en "placa".');
+
+  // Forma de pago (una sola, por el total).
+  const clave = txt(args.formaPago, 20).toLowerCase().replace(/[\s-]+/g, '_') || 'efectivo';
+  const forma = FORMAS_FACTURA[clave === 'tarjeta' ? '' : clave];
+  if (!forma) throw new ErrorAccion(`Forma de pago no soportada: usa ${Object.keys(FORMAS_FACTURA).join(', ')}.`);
+  const pago = { formaPago: forma.formaPago, uid: forma.uid, total: totales.importeTotal, plazo: 0, unidadTiempo: 'dias' };
+  let detallePago = forma.etiqueta;
+  if (forma.banco) {
+    const banco = await resolverBanco(db, empresa.id, args.banco);
+    pago.bancoId = banco.id;
+    detallePago += ` → ${banco.nombre} (cta. ${banco.numeroCuenta})`;
+  }
+  if (forma.plazo) {
+    const dias = parseInt(args.plazoDias, 10);
+    if (!(dias >= 1 && dias <= 365)) throw new ErrorAccion('Para una venta a crédito indica "plazoDias" (1 a 365).');
+    pago.plazo = dias;
+    detallePago += ` a ${dias} días`;
+  }
+
+  const email = txt(args.email, 150) || p.email || '';
+  if (email && !EMAIL_RE.test(email)) throw new ErrorAccion(`"${email}" no parece un correo válido.`);
+
+  // Inventario: se revisa antes, para no consumir un número de factura en una venta que fallaría.
+  const advertencias = [];
+  const porCodigo = new Map();
+  for (const d of detalles) porCodigo.set(d.codigoPrincipal, (porCodigo.get(d.codigoPrincipal) || 0) + d.cantidad);
+  const productos = await db.productos_servicios.findMany({
+    where: { empresaId: empresa.id, inventariable: true, codigoPrincipal: { in: [...porCodigo.keys()] } },
+    select: { codigoPrincipal: true, nombre: true, stockActual: true },
+  });
+  const faltantes = productos.filter((pr) => n(pr.stockActual) < porCodigo.get(pr.codigoPrincipal))
+    .map((pr) => `${pr.nombre}: hay ${n(pr.stockActual)}, se facturan ${porCodigo.get(pr.codigoPrincipal)}`);
+  if (faltantes.length && !sistema.permitirStockNegativo) throw new ErrorAccion(`Stock insuficiente — ${faltantes.join('; ')}. Ingresa la mercadería o ajusta la proforma antes de facturar.`);
+  if (faltantes.length) advertencias.push(`El stock quedará negativo: ${faltantes.join('; ')}.`);
+  const hoy = hoyEc();
+  const vence = p.vigenciaHasta ? new Date(p.vigenciaHasta).toISOString().slice(0, 10) : null;
+  if (vence && vence < hoy) advertencias.push(`La proforma venció el ${vence}: se facturará con sus precios originales.`);
+  if (Math.abs(totales.importeTotal - r2(p.importeTotal)) > 0.01) advertencias.push(`El total recalculado ($${totales.importeTotal}) difiere del guardado en la proforma ($${r2(p.importeTotal)}).`);
+  if (!email) advertencias.push('El cliente no tiene correo: no se le enviará la factura (RIDE).');
+
+  // Marca de versión: si alguien edita la proforma antes de confirmar, se exige preparar de nuevo.
+  const [{ version }] = await db.$queryRawUnsafe('SELECT "updatedAt"::text AS version FROM proformas WHERE id = $1', p.id);
+  const produccion = Number(sri.ambiente) === 2;
+  return {
+    tipo: 'FACTURA_PROFORMA',
+    datos: {
+      proformaId: p.id, numeroProforma: p.numero, version, estadoPrevio: estado || 'BORRADOR', vendedorId: p.vendedorId || null,
+      factura: {
+        tipoIdentificacionComprador: tipoId,
+        identificacionComprador: p.identificacion,
+        razonSocialComprador: p.razonSocial,
+        direccionComprador: p.direccion || undefined,
+        emailComprador: email || undefined,
+        telefonoComprador: p.telefono || undefined,
+        clienteId: p.clienteId || undefined,
+        detalles,
+        pagos: [pago],
+        observaciones: p.observaciones || undefined,
+        ...(placa ? { placaVehiculo: placa } : {}),
+      },
+    },
+    resumen: {
+      accion: 'EMITIR FACTURA ELECTRÓNICA desde la proforma (se envía al SRI)',
+      ambienteSri: produccion ? 'PRODUCCIÓN — comprobante con validez tributaria' : 'PRUEBAS — sin validez tributaria',
+      puntoEmision: `${sri.establecimiento || '001'}-${sri.puntoEmision || '001'}`,
+      proforma: p.numero,
+      cliente: `${p.razonSocial} (${p.identificacion})`,
+      lineas: detalles.map((d) => `${d.cantidad} × ${d.descripcion} a $${d.precioUnitario}${d.descuento ? ` (desc. $${d.descuento})` : ''} · IVA ${d.ivaPorcentaje}%`),
+      subtotalSinIva: r2(totales.subtotal0), subtotalConIva: r2(totales.subtotal5 + totales.subtotal15),
+      descuento: totales.totalDescuento, iva: totales.totalIva, total: totales.importeTotal,
+      formaPago: detallePago,
+      fechaEmision: hoy,
+      facturaSeEnviaraA: email || 'sin correo',
+      ...(advertencias.length ? { advertencias } : {}),
+      nota: 'Al confirmar se usa el siguiente número de factura, se descuenta el inventario, se registra la venta en caja/bancos y la proforma queda CONVERTIDA. '
+        + (produccion ? 'Una factura autorizada solo se anula con nota de crédito o en el portal del SRI.' : ''),
+    },
+  };
+}
+
+async function ejecutarFacturaProforma(op, { db, empresa, usuario, tenantSlug }) {
+  const datos = op.datos;
+  await exigirModuloFacturacion(empresa);
+  // Se toma la proforma de forma atómica: nunca dos facturas por la misma proforma.
+  const tomada = await db.$queryRawUnsafe(
+    `UPDATE proformas SET estado = 'CONVERTIDA', "updatedAt" = NOW()
+     WHERE id = $1 AND "empresaId" = $2 AND estado NOT IN ('CONVERTIDA', 'ANULADA') AND "updatedAt"::text = $3
+     RETURNING id`, datos.proformaId, empresa.id, datos.version);
+  if (!tomada.length) {
+    const [actual] = await db.$queryRawUnsafe('SELECT estado FROM proformas WHERE id = $1 AND "empresaId" = $2', datos.proformaId, empresa.id);
+    if (!actual) throw new ErrorAccion('La proforma ya no existe.');
+    if (['CONVERTIDA', 'ANULADA'].includes(actual.estado)) throw new ErrorAccion(`La proforma ya está ${String(actual.estado).toLowerCase()}`);
+    throw new ErrorAccion('La proforma se modificó después de preparar la factura. Prepárala de nuevo para revisar los datos actuales');
+  }
+  let r;
+  try {
+    r = await emitirFactura({
+      empresaId: empresa.id,
+      usuario: { id: usuario.id, nombre: usuario.nombre },
+      tenantSlug: tenantSlug || null,
+      // Clave de idempotencia: el mismo código jamás genera dos facturas.
+      datos: { ...datos.factura, idempotencyKey: `mcp-${empresa.id}-${op.codigo}` },
+    });
+  } catch (e) {
+    await db.$queryRawUnsafe(
+      `UPDATE proformas SET estado = $3, "updatedAt" = $4::timestamp WHERE id = $1 AND "empresaId" = $2 AND "facturaId" IS NULL`,
+      datos.proformaId, empresa.id, datos.estadoPrevio, datos.version,
+    ).catch((e2) => console.error('[mcp] revertir proforma:', e2.message));
+    throw e;
+  }
+  const f = r.factura;
+  let aviso = '';
+  try {
+    await vincularFacturaAProforma(db, { empresaId: empresa.id, proformaId: datos.proformaId, facturaId: f.id, vendedorId: datos.vendedorId });
+  } catch (e) {
+    console.error('[mcp] vincular proforma:', e.message);
+    aviso = ' Ojo: no se pudo enlazar la factura en la proforma; revísalo en AELA.';
+  }
+  return {
+    tabla: 'facturas', id: f.id, numero: f.numeroFactura, total: r2(f.importeTotal), estadoSri: f.estadoSri,
+    mensaje: `Factura ${f.numeroFactura} emitida por $${r2(f.importeTotal)} desde la proforma ${datos.numeroProforma}. `
+      + 'Se está firmando y enviando al SRI: consulta su estado en unos segundos con estado_factura.' + aviso,
+  };
+}
+
 // ─── Guardar / confirmar / cancelar ─────────────────────────────────────────
 const TIPOS = {
   PROFORMA: { permiso: 'proformas.gestionar', preparar: prepararProforma, auditoria: 'IA_CREAR_PROFORMA' },
   COBRO: { permiso: 'cxc.gestionar', preparar: prepararCobro, auditoria: 'IA_REGISTRAR_COBRO' },
   ENVIO_PROFORMA: { permiso: 'proformas.gestionar', preparar: prepararEnvioProforma, auditoria: 'IA_ENVIAR_PROFORMA' },
   APROBAR_COMPRAS: { permiso: 'compras.gestionar', preparar: prepararAprobacionCompras, auditoria: 'IA_APROBAR_COMPRAS' },
+  // Requiere los dos permisos (emitir facturas y convertir proformas).
+  FACTURA_PROFORMA: { permiso: ['facturacion.emitir', 'proformas.convertir'], preparar: prepararFacturaProforma, auditoria: 'IA_FACTURAR_PROFORMA' },
 };
 
 async function guardarPendiente(ctx, tipo, datos, resumen) {
@@ -355,6 +544,7 @@ async function ejecutar(op, ctx) {
     }
     return { tabla: 'proformas', id: datos.proformaId, mensaje: `Proforma ${r.numero} enviada a ${r.destino}${r.conPdf ? ' con PDF adjunto' : ''}.` };
   }
+  if (op.tipo === 'FACTURA_PROFORMA') return ejecutarFacturaProforma(op, ctx);
   if (op.tipo === 'APROBAR_COMPRAS') {
     await exigirModuloCompras(empresa);
     const r = await aplicarCambioLote(db, { empresaId: empresa.id, id: { in: datos.ids } }, 'aprobar');
@@ -524,9 +714,31 @@ const HERRAMIENTAS_ACCION = [
     tipo: 'APROBAR_COMPRAS',
   },
   {
+    name: 'preparar_factura_desde_proforma',
+    title: 'Preparar la factura electrónica de una proforma (requiere confirmación)',
+    description: 'Prepara la emisión de una FACTURA ELECTRÓNICA real (se envía al SRI) a partir de una proforma, con una forma de pago por el total. '
+      + 'Revisa ambiente SRI, cliente, totales, inventario y correo. Una vez autorizada en producción solo se anula con nota de crédito.' + AVISO,
+    permisos: ['facturacion.emitir', 'proformas.convertir'],
+    todosLosPermisos: true,
+    accion: true,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        proforma: { type: 'string', description: 'Número de proforma (PRF-001-000000012) o solo el número (12).' },
+        formaPago: { type: 'string', enum: Object.keys(FORMAS_FACTURA), description: 'Cómo paga el cliente (por defecto efectivo).' },
+        banco: { type: 'string', description: 'Para transferencia/tarjeta: nombre o número de la cuenta donde ingresa el dinero.' },
+        plazoDias: { type: 'integer', minimum: 1, maximum: 365, description: 'Solo para formaPago "credito": días de plazo.' },
+        email: { type: 'string', description: 'Correo al que se enviará la factura. Por defecto, el de la proforma.' },
+        placa: { type: 'string', description: 'Solo empresas de transporte comercial: placa del vehículo.' },
+      },
+      required: ['proforma'],
+    },
+    tipo: 'FACTURA_PROFORMA',
+  },
+  {
     name: 'confirmar_operacion',
     title: 'Confirmar una operación preparada',
-    description: 'Ejecuta una operación preparada (proforma, cobro, envío por correo o aprobación de compras) con su código. ÚSALA SOLO después de que la persona haya aprobado explícitamente el resumen en esta conversación. Cada código se ejecuta una sola vez y vence en 15 minutos.',
+    description: 'Ejecuta una operación preparada (proforma, cobro, envío por correo, aprobación de compras o factura desde proforma) con su código. ÚSALA SOLO después de que la persona haya aprobado explícitamente el resumen en esta conversación. Cada código se ejecuta una sola vez y vence en 15 minutos.',
     permisos: null,
     accion: true,
     confirmacion: true,

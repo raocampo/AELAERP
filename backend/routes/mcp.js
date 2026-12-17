@@ -141,6 +141,8 @@ async function contextoDesdeClave(req) {
     ctx: {
       db,
       empresa,
+      // Lo necesita la emisión de facturas (procesamiento SRI en segundo plano por tenant).
+      tenantSlug: tenantSlug || null,
       clave: { id: fila.id, nombre: fila.nombre, permiteAcciones: fila.permiteAcciones === true },
       usuario: { ...usuario, rol: normalizarRol(rol), permisosExtra: Array.isArray(usuario.permisosExtra) ? usuario.permisosExtra : [] },
     },

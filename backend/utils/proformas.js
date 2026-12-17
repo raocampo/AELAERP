@@ -80,4 +80,35 @@ async function crearProforma(db, empresaId, usuarioId, datos) {
   return row;
 }
 
-module.exports = { siguienteSecuencial, formatNumero, calcularTotales, crearProforma };
+/**
+ * Deja la proforma CONVERTIDA apuntando a su factura. Agente Vendedor Fase 4:
+ * si el pedido era de un vendedor, la factura hereda el vendedorId
+ * (trazabilidad para comisión al cobrar) y se devenga la comisión "al
+ * facturar" sobre el subtotal sin IVA. Lo usan POST /:id/marcar-convertida y
+ * el asistente IA (facturar una proforma con confirmación).
+ */
+async function vincularFacturaAProforma(db, { empresaId, proformaId, facturaId, vendedorId }) {
+  const [row] = await db.$queryRawUnsafe(
+    `UPDATE proformas SET estado = 'CONVERTIDA', "facturaId" = $3, "updatedAt" = NOW()
+     WHERE id = $1 AND "empresaId" = $2 RETURNING *`,
+    proformaId, empresaId, facturaId || null
+  );
+  if (vendedorId && facturaId) {
+    const factura = await db.facturas.findUnique({
+      where: { id: parseInt(facturaId, 10) },
+      select: { id: true, importeTotal: true, totalIva: true },
+    });
+    if (factura) {
+      await db.facturas.update({ where: { id: factura.id }, data: { vendedorId } });
+      // Carga diferida: comisiones.js no debe pesar sobre los demás usos de este módulo.
+      const { devengarComisionFacturacion } = require('./comisiones');
+      await devengarComisionFacturacion({
+        db, empresaId, vendedorId, facturaId: factura.id,
+        subtotalSinIva: Number(factura.importeTotal) - Number(factura.totalIva),
+      });
+    }
+  }
+  return row;
+}
+
+module.exports = { siguienteSecuencial, formatNumero, calcularTotales, crearProforma, vincularFacturaAProforma };

@@ -93,6 +93,20 @@ test('acciones: ocultas con clave de solo lectura, visibles con permiso y clave 
   assert.match(r.result.content[0].text, /solo lectura/);
 });
 
+test('facturar una proforma exige emitir facturas Y convertir proformas', () => {
+  const ve = (rol, extra) => herramientasPara(ctxCon(rol, extra).usuario, { permiteAcciones: true })
+    .map((h) => h.name).includes('preparar_factura_desde_proforma');
+  assert.equal(ve('admin'), true);
+  assert.equal(ve('facturador'), true);
+  // El cajero emite facturas pero no convierte proformas; la secretaria gestiona proformas pero no las convierte.
+  assert.equal(ve('cajero'), false);
+  assert.equal(ve('secretaria'), false);
+  assert.equal(ve('cajero', ['proformas.convertir']), true);
+  const h = herramientasPara(ctxCon('admin').usuario, { permiteAcciones: true }).find((x) => x.name === 'preparar_factura_desde_proforma');
+  assert.equal(h.annotations.readOnlyHint, false);
+  assert.match(h.description, /SRI/);
+});
+
 test('acciones: código legible y tipo de identificación', () => {
   const c = nuevoCodigo();
   assert.match(c, /^[A-HJ-KM-NP-Z2-9]{4}-[A-HJ-KM-NP-Z2-9]{4}$/);

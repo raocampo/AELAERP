@@ -28,6 +28,7 @@ const ACCIONES = [
   ['💵', 'Registrar cobros', 'Registra un abono o el pago total de una factura (efectivo, transferencia o tarjeta) con su recibo y asiento contable.'],
   ['📧', 'Enviar proformas por correo', 'Envía una proforma con su PDF al correo del cliente o a otro que indiques (también al crearla).'],
   ['✅', 'Aprobar compras para la declaración', 'El check del contador por proveedor o por fechas: las compras a cédula pasan a contar en el F104/F101.'],
+  ['🧾', 'Facturar una proforma', 'Emite la factura electrónica real (va al SRI) desde una proforma: muestra ambiente, totales, forma de pago, stock y correo antes de confirmar.'],
 ];
 
 const EJEMPLOS_ACCION = [
@@ -35,6 +36,7 @@ const EJEMPLOS_ACCION = [
   'Registra que María pagó $50 por transferencia al Pichincha de la factura 1234.',
   'Reenvía la proforma 12 a compras@cliente.com.',
   'Aprueba para la declaración las compras de noviembre de la Ferretería El Clavo.',
+  'Factura la proforma 12; me paga por transferencia al Pichincha.',
 ];
 
 const TIPO_OP = {
@@ -42,6 +44,7 @@ const TIPO_OP = {
   COBRO: '💵 Cobro',
   ENVIO_PROFORMA: '📧 Envío de proforma',
   APROBAR_COMPRAS: '✅ Aprobar compras',
+  FACTURA_PROFORMA: '🧾 Factura desde proforma',
 };
 
 function detalleOperacion(tipo, r = {}) {
@@ -49,6 +52,7 @@ function detalleOperacion(tipo, r = {}) {
   if (tipo === 'COBRO') return `${r.factura || ''} · $${r.monto ?? ''} (${r.metodo || ''})`;
   if (tipo === 'ENVIO_PROFORMA') return `${r.proforma || ''} → ${r.destinatario || ''}`;
   if (tipo === 'APROBAR_COMPRAS') return `${r.facturas ?? ''} factura(s) · $${r.total ?? ''} · IVA $${r.ivaQueSeVaAUsar ?? ''} (${r.periodo || ''})`;
+  if (tipo === 'FACTURA_PROFORMA') return `${r.proforma || ''} · ${r.cliente || ''} · $${r.total ?? ''} (${r.formaPago || ''})`;
   return r.accion || '';
 }
 

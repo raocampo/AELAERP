@@ -4,6 +4,9 @@ Este directorio concentra la documentacion funcional y tecnica principal del pro
 
 ## Indice
 
+- `pendientes-2026-12-17-asistente-ia-facturar-proforma.md`
+  - asistente IA: facturar una proforma con confirmación (factura electrónica real al SRI), toma atómica, idempotencia
+  - refactor: `emitirFacturaVenta` (POST /api/facturas) y `vincularFacturaAProforma` compartidas con las pantallas
 - `pendientes-2026-12-16-asistente-ia-mcp.md`
   - comparación con fiscalbase.io; servidor MCP de solo lectura (/api/mcp) para Claude, ChatGPT, Cursor
   - claves por usuario (Configuración → 🤖 Asistente IA), 10 herramientas, permisos por rol

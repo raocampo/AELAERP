@@ -14,8 +14,7 @@ const { proteger, permitir } = require('../middleware/auth');
 const { normalizarRol }      = require('../utils/roles');
 const prisma                 = require('../config/prisma');
 const { enviarConFallback }  = require('../utils/email');
-const { calcularTotales, crearProforma } = require('../utils/proformas');
-const { devengarComisionFacturacion } = require('../utils/comisiones');
+const { calcularTotales, crearProforma, vincularFacturaAProforma } = require('../utils/proformas');
 
 // ─── Helper: resolver logo (igual que sri.js) ─────────────────────────────────
 function _resolverLogo(logoUrl) {
@@ -580,28 +579,9 @@ router.post('/:id/marcar-convertida', async (req, res) => {
       return res.status(400).json({ ok: false, mensaje: `La proforma ya está en estado ${actual.estado}` });
     }
 
-    const [row] = await req.prisma.$queryRawUnsafe(
-      `UPDATE proformas SET estado = 'CONVERTIDA', "facturaId" = $3, "updatedAt" = NOW()
-       WHERE id = $1 AND "empresaId" = $2 RETURNING *`,
-      id, empresaId, facturaId || null
-    );
-
-    // Agente Vendedor Fase 4: si el pedido era de un vendedor, la factura
-    // hereda el vendedorId (trazabilidad para comisión al cobrar) y se
-    // devenga la comisión "al facturar" sobre el subtotal sin IVA.
-    if (actual.vendedorId && facturaId) {
-      const factura = await req.prisma.facturas.findUnique({
-        where: { id: parseInt(facturaId, 10) },
-        select: { id: true, importeTotal: true, totalIva: true },
-      });
-      if (factura) {
-        await req.prisma.facturas.update({ where: { id: factura.id }, data: { vendedorId: actual.vendedorId } });
-        await devengarComisionFacturacion({
-          db: req.prisma, empresaId, vendedorId: actual.vendedorId, facturaId: factura.id,
-          subtotalSinIva: Number(factura.importeTotal) - Number(factura.totalIva),
-        });
-      }
-    }
+    const row = await vincularFacturaAProforma(req.prisma, {
+      empresaId, proformaId: id, facturaId, vendedorId: actual.vendedorId,
+    });
 
     res.json({ ok: true, data: row });
   } catch (err) {

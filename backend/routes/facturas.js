@@ -1080,22 +1080,43 @@ router.get('/:id', permitirVerFacturacion, async (req, res) => {
   }
 });
 
-// POST /api/facturas  — crear factura
-router.post('/', permitirEmitirFacturacion, async (req, res) => {
+function errorFactura(mensaje, status = 400) {
+  const e = new Error(mensaje);
+  e.status = status;
+  return e;
+}
+
+// Emisión de una factura de venta — lógica compartida por POST /api/facturas
+// (pantallas) y por el asistente IA (facturar una proforma con confirmación,
+// utils/mcpAcciones.js). Lanza errores con `.status` (400 = dato inválido);
+// devuelve { factura, yaExistia }.
+async function emitirFacturaVenta({ empresaId, usuario, tenantSlug = null, req = null, datos = {} }) {
   try {
-    const config = await getConfigSRI(req.empresa.id);
+    return await emitirFacturaVentaInterno({ empresaId, usuario, tenantSlug, req, datos });
+  } catch (err) {
+    if (err.status) throw err;
+    if (err.code === 'IVA_FACTURA_INVALIDO' || err.code === 'TELEFONO_CONTACTO_INVALIDO') {
+      err.status = 400;
+    } else if (err.code === 'P2000') {
+      throw errorFactura('Uno de los datos de la factura supera el tamaño permitido. Revisa los datos del comprador.');
+    } else if (/Stock insuficiente|Producto no encontrado/.test(err.message || '')) {
+      err.status = 400;
+    }
+    throw err;
+  }
+}
+
+async function emitirFacturaVentaInterno({ empresaId, usuario, tenantSlug, req, datos }) {
+    const config = await getConfigSRI(empresaId);
     if (!config) {
-      return res.status(400).json({ ok: false, error: 'Configure primero los datos del SRI (RUC, razón social, etc.)' });
+      throw errorFactura('Configure primero los datos del SRI (RUC, razón social, etc.)');
     }
     // Negocio Popular no puede emitir facturas — solo nota de venta (ver
     // caso Deportivo Cat, 2026-08-24/25). El frontend ya oculta la opción,
     // pero el bloqueo real vive aquí — una opción oculta en la UI no evita
     // una llamada directa a la API.
     if (config.negocioPopular) {
-      return res.status(400).json({
-        ok: false,
-        error: 'Este contribuyente es Negocio Popular (RIMPE) — no puede emitir facturas, use Nota de Venta.',
-      });
+      throw errorFactura('Este contribuyente es Negocio Popular (RIMPE) — no puede emitir facturas, use Nota de Venta.');
     }
 
     const {
@@ -1115,7 +1136,7 @@ router.post('/', permitirEmitirFacturacion, async (req, res) => {
       puntoEmision: puntoEmisionBody,
       idempotencyKey,
       placaVehiculo,
-    } = req.body;
+    } = datos;
 
     // Venta encolada offline (POS sin internet, ver frontend/src/utils/
     // syncQueue.js) reintentada — si el servidor ya la había creado y solo
@@ -1127,7 +1148,7 @@ router.post('/', permitirEmitirFacturacion, async (req, res) => {
         select: { id: true, numeroFactura: true, importeTotal: true, estadoSri: true },
       });
       if (yaExiste) {
-        return res.status(200).json({ ok: true, data: yaExiste, mensaje: 'Ya existía, se devuelve la factura registrada' });
+        return { factura: yaExiste, yaExistia: true };
       }
     }
 
@@ -1136,20 +1157,20 @@ router.post('/', permitirEmitirFacturacion, async (req, res) => {
 
     // Validaciones mínimas
     if (!tipoIdentificacionComprador || !identificacionComprador || !razonSocialComprador) {
-      return res.status(400).json({ ok: false, error: 'Faltan datos del comprador' });
+      throw errorFactura('Faltan datos del comprador');
     }
     // El SRI rechaza el comprobante si el tipo de identificación no coincide
     // con la longitud real del número (ej. RUC de 13 dígitos enviado como
     // cédula) — se valida aquí, antes de consumir un secuencial, en vez de
     // dejar que el SRI lo rechace después de emitido.
     if (tipoIdentificacionComprador === '05' && !/^\d{10}$/.test(identificacionComprador)) {
-      return res.status(400).json({ ok: false, error: `La cédula del comprador debe tener 10 dígitos (tiene ${identificacionComprador.length}). Si es un RUC, selecciona "RUC" como tipo de identificación.` });
+      throw errorFactura(`La cédula del comprador debe tener 10 dígitos (tiene ${identificacionComprador.length}). Si es un RUC, selecciona "RUC" como tipo de identificación.`);
     }
     if (tipoIdentificacionComprador === '04' && !/^\d{13}$/.test(identificacionComprador)) {
-      return res.status(400).json({ ok: false, error: `El RUC del comprador debe tener 13 dígitos (tiene ${identificacionComprador.length}). Si es una cédula, selecciona "Cédula" como tipo de identificación.` });
+      throw errorFactura(`El RUC del comprador debe tener 13 dígitos (tiene ${identificacionComprador.length}). Si es una cédula, selecciona "Cédula" como tipo de identificación.`);
     }
     if (!Array.isArray(detalles) || detalles.length === 0) {
-      return res.status(400).json({ ok: false, error: 'Debe incluir al menos un detalle' });
+      throw errorFactura('Debe incluir al menos un detalle');
     }
 
     // Pagos mixtos (varias formas de pago para un mismo comprobante): si
@@ -1169,10 +1190,7 @@ router.post('/', permitirEmitirFacturacion, async (req, res) => {
       }, 0);
       const totalPagos = pagos.reduce((acc, p) => acc + (parseFloat(p.total) || 0), 0);
       if (Math.abs(totalDetalles - totalPagos) > 0.02) {
-        return res.status(400).json({
-          ok: false,
-          error: `La suma de las formas de pago ($${totalPagos.toFixed(2)}) no coincide con el total de la factura ($${totalDetalles.toFixed(2)})`,
-        });
+        throw errorFactura(`La suma de las formas de pago ($${totalPagos.toFixed(2)}) no coincide con el total de la factura ($${totalDetalles.toFixed(2)})`);
       }
     }
 
@@ -1182,7 +1200,7 @@ router.post('/', permitirEmitirFacturacion, async (req, res) => {
     try {
       validarPagosConBanco(pagos || []);
     } catch (errPago) {
-      return res.status(errPago.status || 400).json({ ok: false, error: errPago.message });
+      throw errorFactura(errPago.message, errPago.status || 400);
     }
 
     // Sector transporte terrestre comercial (Res. NAC-DGERCGC26-00000024,
@@ -1192,10 +1210,10 @@ router.post('/', permitirEmitirFacturacion, async (req, res) => {
     const placaVehiculoNormalizada = placaVehiculo ? String(placaVehiculo).toUpperCase().replace(/\s+/g, '') : null;
     if (config.sectorTransporte) {
       if (!placaVehiculoNormalizada) {
-        return res.status(400).json({ ok: false, error: 'La placa del vehículo es obligatoria para empresas del sector transporte comercial (Res. SRI NAC-DGERCGC26-00000024).' });
+        throw errorFactura('La placa del vehículo es obligatoria para empresas del sector transporte comercial (Res. SRI NAC-DGERCGC26-00000024).');
       }
       if (!/^[A-Z0-9]{5,8}$/.test(placaVehiculoNormalizada)) {
-        return res.status(400).json({ ok: false, error: 'Formato de placa inválido. Usa solo letras y números, sin espacios (ej. PCM4567).' });
+        throw errorFactura('Formato de placa inválido. Usa solo letras y números, sin espacios (ej. PCM4567).');
       }
     }
 
@@ -1226,16 +1244,13 @@ router.post('/', permitirEmitirFacturacion, async (req, res) => {
     // correcto, la rechace con "FECHA EMISION EXTEMPORANEA").
     const MAX_DIAS_ATRASO_FECHA_EMISION = 3;
     if (isNaN(fecha.getTime())) {
-      return res.status(400).json({ ok: false, error: 'Fecha de emisión inválida' });
+      throw errorFactura('Fecha de emisión inválida');
     }
     const fechaEmisionEC = diaCalendarioEC(fechaEmision || fecha);
     const hoyEC = fechaHoyEC();
     const limiteAtrasEC = fechaECOffset(-MAX_DIAS_ATRASO_FECHA_EMISION);
     if (fechaEmisionEC < limiteAtrasEC || fechaEmisionEC > hoyEC) {
-      return res.status(400).json({
-        ok: false,
-        error: `La fecha de emisión debe corresponder a la operación real (máximo ${MAX_DIAS_ATRASO_FECHA_EMISION} días de atraso, sin fechas futuras) — Res. SRI NAC-DGERCGC25-00000014, transmisión inmediata vigente desde 2026-01-01. Para facturas de períodos anteriores usa "Importar facturas históricas".`,
-      });
+      throw errorFactura(`La fecha de emisión debe corresponder a la operación real (máximo ${MAX_DIAS_ATRASO_FECHA_EMISION} días de atraso, sin fechas futuras) — Res. SRI NAC-DGERCGC25-00000014, transmisión inmediata vigente desde 2026-01-01. Para facturas de períodos anteriores usa "Importar facturas históricas".`);
     }
 
     // Validar antes de reservar el secuencial o registrar venta/inventario/caja.
@@ -1243,7 +1258,7 @@ router.post('/', permitirEmitirFacturacion, async (req, res) => {
 
     // Anexo 23 de la Ficha Técnica: los productos con código de material de
     // construcción del SRI llevan ese código en <codigoAuxiliar> de cada ítem.
-    detallesFinales = await completarCodigoAuxiliarSri(prisma, req.empresa.id, detallesFinales);
+    detallesFinales = await completarCodigoAuxiliarSri(prisma, empresaId, detallesFinales);
 
     // Punto de venta que emite el documento — si no viene en el body (ej.
     // integraciones que no seleccionan punto de venta), cae al único
@@ -1259,7 +1274,7 @@ router.post('/', permitirEmitirFacturacion, async (req, res) => {
     // Postgres — dos requests concurrentes bajo el mismo punto de emisión
     // nunca reciben el mismo número.
     const secuencialNum = await siguienteSecuencialFacturaAtomico(
-      prisma, req.empresa.id, establecimiento, puntoEmision
+      prisma, empresaId, establecimiento, puntoEmision
     );
     const secuencial = String(secuencialNum).padStart(9, '0');
 
@@ -1282,7 +1297,7 @@ router.post('/', permitirEmitirFacturacion, async (req, res) => {
       tipoIdentificacionComprador, identificacionComprador,
       razonSocialComprador, direccionComprador, emailComprador, telefonoComprador,
       detalles: detallesFinales, pagos, propina, observaciones,
-      vendedor: req.usuario.nombre || null,
+      vendedor: usuario.nombre || null,
       placaVehiculo: placaVehiculoNormalizada,
     }, config);
 
@@ -1291,7 +1306,7 @@ router.post('/', permitirEmitirFacturacion, async (req, res) => {
     const factura = await prisma.$transaction(async (tx) => {
       const creada = await tx.facturas.create({
         data: {
-          empresaId: req.empresa.id,
+          empresaId: empresaId,
           claveAcceso,
           idempotencyKey: idempotencyKey || null,
           numeroFactura,
@@ -1322,16 +1337,16 @@ router.post('/', permitirEmitirFacturacion, async (req, res) => {
           estadoSri: 'PENDIENTE_FIRMA',
           xmlGenerado: xml,
           observaciones: observaciones || null,
-          vendedor: req.usuario.nombre || null,
+          vendedor: usuario.nombre || null,
           placaVehiculo: placaVehiculoNormalizada,
-          emisorId: req.usuario.id,
+          emisorId: usuario.id,
         },
       });
 
       await aplicarMovimientosVentaDesdeDetalles({
         tx,
-        empresaId: req.empresa.id,
-        usuarioId: req.usuario.id,
+        empresaId: empresaId,
+        usuarioId: usuario.id,
         detalles: detallesFinales,
         tipoDocumento: 'FACTURA',
         referencia: numeroFactura,
@@ -1344,8 +1359,8 @@ router.post('/', permitirEmitirFacturacion, async (req, res) => {
       for (const pago of pagosFinales) {
         await registrarMovimientoCaja({
           tx,
-          empresaId: req.empresa.id,
-          usuarioId: req.usuario.id,
+          empresaId: empresaId,
+          usuarioId: usuario.id,
           fecha,
           tipo: 'VENTA_FACTURA',
           monto: Number(pago.total || 0),
@@ -1360,7 +1375,7 @@ router.post('/', permitirEmitirFacturacion, async (req, res) => {
 
       await registrarMovimientosBancariosDeVenta({
         pagos: pagosFinales,
-        empresaId: req.empresa.id,
+        empresaId: empresaId,
         fecha,
         numero: numeroFactura,
         tipoDocumento: 'factura',
@@ -1371,15 +1386,15 @@ router.post('/', permitirEmitirFacturacion, async (req, res) => {
     });
 
     await registrarAuditoria({
-      usuarioId: req.usuario.id, accion: 'CREATE',
+      usuarioId: usuario.id, empresaId, accion: 'CREATE',
       tabla: 'facturas', registroId: factura.id,
       datosNuevos: { numeroFactura, importeTotal: totales.importeTotal },
       req,
     });
 
     // Procesar en SRI y enriquecer cliente — ambos en background
-    procesarFacturaEnSRI(factura.id, xml, config, req.tenant?.slug).catch(err => console.error('SRI background:', err));
-    enriquecerClienteDesdeFactura(req.empresa.id, factura.id, {
+    procesarFacturaEnSRI(factura.id, xml, config, tenantSlug).catch(err => console.error('SRI background:', err));
+    enriquecerClienteDesdeFactura(empresaId, factura.id, {
       clienteId:         clienteId ? parseInt(clienteId, 10) : null,
       tipoIdentificacion:tipoIdentificacionComprador,
       identificacion:    identificacionComprador,
@@ -1389,17 +1404,27 @@ router.post('/', permitirEmitirFacturacion, async (req, res) => {
       direccion:         direccionComprador,
     });
 
+    return { factura, yaExistia: false, config };
+}
+
+// POST /api/facturas  — crear factura
+router.post('/', permitirEmitirFacturacion, async (req, res) => {
+  try {
+    const { factura, yaExistia } = await emitirFacturaVenta({
+      empresaId: req.empresa.id,
+      usuario: req.usuario,
+      tenantSlug: req.tenant?.slug || null,
+      req,
+      datos: req.body || {},
+    });
+    if (yaExistia) {
+      return res.status(200).json({ ok: true, data: factura, mensaje: 'Ya existía, se devuelve la factura registrada' });
+    }
     res.status(201).json({ ok: true, data: factura, mensaje: 'Factura creada. Procesando en SRI...' });
   } catch (err) {
     console.error('Error al crear factura:', err);
-    if (err.code === 'IVA_FACTURA_INVALIDO' || err.code === 'TELEFONO_CONTACTO_INVALIDO') {
-      return res.status(400).json({ ok: false, error: err.message });
-    }
-    if (err.code === 'P2000') {
-      return res.status(400).json({ ok: false, error: 'Uno de los datos de la factura supera el tamaño permitido. Revisa los datos del comprador.' });
-    }
-    if (/Stock insuficiente|Producto no encontrado/.test(err.message || '')) {
-      return res.status(400).json({ ok: false, error: err.message });
+    if (err.status && err.status < 500) {
+      return res.status(err.status).json({ ok: false, error: err.message });
     }
     res.status(500).json({ ok: false, error: err.message });
   }
@@ -2958,3 +2983,4 @@ router.post('/importar/ejecutar', multerImportacion, async (req, res) => {
 });
 
 module.exports = router;
+module.exports.emitirFacturaVenta = emitirFacturaVenta;

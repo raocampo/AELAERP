@@ -449,7 +449,7 @@ const HERRAMIENTAS = [
 const TODAS = [...HERRAMIENTAS, ...HERRAMIENTAS_ACCION];
 
 const puedeUsar = (h, usuario, clave) => (!h.accion || clave?.permiteAcciones === true)
-  && (!h.permisos || h.permisos.some((p) => tienePermiso(usuario.rol, p, usuario.permisosExtra)));
+  && (!h.permisos || h.permisos[h.todosLosPermisos ? 'every' : 'some']((p) => tienePermiso(usuario.rol, p, usuario.permisosExtra)));
 
 function herramientasPara(usuario, clave) {
   return TODAS.filter((h) => puedeUsar(h, usuario, clave)).map((h) => ({
