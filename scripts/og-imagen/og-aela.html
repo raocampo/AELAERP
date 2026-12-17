@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<!-- Diseño de la imagen para redes (og:image) de la web, 1200×630.
+     Se convierte en landing/og-aela.png con: node scripts/og-imagen/generar.js -->
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1200px; height: 630px; overflow: hidden; }
+  body {
+    font-family: 'Inter', system-ui, sans-serif; color: #0f172a; position: relative;
+    background:
+      radial-gradient(700px 420px at 92% 8%, rgba(124,58,237,.20), transparent 60%),
+      radial-gradient(600px 380px at 0% 100%, rgba(6,182,212,.16), transparent 60%),
+      linear-gradient(rgba(124,58,237,.06) 1px, transparent 1px) 0 0 / 48px 48px,
+      linear-gradient(90deg, rgba(124,58,237,.06) 1px, transparent 1px) 0 0 / 48px 48px,
+      #ffffff;
+  }
+  .barra { position: absolute; left: 0; right: 0; bottom: 0; height: 10px; background: linear-gradient(90deg, #6d28d9, #7c3aed 45%, #06b6d4); }
+
+  .texto { position: absolute; left: 72px; top: 70px; width: 560px; }
+  .marca { display: flex; align-items: center; gap: 14px; margin-bottom: 46px; }
+  .marca b { font-size: 40px; font-weight: 800; letter-spacing: 5px; color: #7c3aed; }
+  .marca span { font-size: 18px; color: #64748b; font-weight: 500; margin-top: 6px; }
+  h1 { font-size: 62px; line-height: 1.06; font-weight: 800; letter-spacing: -2px; margin-bottom: 26px; }
+  h1 em { font-style: normal; background: linear-gradient(90deg, #7c3aed, #06b6d4); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .sub { font-size: 24px; color: #475569; line-height: 1.4; margin-bottom: 34px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 10px; }
+  .chip { display: inline-flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 600; color: #5b21b6; background: rgba(124,58,237,.09); border: 1px solid rgba(124,58,237,.22); padding: 8px 16px; border-radius: 999px; }
+  .chip i { width: 9px; height: 9px; border-radius: 50%; background: #16a34a; }
+
+  .ventana { position: absolute; left: 690px; top: 96px; width: 450px; background: #fff; border: 1px solid #e2e8f0; border-radius: 18px; overflow: hidden;
+    box-shadow: 0 34px 60px -22px rgba(15,23,42,.32), 0 14px 28px -14px rgba(124,58,237,.30); }
+  .vb { display: flex; gap: 7px; padding: 12px 14px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; }
+  .vb s { width: 11px; height: 11px; border-radius: 50%; }
+  .vc { padding: 18px 20px 20px; }
+  .tit { font-weight: 700; font-size: 18px; } .tit small { display: block; font-size: 13px; color: #94a3b8; font-weight: 500; margin-top: 2px; }
+  .kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 0; }
+  .kpi { border: 1px solid #eef2f7; background: #fbfcfe; border-radius: 12px; padding: 10px 12px; }
+  .kpi small { display: block; font-size: 12px; color: #94a3b8; } .kpi b { font-size: 22px; letter-spacing: -.5px; }
+  .barras { display: flex; align-items: flex-end; gap: 7px; height: 84px; border-bottom: 1px solid #eef2f7; padding-bottom: 3px; margin-bottom: 12px; }
+  .barras i { flex: 1; border-radius: 5px 5px 0 0; background: linear-gradient(180deg, #8b5cf6, #06b6d4); }
+  .fila { display: flex; justify-content: space-between; align-items: center; font-size: 13.5px; color: #334155; padding: 7px 0; border-bottom: 1px solid #f1f5f9; }
+  .fila:last-child { border-bottom: 0; }
+  .ok { font-size: 11.5px; font-weight: 700; color: #15803d; background: #dcfce7; padding: 3px 9px; border-radius: 999px; }
+
+  .flot { position: absolute; display: flex; align-items: center; gap: 12px; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 12px 16px; box-shadow: 0 18px 34px -14px rgba(15,23,42,.32); }
+  .flot small { display: block; font-size: 12px; color: #94a3b8; } .flot b { font-size: 15px; font-weight: 600; }
+  .ico { width: 38px; height: 38px; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: #fff; }
+  .ico svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+</style>
+</head>
+<body>
+  <div class="texto">
+    <div class="marca">
+      <svg width="52" height="52" viewBox="0 0 28 28"><rect width="28" height="28" rx="7" fill="#7C3AED"/><rect x="6" y="8" width="16" height="11" rx="2.5" fill="none" stroke="white" stroke-width="1.8"/><rect x="9" y="17" width="10" height="7" rx="2" fill="white" opacity=".95"/><circle cx="14" cy="13" r="2" fill="white"/></svg>
+      <b>AELA</b><span>ERP Ecuador</span>
+    </div>
+    <h1>Toda tu empresa,<br /><em>en un solo sistema</em></h1>
+    <p class="sub">Facturación electrónica SRI, inventario, contabilidad y nómina.</p>
+    <div class="chips">
+      <span class="chip"><i></i>Plan Lite gratis</span>
+      <span class="chip">Hecho en Ecuador</span>
+    </div>
+  </div>
+
+  <div class="ventana">
+    <div class="vb"><s style="background:#f87171"></s><s style="background:#fbbf24"></s><s style="background:#34d399"></s></div>
+    <div class="vc">
+      <div class="tit">Panel de control<small>Comercial Ejemplo S.A.</small></div>
+      <div class="kpis">
+        <div class="kpi"><small>Ventas del mes</small><b>$12.480</b></div>
+        <div class="kpi"><small>Facturas autorizadas</small><b>186</b></div>
+      </div>
+      <div class="barras"><i style="height:38%"></i><i style="height:52%"></i><i style="height:45%"></i><i style="height:64%"></i><i style="height:58%"></i><i style="height:72%"></i><i style="height:66%"></i><i style="height:84%"></i><i style="height:78%"></i><i style="height:94%"></i></div>
+      <div class="fila"><span>001-001-000186</span><span>$248,50</span><span class="ok">Autorizada</span></div>
+      <div class="fila"><span>001-001-000185</span><span>$18,40</span><span class="ok">Autorizada</span></div>
+    </div>
+  </div>
+
+  <div class="flot" style="left:1000px; top:58px;">
+    <div class="ico" style="background:#16a34a"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg></div>
+    <div><small>SRI</small><b>Autorizado</b></div>
+  </div>
+  <div class="flot" style="left:640px; top:470px;">
+    <div class="ico" style="background:linear-gradient(135deg,#7c3aed,#06b6d4)"><svg viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg></div>
+    <div><small>Asistente IA</small><b>“Hoy llevas $842,50”</b></div>
+  </div>
+
+  <div class="barra"></div>
+</body>
+</html>

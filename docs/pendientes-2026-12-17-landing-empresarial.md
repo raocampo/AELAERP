@@ -98,10 +98,21 @@ cambian**. Su menú sigue enlazando a `index.html#caracteristicas`, `#modulos`,
     correctamente (incluido "&").
 - Todos los enlaces internos a secciones existen.
 
+## Imagen para redes (og:image)
+
+- , 1200×630 PNG (~190 KB). Mismo diseño de la portada:
+  logo, "Toda tu empresa, en un solo sistema", panel con datos de ejemplo.
+- Etiquetas  (URL absoluta https://aelaerp.corpsimtelec.com/og-aela.png),
+  ancho/alto, ,  y  =
+   en index, herramientas, guías, guía de anulación y registro.
+- Para cambiarla: editar  y ejecutar
+  Imagen generada: D:UsersUSUARIODocumentsMEGATRABAJOSWEBYSISTEMASPROYECTOSWEBSCFIlandingog-aela.png (usa puppeteer de backend/node_modules).
+- WhatsApp y Facebook guardan la vista previa en caché: tras cambiarla, usar
+  el depurador de Facebook (Sharing Debugger → "Volver a extraer").
+
 ## Pendiente / ideas
 
 - Cuando haya clientes que lo autoricen: testimonios o logos reales. No se
   inventaron.
-- Imagen para compartir en redes (`og:image`, 1200×630).
 - Si se quiere recibir las solicitudes por correo, hace falta un endpoint
   público en el backend que envíe el correo, con límite por IP.
