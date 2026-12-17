@@ -426,6 +426,8 @@ const SECCIONES = [
         <ul>
           <li><strong>Preparar proformas</strong> con productos del catálogo (por código, código de barras o nombre) o líneas libres. Quedan en borrador.</li>
           <li><strong>Registrar cobros</strong> de facturas (abono o total) en efectivo, transferencia o tarjeta, con su recibo y asiento contable.</li>
+          <li><strong>Enviar proformas por correo</strong> con su PDF, al correo del cliente o a otro (también al momento de crearlas).</li>
+          <li><strong>Aprobar compras para la declaración</strong> (check del contador) por proveedor o por fechas. Se aprueban exactamente las facturas del resumen que confirmaste.</li>
         </ul>
         <ol>
           <li>El asistente <strong>prepara</strong> la operación y te muestra el resumen (no crea nada todavía).</li>

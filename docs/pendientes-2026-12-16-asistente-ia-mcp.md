@@ -77,6 +77,25 @@ frontend/src/components/AsistenteIA/*, App.jsx, Layout.jsx, AyudaSistema.jsx.
 - Regresión de las pantallas: POST /api/proformas y POST /api/cxc/cobros responden igual que antes.
 - Navegador: crear clave con acciones, badges y historial correctos.
 
+## Fase 2b (2026-12-17): enviar proforma por correo y aprobar compras
+
+- `preparar_envio_proforma` (proformas.gestionar): proforma por PRF-001-… o número; correo del cliente u otro
+  (avisa si es distinto al registrado); valida el formato. Al confirmar usa `enviarProformaPorCorreo`
+  (extraída de routes/proformas.js, que el botón de la pantalla también usa): mismo HTML y PDF adjunto.
+- `preparar_proforma` acepta `enviarA`: al confirmar crea y envía; si el correo falla la proforma queda
+  creada y se informa (no se deshace).
+- `preparar_aprobacion_compras` (compras.gestionar, módulo compras): exige proveedor o fechas; resumen con
+  facturas, total, IVA que se va a usar, período y proveedores. Guarda los **ids exactos**: al confirmar se
+  aprueban solo esas (una factura que llegue después queda pendiente). Usa `aplicarCambioLote` (extraída de
+  POST /api/compras/lote, que ahora la usa): nunca toca anuladas y solo cambia facturas a cédula.
+- Auditoría `IA_ENVIAR_PROFORMA` / `IA_APROBAR_COMPRAS`; historial de la pantalla con los nuevos tipos.
+
+### Pruebas fase 2b
+- Cliente MCP oficial contra AELA local, con el envío de correo **simulado** (nada sale a internet):
+  proforma creada y enviada con PDF (12 KB); reenvío a otro correo; sin correo / correo inválido / proforma
+  inexistente → rechazados; aprobación de 20 compras de un proveedor y la factura llegada después sigue pendiente.
+- Regresión de pantallas: POST /api/compras/lote (200 y 400 con tipo inválido) y POST /api/proformas/:id/enviar-email
+  (200 y 404) igual que antes. Backend 324/324, frontend 43/43, build OK.
+
 ### Ideas siguientes
-- Más acciones con el mismo patrón: enviar proforma por correo, convertir proforma en factura (emisión SRI:
-  requiere decisión, es tributaria), aprobar compras para la declaración.
+- Convertir proforma en factura (emisión ante el SRI: requiere decisión, es un comprobante tributario).

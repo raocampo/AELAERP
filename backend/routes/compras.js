@@ -24,7 +24,7 @@ const {
 const { extraerIdentificacionReceptorXml } = require('../utils/buzon');
 const { necesitaRevisionCedula } = require('../utils/comprasFiscal');
 const {
-  construirWhereCompras, estadoDeclaracionCompra, cambioLote, ACCIONES_LOTE,
+  construirWhereCompras, estadoDeclaracionCompra, ACCIONES_LOTE, MAX_LOTE, aplicarCambioLote,
 } = require('../utils/comprasFiltro');
 
 const router = express.Router();
@@ -703,16 +703,11 @@ router.get('/', async (req, res) => {
 //         valor:  (solo tipoGasto) SALUD, EDUCACION, … o '' para quitar
 // Nunca toca compras anuladas. "aprobar"/"quitarAprobacion" solo cambian las
 // facturadas a cédula (las facturadas al RUC ya cuentan solas).
-const MAX_LOTE = 5000;
 router.post('/lote', autorizarPermiso('compras.gestionar'), async (req, res) => {
   try {
     const { ids, filtros, accion, valor } = req.body || {};
     if (!ACCIONES_LOTE.includes(accion)) {
       return res.status(400).json({ success: false, mensaje: 'Acción no válida' });
-    }
-    let cambio;
-    try { cambio = cambioLote(accion, valor); } catch (e) {
-      return res.status(400).json({ success: false, mensaje: e.message });
     }
 
     const empresaId = req.empresa.id;
@@ -729,35 +724,24 @@ router.post('/lote', autorizarPermiso('compras.gestionar'), async (req, res) => 
       return res.status(400).json({ success: false, mensaje: 'Indique las facturas (ids) o el filtro' });
     }
 
-    const seleccionadas = await prisma.facturas_compra.count({ where });
-    if (seleccionadas > MAX_LOTE) {
-      return res.status(400).json({ success: false, mensaje: `El filtro abarca ${seleccionadas} facturas; acótelo (máximo ${MAX_LOTE}).` });
-    }
-
-    const whereCambio = { AND: [where, { anulada: false }, ...(cambio.soloCedula ? [{ receptorEsRuc: false }] : [])] };
-    const resultado = await prisma.facturas_compra.updateMany({ where: whereCambio, data: cambio.data });
+    // Misma lógica que el asistente IA: utils/comprasFiltro.js
+    const r = await aplicarCambioLote(prisma, where, accion, valor);
 
     await registrarAuditoria({
       usuarioId: req.usuario.id,
       accion: 'UPDATE_LOTE',
       tabla: 'facturas_compra',
       datosNuevos: {
-        accion, valor: valor ?? null, cambio: cambio.data,
-        seleccionadas, actualizadas: resultado.count,
+        accion, valor: valor ?? null, cambio: r.cambio.data,
+        seleccionadas: r.seleccionadas, actualizadas: r.actualizadas,
         ...(Array.isArray(ids) ? { ids: ids.slice(0, 500) } : { filtros }),
       },
       req,
     });
 
-    const sinEfecto = seleccionadas - resultado.count;
-    let mensaje = `${resultado.count} factura(s) actualizada(s)`;
-    if (sinEfecto > 0) {
-      mensaje += cambio.soloCedula
-        ? `. ${sinEfecto} no requieren el check (facturadas al RUC de la empresa: ya cuentan) o están anuladas.`
-        : `. ${sinEfecto} anulada(s) sin cambios.`;
-    }
-    return res.json({ success: true, seleccionadas, actualizadas: resultado.count, sinEfecto, mensaje });
+    return res.json({ success: true, seleccionadas: r.seleccionadas, actualizadas: r.actualizadas, sinEfecto: r.sinEfecto, mensaje: r.mensaje });
   } catch (error) {
+    if (error.status) return res.status(error.status).json({ success: false, mensaje: error.message });
     console.error('POST /compras/lote:', error);
     return res.status(500).json({ success: false, mensaje: 'No se pudo aplicar la acción a las facturas' });
   }

@@ -76,7 +76,10 @@ test('acciones: ocultas con clave de solo lectura, visibles con permiso y clave 
   assert.ok(!soloLectura.includes('preparar_proforma') && !soloLectura.includes('confirmar_operacion'));
   const conAcciones = herramientasPara(admin, { permiteAcciones: true });
   const nombres = conAcciones.map((h) => h.name);
-  for (const n of ['preparar_proforma', 'preparar_cobro', 'confirmar_operacion', 'cancelar_operacion']) assert.ok(nombres.includes(n), n);
+  for (const n of ['preparar_proforma', 'preparar_cobro', 'preparar_envio_proforma', 'preparar_aprobacion_compras', 'confirmar_operacion', 'cancelar_operacion']) assert.ok(nombres.includes(n), n);
+  // Un contador (compras.gestionar) ve la aprobación de compras aunque no gestione proformas.
+  const contador = herramientasPara(ctxCon('contador').usuario, { permiteAcciones: true }).map((h) => h.name);
+  assert.ok(contador.includes('preparar_aprobacion_compras'), JSON.stringify(contador));
   const prep = conAcciones.find((h) => h.name === 'preparar_cobro');
   assert.equal(prep.annotations.readOnlyHint, false);
   assert.match(prep.description, /confirmar_operacion/);

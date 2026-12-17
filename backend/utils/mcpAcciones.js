@@ -19,6 +19,13 @@ const { tienePermiso } = require('./roles');
 const { calcularTotales, crearProforma } = require('./proformas');
 const { validarDatosCobro, saldoFactura, registrarCobroFactura } = require('./cobrosCliente');
 const { obtenerConfiguracionSistemaOperativa } = require('./configuracionSistema');
+const { construirWhereCompras, aplicarCambioLote, MAX_LOTE } = require('./comprasFiltro');
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+// Envío de la proforma: misma función que el botón "Enviar por correo" de la
+// pantalla (routes/proformas.js). Se carga al usarla para no acoplar el arranque.
+const enviarProforma = (...a) => require('../routes/proformas').enviarProformaPorCorreo(...a);
 
 const MINUTOS_VIGENCIA = 15;
 const MAX_ITEMS = 50;
@@ -128,13 +135,19 @@ async function prepararProforma(args, { db, empresa }) {
     vigenciaDesde: desde, vigenciaHasta: hasta,
     formaPago: txt(args.formaPago, 60) || null,
   };
+  const enviarA = txt(args.enviarA, 150);
+  if (enviarA) {
+    if (!EMAIL_RE.test(enviarA)) throw new ErrorAccion(`"${enviarA}" no parece un correo válido.`);
+    datos.enviarA = enviarA;
+  }
   const resumen = {
-    accion: 'Crear proforma (cotización) en borrador',
+    accion: enviarA ? 'Crear proforma en borrador y enviarla por correo' : 'Crear proforma (cotización) en borrador',
     cliente: `${razonSocial} (${ident})${cliente ? '' : ' — no registrado en clientes'}`,
     lineas: detalles.map((d) => `${d.cantidad} × ${d.descripcion} a $${d.precioUnitario}${n(d.descuento) ? ` (desc. $${d.descuento})` : ''} · IVA ${d.ivaPorcentaje}%`),
     subtotalSinIva: r2(totales.subtotal0), subtotalConIva: r2(totales.subtotal5 + totales.subtotal15),
     descuento: totales.totalDescuento, iva: totales.totalIva, total: totales.importeTotal,
     vigencia: `${desde} a ${hasta}`,
+    ...(enviarA ? { seEnviaraA: enviarA } : {}),
     nota: 'No es un comprobante tributario: no se envía al SRI. Se podrá editar, enviar o convertir en factura desde AELA.',
   };
   return { tipo: 'PROFORMA', datos, resumen };
@@ -200,10 +213,101 @@ async function prepararCobro(args, { db, empresa }) {
   return { tipo: 'COBRO', datos, resumen };
 }
 
+// ─── Preparar envío de proforma por correo ──────────────────────────────────
+async function buscarProforma(db, empresaId, valor) {
+  const v = txt(valor, 30).toUpperCase().replace(/\s/g, '');
+  let filas;
+  if (/^PRF-\d{3}-\d{1,9}$/.test(v)) {
+    const sec = parseInt(v.split('-')[2], 10);
+    filas = await db.$queryRawUnsafe('SELECT * FROM proformas WHERE "empresaId" = $1 AND "secuencial" = $2', empresaId, sec);
+  } else if (/^\d{1,9}$/.test(v)) {
+    filas = await db.$queryRawUnsafe('SELECT * FROM proformas WHERE "empresaId" = $1 AND "secuencial" = $2', empresaId, parseInt(v, 10));
+  } else {
+    throw new ErrorAccion('Indica la proforma como PRF-001-000000012 o solo su número (12).');
+  }
+  if (!filas.length) throw new ErrorAccion(`No existe la proforma ${v}.`);
+  return filas[0];
+}
+
+async function prepararEnvioProforma(args, { db, empresa }) {
+  const p = await buscarProforma(db, empresa.id, args.proforma);
+  if (String(p.estado).toUpperCase() === 'ANULADA') throw new ErrorAccion(`La proforma ${p.numero} está anulada.`);
+  const destino = txt(args.email, 150) || p.email || '';
+  if (!destino) throw new ErrorAccion(`El cliente de la proforma ${p.numero} no tiene correo registrado: indica "email".`);
+  if (!EMAIL_RE.test(destino)) throw new ErrorAccion(`"${destino}" no parece un correo válido.`);
+  const detalles = typeof p.detalles === 'string' ? JSON.parse(p.detalles) : (p.detalles || []);
+  return {
+    tipo: 'ENVIO_PROFORMA',
+    datos: { proformaId: p.id, email: destino },
+    resumen: {
+      accion: 'Enviar proforma por correo (con PDF adjunto)',
+      proforma: p.numero,
+      cliente: `${p.razonSocial} (${p.identificacion})`,
+      total: r2(p.importeTotal),
+      lineas: detalles.length,
+      vigenteHasta: p.vigenciaHasta ? new Date(p.vigenciaHasta).toISOString().slice(0, 10) : null,
+      destinatario: destino,
+      nota: destino === p.email ? 'Es el correo registrado del cliente.' : 'Ojo: es un correo distinto al registrado en la proforma.',
+    },
+  };
+}
+
+// ─── Preparar aprobación de compras para la declaración ─────────────────────
+async function exigirModuloCompras(empresa) {
+  const config = await obtenerConfiguracionSistemaOperativa(empresa.id);
+  if (!config?.comprasHabilitadas) throw new ErrorAccion('El módulo de compras está deshabilitado en la configuración del sistema.');
+}
+
+async function prepararAprobacionCompras(args, { db, empresa }) {
+  await exigirModuloCompras(empresa);
+  const proveedor = txt(args.proveedor, 100);
+  const desde = args.desde ? txt(args.desde, 10) : '';
+  const hasta = args.hasta ? txt(args.hasta, 10) : '';
+  for (const [k, v] of [['desde', desde], ['hasta', hasta]]) {
+    if (v && (!/^\d{4}-\d{2}-\d{2}$/.test(v) || Number.isNaN(new Date(v).getTime()))) throw new ErrorAccion(`"${k}" debe tener el formato AAAA-MM-DD.`);
+  }
+  if (desde && hasta && desde > hasta) throw new ErrorAccion('"desde" no puede ser posterior a "hasta".');
+  if (!proveedor && !desde && !hasta) {
+    throw new ErrorAccion('Indica un proveedor (RUC o nombre) o un rango de fechas: así la persona sabe exactamente qué facturas aprueba.');
+  }
+  const where = construirWhereCompras({ proveedor, fechaDesde: desde || undefined, fechaHasta: hasta || undefined, declaracion: 'PENDIENTE' }, empresa.id);
+  const filas = await db.facturas_compra.findMany({
+    where, take: MAX_LOTE + 1, orderBy: { fechaEmision: 'asc' },
+    select: { id: true, identificacionProveedor: true, razonSocialProveedor: true, numeroFactura: true, fechaEmision: true, importeTotal: true, totalIva: true },
+  });
+  if (!filas.length) throw new ErrorAccion('No hay facturas de compra esperando el check del contador con esos datos.');
+  if (filas.length > MAX_LOTE) throw new ErrorAccion(`Son más de ${MAX_LOTE} facturas: acota por proveedor o fechas.`);
+  const prov = new Map();
+  for (const c of filas) {
+    const p = prov.get(c.identificacionProveedor) || { ruc: c.identificacionProveedor, proveedor: c.razonSocialProveedor, facturas: 0, total: 0, iva: 0 };
+    p.facturas += 1; p.total += n(c.importeTotal); p.iva += n(c.totalIva);
+    prov.set(c.identificacionProveedor, p);
+  }
+  const fechaISO = (d) => new Date(d).toISOString().slice(0, 10);
+  return {
+    tipo: 'APROBAR_COMPRAS',
+    // Se guardan los ids exactos: al confirmar se aprueban justo las facturas del resumen.
+    datos: { ids: filas.map((c) => c.id) },
+    resumen: {
+      accion: 'Aprobar compras para la declaración (check del contador)',
+      facturas: filas.length,
+      total: r2(filas.reduce((a, c) => a + n(c.importeTotal), 0)),
+      ivaQueSeVaAUsar: r2(filas.reduce((a, c) => a + n(c.totalIva), 0)),
+      periodo: `${fechaISO(filas[0].fechaEmision)} a ${fechaISO(filas[filas.length - 1].fechaEmision)}`,
+      porProveedor: [...prov.values()].sort((a, b) => b.total - a.total).slice(0, 10)
+        .map((p) => `${p.proveedor} (${p.ruc}): ${p.facturas} factura(s), $${r2(p.total)}, IVA $${r2(p.iva)}`),
+      ...(prov.size > 10 ? { otrosProveedores: prov.size - 10 } : {}),
+      nota: 'Son facturas emitidas a cédula: al aprobarlas pasan a contar en el F104/F101. Se puede quitar la aprobación desde Compras.',
+    },
+  };
+}
+
 // ─── Guardar / confirmar / cancelar ─────────────────────────────────────────
 const TIPOS = {
-  PROFORMA: { permiso: 'proformas.gestionar', preparar: prepararProforma },
-  COBRO: { permiso: 'cxc.gestionar', preparar: prepararCobro },
+  PROFORMA: { permiso: 'proformas.gestionar', preparar: prepararProforma, auditoria: 'IA_CREAR_PROFORMA' },
+  COBRO: { permiso: 'cxc.gestionar', preparar: prepararCobro, auditoria: 'IA_REGISTRAR_COBRO' },
+  ENVIO_PROFORMA: { permiso: 'proformas.gestionar', preparar: prepararEnvioProforma, auditoria: 'IA_ENVIAR_PROFORMA' },
+  APROBAR_COMPRAS: { permiso: 'compras.gestionar', preparar: prepararAprobacionCompras, auditoria: 'IA_APROBAR_COMPRAS' },
 };
 
 async function guardarPendiente(ctx, tipo, datos, resumen) {
@@ -228,7 +332,33 @@ async function ejecutar(op, ctx) {
   const datos = op.datos;
   if (op.tipo === 'PROFORMA') {
     const p = await crearProforma(db, empresa.id, usuario.id, datos);
-    return { tabla: 'proformas', id: p.id, mensaje: `Proforma ${p.numero} creada en borrador por $${r2(p.importeTotal)}.`, numero: p.numero, total: r2(p.importeTotal) };
+    const base = { tabla: 'proformas', id: p.id, numero: p.numero, total: r2(p.importeTotal) };
+    let mensaje = `Proforma ${p.numero} creada en borrador por $${r2(p.importeTotal)}.`;
+    if (datos.enviarA) {
+      // La proforma ya quedó creada: si el correo falla se informa, no se deshace.
+      try {
+        await enviarProforma(db, empresa.id, p.id, datos.enviarA);
+        mensaje += ` Enviada a ${datos.enviarA}.`;
+      } catch (e) {
+        mensaje += ` No se pudo enviar el correo (${e.message}); puedes reenviarla con preparar_envio_proforma o desde AELA.`;
+      }
+    }
+    return { ...base, mensaje };
+  }
+  if (op.tipo === 'ENVIO_PROFORMA') {
+    let r;
+    try {
+      r = await enviarProforma(db, empresa.id, datos.proformaId, datos.email);
+    } catch (e) {
+      if (e.status) throw e;
+      throw new ErrorAccion(/sin método|resend|smtp/i.test(e.message) ? 'No hay configuración de correo activa en el servidor' : 'Falló el envío del correo');
+    }
+    return { tabla: 'proformas', id: datos.proformaId, mensaje: `Proforma ${r.numero} enviada a ${r.destino}${r.conPdf ? ' con PDF adjunto' : ''}.` };
+  }
+  if (op.tipo === 'APROBAR_COMPRAS') {
+    await exigirModuloCompras(empresa);
+    const r = await aplicarCambioLote(db, { empresaId: empresa.id, id: { in: datos.ids } }, 'aprobar');
+    return { tabla: 'facturas_compra', id: null, mensaje: `${r.mensaje}. Ya cuentan en la declaración.`, actualizadas: r.actualizadas };
   }
   if (op.tipo === 'COBRO') {
     await exigirModuloCobros(empresa);
@@ -270,7 +400,7 @@ async function confirmar(args, ctx) {
     await ctx.db.auditoria.create({
       data: {
         empresaId: ctx.empresa.id, usuarioId: ctx.usuario.id,
-        accion: op.tipo === 'PROFORMA' ? 'IA_CREAR_PROFORMA' : 'IA_REGISTRAR_COBRO',
+        accion: TIPOS[op.tipo].auditoria,
         tabla: resultado.tabla, registroId: resultado.id,
         datosNuevos: { codigo: op.codigo, clave: ctx.clave.nombre, resumen: op.resumen },
         userAgent: 'Asistente IA (MCP)',
@@ -333,6 +463,7 @@ const HERRAMIENTAS_ACCION = [
           },
         },
         observaciones: { type: 'string' },
+        enviarA: { type: 'string', description: 'Opcional: correo al que se enviará la proforma (con PDF) al confirmarla.' },
         diasVigencia: { type: 'integer', minimum: 1, maximum: 180, description: 'Días de validez (por defecto 15).' },
         formaPago: { type: 'string', description: 'Condición de pago (ej. "Contado", "Crédito 30 días").' },
       },
@@ -361,9 +492,41 @@ const HERRAMIENTAS_ACCION = [
     tipo: 'COBRO',
   },
   {
+    name: 'preparar_envio_proforma',
+    title: 'Preparar el envío de una proforma por correo (requiere confirmación)',
+    description: 'Prepara el envío de una proforma existente por correo, con su PDF, al correo del cliente o a otro indicado.' + AVISO,
+    permisos: ['proformas.gestionar'],
+    accion: true,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        proforma: { type: 'string', description: 'Número de proforma (PRF-001-000000012) o solo el número (12).' },
+        email: { type: 'string', description: 'Correo de destino. Por defecto, el registrado en la proforma.' },
+      },
+      required: ['proforma'],
+    },
+    tipo: 'ENVIO_PROFORMA',
+  },
+  {
+    name: 'preparar_aprobacion_compras',
+    title: 'Preparar la aprobación de compras para la declaración (requiere confirmación)',
+    description: 'Prepara el check del contador para las facturas de compra emitidas a cédula que aún no cuentan en la declaración (F104/F101), filtrando por proveedor (RUC o nombre) y/o fechas. Usa compras_por_revisar para ver cuáles hay.' + AVISO,
+    permisos: ['compras.gestionar'],
+    accion: true,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        proveedor: { type: 'string', description: 'RUC o nombre del proveedor.' },
+        desde: { type: 'string', description: 'Fecha inicial AAAA-MM-DD (opcional).' },
+        hasta: { type: 'string', description: 'Fecha final AAAA-MM-DD (opcional).' },
+      },
+    },
+    tipo: 'APROBAR_COMPRAS',
+  },
+  {
     name: 'confirmar_operacion',
     title: 'Confirmar una operación preparada',
-    description: 'Ejecuta una operación preparada (proforma o cobro) con su código. ÚSALA SOLO después de que la persona haya aprobado explícitamente el resumen en esta conversación. Cada código se ejecuta una sola vez y vence en 15 minutos.',
+    description: 'Ejecuta una operación preparada (proforma, cobro, envío por correo o aprobación de compras) con su código. ÚSALA SOLO después de que la persona haya aprobado explícitamente el resumen en esta conversación. Cada código se ejecuta una sola vez y vence en 15 minutos.',
     permisos: null,
     accion: true,
     confirmacion: true,

@@ -439,7 +439,8 @@ const HERRAMIENTAS = [
         facturasPendientes: lista.reduce((s, p) => s + p.facturas, 0),
         ivaQueNoSeEstaUsando: r2(lista.reduce((s, p) => s + p.iva, 0)),
         porProveedor: lista,
-        comoAprobar: 'En AELA: Compras → buscar el RUC del proveedor → casilla del encabezado → "Seleccionar las N facturas del filtro" → ✅ Aprobar para declaración.',
+        comoAprobar: 'Con una clave que permite acciones: preparar_aprobacion_compras (por proveedor o fechas) y luego confirmar. '
+          + 'En AELA: Compras → buscar el RUC del proveedor → casilla del encabezado → "Seleccionar las N facturas del filtro" → ✅ Aprobar para declaración.',
       };
     },
   },

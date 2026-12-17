@@ -26,12 +26,31 @@ const EJEMPLOS = [
 const ACCIONES = [
   ['📝', 'Preparar proformas', 'Arma una cotización con productos del catálogo o líneas libres. Queda en borrador para editarla, enviarla o facturarla.'],
   ['💵', 'Registrar cobros', 'Registra un abono o el pago total de una factura (efectivo, transferencia o tarjeta) con su recibo y asiento contable.'],
+  ['📧', 'Enviar proformas por correo', 'Envía una proforma con su PDF al correo del cliente o a otro que indiques (también al crearla).'],
+  ['✅', 'Aprobar compras para la declaración', 'El check del contador por proveedor o por fechas: las compras a cédula pasan a contar en el F104/F101.'],
 ];
 
 const EJEMPLOS_ACCION = [
-  'Hazme una proforma para el cliente 1712345678 con 3 cajas de leche y 2 de arroz, válida 10 días.',
+  'Hazme una proforma para el cliente 1712345678 con 3 cajas de leche y 2 de arroz, válida 10 días, y envíasela por correo.',
   'Registra que María pagó $50 por transferencia al Pichincha de la factura 1234.',
+  'Reenvía la proforma 12 a compras@cliente.com.',
+  'Aprueba para la declaración las compras de noviembre de la Ferretería El Clavo.',
 ];
+
+const TIPO_OP = {
+  PROFORMA: '📝 Proforma',
+  COBRO: '💵 Cobro',
+  ENVIO_PROFORMA: '📧 Envío de proforma',
+  APROBAR_COMPRAS: '✅ Aprobar compras',
+};
+
+function detalleOperacion(tipo, r = {}) {
+  if (tipo === 'PROFORMA') return `${r.cliente || ''} · $${r.total ?? ''}${r.seEnviaraA ? ` · enviar a ${r.seEnviaraA}` : ''}`;
+  if (tipo === 'COBRO') return `${r.factura || ''} · $${r.monto ?? ''} (${r.metodo || ''})`;
+  if (tipo === 'ENVIO_PROFORMA') return `${r.proforma || ''} → ${r.destinatario || ''}`;
+  if (tipo === 'APROBAR_COMPRAS') return `${r.facturas ?? ''} factura(s) · $${r.total ?? ''} · IVA $${r.ivaQueSeVaAUsar ?? ''} (${r.periodo || ''})`;
+  return r.accion || '';
+}
 
 const ESTADO_OP = {
   PENDIENTE: ['⏳', 'Esperando confirmación'],
@@ -145,8 +164,8 @@ export default function AsistenteIA() {
         </p>
         <div className="ia-seguridad">
           🔒 <strong>Tú tienes el control:</strong> por defecto la clave es de <strong>solo lectura</strong>. Si activas
-          las acciones, el asistente puede <em>preparar</em> proformas y cobros, pero nada se crea hasta que tú lo confirmas
-          en la conversación. Nunca puede emitir ni anular facturas. Ve y hace solo lo que tu rol permite, en la empresa
+          las acciones, el asistente puede <em>preparar</em> proformas, cobros, envíos por correo y aprobaciones de
+          compras, pero nada se ejecuta hasta que tú lo confirmas en la conversación. Nunca puede emitir ni anular facturas. Ve y hace solo lo que tu rol permite, en la empresa
           activa al crear la clave, y puedes revocarla cuando quieras.
         </div>
       </header>
@@ -161,8 +180,8 @@ export default function AsistenteIA() {
         <label className={`ia-permiso ${permiteAcciones ? 'activo' : ''}`}>
           <input type="checkbox" checked={permiteAcciones} onChange={(e) => setPermiteAcciones(e.target.checked)} />
           <span>
-            <strong>Permitir acciones con confirmación</strong> — el asistente podrá preparar proformas y registrar cobros.
-            Antes de crear algo te mostrará el resumen y esperará tu “sí”.
+            <strong>Permitir acciones con confirmación</strong> — el asistente podrá preparar proformas, registrar cobros, enviar proformas por correo y aprobar compras para la declaración.
+            Antes de hacer algo te mostrará el resumen y esperará tu “sí”.
           </span>
         </label>
 
@@ -243,14 +262,11 @@ export default function AsistenteIA() {
             <tbody>
               {operaciones.map((o) => {
                 const [icono, etiqueta] = ESTADO_OP[o.estado] || ['•', o.estado];
-                const r = o.resumen || {};
-                const detalle = o.tipo === 'PROFORMA'
-                  ? `${r.cliente || ''} · $${r.total ?? ''}`
-                  : `${r.factura || ''} · $${r.monto ?? ''} (${r.metodo || ''})`;
+                const detalle = detalleOperacion(o.tipo, o.resumen || {});
                 return (
                   <tr key={o.id}>
                     <td>{fecha(o.creadoEn)}</td>
-                    <td>{o.tipo === 'PROFORMA' ? '📝 Proforma' : '💵 Cobro'} <code>{o.codigo}</code></td>
+                    <td>{TIPO_OP[o.tipo] || o.tipo} <code>{o.codigo}</code></td>
                     <td>{detalle}{o.resultado?.mensaje ? <div className="ia-op-resultado">{o.resultado.mensaje}</div> : null}{o.error ? <div className="ia-op-error">{o.error}</div> : null}</td>
                     <td><span className={`ia-op-estado ${String(o.estado).toLowerCase()}`}>{icono} {etiqueta}</span></td>
                     <td>{o.clave}</td>

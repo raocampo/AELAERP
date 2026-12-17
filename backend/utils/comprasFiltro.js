@@ -122,9 +122,38 @@ function cambioLote(accion, valor) {
   }
 }
 
+const MAX_LOTE = 5000;
+
+/**
+ * Aplica una acción en lote a las compras del where (nunca toca anuladas; aprobar
+ * y quitar aprobación solo cambian facturas emitidas a cédula). La usan
+ * POST /api/compras/lote y el asistente IA (utils/mcpAcciones.js).
+ * Lanza Error con .status 400 si la acción no es válida o el lote es muy grande.
+ */
+async function aplicarCambioLote(db, where, accion, valor) {
+  let cambio;
+  try { cambio = cambioLote(accion, valor); } catch (e) { throw Object.assign(e, { status: 400 }); }
+  const seleccionadas = await db.facturas_compra.count({ where });
+  if (seleccionadas > MAX_LOTE) {
+    throw Object.assign(new Error(`El filtro abarca ${seleccionadas} facturas; acótelo (máximo ${MAX_LOTE}).`), { status: 400 });
+  }
+  const whereCambio = { AND: [where, { anulada: false }, ...(cambio.soloCedula ? [{ receptorEsRuc: false }] : [])] };
+  const resultado = await db.facturas_compra.updateMany({ where: whereCambio, data: cambio.data });
+  const sinEfecto = seleccionadas - resultado.count;
+  let mensaje = `${resultado.count} factura(s) actualizada(s)`;
+  if (sinEfecto > 0) {
+    mensaje += cambio.soloCedula
+      ? `. ${sinEfecto} no requieren el check (facturadas al RUC de la empresa: ya cuentan) o están anuladas.`
+      : `. ${sinEfecto} anulada(s) sin cambios.`;
+  }
+  return { cambio, seleccionadas, actualizadas: resultado.count, sinEfecto, mensaje };
+}
+
 module.exports = {
   TIPOS_GASTO,
   ACCIONES_LOTE,
+  MAX_LOTE,
+  aplicarCambioLote,
   construirWhereCompras,
   estadoDeclaracionCompra,
   cambioLote,
