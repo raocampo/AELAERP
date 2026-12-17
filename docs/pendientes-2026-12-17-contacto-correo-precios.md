@@ -104,7 +104,96 @@ Ruta pública, sin sesión y sin tenant.
 
 ## Pendiente
 
-- Hacer una solicitud real desde la web publicada y confirmar que llega a
-  `ventas@corpsimtelec.com`. Revisar también la carpeta de spam.
+- ~~Hacer una solicitud real desde la web publicada~~: hecho el 2026-12-17,
+  llegó a `ventas@corpsimtelec.com` (Zoho Mail).
 - Si las solicitudes deben llegar a otra dirección, definir
   `CONTACTO_DESTINO` en Railway.
+
+## Acuse automático y respuesta sugerida (2026-12-17, segunda parte)
+
+El usuario confirmó que la solicitud real llegó a Zoho y pidió una respuesta
+automática o una plantilla para responder. Se hicieron las dos cosas.
+
+### Acuse de recibo automático al visitante
+
+- Se envía después de que el correo a ventas salió bien.
+- Asunto: "Recibimos tu solicitud de demostración — AELA ERP".
+- "Responder a" es ventas, así que si el visitante contesta, le llega a ventas.
+- **Texto fijo.** Solo usa:
+  - el primer nombre del visitante, únicamente con letras;
+  - el plan, solo si es uno de los de la lista del formulario.
+- No repite el mensaje ni la empresa. Así nadie puede usar el formulario para
+  mandar contenido propio a correos ajenos.
+- Promete contacto en máximo 1 día hábil y trae un botón de WhatsApp y el
+  enlace a las herramientas del SRI.
+- **Límite:** un acuse por dirección de correo cada 24 horas (en memoria).
+- **Si el acuse falla:** se registra en el log y el visitante igual ve
+  "Recibimos tu solicitud".
+- **Para desactivarlo:** `CONTACTO_ACUSE=0` en Railway.
+
+> Esto reemplaza la decisión anterior de no enviar nada al visitante. El riesgo
+> de abuso queda acotado por el texto fijo, el límite por correo, el límite por
+> IP y el campo trampa.
+
+### Respuesta sugerida en el correo a ventas
+
+- Al final del correo que llega a ventas hay un recuadro "Respuesta sugerida",
+  personalizado con:
+  - el primer nombre;
+  - el plan;
+  - lo que conviene mostrar en la demo según el plan. Por ejemplo, en Negocio:
+    POS e inventario.
+- El botón **"Responder con esta plantilla"** es un enlace `mailto:` que abre
+  un correo nuevo con el destinatario, el asunto y el texto ya escritos.
+  - Desde Zoho Mail en el navegador, el enlace se abre en el programa de correo
+    predeterminado del equipo.
+  - Si no abre Zoho, la alternativa es copiar el texto del recuadro y usar
+    "Responder".
+
+### Plantilla para guardar en Zoho Mail (opcional)
+
+En Zoho Mail: Configuración → Plantillas → Nueva plantilla. Pegar este texto y
+cambiar [Nombre] y [plan] al usarla:
+
+```
+Asunto: Tu demostración de AELA ERP
+
+Hola [Nombre],
+
+Gracias por tu interés en AELA ERP y en el Plan [plan].
+
+Te propongo una demostración de 30 minutos por videollamada para mostrarte
+cómo facturar electrónicamente y organizar tu negocio, con ejemplos de tu
+propio negocio.
+
+¿Qué día y hora te quedan mejor esta semana? También podemos coordinar por
+WhatsApp.
+
+Mientras tanto, puedes crear tu cuenta gratis y probar la facturación
+electrónica: https://aelaerp.corpsimtelec.com/registro.html
+
+Saludos,
+Equipo AELA ERP
+WhatsApp: +593 97 889 3520
+https://aelaerp.corpsimtelec.com
+```
+
+### Pruebas
+
+- **`contactoPublico.test.js`:** pasó de 7 a 12 pruebas, todas con el correo
+  simulado. Las nuevas cubren:
+  - el acuse no repite el mensaje ni la empresa y quita las etiquetas del
+    nombre;
+  - un plan que no está en la lista no se menciona;
+  - un solo acuse cada 24 h por correo, y `CONTACTO_ACUSE=0` lo desactiva;
+  - si el acuse falla, la solicitud igual responde OK;
+  - la respuesta sugerida y el enlace `mailto:` vienen prellenados.
+- **Suite completa del backend:** 338/338.
+- **Revisión visual:** los dos correos se dibujaron con Chrome sin ventana y se
+  revisaron.
+
+### Pendiente
+
+- Hacer otra solicitud real desde la web y confirmar:
+  - que el acuse llega al correo del visitante, revisando también spam;
+  - que el botón "Responder con esta plantilla" abre bien desde Zoho.
