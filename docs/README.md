@@ -4,6 +4,8 @@ Este directorio concentra la documentacion funcional y tecnica principal del pro
 
 ## Indice
 
+- `plan-2026-12-17-modulo-equipos-servicio-tecnico.md` (PLAN, sin implementar)
+  - módulo genérico por serie/IMEI activable por cliente: tipos de equipo, compras/ventas con serie, taller (mantenimiento y reparación), garantías, trade-in, reacondicionamiento, trazabilidad
 - `pendientes-2026-12-17-contacto-correo-precios.md`
   - POST /api/contacto: el formulario "Solicita tu demo" llega por correo a ventas (Responder a = visitante), con campo trampa y límites
   - `trust proxy` en app.js (límites por IP reales en Railway); precios web: Esencial $35, Negocio $55, Completo $85
