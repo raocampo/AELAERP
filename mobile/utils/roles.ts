@@ -40,6 +40,7 @@ const PERMISSIONS: Record<string, string[]> = {
 
   'clientes.gestionar': ['admin', 'supervisor', 'contador', 'asistente_contabilidad', 'facturador', 'secretaria', 'operador', 'cajero'],
   'productos.ver':      ['admin', 'supervisor', 'contador', 'asistente_contabilidad', 'facturador', 'secretaria', 'operador', 'mesero', 'cajero', 'vendedor'],
+  'productos.gestionar': ['admin', 'supervisor', 'facturador', 'secretaria'],
   'inventario.ver':     ['admin', 'supervisor', 'contador', 'asistente_contabilidad', 'facturador', 'secretaria', 'operador'],
   'notasVenta.gestionar': ['admin', 'supervisor', 'facturador', 'secretaria', 'operador', 'cajero'],
   'pos.usar':           ['admin', 'supervisor', 'facturador', 'secretaria', 'operador', 'cajero'],

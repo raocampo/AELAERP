@@ -389,3 +389,14 @@
     width: 100%;
   }
 }
+
+/* ── Agente de impresión ─────────────────────────────────────────── */
+.syscfg-agente-estado { margin: 8px 0 10px; }
+.syscfg-agente-pasos { margin: 6px 0 12px; padding-left: 20px; font-size: 13px; line-height: 1.6; }
+.syscfg-agente-pasos code,
+.syscfg-agente-clave code { font-size: 12px; background: rgba(124, 58, 237, 0.08); padding: 1px 5px; border-radius: 4px; }
+.syscfg-agente-clave {
+  display: flex; flex-direction: column; gap: 8px; align-items: flex-start;
+  padding: 12px; margin-bottom: 12px; border: 1px dashed #a78bfa; border-radius: 8px;
+}
+.syscfg-agente-clave code { display: block; width: 100%; word-break: break-all; padding: 8px; }

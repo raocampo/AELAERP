@@ -14,6 +14,7 @@ const {
   imprimirRecibo, abrirCajon, probarConexion, generarEtiquetaProducto, imprimirBuffer,
   generarRecibo, generarComandoCajon, generarTicketPrueba,
 } = require('../utils/impresoraEscPos');
+const { claveDeRequest } = require('../utils/agenteImpresion');
 
 // Todos los endpoints requieren sesión válida
 router.use(proteger);
@@ -95,7 +96,7 @@ router.put('/config', async (req, res) => {
 router.post('/test', async (req, res) => {
   const { ip, puerto = 9100 } = req.body;
   try {
-    await probarConexion(ip?.trim(), parseInt(puerto));
+    await probarConexion(ip?.trim(), parseInt(puerto), claveDeRequest(req));
     res.json({ success: true, mensaje: `Conexión exitosa con ${ip}:${puerto}` });
   } catch (err) {
     res.status(400).json({ success: false, mensaje: err.message });
@@ -172,6 +173,7 @@ router.post('/recibo/:tipo/:id', async (req, res) => {
         puerto:     cfg.impresoraPuerto || 9100,
         ancho:      cfg.impresoraAncho  || 80,
         cajaDinero: cfg.cajaDineroHabilitada,
+        destino:    claveDeRequest(req),
       },
     );
 
@@ -197,7 +199,7 @@ router.post('/cajon', async (req, res) => {
       });
     }
 
-    await abrirCajon(cfg.impresoraIp, cfg.impresoraPuerto || 9100);
+    await abrirCajon(cfg.impresoraIp, cfg.impresoraPuerto || 9100, claveDeRequest(req));
     res.json({ success: true, mensaje: 'Cajón de dinero abierto' });
   } catch (err) {
     console.error('POST /impresora/cajon:', err);
@@ -296,7 +298,7 @@ router.post('/etiquetas/imprimir', async (req, res) => {
     }
 
     const { buffer, totalEtiquetas } = await construirBufferEtiquetas(req, cfg.impresoraAncho);
-    await imprimirBuffer(cfg.impresoraIp, cfg.impresoraPuerto || 9100, buffer);
+    await imprimirBuffer(cfg.impresoraIp, cfg.impresoraPuerto || 9100, buffer, claveDeRequest(req));
 
     res.json({ success: true, mensaje: `${totalEtiquetas} etiqueta(s) enviada(s) a la impresora` });
   } catch (err) {

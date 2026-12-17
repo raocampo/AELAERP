@@ -4,6 +4,7 @@
 // Compatibilidad: Epson, Star, Bixolon, SNBC, Sewoo y genéricas
 // ============================================================
 const net = require('net');
+const agenteImpresion = require('./agenteImpresion');
 
 // ── Constantes ESC/POS ───────────────────────────────────────
 const ESC = 0x1B;
@@ -247,13 +248,38 @@ function generarTicketCocina(mesa, items, { ancho = 80, numeroComensales, mesero
 
 // ── Envío TCP ─────────────────────────────────────────────────
 /**
- * Envía un buffer ESC/POS a la impresora por TCP.
+ * Envía un buffer ESC/POS a la impresora.
+ *
+ * Si la empresa tiene el Agente de impresión conectado (un computador del
+ * local, ver utils/agenteImpresion.js), el ticket va por el agente: es el
+ * único camino para impresoras con IP privada, porque este servidor está en
+ * la nube. Si no hay agente, se envía directo por TCP como siempre.
+ *
  * @param {string} ip
  * @param {number} puerto  (default 9100)
  * @param {Buffer} buffer
  * @param {number} timeoutMs
+ * @param {string} [destino]  clave del agente de la empresa (agenteImpresion.claveDeRequest)
  */
-function enviarTCP(ip, puerto = 9100, buffer, timeoutMs = 8000) {
+async function enviarTCP(ip, puerto = 9100, buffer, timeoutMs = 8000, destino = null) {
+  if (destino && agenteImpresion.conectado(destino)) {
+    await agenteImpresion.encolar(destino, { ip, puerto, datos: buffer });
+    return;
+  }
+  try {
+    await enviarTCPDirecto(ip, puerto, buffer, timeoutMs);
+  } catch (err) {
+    if (agenteImpresion.esIpPrivada(ip)) {
+      throw new Error(
+        `La impresora ${ip} está en la red del local y el servidor de AELA (en internet) no puede llegar a ella. `
+        + 'Instale el Agente de impresión en un computador del local: Configuración → Impresión → Agente de impresión.',
+      );
+    }
+    throw err;
+  }
+}
+
+function enviarTCPDirecto(ip, puerto = 9100, buffer, timeoutMs = 8000) {
   return new Promise((resolve, reject) => {
     const client = net.createConnection({ host: ip, port: puerto });
 
@@ -309,40 +335,40 @@ function generarTicketPrueba(ancho = 80) {
  * Imprime un recibo en la impresora de red.
  */
 async function imprimirRecibo(doc, emp, config) {
-  const { ip, puerto = 9100, ancho = 80, cajaDinero = false } = config;
+  const { ip, puerto = 9100, ancho = 80, cajaDinero = false, destino = null } = config;
   if (!ip) throw new Error('IP de impresora no configurada');
   const buf = generarRecibo(doc, emp, ancho, cajaDinero);
-  await enviarTCP(ip, puerto, buf);
+  await enviarTCP(ip, puerto, buf, 8000, destino);
 }
 
 /**
  * Abre el cajón de dinero (sin imprimir recibo).
  */
-async function abrirCajon(ip, puerto = 9100) {
+async function abrirCajon(ip, puerto = 9100, destino = null) {
   if (!ip) throw new Error('IP de impresora no configurada');
-  await enviarTCP(ip, puerto, generarComandoCajon());
+  await enviarTCP(ip, puerto, generarComandoCajon(), 8000, destino);
 }
 
 /**
  * Prueba de conexión (envía init + feed, no imprime texto).
  */
-async function probarConexion(ip, puerto = 9100) {
+async function probarConexion(ip, puerto = 9100, destino = null) {
   if (!ip) throw new Error('Ingresa la IP de la impresora');
   const buf = Buffer.concat([CMD.INIT, CMD.FEED_1]);
-  await enviarTCP(ip, puerto, buf, 5000);
+  await enviarTCP(ip, puerto, buf, 5000, destino);
 }
 
 /**
  * Envía un buffer ESC/POS ya armado a la impresora (uso genérico —
  * etiquetas de producto, o cualquier ticket que no sea un recibo de venta).
  */
-async function imprimirBuffer(ip, puerto = 9100, buffer) {
+async function imprimirBuffer(ip, puerto = 9100, buffer, destino = null) {
   if (!ip) throw new Error('IP de impresora no configurada');
-  await enviarTCP(ip, puerto, buffer);
+  await enviarTCP(ip, puerto, buffer, 8000, destino);
 }
 
 module.exports = {
   imprimirRecibo, abrirCajon, probarConexion, generarRecibo,
   generarBarcode128, generarEtiquetaProducto, imprimirBuffer,
-  generarComandoCajon, generarTicketPrueba, generarTicketCocina,
+  generarComandoCajon, generarTicketPrueba, generarTicketCocina, enviarTCP,
 };

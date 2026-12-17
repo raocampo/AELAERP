@@ -15,6 +15,7 @@ import { useRouter } from 'expo-router';
 import api from '../../../services/api';
 import { useAuth } from '../../../context/AuthContext';
 import { useSRILookup } from '../../../hooks/useSRILookup';
+import { useEscanerVenta } from '../../../hooks/useEscanerVenta';
 import type { ItemCarrito, Producto } from '../../../types';
 
 const TIPOS_ID = [
@@ -88,6 +89,7 @@ export default function PosScreen() {
     });
     setBusqueda(''); setResultados([]);
   }, []);
+  const escaner = useEscanerVenta(agregarProducto);
 
   const cambiarCantidad = (codigo: string, delta: number) =>
     setCarrito((prev) => prev.map((i) => i.codigoPrincipal === codigo ? { ...i, cantidad: Math.max(1, i.cantidad + delta) } : i));
@@ -202,6 +204,9 @@ export default function PosScreen() {
             <Ionicons name="close-circle" size={18} color="#94a3b8" style={{ marginRight: 10 }} />
           </TouchableOpacity>
         )}
+        <TouchableOpacity style={s.camBt} onPress={escaner.abrir} accessibilityLabel="Leer código con la cámara">
+          <Ionicons name="barcode-outline" size={22} color="#1e40af" />
+        </TouchableOpacity>
       </View>
 
       {/* Resultados búsqueda */}
@@ -241,7 +246,7 @@ export default function PosScreen() {
         ListEmptyComponent={
           <View style={s.emptyCarrito}>
             <Ionicons name="cart-outline" size={48} color="#cbd5e1" />
-            <Text style={s.emptyCarritoTxt}>Carrito vacío — busca un producto</Text>
+            <Text style={s.emptyCarritoTxt}>Carrito vacío — busca o escanea un producto</Text>
           </View>
         }
         renderItem={({ item }) => (
@@ -292,6 +297,7 @@ export default function PosScreen() {
           </TouchableOpacity>
         </View>
       )}
+      {escaner.elementos}
     </SafeAreaView>
   );
 }
@@ -324,6 +330,7 @@ const s = StyleSheet.create({
   mensajeSRIWarn: { color: '#d97706' },
   searchBox: { flexDirection: 'row', alignItems: 'center', marginHorizontal: 12, marginBottom: 8, backgroundColor: '#fff', borderWidth: 1, borderColor: '#e2e8f0', borderRadius: 10 },
   searchIcon: { marginLeft: 10 },
+  camBt: { paddingHorizontal: 12, paddingVertical: 8, borderLeftWidth: 1, borderLeftColor: '#e2e8f0' },
   searchInput: { flex: 1, padding: 11, fontSize: 14, color: '#1e293b' },
   resultados: { marginHorizontal: 12, backgroundColor: '#fff', borderRadius: 10, borderWidth: 1, borderColor: '#e2e8f0', marginBottom: 8, elevation: 3 },
   resultItem: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 12, borderBottomWidth: 1, borderBottomColor: '#f1f5f9' },

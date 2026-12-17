@@ -15,6 +15,7 @@ import { useRouter } from 'expo-router';
 import api from '../../../services/api';
 import { useSRILookup } from '../../../hooks/useSRILookup';
 import { usePrint } from '../../../hooks/usePrint';
+import { useEscanerVenta } from '../../../hooks/useEscanerVenta';
 import type { ItemCarrito, Producto } from '../../../types';
 
 const TIPOS_ID = [
@@ -80,6 +81,7 @@ export default function NuevaFacturaScreen() {
     });
     setBusqueda(''); setResultados([]);
   }, []);
+  const escaner = useEscanerVenta(agregar);
 
   const quitar = (codigo: string) => setCarrito((prev) => prev.filter((i) => i.codigoPrincipal !== codigo));
 
@@ -190,6 +192,9 @@ export default function NuevaFacturaScreen() {
           <Ionicons name="search-outline" size={17} color="#94a3b8" style={{ marginLeft: 10 }} />
           <TextInput style={s.searchInput} value={busqueda} onChangeText={setBusqueda} placeholder="Buscar producto..." placeholderTextColor="#94a3b8" />
           {buscandoProd && <ActivityIndicator size="small" color="#1e40af" style={{ marginRight: 10 }} />}
+          <TouchableOpacity style={s.camBt} onPress={escaner.abrir} accessibilityLabel="Leer código con la cámara">
+            <Ionicons name="barcode-outline" size={22} color="#1e40af" />
+          </TouchableOpacity>
         </View>
 
         {resultados.length > 0 && (
@@ -250,6 +255,7 @@ export default function NuevaFacturaScreen() {
           <Text style={s.cancelarBtnTxt}>Cancelar</Text>
         </TouchableOpacity>
       </ScrollView>
+      {escaner.elementos}
     </SafeAreaView>
   );
 }
@@ -270,6 +276,7 @@ const s = StyleSheet.create({
   mensajeSRI: { fontSize: 12, color: '#d97706', marginBottom: 8, paddingHorizontal: 4 },
   searchBox: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderWidth: 1, borderColor: '#e2e8f0', borderRadius: 10, marginBottom: 8 },
   searchInput: { flex: 1, padding: 11, fontSize: 14, color: '#1e293b' },
+  camBt: { paddingHorizontal: 12, paddingVertical: 8, borderLeftWidth: 1, borderLeftColor: '#e2e8f0' },
   resultados: { backgroundColor: '#fff', borderRadius: 10, borderWidth: 1, borderColor: '#e2e8f0', marginBottom: 10, overflow: 'hidden' },
   resultItem: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 12, borderBottomWidth: 1, borderBottomColor: '#f1f5f9' },
   resultNombre: { fontSize: 14, color: '#1e293b' },

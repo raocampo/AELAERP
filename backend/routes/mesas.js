@@ -13,6 +13,7 @@ const prisma  = require('../config/prisma');
 const { proteger, autorizarPermiso } = require('../middleware/auth');
 const { requiereModulo } = require('../middleware/modulos');
 const { generarTicketCocina, imprimirBuffer } = require('../utils/impresoraEscPos');
+const { claveDeRequest } = require('../utils/agenteImpresion');
 const { fechaHoyEC } = require('../utils/fechas');
 const bwipjs = require('bwip-js');
 
@@ -406,7 +407,7 @@ router.post('/comandas/:id/enviar-cocina', autorizarPermiso(P_TOMAR), async (req
           numeroComensales: comanda.numeroComensales,
           mesero: req.usuario.nombre,
         });
-        await imprimirBuffer(ip, cfg.impresoraCocinaPuerto || 9100, buffer);
+        await imprimirBuffer(ip, cfg.impresoraCocinaPuerto || 9100, buffer, claveDeRequest(req));
         impreso = true;
       } else {
         motivo = 'NO_CONFIGURADA';

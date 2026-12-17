@@ -308,6 +308,18 @@ const SECCIONES = [
         <div className="ayuda-nota ayuda-nota-warning">
           ⚠️ En Windows, si al conectar la impresora por USB el navegador no puede tomarla, es porque Windows ya le asignó su propio driver de impresora a ese puerto — contacta a soporte para reasignarlo.
         </div>
+
+        <h4>Impresora de red desde cualquier equipo: Agente de impresión</h4>
+        <p>AELA funciona en internet y no puede llegar directamente a una impresora con IP del local (por ejemplo 192.168.1.100). Para eso está el <strong>Agente de impresión</strong>: un programa pequeño que se instala en <strong>un</strong> computador del local que quede encendido. Desde ese momento cualquier computador, tablet o celular —en la web o en la app— imprime en la impresora de red.</p>
+        <ol>
+          <li>Instala <strong>Node.js</strong> (versión LTS) en ese computador.</li>
+          <li>En <strong>Configuración → Impresión → Agente de impresión</strong> descarga los dos archivos del agente en una misma carpeta.</li>
+          <li>Pulsa <strong>"Generar clave del agente"</strong> y ejecuta el comando que aparece, en una ventana de comandos abierta en esa carpeta.</li>
+          <li>Las siguientes veces basta con abrir <code>iniciar-agente-windows.bat</code>. Para que arranque solo, pon un acceso directo en la carpeta de inicio de Windows (<code>shell:startup</code>).</li>
+        </ol>
+        <div className="ayuda-nota">
+          💡 En la app del celular no hace falta el agente si el celular está en la misma WiFi que la impresora: la app imprime directo. El agente cubre los demás casos (computadores, otra red).
+        </div>
       </div>
     ),
   },
@@ -465,6 +477,9 @@ const SECCIONES = [
           <li>Toque <strong>Comenzar a escanear</strong>. Cada código que lea el celular aparece en la pantalla abierta del computador (POS, factura, compra, etiquetas…).</li>
           <li>El punto del botón se pone <strong>verde</strong> cuando el celular está conectado. Para terminar, use <strong>Desvincular</strong>.</li>
         </ol>
+        <div className="ayuda-nota">
+          📱 Con la <strong>app AELA</strong> instalada también puede usar <strong>Config → Usar como lector del computador</strong>: escanee el mismo QR y los códigos llegan igual. Además, en la app el botón de código de barras junto a cada buscador (POS, factura, pedido, comanda, inventario y nuevo producto) lee con la cámara del celular.
+        </div>
 
         <h4>3. Ingresar productos nuevos con el lector</h4>
         <ol>

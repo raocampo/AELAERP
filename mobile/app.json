@@ -2,7 +2,7 @@
   "expo": {
     "name": "AELA ERP",
     "slug": "aela-mobile",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -14,7 +14,10 @@
     },
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.corpsimtelec.aela"
+      "bundleIdentifier": "com.corpsimtelec.aela",
+      "infoPlist": {
+        "NSCameraUsageDescription": "AELA usa la cámara para leer códigos de barras y QR de productos."
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -22,11 +25,20 @@
         "backgroundColor": "#1e40af"
       },
       "package": "com.corpsimtelec.aela",
-      "permissions": []
+      "permissions": [
+        "android.permission.CAMERA"
+      ]
     },
     "plugins": [
       "expo-router",
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "AELA usa la cámara para leer códigos de barras y QR de productos.",
+          "recordAudioAndroid": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

@@ -1,0 +1,7 @@
+{
+  "name": "aela-impresora-red",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Envío directo de tickets ESC/POS a una impresora de red (TCP) desde la app AELA.",
+  "main": "index.ts"
+}

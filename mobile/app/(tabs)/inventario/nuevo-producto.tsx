@@ -12,8 +12,9 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import api from '../../../services/api';
+import EscanerCamara from '../../../components/EscanerCamara';
 
 const TARIFAS_IVA = [
   { valor: 0,  label: '0% — Exento' },
@@ -25,8 +26,12 @@ const UNIDADES = ['UND', 'KG', 'LT', 'MT', 'CJA', 'PAR', 'SET', 'DOC', 'PAQ', 'S
 
 export default function NuevoProductoScreen() {
   const router = useRouter();
+  // Código leído con la cámara en Inventario (producto que no existía).
+  const params = useLocalSearchParams<{ codigo?: string }>();
 
-  const [codigo, setCodigo] = useState('');
+  const [codigo, setCodigo] = useState(String(params.codigo || '').slice(0, 50));
+  const [codigoAuxiliar, setCodigoAuxiliar] = useState('');
+  const [camaraPara, setCamaraPara] = useState<'principal' | 'auxiliar' | null>(null);
   const [nombre, setNombre] = useState('');
   const [precio, setPrecio] = useState('');
   const [costo, setCosto] = useState('');
@@ -46,6 +51,7 @@ export default function NuevoProductoScreen() {
     try {
       await api.post('/productos', {
         codigoPrincipal: codigo.trim().toUpperCase(),
+        codigoAuxiliar: codigoAuxiliar.trim() || null,
         nombre: nombre.trim(),
         precioUnitario: parseFloat(precio),
         costoUnitario: costo ? parseFloat(costo) : undefined,
@@ -72,15 +78,35 @@ export default function NuevoProductoScreen() {
       <ScrollView contentContainerStyle={s.scroll} keyboardShouldPersistTaps="handled">
         {/* Código */}
         <Text style={s.label}>Código principal *</Text>
-        <TextInput
-          style={s.input}
-          value={codigo}
-          onChangeText={setCodigo}
-          placeholder="Ej: PROD001"
-          placeholderTextColor="#94a3b8"
-          autoCapitalize="characters"
-          returnKeyType="next"
-        />
+        <View style={s.codigoFila}>
+          <TextInput
+            style={[s.input, s.codigoInput]}
+            value={codigo}
+            onChangeText={setCodigo}
+            placeholder="Ej: PROD001 o escanee el código"
+            placeholderTextColor="#94a3b8"
+            autoCapitalize="characters"
+            returnKeyType="next"
+          />
+          <TouchableOpacity style={s.camBt} onPress={() => setCamaraPara('principal')} accessibilityLabel="Leer código principal con la cámara">
+            <Ionicons name="barcode-outline" size={24} color="#1e40af" />
+          </TouchableOpacity>
+        </View>
+
+        <Text style={s.label}>Código auxiliar (opcional)</Text>
+        <View style={s.codigoFila}>
+          <TextInput
+            style={[s.input, s.codigoInput]}
+            value={codigoAuxiliar}
+            onChangeText={setCodigoAuxiliar}
+            placeholder="Otro código de barras del mismo producto"
+            placeholderTextColor="#94a3b8"
+            returnKeyType="next"
+          />
+          <TouchableOpacity style={s.camBt} onPress={() => setCamaraPara('auxiliar')} accessibilityLabel="Leer código auxiliar con la cámara">
+            <Ionicons name="barcode-outline" size={24} color="#1e40af" />
+          </TouchableOpacity>
+        </View>
 
         {/* Nombre */}
         <Text style={s.label}>Nombre / descripción *</Text>
@@ -176,6 +202,15 @@ export default function NuevoProductoScreen() {
           <Text style={s.cancelarBtnTxt}>Cancelar</Text>
         </TouchableOpacity>
       </ScrollView>
+      <EscanerCamara
+        visible={camaraPara !== null}
+        titulo={camaraPara === 'auxiliar' ? 'Leer código auxiliar' : 'Leer código principal'}
+        onCodigo={(c) => {
+          const valor = c.slice(0, 50);
+          if (camaraPara === 'auxiliar') setCodigoAuxiliar(valor); else setCodigo(valor);
+        }}
+        onCerrar={() => setCamaraPara(null)}
+      />
     </SafeAreaView>
   );
 }
@@ -185,6 +220,9 @@ const s = StyleSheet.create({
   scroll: { padding: 16, paddingBottom: 32 },
   label: { fontSize: 12, fontWeight: '700', color: '#475569', marginBottom: 6, textTransform: 'uppercase', letterSpacing: 0.3 },
   input: { backgroundColor: '#fff', borderWidth: 1, borderColor: '#e2e8f0', borderRadius: 8, padding: 12, fontSize: 14, color: '#1e293b', marginBottom: 16 },
+  codigoFila: { flexDirection: 'row', gap: 8 },
+  codigoInput: { flex: 1 },
+  camBt: { width: 50, height: 47, borderRadius: 8, borderWidth: 1, borderColor: '#93c5fd', backgroundColor: '#eff6ff', alignItems: 'center', justifyContent: 'center' },
   doble: { flexDirection: 'row', gap: 12 },
   opcionesRow: { gap: 8, marginBottom: 16 },
   opcionBt: { padding: 12, borderRadius: 8, borderWidth: 1.5, borderColor: '#e2e8f0', backgroundColor: '#fff' },

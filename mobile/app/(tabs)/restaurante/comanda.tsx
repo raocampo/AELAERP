@@ -13,6 +13,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import api from '../../../services/api';
+import { useEscanerVenta } from '../../../hooks/useEscanerVenta';
 import type { Comanda, ItemComanda, Producto } from '../../../types';
 
 export default function ComandaScreen() {
@@ -99,6 +100,8 @@ export default function ComandaScreen() {
     setBusqueda(''); setResultados([]);
     guardarItems(items);
   };
+  // Una lectura por vez: cada producto se guarda en la comanda antes del siguiente.
+  const escaner = useEscanerVenta(agregarProducto, { titulo: 'Agregar a la comanda', continuo: false });
 
   const cambiarCantidad = (idx: number, delta: number) => {
     if (!comanda) return;
@@ -218,6 +221,9 @@ export default function ComandaScreen() {
           placeholder="Buscar producto para agregar..."
           placeholderTextColor="#94a3b8"
         />
+        <TouchableOpacity style={s.camBt} onPress={escaner.abrir} accessibilityLabel="Leer código con la cámara">
+          <Ionicons name="barcode-outline" size={22} color="#1e40af" />
+        </TouchableOpacity>
       </View>
       {resultados.length > 0 && (
         <View style={s.resultados}>
@@ -333,6 +339,7 @@ export default function ComandaScreen() {
         </View>
         {guardando && <Text style={s.guardandoTxt}>Guardando...</Text>}
       </View>
+      {escaner.elementos}
     </SafeAreaView>
   );
 }
@@ -342,6 +349,7 @@ const s = StyleSheet.create({
   centro: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   searchBox: { flexDirection: 'row', alignItems: 'center', margin: 12, marginBottom: 8, backgroundColor: '#fff', borderWidth: 1, borderColor: '#e2e8f0', borderRadius: 10 },
   searchInput: { flex: 1, padding: 11, fontSize: 14, color: '#1e293b' },
+  camBt: { paddingHorizontal: 12, paddingVertical: 8, borderLeftWidth: 1, borderLeftColor: '#e2e8f0' },
   resultados: { marginHorizontal: 12, backgroundColor: '#fff', borderRadius: 10, borderWidth: 1, borderColor: '#e2e8f0', marginBottom: 8, elevation: 3 },
   resultItem: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 12, borderBottomWidth: 1, borderBottomColor: '#f1f5f9' },
   resultNombre: { flex: 1, fontSize: 14, color: '#1e293b' },

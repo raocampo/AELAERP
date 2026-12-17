@@ -16,6 +16,8 @@ const FIXES = [
   `ALTER TABLE "configuracion_sistema" ADD COLUMN IF NOT EXISTS "impresoraHabilitada"  BOOLEAN NOT NULL DEFAULT false`,
   `ALTER TABLE "configuracion_sistema" ADD COLUMN IF NOT EXISTS "cajaDineroHabilitada" BOOLEAN NOT NULL DEFAULT false`,
   `ALTER TABLE "configuracion_sistema" ADD COLUMN IF NOT EXISTS "impresionAutoMobile"  BOOLEAN NOT NULL DEFAULT false`,
+  `ALTER TABLE "configuracion_sistema" ADD COLUMN IF NOT EXISTS "agenteImpresionTokenHash" VARCHAR(64)`,
+  `ALTER TABLE "configuracion_sistema" ADD COLUMN IF NOT EXISTS "agenteImpresionCreadoEn" TIMESTAMP(3)`,
   // SBU Ecuador
   `ALTER TABLE "configuracion_sistema" ADD COLUMN IF NOT EXISTS "sbuEcuador"           DECIMAL(8,2) NOT NULL DEFAULT 482.00`,
   // SBU 2026 = USD 482 (Acuerdo MDT-2025-195). 480 nunca fue un SBU oficial

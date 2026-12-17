@@ -355,6 +355,10 @@ model configuracion_sistema {
   impresoraHabilitada       Boolean  @default(false)
   cajaDineroHabilitada      Boolean  @default(false) // Abrir cajón al imprimir
   impresionAutoMobile       Boolean  @default(false) // Auto-imprimir tras cobro en mobile
+  // Agente de impresión (2026-12-17, utils/agenteImpresion.js): SHA-256 de la
+  // clave del programa que imprime en la red del local. Nunca la clave en claro.
+  agenteImpresionTokenHash  String?  @db.VarChar(64)
+  agenteImpresionCreadoEn   DateTime?
   // ──────────────────────────────────────────────────────
   inventarioHabilitado      Boolean  @default(false)
   permitirStockNegativo     Boolean  @default(false)

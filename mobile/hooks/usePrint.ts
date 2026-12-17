@@ -1,20 +1,21 @@
 /**
- * usePrint — Impresión de recibos con doble estrategia:
+ * usePrint — Impresión de recibos (en este orden):
  *
- * 1. ESC/POS por red (WiFi): si el usuario configuró una IP de impresora,
- *    llama a POST /api/impresora/recibo/:tipo/:id  → el backend envía
- *    los comandos ESC/POS directamente a la impresora por TCP.
- *    También abre el cajón de dinero si está habilitado.
- *
- * 2. Fallback PDF: descarga el PDF del recibo y abre el diálogo de
- *    compartir/imprimir del sistema operativo (expo-sharing).
- *    Funciona para cualquier impresora visible en el OS.
+ * 1. Directo desde el celular a la impresora de red (misma WiFi):
+ *    el servidor arma el ticket ESC/POS (…/generar) y la app lo envía por
+ *    TCP con el módulo nativo aela-impresora-red. Incluye abrir el cajón.
+ * 2. Por el servidor: POST /api/impresora/recibo/:tipo/:id. El servidor lo
+ *    envía por el Agente de impresión del local si está conectado (o directo
+ *    si la impresora tiene IP pública).
+ * 3. PDF: descarga el recibo y abre el diálogo de compartir/imprimir del
+ *    sistema operativo (expo-sharing).
  */
 import { useCallback, useState } from 'react';
 import { Alert } from 'react-native';
-import * as FileSystem from 'expo-file-system';
+import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import api, { getToken } from '../services/api';
+import { imprimirDirecto, obtenerConfigImpresora, puedeImprimirDirecto } from '../utils/impresoraRed';
 
 const API_BASE = (process.env.EXPO_PUBLIC_API_URL || 'https://aelaerp-production.up.railway.app/api')
   .replace(/\/api$/, '');
@@ -29,7 +30,19 @@ export function usePrint() {
   ) => {
     setImprimiendo(true);
     try {
-      // ── Intento 1: ESC/POS por red local ───────────────────
+      // ── Intento 1: directo desde el celular a la impresora de red ──
+      const cfg = await obtenerConfigImpresora();
+      if (puedeImprimirDirecto(cfg)) {
+        try {
+          await imprimirDirecto(cfg, `/impresora/recibo/${tipo}/${id}/generar`);
+          if (!opciones?.silencioso) Alert.alert('Impreso', 'Recibo enviado a la impresora térmica.');
+          return;
+        } catch {
+          // Otra red o impresora apagada: probar por el servidor/agente.
+        }
+      }
+
+      // ── Intento 2: por el servidor (Agente de impresión del local) ──
       try {
         const res = await api.post(`/impresora/recibo/${tipo}/${id}`);
         if (res.data?.success) {
@@ -97,6 +110,10 @@ export function usePrint() {
   /** Abre el cajón de dinero sin imprimir recibo */
   const abrirCajon = useCallback(async () => {
     try {
+      const cfg = await obtenerConfigImpresora();
+      if (puedeImprimirDirecto(cfg)) {
+        try { await imprimirDirecto(cfg, '/impresora/cajon/generar'); return; } catch { /* probar por el servidor */ }
+      }
       await api.post('/impresora/cajon');
     } catch (err: any) {
       Alert.alert('Error', err.response?.data?.mensaje || 'No se pudo abrir el cajón');

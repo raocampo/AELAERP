@@ -1,7 +1,7 @@
 import axios from 'axios';
 import * as SecureStore from 'expo-secure-store';
 
-const API_URL = process.env.EXPO_PUBLIC_API_URL || 'https://aelaerp-production.up.railway.app/api';
+export const API_URL = process.env.EXPO_PUBLIC_API_URL || 'https://aelaerp-production.up.railway.app/api';
 
 export const STORAGE_KEYS = {
   TOKEN: 'aela_token',

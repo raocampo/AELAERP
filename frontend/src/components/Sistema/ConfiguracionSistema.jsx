@@ -4,6 +4,7 @@ import api from '../../services/api';
 import { useAuth } from '../../context/useAuth';
 import { capacidadesModulos } from '../../utils/sistema';
 import { usbDisponible, conectarImpresoraUSB, reconectarImpresoraUSB, enviarBufferUSB } from '../../utils/impresoraUsb';
+import AgenteImpresion from './AgenteImpresion';
 import './ConfiguracionSistema.css';
 
 const IMPRESORA_INICIAL = {
@@ -569,6 +570,15 @@ export default function ConfiguracionSistema() {
               </>
             )}
           </div>
+
+          {/* ── Agente de impresión: impresoras de red del local ── */}
+          {(impCfg.impresoraModo === 'red' || (form.restauranteHabilitado && impCfg.impresoraCocinaHabilitada)) && (
+            <AgenteImpresion
+              ip={impCfg.impresoraModo === 'red' ? impCfg.impresoraIp : impCfg.impresoraCocinaIp}
+              puerto={impCfg.impresoraModo === 'red' ? impCfg.impresoraPuerto : impCfg.impresoraCocinaPuerto}
+              puedeConfigurar
+            />
+          )}
 
           {/* ── Impresora de cocina (módulo Mesas y Comandas) ── */}
           {form.restauranteHabilitado && (

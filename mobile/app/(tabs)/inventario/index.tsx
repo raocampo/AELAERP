@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   FlatList,
   RefreshControl,
   StyleSheet,
@@ -13,6 +14,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import api from '../../../services/api';
+import EscanerCamara from '../../../components/EscanerCamara';
+import { useAuth } from '../../../context/AuthContext';
+import { buscarProductoPorCodigo } from '../../../utils/lectorCodigos';
 import type { Producto, ResumenInventario } from '../../../types';
 
 function tarjetaStock(producto: Producto) {
@@ -54,10 +58,40 @@ export default function InventarioScreen() {
     cargar();
   };
 
+  const { puede } = useAuth();
+  const [camara, setCamara] = useState(false);
+
+  const abrirMovimiento = (item: Producto) => router.push({
+    pathname: '/(tabs)/inventario/movimiento',
+    params: { productoId: item.id, nombre: item.nombre, stock: item.stockActual, codigo: item.codigoPrincipal },
+  });
+
+  // Código leído con la cámara: abre el movimiento del producto o, si no
+  // existe, ofrece crearlo con ese código (como en la web).
+  const alLeerCodigo = async (codigo: string) => {
+    let producto: Producto | null;
+    try {
+      producto = await buscarProductoPorCodigo(codigo);
+    } catch {
+      throw new Error('Sin conexión: no se pudo buscar el producto.');
+    }
+    if (producto) { abrirMovimiento(producto); return; }
+    if (!puede('productos.gestionar')) {
+      Alert.alert('No encontrado', `El código ${codigo} no está en el catálogo.`);
+      return;
+    }
+    Alert.alert('No encontrado', `El código ${codigo} no está en el catálogo. ¿Crear el producto?`, [
+      { text: 'Cancelar', style: 'cancel' },
+      { text: 'Crear producto', onPress: () => router.push({ pathname: '/(tabs)/inventario/nuevo-producto', params: { codigo } }) },
+    ]);
+  };
+
   const productosFiltrados = productos.filter((p) => {
+    const q = busqueda.toLowerCase();
     const matchBusqueda = !busqueda.trim() ||
-      p.nombre.toLowerCase().includes(busqueda.toLowerCase()) ||
-      p.codigoPrincipal.toLowerCase().includes(busqueda.toLowerCase());
+      p.nombre.toLowerCase().includes(q) ||
+      p.codigoPrincipal.toLowerCase().includes(q) ||
+      String(p.codigoAuxiliar || '').toLowerCase().includes(q);
     if (!matchBusqueda) return false;
     if (filtro === 'bajo') return p.inventariable && p.stockActual > 0 && p.stockActual <= p.stockMinimo;
     if (filtro === 'agotado') return p.inventariable && p.stockActual <= 0;
@@ -107,6 +141,9 @@ export default function InventarioScreen() {
             <Ionicons name="close-circle" size={17} color="#94a3b8" style={{ marginRight: 10 }} />
           </TouchableOpacity>
         )}
+        <TouchableOpacity style={s.camBt} onPress={() => setCamara(true)} accessibilityLabel="Leer código con la cámara">
+          <Ionicons name="barcode-outline" size={22} color="#1e40af" />
+        </TouchableOpacity>
       </View>
       <View style={s.filtroRow}>
         {(['todos', 'bajo', 'agotado'] as const).map((f) => (
@@ -151,10 +188,7 @@ export default function InventarioScreen() {
           return (
             <TouchableOpacity
               style={s.prodCard}
-              onPress={() => router.push({
-                pathname: '/(tabs)/inventario/movimiento',
-                params: { productoId: item.id, nombre: item.nombre, stock: item.stockActual, codigo: item.codigoPrincipal },
-              })}
+              onPress={() => abrirMovimiento(item)}
             >
               <View style={s.prodInfo}>
                 <Text style={s.prodNombre} numberOfLines={2}>{item.nombre}</Text>
@@ -192,6 +226,12 @@ export default function InventarioScreen() {
           );
         }}
       />
+      <EscanerCamara
+        visible={camara}
+        titulo="Buscar producto por código"
+        onCodigo={alLeerCodigo}
+        onCerrar={() => setCamara(false)}
+      />
     </SafeAreaView>
   );
 }
@@ -214,6 +254,7 @@ const s = StyleSheet.create({
   },
   searchIcon: { marginLeft: 10 },
   searchInput: { flex: 1, padding: 11, fontSize: 14, color: '#1e293b' },
+  camBt: { paddingHorizontal: 12, paddingVertical: 8, borderLeftWidth: 1, borderLeftColor: '#e2e8f0' },
   filtroRow: { flexDirection: 'row', gap: 8, paddingHorizontal: 12, marginBottom: 8 },
   filtroBt: {
     paddingHorizontal: 14, paddingVertical: 7, borderRadius: 20,

@@ -121,6 +121,7 @@ app.use('/api/compras', comprasRoutes);
 app.use('/api/inventario/bajas', bajasInventarioRoutes);
 app.use('/api/inventario', inventarioRoutes);
 app.use('/api/impresora', impresoraRoutes);
+app.use('/api/agente-impresion', require('./routes/agenteImpresion')); // impresoras de la red local
 app.use('/api/caja', cajaRoutes);
 app.use('/api/facturas', facturasRoutes);
 app.use('/api/notas-venta', notasVentaRoutes);
