@@ -238,6 +238,15 @@
 .ex-contacto-ico { width: 38px; height: 38px; border-radius: 10px; background: var(--violeta-suave); color: var(--blue); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .ex-contacto-ico svg { width: 19px !important; height: 19px !important; }
 .ex-btn-wa-form { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; }
+.ex-form-col { min-width: 0; }
+.ex-trampa { position: absolute !important; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+.ex-btn-wa-form[disabled] { opacity: .7; cursor: wait; transform: none; }
+.ex-form-error a { color: #b91c1c; font-weight: 600; text-decoration: underline; }
+.ex-form-ok { background: #fff; border: 1px solid #bbf7d0; border-radius: var(--radius); padding: 2.5rem 2rem; text-align: center; box-shadow: 0 1px 4px rgba(0,0,0,.04); }
+.ex-form-ok-ico { width: 56px; height: 56px; border-radius: 50%; background: #dcfce7; color: #16a34a; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 1rem; }
+.ex-form-ok-ico svg { width: 28px !important; height: 28px !important; stroke-width: 2.6 !important; }
+.ex-form-ok h3 { font-size: 1.3rem; color: var(--ink); margin-bottom: .5rem; }
+.ex-form-ok p { color: var(--muted); margin-bottom: 1.4rem; }
 .ex-form-error { color: #b91c1c; background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; padding: .55rem .8rem; font-size: .88rem; margin-bottom: .8rem; }
 
 /* ── PIE ──────────────────────────────────────────────────── */
@@ -280,3 +289,6 @@
 @media (prefers-reduced-motion: reduce) {
   .ex-solucion, .ex-herr, .ex-ventana { transition: none; transform: none; }
 }
+
+/* El atributo hidden siempre oculta (el formulario tiene display propio) */
+.inicio [hidden] { display: none !important; }

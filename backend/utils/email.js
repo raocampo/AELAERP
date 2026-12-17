@@ -16,6 +16,7 @@ async function enviarViaResendAPI(mailOptions) {
     from:    mailOptions.from,
     to:      Array.isArray(mailOptions.to) ? mailOptions.to : [mailOptions.to],
     subject: mailOptions.subject,
+    ...(mailOptions.replyTo && { reply_to: mailOptions.replyTo }),
     ...(mailOptions.html && { html: mailOptions.html }),
     ...(mailOptions.text && { text: mailOptions.text }),
   };

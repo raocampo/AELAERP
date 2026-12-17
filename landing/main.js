@@ -108,29 +108,84 @@
   );
   sections.forEach((s) => sectionObserver.observe(s));
 
-  // ── Formulario de contacto: arma la solicitud y la abre en WhatsApp ──
-  //    (la web no tiene servidor de correo; así la solicitud sí llega)
+  // ── Formulario de contacto: envía la solicitud por correo (POST /api/contacto)
+  //    Si el servidor no responde, ofrece enviarla por WhatsApp ya redactada.
   const form = document.getElementById('contact-form');
   if (form) {
+    const local = ['localhost', '127.0.0.1'].includes(window.location.hostname) || window.location.protocol === 'file:';
+    const API_CONTACTO = (local ? 'http://localhost:5600' : 'https://aelaerp-production.up.railway.app') + '/api/contacto';
     const WHATSAPP = '593978893520';
     const errorEl = document.getElementById('contact-error');
+    const okEl = document.getElementById('contact-ok');
+    const boton = document.getElementById('contact-enviar');
+    const textoBoton = boton.querySelector('span');
     const valor = (id) => ((document.getElementById(id) || {}).value || '').trim();
-    form.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const nombre = valor('nombre');
-      const email = valor('email');
-      let error = '';
-      if (!nombre) error = 'Escribe tu nombre.';
-      else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) error = 'Escribe un correo electrónico válido.';
-      if (errorEl) { errorEl.textContent = error; errorEl.hidden = !error; }
-      if (error) return;
-      const lineas = ['Hola, quiero solicitar una demo de AELA ERP.', '', 'Nombre: ' + nombre];
+
+    const urlWhatsApp = () => {
+      const lineas = ['Hola, quiero solicitar una demo de AELA ERP.'];
+      if (valor('nombre')) lineas.push('', 'Nombre: ' + valor('nombre'));
       if (valor('empresa')) lineas.push('Empresa / RUC: ' + valor('empresa'));
-      lineas.push('Correo: ' + email);
+      if (valor('email')) lineas.push('Correo: ' + valor('email'));
       if (valor('telefono')) lineas.push('Teléfono: ' + valor('telefono'));
       if (valor('plan')) lineas.push('Plan de interés: ' + valor('plan'));
       if (valor('mensaje')) lineas.push('', 'Mensaje: ' + valor('mensaje'));
-      window.open('https://wa.me/' + WHATSAPP + '?text=' + encodeURIComponent(lineas.join('\n')), '_blank', 'noopener');
+      return 'https://wa.me/' + WHATSAPP + '?text=' + encodeURIComponent(lineas.join('\n'));
+    };
+    const mostrarError = (mensaje, conWhatsApp) => {
+      errorEl.textContent = mensaje;
+      if (conWhatsApp) {
+        const a = document.createElement('a');
+        a.href = urlWhatsApp(); a.target = '_blank'; a.rel = 'noopener';
+        a.textContent = 'Enviar por WhatsApp';
+        errorEl.append(' ', a);
+      }
+      errorEl.hidden = false;
+    };
+
+    const enlaceWa = document.getElementById('contact-wa');
+    if (enlaceWa) enlaceWa.addEventListener('click', (e) => { e.preventDefault(); window.open(urlWhatsApp(), '_blank', 'noopener'); });
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      errorEl.hidden = true;
+      const nombre = valor('nombre');
+      const email = valor('email');
+      if (nombre.length < 2) return mostrarError('Escribe tu nombre.');
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return mostrarError('Escribe un correo electrónico válido.');
+
+      boton.disabled = true;
+      textoBoton.textContent = 'Enviando…';
+      try {
+        const r = await fetch(API_CONTACTO, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            nombre, email,
+            empresa: valor('empresa'), telefono: valor('telefono'),
+            plan: valor('plan'), mensaje: valor('mensaje'),
+            sitio_web: valor('sitio_web'),
+          }),
+        });
+        const datos = await r.json().catch(() => ({}));
+        if (r.ok && datos.ok) {
+          form.reset();
+          form.hidden = true;
+          okEl.hidden = false;
+          okEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        } else {
+          mostrarError(datos.error || 'No pudimos enviar tu solicitud.', r.status !== 400);
+        }
+      } catch (err) {
+        mostrarError('No pudimos conectar con el servidor.', true);
+      } finally {
+        boton.disabled = false;
+        textoBoton.textContent = 'Enviar solicitud';
+      }
+    });
+
+    document.getElementById('contact-otra').addEventListener('click', () => {
+      okEl.hidden = true;
+      form.hidden = false;
     });
   }
 

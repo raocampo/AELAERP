@@ -4,6 +4,9 @@ Este directorio concentra la documentacion funcional y tecnica principal del pro
 
 ## Indice
 
+- `pendientes-2026-12-17-contacto-correo-precios.md`
+  - POST /api/contacto: el formulario "Solicita tu demo" llega por correo a ventas (Responder a = visitante), con campo trampa y límites
+  - `trust proxy` en app.js (límites por IP reales en Railway); precios web: Esencial $35, Negocio $55, Completo $85
 - `pendientes-2026-12-17-landing-empresarial.md`
   - portada de la web rediseñada: vista del producto, soluciones, asistente IA, seguridad, cómo empezar, preguntas frecuentes
   - íconos SVG en lugar de emojis, planes ordenados (Medium/Pro como prueba de 15 días), formulario de contacto por WhatsApp

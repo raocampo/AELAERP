@@ -9,6 +9,10 @@ const cors = require('cors');
 const path = require('path');
 
 const app = express();
+// En Railway las peticiones llegan a través de un proxy: confiar en el primer
+// salto para que req.ip sea la IP del visitante (límites por IP de las rutas
+// públicas: herramientas, contacto, registro, comprobantes, lector remoto).
+app.set('trust proxy', 1);
 
 app.use(cors({
   origin: (origin, callback) => {
@@ -100,6 +104,8 @@ app.use((req, _res, next) => {
 app.use('/api/registro', registroRoutes);
 // Herramientas SRI gratuitas de la página web (sin sesión, con límite por IP).
 app.use('/api/herramientas', require('./routes/herramientasPublicas'));
+// Formulario "Solicita tu demo" de la página web (sin sesión, con límite por IP).
+app.use('/api/contacto', require('./routes/contactoPublico'));
 app.use('/api/lector-remoto', require('./routes/lectorRemoto')); // celular como lector de códigos
 app.use('/api/mcp', require('./routes/mcp')); // asistentes de IA (MCP, solo lectura)
 app.use('/api/auth', authRoutes);
