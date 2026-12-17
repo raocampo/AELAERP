@@ -14,7 +14,7 @@ const { proteger, permitir } = require('../middleware/auth');
 const { normalizarRol }      = require('../utils/roles');
 const prisma                 = require('../config/prisma');
 const { enviarConFallback }  = require('../utils/email');
-const { siguienteSecuencial, formatNumero, calcularTotales } = require('../utils/proformas');
+const { calcularTotales, crearProforma } = require('../utils/proformas');
 const { devengarComisionFacturacion } = require('../utils/comisiones');
 
 // ─── Helper: resolver logo (igual que sri.js) ─────────────────────────────────
@@ -449,37 +449,8 @@ router.post('/', async (req, res) => {
     if (!razonSocial?.trim()) return res.status(400).json({ ok: false, mensaje: 'Razón social requerida' });
     if (!detalles.length)     return res.status(400).json({ ok: false, mensaje: 'Debe incluir al menos un detalle' });
 
-    const empresaId = req.empresa.id;
-    const totales   = calcularTotales(detalles);
-    const sec       = await siguienteSecuencial(req.prisma, empresaId);
-    const numero    = formatNumero(sec);
-
-    const [row] = await req.prisma.$queryRawUnsafe(`
-      INSERT INTO proformas (
-        "empresaId", "numero", "secuencial",
-        "tipoIdentificacion", "identificacion", "razonSocial",
-        "direccion", "email", "telefono", "clienteId",
-        "subtotal0", "subtotal5", "subtotal15",
-        "totalDescuento", "totalIva", "importeTotal",
-        "detalles", "observaciones",
-        "vigenciaDesde", "vigenciaHasta",
-        "estado", "creadoPor", "formaPago", "fechaEmision"
-      ) VALUES (
-        $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,
-        $11,$12,$13,$14,$15,$16,$17::jsonb,$18,$19::timestamp,$20::timestamp,$21,$22,$23,$24::timestamp
-      ) RETURNING *
-    `,
-      empresaId, numero, sec,
-      tipoIdentificacion, identificacion, razonSocial.trim(),
-      direccion || null, email || null, telefono || null, clienteId || null,
-      totales.subtotal0, totales.subtotal5, totales.subtotal15,
-      totales.totalDescuento, totales.totalIva, totales.importeTotal,
-      JSON.stringify(detalles), observaciones || null,
-      vigenciaDesde || null, vigenciaHasta || null,
-      'BORRADOR', req.usuario.id, formaPago || null,
-      fechaEmision ? new Date(fechaEmision) : new Date(),
-    );
-
+    // Misma lógica que el asistente IA: utils/proformas.js
+    const row = await crearProforma(req.prisma, req.empresa.id, req.usuario.id, req.body);
     res.status(201).json({ ok: true, data: row });
   } catch (err) {
     console.error('[proformas] POST /', err.message, err.stack);

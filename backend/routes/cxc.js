@@ -24,7 +24,7 @@ const {
   siguienteNumeroGenerico,
   round2,
 } = require('../utils/contabilidad');
-const { devengarComisionCobro } = require('../utils/comisiones');
+const { registrarCobroFactura } = require('../utils/cobrosCliente');
 
 // ─── Helper: resolver logo (mismo patrón que sri.js / proformas.js) ──────────
 function _resolverLogo(logoUrl) {
@@ -361,83 +361,17 @@ router.get('/cobros/:id/recibo', autorizarPermiso('cxc.ver'), async (req, res) =
 // POST /api/cxc/cobros — registrar cobro (parcial o total)
 router.post('/cobros', autorizarPermiso('cxc.gestionar'), async (req, res) => {
   try {
-    const db = req.prisma;
-    const empresaId = obtenerEmpresaId(req);
     const { facturaId, monto, metodoPago, fecha, bancoId, chequeId, referencia, observaciones } = req.body || {};
-
-    const facturaIdNum = parseIntSafe(facturaId);
-    if (!facturaIdNum) return res.status(400).json({ success: false, mensaje: 'Factura requerida' });
-
-    const montoNum = round2(monto);
-    if (!(montoNum > 0)) return res.status(400).json({ success: false, mensaje: 'El monto debe ser mayor a cero' });
-
-    if (!METODOS_VALIDOS.includes(String(metodoPago))) {
-      return res.status(400).json({ success: false, mensaje: `metodoPago debe ser uno de: ${METODOS_VALIDOS.join(', ')}` });
-    }
-
-    // Transferencia/tarjeta entran a una cuenta bancaria concreta: sin banco
-    // no hay dónde registrar el ingreso en Libro de Bancos (mismo criterio
-    // que POS/Factura, ver utils/pagosVenta.js). El cheque puede quedar en
-    // cartera sin banco hasta depositarse.
-    const bancoIdNum = bancoId ? parseIntSafe(bancoId) : null;
-    if (['transferencia', 'tarjeta'].includes(String(metodoPago)) && !bancoIdNum) {
-      return res.status(400).json({ success: false, mensaje: 'Seleccione la cuenta bancaria donde ingresó el cobro' });
-    }
-    if (bancoIdNum && !(await db.bancos.findFirst({ where: { id: bancoIdNum, empresaId }, select: { id: true } }))) {
-      return res.status(400).json({ success: false, mensaje: 'Cuenta bancaria no encontrada' });
-    }
-
-    const cobro = await db.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT id FROM facturas WHERE id = ${facturaIdNum} FOR UPDATE`;
-
-      const factura = await tx.facturas.findFirst({ where: { id: facturaIdNum, empresaId } });
-      if (!factura) throw Object.assign(new Error('Factura no encontrada'), { status: 404 });
-      if (factura.anulada) throw Object.assign(new Error('La factura está anulada'), { status: 400 });
-      if (factura.estadoSri !== 'AUTORIZADO') throw Object.assign(new Error('La factura no está autorizada por el SRI'), { status: 400 });
-
-      const [agregados, agregadoNC] = await Promise.all([
-        tx.cobros_cliente.aggregate({
-          where: { empresaId, facturaId: facturaIdNum, anulado: false },
-          _sum: { monto: true },
-        }),
-        tx.notas_credito.aggregate({
-          where: { empresaId, facturaId: facturaIdNum, estadoSri: 'AUTORIZADO', anulada: false },
-          _sum: { importeTotal: true },
-        }),
-      ]);
-      const saldoPendiente = calcularSaldoConNC(factura.importeTotal, agregados._sum.monto, agregadoNC._sum.importeTotal);
-      if (montoNum > saldoPendiente + 0.01) {
-        throw Object.assign(new Error(`El monto excede el saldo pendiente (${saldoPendiente.toFixed(2)})`), { status: 409 });
-      }
-
-      const numero = await siguienteNumeroGenerico({ modelo: 'cobros_cliente', prefijo: 'REC', empresaId, fecha: fecha || new Date(), tx });
-
-      const nuevo = await tx.cobros_cliente.create({
-        data: {
-          empresaId, facturaId: facturaIdNum, clienteId: factura.clienteId || null,
-          numero, fecha: fecha ? new Date(fecha) : new Date(), monto: montoNum, metodoPago,
-          bancoId: metodoPago === 'efectivo' ? null : bancoIdNum,
-          chequeId: chequeId ? parseIntSafe(chequeId) : null,
-          referencia: referencia || null, observaciones: observaciones || null,
-          usuarioId: req.usuario?.id || null,
-        },
-      });
-
-      await crearAsientoCobroCliente({ cobroId: nuevo.id, usuarioId: req.usuario?.id, fecha: nuevo.fecha, db: tx });
-
-      // Agente Vendedor Fase 4: si la factura es de un pedido de vendedor,
-      // devenga la comisión "al cobrar" (proporcional, sin IVA).
-      if (factura.vendedorId) {
-        await devengarComisionCobro({
-          db: tx, empresaId, vendedorId: factura.vendedorId, facturaId: factura.id, cobroId: nuevo.id,
-          montoCobro: montoNum, importeTotalFactura: factura.importeTotal, totalIvaFactura: factura.totalIva,
-          fecha: nuevo.fecha,
-        });
-      }
-
-      return nuevo;
+    // Misma lógica que el asistente IA: utils/cobrosCliente.js
+    const cobro = await registrarCobroFactura(req.prisma, {
+      empresaId: obtenerEmpresaId(req),
+      usuarioId: req.usuario?.id,
+      facturaId: parseIntSafe(facturaId),
+      monto, metodoPago, fecha,
+      bancoId: bancoId ? parseIntSafe(bancoId) : null,
+      chequeId: chequeId ? parseIntSafe(chequeId) : null,
+      referencia, observaciones,
     });
-
     res.status(201).json({ success: true, data: cobro });
   } catch (error) {
     console.error('POST /cxc/cobros:', error);

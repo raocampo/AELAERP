@@ -15,7 +15,8 @@ const { proteger } = require('../middleware/auth');
 const { getPrismaMaster } = require('../config/prismaMaster');
 const { getTenantPrisma } = require('../config/prismaTenant');
 const { normalizarRol } = require('../utils/roles');
-const { leerToken, crearToken, listarTokens, revocarToken, validarToken } = require('../utils/mcpTokens');
+const { leerToken, crearToken, listarTokens, revocarToken, validarToken, asegurarTabla } = require('../utils/mcpTokens');
+const { historial } = require('../utils/mcpAcciones');
 const { procesarCuerpo } = require('../utils/mcpServidor');
 
 const router = express.Router();
@@ -40,11 +41,12 @@ router.post('/claves', proteger, async (req, res) => {
       empresaId: req.empresa.id,
       nombre: req.body?.nombre,
       tenantSlug: req.tenant?.slug || null,
+      permiteAcciones: req.body?.permiteAcciones === true,
     });
     await db.auditoria.create({
       data: {
         empresaId: req.empresa.id, usuarioId: req.usuario.id, accion: 'CREATE_CLAVE_IA', tabla: 'mcp_tokens',
-        registroId: creada.id, datosNuevos: { nombre: creada.nombre, pista: creada.pista },
+        registroId: creada.id, datosNuevos: { nombre: creada.nombre, pista: creada.pista, permiteAcciones: creada.permiteAcciones },
       },
     }).catch(() => {});
     res.status(201).json({ success: true, data: creada });
@@ -52,6 +54,19 @@ router.post('/claves', proteger, async (req, res) => {
     if (e.status) return res.status(e.status).json({ success: false, mensaje: e.message });
     console.error('POST /mcp/claves:', e.message);
     res.status(500).json({ success: false, mensaje: 'No se pudo crear la clave' });
+  }
+});
+
+// Historial de operaciones del asistente (preparadas, confirmadas, canceladas…)
+router.get('/operaciones', proteger, async (req, res) => {
+  try {
+    const db = req.prisma || prisma;
+    await asegurarTabla(db);
+    const filas = await historial(db, req.usuario.id, 30);
+    res.json({ success: true, data: filas });
+  } catch (e) {
+    console.error('GET /mcp/operaciones:', e.message);
+    res.status(500).json({ success: false, mensaje: 'No se pudo cargar el historial' });
   }
 });
 
@@ -126,6 +141,7 @@ async function contextoDesdeClave(req) {
     ctx: {
       db,
       empresa,
+      clave: { id: fila.id, nombre: fila.nombre, permiteAcciones: fila.permiteAcciones === true },
       usuario: { ...usuario, rol: normalizarRol(rol), permisosExtra: Array.isArray(usuario.permisosExtra) ? usuario.permisosExtra : [] },
     },
   };

@@ -46,7 +46,37 @@ frontend/src/components/AsistenteIA/*, App.jsx, Layout.jsx, AyudaSistema.jsx.
 ## Pendiente / siguientes pasos
 - Probar en producción con Claude Desktop / Claude Code reales.
 - OAuth para conectar como "conector personalizado" de claude.ai / ChatGPT web (hoy: clave Bearer).
-- Fase 2 opcional: herramientas que escriben (crear proforma, registrar cobro) con confirmación.
+- ~~Fase 2: proformas y cobros con confirmación~~ → hecha el 2026-12-17 (ver abajo).
 - Descarga automática programada del Buzón SRI guardando la clave del SRI cifrada: requiere decisión
   del dueño (riesgo de custodiar credenciales del SRI de los clientes).
 - Webhooks salientes (factura autorizada/rechazada) para integradores.
+
+## Fase 2 (2026-12-17): acciones con confirmación
+
+- Clave con alcance: `permiteAcciones` (por defecto false = solo lectura). Se elige al crearla; badge en la lista.
+- Herramientas nuevas (solo visibles con clave que lo permite + permiso del rol):
+  - `preparar_proforma` (proformas.gestionar): cliente por cédula/RUC (o consumidor final / nombreCliente),
+    ítems por código, código de barras o nombre (ambiguo → pide el código) o líneas libres con precio e IVA.
+  - `preparar_cobro` (cxc.gestionar, plan ≠ lite, módulo contabilidad): factura por número o secuencial,
+    monto (por defecto todo el saldo), efectivo / transferencia / tarjeta (banco por nombre o número de cuenta).
+  - `confirmar_operacion` / `cancelar_operacion` por código (XXXX-XXXX).
+- Preparar NO crea nada: guarda la operación PENDIENTE en `mcp_operaciones` (vence en 15 min) y devuelve el
+  resumen + instrucción al asistente de pedir el “sí” explícito. Confirmar toma la fila con UPDATE … WHERE
+  estado=PENDIENTE (una sola ejecución), revalida permisos y ejecuta con la MISMA lógica de las pantallas:
+  `utils/proformas.js crearProforma` y `utils/cobrosCliente.js registrarCobroFactura` (extraídas de
+  routes/proformas.js y routes/cxc.js, que ahora las usan). Solo la misma clave puede confirmar.
+- Auditoría `IA_CREAR_PROFORMA` / `IA_REGISTRAR_COBRO`; observaciones del cobro con clave y código.
+- Pantalla: casilla “Permitir acciones con confirmación”, ejemplos, pasos y tabla “Acciones del asistente”
+  (`GET /api/mcp/operaciones`, estados Esperando / Confirmada / Cancelada / Venció / No se completó).
+
+### Pruebas fase 2
+- Unitarias: visibilidad por clave y rol, clave de solo lectura bloqueada, formato de código (backend 324/324).
+- Cliente MCP oficial contra AELA local: preparar no crea; confirmar crea proforma PRF-001-000000001 ($14,50 con
+  línea 0%, 15% y línea libre) y cobro REC con asiento; doble confirmación, cancelada, vencida, otra clave,
+  exceso de saldo, transferencia sin banco y producto inexistente → rechazados con mensaje claro.
+- Regresión de las pantallas: POST /api/proformas y POST /api/cxc/cobros responden igual que antes.
+- Navegador: crear clave con acciones, badges y historial correctos.
+
+### Ideas siguientes
+- Más acciones con el mismo patrón: enviar proforma por correo, convertir proforma en factura (emisión SRI:
+  requiere decisión, es tributaria), aprobar compras para la declaración.

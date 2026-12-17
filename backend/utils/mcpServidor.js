@@ -14,6 +14,7 @@ const { tienePermiso } = require('./roles');
 const { resumenVentas } = require('./resumenVentas');
 const { saldoPendientePorCliente, estadoCuentaCliente } = require('./vendedor');
 const { construirWhereCompras, estadoDeclaracionCompra } = require('./comprasFiltro');
+const { HERRAMIENTAS_ACCION, ErrorAccion } = require('./mcpAcciones');
 
 const VERSIONES = ['2025-06-18', '2025-03-26', '2024-11-05'];
 const SERVIDOR = { name: 'aela-erp', title: 'AELA ERP', version: '1.0.0' };
@@ -77,12 +78,14 @@ const HERRAMIENTAS = [
     description: 'Devuelve la empresa (razón social, RUC) y el usuario/rol con el que el asistente está conectado a AELA, y la fecha de hoy en Ecuador. Úsala primero para saber en qué empresa se está consultando.',
     permisos: null,
     inputSchema: { type: 'object', properties: {} },
-    async ejecutar(_a, { empresa, usuario }) {
+    async ejecutar(_a, { empresa, usuario, clave }) {
       return {
         empresa: { razonSocial: empresa.razonSocial, nombreComercial: empresa.nombreComercial || null, ruc: empresa.ruc },
         usuario: { nombre: usuario.nombre, rol: usuario.rol },
         hoy: hoyEcuador(),
-        acceso: 'Solo lectura: el asistente no puede emitir, anular ni modificar datos.',
+        acceso: clave?.permiteAcciones
+          ? 'Consultas + acciones con confirmación: puede preparar proformas y cobros, que solo se crean cuando la persona confirma (confirmar_operacion). No puede emitir ni anular facturas.'
+          : 'Solo lectura: el asistente no puede crear, emitir, anular ni modificar datos.',
       };
     },
   },
@@ -442,20 +445,26 @@ const HERRAMIENTAS = [
   },
 ];
 
-const puedeUsar = (h, usuario) => !h.permisos || h.permisos.some((p) => tienePermiso(usuario.rol, p, usuario.permisosExtra));
+const TODAS = [...HERRAMIENTAS, ...HERRAMIENTAS_ACCION];
 
-function herramientasPara(usuario) {
-  return HERRAMIENTAS.filter((h) => puedeUsar(h, usuario)).map((h) => ({
+const puedeUsar = (h, usuario, clave) => (!h.accion || clave?.permiteAcciones === true)
+  && (!h.permisos || h.permisos.some((p) => tienePermiso(usuario.rol, p, usuario.permisosExtra)));
+
+function herramientasPara(usuario, clave) {
+  return TODAS.filter((h) => puedeUsar(h, usuario, clave)).map((h) => ({
     name: h.name,
     title: h.title,
     description: h.description,
     inputSchema: h.inputSchema,
-    annotations: { title: h.title, readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    annotations: h.accion
+      ? { title: h.title, readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false }
+      : { title: h.title, readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   }));
 }
 
 const INSTRUCCIONES = 'AELA ERP (Ecuador): facturación electrónica SRI, compras, inventario y cobros. '
-  + 'Acceso de solo lectura. Montos en USD. Fechas en formato AAAA-MM-DD; si no se indican, se usa el mes en curso. '
+  + 'Consultas de solo lectura; si la clave lo permite, preparar_proforma y preparar_cobro crean operaciones PENDIENTES que '
+  + 'solo se ejecutan con confirmar_operacion DESPUÉS de que la persona apruebe el resumen. Montos en USD. Fechas en formato AAAA-MM-DD; si no se indican, se usa el mes en curso. '
   + 'Empieza con info_empresa para saber qué empresa estás consultando.';
 
 const respuesta = (id, result) => ({ jsonrpc: '2.0', id, result });
@@ -463,16 +472,19 @@ const errorRpc = (id, code, message) => ({ jsonrpc: '2.0', id: id ?? null, error
 
 async function llamarHerramienta(params, ctx) {
   const nombre = params?.name;
-  const h = HERRAMIENTAS.find((x) => x.name === nombre);
+  const h = TODAS.find((x) => x.name === nombre);
   if (!h) return { error: [-32602, `Herramienta desconocida: ${nombre}`] };
-  if (!puedeUsar(h, ctx.usuario)) {
+  if (h.accion && !ctx.clave?.permiteAcciones) {
+    return { result: { content: [{ type: 'text', text: 'Esta clave es de solo lectura. Para preparar proformas o cobros, crea en AELA → 🤖 Asistente IA una clave con "Permitir acciones con confirmación".' }], isError: true } };
+  }
+  if (!puedeUsar(h, ctx.usuario, ctx.clave)) {
     return { result: { content: [{ type: 'text', text: `Tu rol (${ctx.usuario.rol}) no tiene permiso para "${h.title}".` }], isError: true } };
   }
   try {
     const datos = await h.ejecutar(params.arguments || {}, ctx);
     return { result: { content: [{ type: 'text', text: JSON.stringify(datos, null, 2) }], structuredContent: datos, isError: false } };
   } catch (e) {
-    if (e instanceof ErrorHerramienta) return { result: { content: [{ type: 'text', text: e.message }], isError: true } };
+    if (e instanceof ErrorHerramienta || e instanceof ErrorAccion || (e.status && e.status < 500)) return { result: { content: [{ type: 'text', text: e.message }], isError: true } };
     console.error(`[mcp] ${nombre}:`, e.message);
     return { result: { content: [{ type: 'text', text: 'No se pudo completar la consulta en AELA. Intenta de nuevo en unos minutos.' }], isError: true } };
   }
@@ -499,7 +511,7 @@ async function procesarMensaje(msg, ctx) {
     case 'ping':
       return respuesta(id, {});
     case 'tools/list':
-      return respuesta(id, { tools: herramientasPara(ctx.usuario) });
+      return respuesta(id, { tools: herramientasPara(ctx.usuario, ctx.clave) });
     case 'tools/call': {
       const r = await llamarHerramienta(params, ctx);
       return r.error ? errorRpc(id, r.error[0], r.error[1]) : respuesta(id, r.result);

@@ -421,8 +421,20 @@ const SECCIONES = [
           <li>Productos, precios, existencias y stock bajo.</li>
           <li>Compras del período y cuáles cuentan en la declaración o esperan el check del contador.</li>
         </ul>
+        <h4>Acciones con confirmación (proformas y cobros)</h4>
+        <p>Si al crear la clave marcas <strong>"Permitir acciones con confirmación"</strong>, el asistente también puede:</p>
+        <ul>
+          <li><strong>Preparar proformas</strong> con productos del catálogo (por código, código de barras o nombre) o líneas libres. Quedan en borrador.</li>
+          <li><strong>Registrar cobros</strong> de facturas (abono o total) en efectivo, transferencia o tarjeta, con su recibo y asiento contable.</li>
+        </ul>
+        <ol>
+          <li>El asistente <strong>prepara</strong> la operación y te muestra el resumen (no crea nada todavía).</li>
+          <li>Tú respondes <strong>"sí"</strong> o pides cambios. El código de confirmación vence en 15 minutos.</li>
+          <li>Al confirmar se ejecuta <strong>una sola vez</strong>, con las mismas reglas de AELA (saldo, permisos, contabilidad).</li>
+        </ol>
+        <p>Todo queda en <strong>Acciones del asistente</strong> (en la misma pantalla) y en la auditoría.</p>
         <div className="ayuda-nota">
-          🔒 Es de <strong>solo lectura</strong>: el asistente no puede emitir, anular ni modificar nada, y solo ve lo que tu rol permite en la empresa donde creaste la clave. Trata la clave como una contraseña y revócala desde la misma pantalla si ya no la usas (máximo 5 claves activas por usuario).
+          🔒 Por defecto la clave es de <strong>solo lectura</strong>. Aun con acciones, el asistente nunca emite ni anula facturas, y solo hace lo que tu rol permite en la empresa donde creaste la clave. Trata la clave como una contraseña y revócala desde la misma pantalla si ya no la usas (máximo 5 claves activas por usuario).
         </div>
       </div>
     ),

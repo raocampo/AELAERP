@@ -29,6 +29,25 @@ const SQL_TABLA = [
     "revocadoEn" TIMESTAMP(3)
   )`,
   `CREATE INDEX IF NOT EXISTS "mcp_tokens_usuarioId_idx" ON "mcp_tokens"("usuarioId")`,
+  // Fase 2 (2026-12-17): acciones con confirmación (utils/mcpAcciones.js).
+  `ALTER TABLE "mcp_tokens" ADD COLUMN IF NOT EXISTS "permiteAcciones" BOOLEAN NOT NULL DEFAULT false`,
+  `CREATE TABLE IF NOT EXISTS "mcp_operaciones" (
+    "id" SERIAL PRIMARY KEY,
+    "codigo" VARCHAR(12) NOT NULL UNIQUE,
+    "tokenId" INTEGER NOT NULL,
+    "usuarioId" INTEGER NOT NULL,
+    "empresaId" INTEGER NOT NULL,
+    "tipo" VARCHAR(30) NOT NULL,
+    "datos" JSONB NOT NULL,
+    "resumen" JSONB NOT NULL,
+    "estado" VARCHAR(15) NOT NULL DEFAULT 'PENDIENTE',
+    "creadoEn" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "expiraEn" TIMESTAMP(3) NOT NULL,
+    "resueltoEn" TIMESTAMP(3),
+    "resultado" JSONB,
+    "error" TEXT
+  )`,
+  `CREATE INDEX IF NOT EXISTS "mcp_operaciones_usuarioId_idx" ON "mcp_operaciones"("usuarioId", "creadoEn")`,
 ];
 
 const basesListas = new WeakSet();
@@ -58,7 +77,7 @@ function leerToken(token) {
   return { valido: true, tenantSlug };
 }
 
-async function crearToken(db, { usuarioId, empresaId, nombre, tenantSlug }) {
+async function crearToken(db, { usuarioId, empresaId, nombre, tenantSlug, permiteAcciones = false }) {
   await asegurarTabla(db);
   const activas = await db.$queryRaw`
     SELECT COUNT(*)::int AS n FROM "mcp_tokens" WHERE "usuarioId" = ${usuarioId} AND "revocadoEn" IS NULL`;
@@ -71,16 +90,16 @@ async function crearToken(db, { usuarioId, empresaId, nombre, tenantSlug }) {
   const nombreLimpio = String(nombre || 'Asistente IA').trim().slice(0, 80) || 'Asistente IA';
   const pista = token.slice(-6);
   const filas = await db.$queryRaw`
-    INSERT INTO "mcp_tokens" ("usuarioId", "empresaId", "nombre", "hash", "pista")
-    VALUES (${usuarioId}, ${empresaId}, ${nombreLimpio}, ${hashToken(token)}, ${pista})
-    RETURNING "id", "nombre", "pista", "creadoEn"`;
+    INSERT INTO "mcp_tokens" ("usuarioId", "empresaId", "nombre", "hash", "pista", "permiteAcciones")
+    VALUES (${usuarioId}, ${empresaId}, ${nombreLimpio}, ${hashToken(token)}, ${pista}, ${permiteAcciones === true})
+    RETURNING "id", "nombre", "pista", "creadoEn", "permiteAcciones"`;
   return { token, ...filas[0] };
 }
 
 async function listarTokens(db, usuarioId) {
   await asegurarTabla(db);
   return db.$queryRaw`
-    SELECT "id", "nombre", "pista", "creadoEn", "ultimoUso", "usos", "empresaId"
+    SELECT "id", "nombre", "pista", "creadoEn", "ultimoUso", "usos", "empresaId", "permiteAcciones"
     FROM "mcp_tokens" WHERE "usuarioId" = ${usuarioId} AND "revocadoEn" IS NULL
     ORDER BY "creadoEn" DESC`;
 }
@@ -98,11 +117,11 @@ async function validarToken(db, token) {
   const filas = await db.$queryRaw`
     UPDATE "mcp_tokens" SET "ultimoUso" = CURRENT_TIMESTAMP, "usos" = "usos" + 1
     WHERE "hash" = ${hashToken(token)} AND "revocadoEn" IS NULL
-    RETURNING "id", "usuarioId", "empresaId", "nombre"`;
+    RETURNING "id", "usuarioId", "empresaId", "nombre", "permiteAcciones"`;
   return filas[0] || null;
 }
 
 module.exports = {
   PREFIJO, MAX_ACTIVAS_POR_USUARIO, SQL_TABLA,
-  hashToken, generarToken, leerToken, crearToken, listarTokens, revocarToken, validarToken,
+  asegurarTabla, hashToken, generarToken, leerToken, crearToken, listarTokens, revocarToken, validarToken,
 };

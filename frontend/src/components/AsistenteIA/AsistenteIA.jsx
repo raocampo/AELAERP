@@ -23,6 +23,25 @@ const EJEMPLOS = [
   '¿Qué compras de noviembre esperan el check del contador y cuánto IVA estoy dejando de usar?',
 ];
 
+const ACCIONES = [
+  ['📝', 'Preparar proformas', 'Arma una cotización con productos del catálogo o líneas libres. Queda en borrador para editarla, enviarla o facturarla.'],
+  ['💵', 'Registrar cobros', 'Registra un abono o el pago total de una factura (efectivo, transferencia o tarjeta) con su recibo y asiento contable.'],
+];
+
+const EJEMPLOS_ACCION = [
+  'Hazme una proforma para el cliente 1712345678 con 3 cajas de leche y 2 de arroz, válida 10 días.',
+  'Registra que María pagó $50 por transferencia al Pichincha de la factura 1234.',
+];
+
+const ESTADO_OP = {
+  PENDIENTE: ['⏳', 'Esperando confirmación'],
+  EJECUTANDO: ['⚙️', 'Ejecutando'],
+  CONFIRMADA: ['✅', 'Confirmada'],
+  CANCELADA: ['🚫', 'Cancelada'],
+  FALLIDA: ['⚠️', 'No se completó'],
+  VENCIDA: ['⌛', 'Venció sin confirmar'],
+};
+
 const CLIENTES = [
   { id: 'claude-code', label: 'Claude Code' },
   { id: 'claude-desktop', label: 'Claude Desktop' },
@@ -66,6 +85,8 @@ export default function AsistenteIA() {
   const [creando, setCreando] = useState(false);
   const [nueva, setNueva] = useState(null); // { token, nombre } — solo se muestra una vez
   const [cliente, setCliente] = useState('claude-code');
+  const [permiteAcciones, setPermiteAcciones] = useState(false);
+  const [operaciones, setOperaciones] = useState([]);
 
   const urlMcp = `${String(api.defaults.baseURL || '').replace(/\/$/, '')}/mcp`;
 
@@ -73,6 +94,8 @@ export default function AsistenteIA() {
     try {
       const { data } = await api.get('/mcp/claves');
       setClaves(data.data || []);
+      const ops = await api.get('/mcp/operaciones');
+      setOperaciones(ops.data.data || []);
     } catch (e) {
       toast.error(e.response?.data?.mensaje || 'No se pudieron cargar las claves');
     } finally {
@@ -86,9 +109,10 @@ export default function AsistenteIA() {
     e.preventDefault();
     setCreando(true);
     try {
-      const { data } = await api.post('/mcp/claves', { nombre: nombre.trim() || 'Asistente IA' });
+      const { data } = await api.post('/mcp/claves', { nombre: nombre.trim() || 'Asistente IA', permiteAcciones });
       setNueva(data.data);
       setNombre('');
+      setPermiteAcciones(false);
       cargar();
     } catch (err) {
       toast.error(err.response?.data?.mensaje || 'No se pudo crear la clave');
@@ -120,8 +144,10 @@ export default function AsistenteIA() {
           <strong> MCP</strong>) y pregúntale por tus ventas, cobros, inventario o compras en lenguaje natural.
         </p>
         <div className="ia-seguridad">
-          🔒 <strong>Solo lectura:</strong> el asistente no puede emitir, anular ni modificar nada. Ve únicamente lo que
-          tu usuario puede ver según su rol, en la empresa activa al crear la clave. Puedes revocar la clave cuando quieras.
+          🔒 <strong>Tú tienes el control:</strong> por defecto la clave es de <strong>solo lectura</strong>. Si activas
+          las acciones, el asistente puede <em>preparar</em> proformas y cobros, pero nada se crea hasta que tú lo confirmas
+          en la conversación. Nunca puede emitir ni anular facturas. Ve y hace solo lo que tu rol permite, en la empresa
+          activa al crear la clave, y puedes revocarla cuando quieras.
         </div>
       </header>
 
@@ -132,10 +158,17 @@ export default function AsistenteIA() {
             placeholder="Nombre para reconocerla (ej. Claude en mi laptop)" />
           <button type="submit" className="btn-primary" disabled={creando}>{creando ? 'Creando…' : '🔑 Crear clave'}</button>
         </form>
+        <label className={`ia-permiso ${permiteAcciones ? 'activo' : ''}`}>
+          <input type="checkbox" checked={permiteAcciones} onChange={(e) => setPermiteAcciones(e.target.checked)} />
+          <span>
+            <strong>Permitir acciones con confirmación</strong> — el asistente podrá preparar proformas y registrar cobros.
+            Antes de crear algo te mostrará el resumen y esperará tu “sí”.
+          </span>
+        </label>
 
         {nueva && (
           <div className="ia-nueva">
-            <div className="ia-nueva-titulo">✅ Clave "{nueva.nombre}" creada. Cópiala ahora: <strong>no se volverá a mostrar</strong>.</div>
+            <div className="ia-nueva-titulo">✅ Clave "{nueva.nombre}" creada ({nueva.permiteAcciones ? 'consultas + acciones con confirmación' : 'solo lectura'}). Cópiala ahora: <strong>no se volverá a mostrar</strong>.</div>
             <div className="ia-codigo-linea">
               <code>{nueva.token}</code>
               <button type="button" className="btn-secondary" onClick={() => copiar(nueva.token, 'Clave copiada')}>Copiar</button>
@@ -183,7 +216,51 @@ export default function AsistenteIA() {
             </div>
           ))}
         </div>
+        <h3 className="ia-subtitulo">Con una clave que permite acciones</h3>
+        <ul className="ia-ejemplos">
+          {EJEMPLOS_ACCION.map((e) => <li key={e}>“{e}”</li>)}
+        </ul>
+        <div className="ia-herramientas">
+          {ACCIONES.map(([icono, titulo, desc]) => (
+            <div key={titulo} className="ia-herramienta accion">
+              <span className="ia-herramienta-icono">{icono}</span>
+              <div><strong>{titulo}</strong><p>{desc}</p></div>
+            </div>
+          ))}
+        </div>
+        <ol className="ia-pasos">
+          <li>El asistente <strong>prepara</strong> la operación y te muestra el resumen (cliente, líneas, totales o factura, monto y saldo).</li>
+          <li>Tú respondes <strong>“sí”</strong> (o pides cambios). Sin tu confirmación no se crea nada; el código vence en 15 minutos.</li>
+          <li>Se ejecuta <strong>una sola vez</strong>, con la misma lógica de AELA, y queda en la auditoría y en el historial de abajo.</li>
+        </ol>
       </section>
+
+      {operaciones.length > 0 && (
+        <section className="ia-card">
+          <h2>Acciones del asistente</h2>
+          <table className="ia-tabla">
+            <thead><tr><th>Fecha</th><th>Operación</th><th>Detalle</th><th>Estado</th><th>Clave</th></tr></thead>
+            <tbody>
+              {operaciones.map((o) => {
+                const [icono, etiqueta] = ESTADO_OP[o.estado] || ['•', o.estado];
+                const r = o.resumen || {};
+                const detalle = o.tipo === 'PROFORMA'
+                  ? `${r.cliente || ''} · $${r.total ?? ''}`
+                  : `${r.factura || ''} · $${r.monto ?? ''} (${r.metodo || ''})`;
+                return (
+                  <tr key={o.id}>
+                    <td>{fecha(o.creadoEn)}</td>
+                    <td>{o.tipo === 'PROFORMA' ? '📝 Proforma' : '💵 Cobro'} <code>{o.codigo}</code></td>
+                    <td>{detalle}{o.resultado?.mensaje ? <div className="ia-op-resultado">{o.resultado.mensaje}</div> : null}{o.error ? <div className="ia-op-error">{o.error}</div> : null}</td>
+                    <td><span className={`ia-op-estado ${String(o.estado).toLowerCase()}`}>{icono} {etiqueta}</span></td>
+                    <td>{o.clave}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </section>
+      )}
 
       <section className="ia-card">
         <h2>Mis claves activas</h2>
@@ -191,12 +268,15 @@ export default function AsistenteIA() {
           <p className="ia-vacio">Todavía no tienes claves. Crea una arriba para conectar tu asistente.</p>
         ) : (
           <table className="ia-tabla">
-            <thead><tr><th>Nombre</th><th>Clave</th><th>Creada</th><th>Último uso</th><th>Consultas</th><th /></tr></thead>
+            <thead><tr><th>Nombre</th><th>Clave</th><th>Alcance</th><th>Creada</th><th>Último uso</th><th>Consultas</th><th /></tr></thead>
             <tbody>
               {claves.map((c) => (
                 <tr key={c.id}>
                   <td>{c.nombre}</td>
                   <td><code>…{c.pista}</code></td>
+                  <td>{c.permiteAcciones
+                    ? <span className="ia-badge accion">✍️ Acciones con confirmación</span>
+                    : <span className="ia-badge lectura">👁 Solo lectura</span>}</td>
                   <td>{fecha(c.creadoEn)}</td>
                   <td>{fecha(c.ultimoUso)}</td>
                   <td>{c.usos}</td>

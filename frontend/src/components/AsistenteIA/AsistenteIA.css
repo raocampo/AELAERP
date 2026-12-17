@@ -31,3 +31,21 @@
   .ia-tabla tr { display: grid; grid-template-columns: 1fr 1fr; padding: .4rem 0; border-bottom: 1px solid #e2e8f0; }
   .ia-tabla td { border: none; padding: .2rem .3rem; }
 }
+.ia-permiso { display: flex; gap: .6rem; align-items: flex-start; margin-top: .8rem; padding: .65rem .8rem; border: 1px dashed #cbd5e1; border-radius: 10px; cursor: pointer; font-size: .9rem; color: #334155; line-height: 1.45; }
+.ia-permiso input { margin-top: .2rem; width: 18px; height: 18px; accent-color: #6d28d9; }
+.ia-permiso.activo { border-style: solid; border-color: #c4b5fd; background: #f5f3ff; }
+.ia-badge { display: inline-block; border-radius: 999px; padding: .15rem .6rem; font-size: .78rem; font-weight: 600; white-space: nowrap; }
+.ia-badge.lectura { background: #f1f5f9; color: #475569; }
+.ia-badge.accion { background: #ede9fe; color: #5b21b6; }
+.ia-subtitulo { margin: 1.2rem 0 .5rem; font-size: 1rem; }
+.ia-herramienta.accion { background: #faf5ff; border-color: #ddd6fe; }
+.ia-pasos { margin: .9rem 0 0; padding-left: 1.2rem; color: #334155; line-height: 1.6; font-size: .92rem; }
+.ia-op-resultado { color: #166534; font-size: .82rem; margin-top: .15rem; }
+.ia-op-error { color: #b91c1c; font-size: .82rem; margin-top: .15rem; }
+.ia-op-estado { white-space: nowrap; font-size: .85rem; }
+.ia-op-estado.confirmada { color: #166534; }
+.ia-op-estado.pendiente { color: #92400e; }
+.ia-op-estado.fallida { color: #b91c1c; }
+.ia-op-estado.cancelada { color: #64748b; }
+.ia-op-estado.vencida { color: #64748b; }
+.ia-tabla code { white-space: nowrap; }

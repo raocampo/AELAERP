@@ -39,4 +39,45 @@ function calcularTotales(detalles) {
   };
 }
 
-module.exports = { siguienteSecuencial, formatNumero, calcularTotales };
+/**
+ * Inserta una proforma en BORRADOR con totales y número calculados.
+ * Lo usan POST /api/proformas y el asistente IA (utils/mcpAcciones.js).
+ */
+async function crearProforma(db, empresaId, usuarioId, datos) {
+  const {
+    tipoIdentificacion = '07', identificacion = '9999999999999', razonSocial,
+    direccion, email, telefono, clienteId, detalles = [], observaciones,
+    vigenciaDesde, vigenciaHasta, formaPago, fechaEmision,
+  } = datos;
+  const totales = calcularTotales(detalles);
+  const sec     = await siguienteSecuencial(db, empresaId);
+  const numero  = formatNumero(sec);
+  const [row] = await db.$queryRawUnsafe(`
+    INSERT INTO proformas (
+      "empresaId", "numero", "secuencial",
+      "tipoIdentificacion", "identificacion", "razonSocial",
+      "direccion", "email", "telefono", "clienteId",
+      "subtotal0", "subtotal5", "subtotal15",
+      "totalDescuento", "totalIva", "importeTotal",
+      "detalles", "observaciones",
+      "vigenciaDesde", "vigenciaHasta",
+      "estado", "creadoPor", "formaPago", "fechaEmision"
+    ) VALUES (
+      $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,
+      $11,$12,$13,$14,$15,$16,$17::jsonb,$18,$19::timestamp,$20::timestamp,$21,$22,$23,$24::timestamp
+    ) RETURNING *
+  `,
+    empresaId, numero, sec,
+    tipoIdentificacion, identificacion, razonSocial.trim(),
+    direccion || null, email || null, telefono || null, clienteId || null,
+    totales.subtotal0, totales.subtotal5, totales.subtotal15,
+    totales.totalDescuento, totales.totalIva, totales.importeTotal,
+    JSON.stringify(detalles), observaciones || null,
+    vigenciaDesde || null, vigenciaHasta || null,
+    'BORRADOR', usuarioId, formaPago || null,
+    fechaEmision ? new Date(fechaEmision) : new Date(),
+  );
+  return row;
+}
+
+module.exports = { siguienteSecuencial, formatNumero, calcularTotales, crearProforma };

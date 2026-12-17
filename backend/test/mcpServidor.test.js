@@ -66,3 +66,36 @@ test('claves: llevan el tenant, rechazan formatos extraños y se guardan como ha
   assert.equal(hashToken(t).length, 64);
   assert.notEqual(generarToken('mprq'), t);
 });
+
+// ─── Fase 2: acciones con confirmación ─────────────────────────────────────
+const { nuevoCodigo, inferirTipoIdentificacion } = require('../utils/mcpAcciones');
+
+test('acciones: ocultas con clave de solo lectura, visibles con permiso y clave que las permite', async () => {
+  const admin = ctxCon('admin').usuario;
+  const soloLectura = herramientasPara(admin, { permiteAcciones: false }).map((h) => h.name);
+  assert.ok(!soloLectura.includes('preparar_proforma') && !soloLectura.includes('confirmar_operacion'));
+  const conAcciones = herramientasPara(admin, { permiteAcciones: true });
+  const nombres = conAcciones.map((h) => h.name);
+  for (const n of ['preparar_proforma', 'preparar_cobro', 'confirmar_operacion', 'cancelar_operacion']) assert.ok(nombres.includes(n), n);
+  const prep = conAcciones.find((h) => h.name === 'preparar_cobro');
+  assert.equal(prep.annotations.readOnlyHint, false);
+  assert.match(prep.description, /confirmar_operacion/);
+  // Un operador sin cxc.gestionar ni proformas.gestionar no ve los preparar_*
+  const op = herramientasPara(ctxCon('operador').usuario, { permiteAcciones: true }).map((h) => h.name);
+  assert.ok(!op.includes('preparar_cobro'));
+
+  const ctx = { ...ctxCon('admin'), clave: { id: 1, nombre: 'x', permiteAcciones: false } };
+  const r = await procesarMensaje({ jsonrpc: '2.0', id: 9, method: 'tools/call', params: { name: 'preparar_proforma', arguments: { items: [{ producto: 'A' }] } } }, ctx);
+  assert.equal(r.result.isError, true);
+  assert.match(r.result.content[0].text, /solo lectura/);
+});
+
+test('acciones: código legible y tipo de identificación', () => {
+  const c = nuevoCodigo();
+  assert.match(c, /^[A-HJ-KM-NP-Z2-9]{4}-[A-HJ-KM-NP-Z2-9]{4}$/);
+  assert.notEqual(nuevoCodigo(), c);
+  assert.equal(inferirTipoIdentificacion('1790011111001'), '04');
+  assert.equal(inferirTipoIdentificacion('1712345678'), '05');
+  assert.equal(inferirTipoIdentificacion('9999999999999'), '07');
+  assert.equal(inferirTipoIdentificacion('AB123456'), '06');
+});
