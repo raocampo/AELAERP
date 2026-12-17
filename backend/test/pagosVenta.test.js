@@ -88,3 +88,17 @@ test('desglosarEfectivoBanco cae al pago único cuando pagos es null (nota de ve
   const notaTransferencia = { total: 80, formaPago: 'Transferencia', pagos: null };
   assert.deepEqual(desglosarEfectivoBanco(notaTransferencia), { efectivo: 0, banco: 80 });
 });
+
+test('FORMA_PAGO_DESC sigue la Tabla 24 oficial del SRI (texto del RIDE)', () => {
+  const { FORMA_PAGO_DESC, etiquetaPago } = require('../utils/formasPago');
+  assert.deepEqual(Object.keys(FORMA_PAGO_DESC).sort(), ['01', '15', '16', '17', '18', '19', '20', '21']);
+  assert.match(FORMA_PAGO_DESC['01'], /SIN UTILIZACIÓN DEL SISTEMA FINANCIERO/);
+  assert.match(FORMA_PAGO_DESC['16'], /TARJETA DE DÉBITO/);
+  assert.match(FORMA_PAGO_DESC['17'], /DINERO ELECTRÓNICO/);
+  assert.match(FORMA_PAGO_DESC['18'], /TARJETA PREPAGO/);
+  assert.match(FORMA_PAGO_DESC['19'], /TARJETA DE CRÉDITO/);
+  for (const [cod, txt] of Object.entries(FORMA_PAGO_DESC)) assert.ok(txt.startsWith(cod + ' - '), txt);
+  // El recibo POS mantiene sus etiquetas cortas
+  assert.equal(etiquetaPago({ uid: '19' }), 'Tarjeta crédito');
+  assert.equal(etiquetaPago({ formaPago: '18' }), '18 - TARJETA PREPAGO');
+});

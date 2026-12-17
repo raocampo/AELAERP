@@ -20,13 +20,18 @@ const REQUIERE_BANCO = new Set(['TRANSFERENCIA', 'TARJETA', 'APP']);
 const requiereBanco = (pago) => REQUIERE_BANCO.has(categoriaFormaPago(pago));
 const esEfectivo = (pago) => categoriaFormaPago(pago) === 'EFECTIVO';
 
-// Descripción oficial del catálogo SRI de formas de pago (usada tal cual en
-// el RIDE, que por norma debe mostrar "código - DESCRIPCIÓN").
+// Descripción oficial del catálogo SRI de formas de pago (Tabla 24 de la
+// Ficha Técnica de comprobantes electrónicos), usada tal cual en el RIDE, que
+// debe mostrar "código - DESCRIPCIÓN". Corregido 2026-12-17: antes 16/17/18/19
+// estaban corridos (16 decía crédito, 19 prepago) y 01 decía "EFECTIVO".
 const FORMA_PAGO_DESC = {
-  '01': '01 - EFECTIVO', '02': '02 - CHEQUE PROPIO', '03': '03 - DÉBITO BANCARIO',
-  '15': '15 - COMPENSACIÓN DE DEUDAS', '16': '16 - TARJETA DE CRÉDITO',
-  '17': '17 - TARJETA DE DÉBITO', '18': '18 - DINERO ELECTRÓNICO',
-  '19': '19 - TARJETA PREPAGO', '20': '20 - OTROS CON UTILIZACION DEL SISTEMA FINANCIERO',
+  '01': '01 - SIN UTILIZACIÓN DEL SISTEMA FINANCIERO',
+  '15': '15 - COMPENSACIÓN DE DEUDAS',
+  '16': '16 - TARJETA DE DÉBITO',
+  '17': '17 - DINERO ELECTRÓNICO',
+  '18': '18 - TARJETA PREPAGO',
+  '19': '19 - TARJETA DE CRÉDITO',
+  '20': '20 - OTROS CON UTILIZACIÓN DEL SISTEMA FINANCIERO',
   '21': '21 - ENDOSO DE TÍTULOS',
 };
 

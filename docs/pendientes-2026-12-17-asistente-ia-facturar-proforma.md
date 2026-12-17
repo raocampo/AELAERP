@@ -58,9 +58,13 @@ Continúa `pendientes-2026-12-16-asistente-ia-mcp.md` (fases 1, 2 y 2b).
 
 - Comportamiento ya existente: si la emisión falla dentro de la transacción (p. ej. stock), el secuencial ya
   reservado se pierde (salto de numeración). El asistente revisa el stock al preparar para evitarlo.
-- `utils/formasPago.js` → `FORMA_PAGO_DESC` (texto del RIDE) no coincide con la tabla oficial del SRI:
-  16 = tarjeta de débito, 17 = dinero electrónico, 18 = tarjeta prepago, 19 = tarjeta de crédito.
-  Pendiente de revisar con el usuario (afecta solo la descripción impresa, no el código del XML).
+- **Corregido (mismo día, a pedido del usuario):** `utils/formasPago.js` → `FORMA_PAGO_DESC` (texto de la forma de
+  pago en el RIDE) tenía 16/17/18/19 corridos (16 decía crédito, 19 prepago) y 01 decía "EFECTIVO". Ahora sigue la
+  Tabla 24 oficial: 01 sin utilización del sistema financiero, 15 compensación de deudas, 16 tarjeta de débito,
+  17 dinero electrónico, 18 tarjeta prepago, 19 tarjeta de crédito, 20 otros con utilización del sistema financiero,
+  21 endoso de títulos (se quitaron 02/03, que ya no existen en la tabla). El código del XML nunca estuvo mal;
+  solo el texto impreso. Test nuevo en `test/pagosVenta.test.js`; RIDE de prueba revisado visualmente.
+  Los PDF ya generados de facturas anteriores conservan el texto viejo; los nuevos salen bien.
 
 ## Pendiente para el usuario
 
