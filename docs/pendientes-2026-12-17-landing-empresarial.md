@@ -100,13 +100,19 @@ cambian**. Su menú sigue enlazando a `index.html#caracteristicas`, `#modulos`,
 
 ## Imagen para redes (og:image)
 
-- , 1200×630 PNG (~190 KB). Mismo diseño de la portada:
-  logo, "Toda tu empresa, en un solo sistema", panel con datos de ejemplo.
-- Etiquetas  (URL absoluta https://aelaerp.corpsimtelec.com/og-aela.png),
-  ancho/alto, ,  y  =
-   en index, herramientas, guías, guía de anulación y registro.
-- Para cambiarla: editar  y ejecutar
-  Imagen generada: D:UsersUSUARIODocumentsMEGATRABAJOSWEBYSISTEMASPROYECTOSWEBSCFIlandingog-aela.png (usa puppeteer de backend/node_modules).
+- `landing/og-aela.png`, PNG de 1200×630 (~190 KB), con el mismo diseño de
+  la portada: logo, "Toda tu empresa, en un solo sistema" y el panel con
+  datos de ejemplo.
+- Etiquetas agregadas en index, herramientas, guías, guía de anulación y
+  registro:
+  - `og:image`, con la URL absoluta https://aelaerp.corpsimtelec.com/og-aela.png;
+  - `og:image:width` y `og:image:height`;
+  - `og:image:alt`;
+  - `og:site_name`;
+  - `twitter:card` = `summary_large_image`.
+- Para cambiarla: editar `scripts/og-imagen/og-aela.html` y ejecutar
+  `node scripts/og-imagen/generar.js`, que usa el puppeteer de
+  `backend/node_modules`.
 - WhatsApp y Facebook guardan la vista previa en caché: tras cambiarla, usar
   el depurador de Facebook (Sharing Debugger → "Volver a extraer").
 
