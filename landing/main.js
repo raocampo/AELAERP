@@ -71,7 +71,8 @@
 
   // ── Fade-in en scroll ────────────────────────────────────
   const fadeEls = document.querySelectorAll(
-    '.feature-card, .module-item, .plan-card, .tech-item, .contact-form, .contact-info'
+    '.feature-card, .module-item, .plan-card, .tech-item, .contact-form, .contact-info, ' +
+    '.ex-solucion, .ex-caract, .ex-modulo, .ex-paso, .ex-seg, .ex-herr, .ex-prueba'
   );
   fadeEls.forEach((el) => el.classList.add('fade-in'));
 
@@ -98,7 +99,7 @@
         if (entry.isIntersecting) {
           const id = entry.target.getAttribute('id');
           navAnchors.forEach((a) => {
-            a.style.color = a.getAttribute('href') === `#${id}` ? '#f1f0ff' : '';
+            a.style.color = a.getAttribute('href') === `#${id}` ? 'var(--blue)' : '';
           });
         }
       });
@@ -107,18 +108,29 @@
   );
   sections.forEach((s) => sectionObserver.observe(s));
 
-  // ── Contacto form ────────────────────────────────────────
+  // ── Formulario de contacto: arma la solicitud y la abre en WhatsApp ──
+  //    (la web no tiene servidor de correo; así la solicitud sí llega)
   const form = document.getElementById('contact-form');
   if (form) {
+    const WHATSAPP = '593978893520';
+    const errorEl = document.getElementById('contact-error');
+    const valor = (id) => ((document.getElementById(id) || {}).value || '').trim();
     form.addEventListener('submit', (e) => {
-      const btn = form.querySelector('button[type="submit"]');
-      const original = btn.textContent;
-      btn.textContent = '✅ Solicitud enviada — te contactaremos pronto';
-      btn.disabled = true;
-      setTimeout(() => {
-        btn.textContent = original;
-        btn.disabled = false;
-      }, 5000);
+      e.preventDefault();
+      const nombre = valor('nombre');
+      const email = valor('email');
+      let error = '';
+      if (!nombre) error = 'Escribe tu nombre.';
+      else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) error = 'Escribe un correo electrónico válido.';
+      if (errorEl) { errorEl.textContent = error; errorEl.hidden = !error; }
+      if (error) return;
+      const lineas = ['Hola, quiero solicitar una demo de AELA ERP.', '', 'Nombre: ' + nombre];
+      if (valor('empresa')) lineas.push('Empresa / RUC: ' + valor('empresa'));
+      lineas.push('Correo: ' + email);
+      if (valor('telefono')) lineas.push('Teléfono: ' + valor('telefono'));
+      if (valor('plan')) lineas.push('Plan de interés: ' + valor('plan'));
+      if (valor('mensaje')) lineas.push('', 'Mensaje: ' + valor('mensaje'));
+      window.open('https://wa.me/' + WHATSAPP + '?text=' + encodeURIComponent(lineas.join('\n')), '_blank', 'noopener');
     });
   }
 

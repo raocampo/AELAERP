@@ -5,18 +5,69 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
   <meta name="theme-color" content="#7C3AED" />
-  <meta name="description" content="AELA ERP — Sistema de gestión empresarial para Ecuador. Facturación electrónica SRI, nómina LORTI, inventario, contabilidad y más." />
-  <meta name="keywords" content="facturación electrónica Ecuador, ERP Ecuador, sistema contable, SRI Ecuador, comprobantes electrónicos, nómina Ecuador, AELA" />
-  <meta property="og:title" content="AELA ERP — Gestión empresarial inteligente para Ecuador" />
-  <meta property="og:description" content="El sistema de gestión empresarial más completo para Ecuador. Facturación SRI, nómina IESS, inventario y más." />
+  <meta name="description" content="AELA ERP: sistema de gestión empresarial para Ecuador. Facturación electrónica SRI, punto de venta, inventario, contabilidad, nómina IESS, ATS y declaraciones en un solo sistema." />
+  <meta name="keywords" content="facturación electrónica Ecuador, ERP Ecuador, sistema contable, SRI Ecuador, comprobantes electrónicos, nómina Ecuador, ATS, AELA" />
+  <link rel="canonical" href="https://aelaerp.corpsimtelec.com/" />
+  <meta property="og:title" content="AELA ERP — Gestión empresarial para Ecuador" />
+  <meta property="og:description" content="Facturación electrónica SRI, punto de venta, inventario, contabilidad y nómina en un solo sistema, hecho en Ecuador." />
   <meta property="og:type" content="website" />
-  <title>AELA ERP — Gestión empresarial inteligente para Ecuador</title>
+  <meta property="og:locale" content="es_EC" />
+  <meta property="og:url" content="https://aelaerp.corpsimtelec.com/" />
+  <title>AELA ERP — Gestión empresarial y facturación electrónica para Ecuador</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css?v=4" />
+  <link rel="stylesheet" href="inicio.css?v=1" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "AELA ERP",
+    "applicationCategory": "BusinessApplication",
+    "operatingSystem": "Web",
+    "inLanguage": "es-EC",
+    "description": "Sistema de gestión empresarial para Ecuador: facturación electrónica SRI, punto de venta, inventario, contabilidad, nómina, ATS y declaraciones.",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "CorpSimtelec", "areaServed": "EC" }
+  }
+  </script>
 </head>
-<body>
+<body class="inicio">
+
+  <!-- ── ÍCONOS (se usan con <svg><use href="#i-..."/></svg>) ── -->
+  <svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+    <defs>
+      <symbol id="i-factura" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></symbol>
+      <symbol id="i-sin-internet" viewBox="0 0 24 24"><path d="M2 2l20 20"/><path d="M8.5 16.5a5 5 0 0 1 7 0"/><path d="M5 12.9a10 10 0 0 1 5.2-2.8"/><path d="M19 12.9a10 10 0 0 0-2.2-1.6"/><path d="M1.5 9a15 15 0 0 1 4.4-2.8"/><path d="M22.5 9A15 15 0 0 0 11 5"/><circle cx="12" cy="20" r="1"/></symbol>
+      <symbol id="i-personas" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></symbol>
+      <symbol id="i-caja" viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5 9 5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></symbol>
+      <symbol id="i-tributario" viewBox="0 0 24 24"><path d="M3 21h18M5 21V10M19 21V10M9 21V10M15 21V10"/><path d="M2 10l10-7 10 7z"/></symbol>
+      <symbol id="i-candado" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+      <symbol id="i-grafico" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-6"/></symbol>
+      <symbol id="i-pos" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
+      <symbol id="i-ventas" viewBox="0 0 24 24"><path d="M3 7h18l-2 12H5z"/><path d="M8 7a4 4 0 0 1 8 0"/></symbol>
+      <symbol id="i-compras" viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a2 2 0 0 0 2 1.6h8.6a2 2 0 0 0 2-1.6L22 7H6"/></symbol>
+      <symbol id="i-libro" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></symbol>
+      <symbol id="i-banco" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></symbol>
+      <symbol id="i-ajustes" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+      <symbol id="i-llave" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="5.5"/><path d="M11.5 11.5L21 2M16 7l3 3M18 5l2 2"/></symbol>
+      <symbol id="i-ia" viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></symbol>
+      <symbol id="i-escudo" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></symbol>
+      <symbol id="i-base" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.7 4 3 9 3s9-1.3 9-3V5"/><path d="M3 12c0 1.7 4 3 9 3s9-1.3 9-3"/></symbol>
+      <symbol id="i-historial" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></symbol>
+      <symbol id="i-flecha" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+      <symbol id="i-lupa" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></symbol>
+      <symbol id="i-pdf" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M12 12v6M9 15l3 3 3-3"/></symbol>
+      <symbol id="i-calculadora" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 19h.01M12 19h4"/></symbol>
+      <symbol id="i-guia" viewBox="0 0 24 24"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></symbol>
+      <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-6.4A8 8 0 1 1 21 12z"/></symbol>
+      <symbol id="i-correo" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/></symbol>
+      <symbol id="i-reloj" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+      <symbol id="i-ubicacion" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></symbol>
+    </defs>
+  </svg>
 
   <!-- ── NAV ── -->
   <nav class="nav scrolled" id="nav">
@@ -34,7 +85,7 @@
         <span class="nav-sub">ERP Ecuador</span>
       </a>
       <ul class="nav-links">
-        <li><a href="#caracteristicas">Características</a></li>
+        <li><a href="#soluciones">Soluciones</a></li>
         <li><a href="#modulos">Módulos</a></li>
         <li><a href="#planes">Planes</a></li>
         <li class="nav-dropdown">
@@ -59,179 +110,312 @@
             </div>
           </div>
         </li>
+        <li><a href="#preguntas">Preguntas</a></li>
         <li><a href="#contacto">Contacto</a></li>
       </ul>
       <a href="registro.html?plan=pro" class="btn-nav">Prueba gratis</a>
-      <a href="#" class="btn-nav-login" id="btn-acceder" title="Ingresar al sistema">🔐 Acceder</a>
+      <a href="#" class="btn-nav-login" id="btn-acceder" title="Ingresar al sistema">Acceder</a>
       <button class="nav-hamburger" id="hamburger" aria-label="Menú">☰</button>
     </div>
     <div class="nav-mobile" id="nav-mobile">
-      <a href="#caracteristicas">Características</a>
+      <a href="#soluciones">Soluciones</a>
       <a href="#modulos">Módulos</a>
       <a href="#planes">Planes</a>
       <div class="nav-mobile-titulo">Recursos</div>
       <a class="nav-mobile-sub" href="herramientas.html">Herramientas SRI gratis</a>
       <a class="nav-mobile-sub" href="guias.html">Guías de uso</a>
       <a class="nav-mobile-sub" href="guia-anular-factura.html">Anular factura o nota de crédito</a>
+      <a href="#preguntas">Preguntas frecuentes</a>
       <a href="#contacto">Contacto</a>
       <a href="registro.html?plan=pro" class="btn-nav-mobile">Prueba gratis</a>
-      <a href="#" class="btn-nav-mobile-login" id="btn-acceder-mobile">🔐 Ya tengo cuenta — Acceder</a>
+      <a href="#" class="btn-nav-mobile-login" id="btn-acceder-mobile">Ya tengo cuenta — Acceder</a>
     </div>
   </nav>
 
   <!-- ── HERO ── -->
-  <section class="hero" id="inicio">
-    <div class="hero-bg-grid"></div>
-    <div class="container hero-inner">
-      <div class="hero-badge">🇪🇨 Cumple con SRI Ecuador · Actualizado 2025</div>
-      <h1 class="hero-title">
-        Gestión empresarial<br />
-        <span class="gradient-text">inteligente para Ecuador</span>
-      </h1>
-      <p class="hero-desc">
-        Facturación electrónica, nómina con tabla LORTI, inventario, compras,
-        contabilidad y Talento Humano en un solo sistema. Sin papeles, sin errores,
-        sin complicaciones.
-      </p>
-      <div class="hero-ctas">
-        <a href="registro.html" class="btn-primary">Crear cuenta gratis →</a>
-        <a href="registro.html?plan=pro" class="btn-ghost">Prueba 15 días gratis</a>
+  <header class="ex-hero" id="inicio">
+    <div class="ex-hero-fondo" aria-hidden="true"></div>
+    <div class="container ex-hero-grid">
+      <div class="ex-hero-texto">
+        <div class="ex-etiqueta"><span class="ex-punto"></span> Facturación electrónica SRI · Hecho en Ecuador</div>
+        <h1>Toda tu empresa,<br /><span class="gradient-text">en un solo sistema</span></h1>
+        <p class="ex-hero-desc">
+          Facturación electrónica, punto de venta, inventario, contabilidad, nómina
+          y declaraciones en un solo lugar. Cada venta actualiza solo el stock, la
+          caja y los reportes del SRI.
+        </p>
+        <div class="ex-hero-ctas">
+          <a href="registro.html" class="btn-primary ex-btn-grande">Crear cuenta gratis <svg class="ex-ico-sm"><use href="#i-flecha"/></svg></a>
+          <a href="#contacto" class="ex-btn-secundario">Solicitar una demo</a>
+        </div>
+        <ul class="ex-hero-garantias">
+          <li><svg><use href="#i-check"/></svg> Plan Lite gratis para siempre</li>
+          <li><svg><use href="#i-check"/></svg> 15 días de prueba en Medium y Pro</li>
+          <li><svg><use href="#i-check"/></svg> Instalación y configuración incluidas</li>
+        </ul>
+        <p class="hero-login-hint ex-login">
+          ¿Ya tienes una cuenta?
+          <a href="#" class="hero-login-link" id="btn-acceder-hero">Ingresar al sistema →</a>
+        </p>
       </div>
-      <p class="hero-login-hint">
-        ¿Ya tienes una cuenta?
-        <a href="#" class="hero-login-link" id="btn-acceder-hero">Ingresar al sistema →</a>
-      </p>
-      <div class="hero-stats">
-        <div class="stat"><span class="stat-num">100%</span><span class="stat-label">Cumplimiento SRI</span></div>
-        <div class="stat-sep"></div>
-        <div class="stat"><span class="stat-num">Offline</span><span class="stat-label">Funciona sin internet</span></div>
-        <div class="stat-sep"></div>
-        <div class="stat"><span class="stat-num">Desde $0</span><span class="stat-label">Planes por módulos, a tu medida</span></div>
+
+      <!-- Ilustración del producto (datos de ejemplo) -->
+      <div class="ex-hero-visual" aria-label="Vista de ejemplo del panel de AELA ERP">
+        <div class="ex-ventana">
+          <div class="ex-ventana-barra">
+            <span></span><span></span><span></span>
+            <div class="ex-ventana-url">aela.corpsimtelec.com</div>
+          </div>
+          <div class="ex-ventana-cuerpo">
+            <div class="ex-panel-cab">
+              <div>
+                <div class="ex-panel-titulo">Panel de control</div>
+                <div class="ex-panel-sub">Comercial Ejemplo S.A. · diciembre</div>
+              </div>
+              <span class="ex-chip ex-chip-violeta">Producción</span>
+            </div>
+            <div class="ex-kpis">
+              <div class="ex-kpi"><small>Ventas del mes</small><strong>$12.480</strong><em class="ex-sube">▲ 8%</em></div>
+              <div class="ex-kpi"><small>Facturas autorizadas</small><strong>186</strong><em>0 rechazadas</em></div>
+              <div class="ex-kpi"><small>Por cobrar</small><strong>$3.215</strong><em>12 clientes</em></div>
+            </div>
+            <div class="ex-barras" aria-hidden="true">
+              <i style="height:38%"></i><i style="height:52%"></i><i style="height:45%"></i><i style="height:64%"></i><i style="height:58%"></i><i style="height:72%"></i><i style="height:66%"></i><i style="height:84%"></i><i style="height:78%"></i><i style="height:92%"></i>
+            </div>
+            <div class="ex-tabla">
+              <div class="ex-fila ex-fila-cab"><span>Factura</span><span>Cliente</span><span>Total</span><span>Estado SRI</span></div>
+              <div class="ex-fila"><span>001-001-000186</span><span>Distribuidora Andina</span><span>$248,50</span><span class="ex-chip ex-chip-verde">Autorizada</span></div>
+              <div class="ex-fila"><span>001-001-000185</span><span>Consumidor final</span><span>$18,40</span><span class="ex-chip ex-chip-verde">Autorizada</span></div>
+              <div class="ex-fila"><span>001-002-000064</span><span>Ferretería El Sol</span><span>$1.120,00</span><span class="ex-chip ex-chip-verde">Autorizada</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="ex-flotante ex-flotante-ia">
+          <div class="ex-flotante-ico"><svg><use href="#i-ia"/></svg></div>
+          <div>
+            <small>Asistente IA</small>
+            <strong>“Hoy llevas $842,50 en 14 facturas”</strong>
+          </div>
+        </div>
+        <div class="ex-flotante ex-flotante-sri">
+          <div class="ex-flotante-ico ex-verde"><svg><use href="#i-escudo"/></svg></div>
+          <div>
+            <small>SRI</small>
+            <strong>Comprobante autorizado</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Franja de cumplimiento -->
+    <div class="container">
+      <ul class="ex-franja">
+        <li><svg><use href="#i-factura"/></svg> Todos los comprobantes electrónicos del SRI</li>
+        <li><svg><use href="#i-llave"/></svg> Firma electrónica .p12</li>
+        <li><svg><use href="#i-tributario"/></svg> ATS y formulario 104</li>
+        <li><svg><use href="#i-sin-internet"/></svg> Funciona sin internet</li>
+      </ul>
+    </div>
+  </header>
+
+  <!-- ── SOLUCIONES POR TIPO DE NEGOCIO ── -->
+  <section class="section" id="soluciones">
+    <div class="container">
+      <div class="ex-cabecera">
+        <div class="section-badge">Soluciones</div>
+        <h2>Un sistema que se adapta a tu negocio</h2>
+        <p>Empieza con lo que necesitas hoy y activa más módulos cuando tu empresa crezca.</p>
+      </div>
+      <div class="ex-soluciones">
+        <article class="ex-solucion">
+          <div class="ex-ico-caja"><svg><use href="#i-pos"/></svg></div>
+          <h3>Comercios y tiendas</h3>
+          <p>Vende rápido desde el punto de venta con lector de código de barras, cierra la caja del día y controla el stock en cada venta.</p>
+          <ul>
+            <li><svg><use href="#i-check"/></svg> POS táctil y caja diaria</li>
+            <li><svg><use href="#i-check"/></svg> Inventario y alertas de stock bajo</li>
+            <li><svg><use href="#i-check"/></svg> Facturas y notas de venta</li>
+          </ul>
+        </article>
+        <article class="ex-solucion ex-solucion-destacada">
+          <div class="ex-ico-caja"><svg><use href="#i-grafico"/></svg></div>
+          <h3>Empresas y PYMEs</h3>
+          <p>Ventas, compras, bancos, contabilidad y nómina conectados. La información fluye sola entre áreas y los reportes están listos cuando los necesitas.</p>
+          <ul>
+            <li><svg><use href="#i-check"/></svg> Contabilidad y estados financieros</li>
+            <li><svg><use href="#i-check"/></svg> Nómina con IESS, décimos y fondos de reserva</li>
+            <li><svg><use href="#i-check"/></svg> Usuarios con roles y permisos</li>
+          </ul>
+        </article>
+        <article class="ex-solucion">
+          <div class="ex-ico-caja"><svg><use href="#i-calculadora"/></svg></div>
+          <h3>Contadores y despachos</h3>
+          <p>Lleva varios clientes desde una sola cuenta. Descarga los comprobantes recibidos y genera el ATS y las declaraciones sin armar Excel a mano.</p>
+          <ul>
+            <li><svg><use href="#i-check"/></svg> Multiempresa</li>
+            <li><svg><use href="#i-check"/></svg> Buzón SRI: importa XML recibidos</li>
+            <li><svg><use href="#i-check"/></svg> ATS y formulario 104</li>
+          </ul>
+        </article>
       </div>
     </div>
   </section>
 
-  <!-- ── CARACTERISTICAS ── -->
-  <section class="section" id="caracteristicas">
+  <!-- ── CARACTERÍSTICAS ── -->
+  <section class="section section-dark" id="caracteristicas">
     <div class="container">
-      <div class="section-header">
+      <div class="ex-cabecera">
         <div class="section-badge">¿Por qué AELA?</div>
-        <h2>Todo lo que tu empresa necesita</h2>
-        <p>Diseñado desde cero para el marco tributario y laboral ecuatoriano.</p>
+        <h2>Diseñado para la normativa ecuatoriana</h2>
+        <p>Cumple con el SRI, el IESS y el Código de Trabajo desde el primer día, sin adaptaciones.</p>
       </div>
-      <div class="features-grid">
-        <div class="feature-card">
-          <div class="feature-icon">🧾</div>
-          <h3>Facturación electrónica SRI</h3>
-          <p>Emisión, autorización y envío automático de facturas, notas de venta, retenciones, notas de débito y liquidaciones de compra.</p>
+      <div class="ex-caracteristicas">
+        <div class="ex-caract">
+          <div class="ex-ico-caja"><svg><use href="#i-factura"/></svg></div>
+          <div>
+            <h3>Facturación electrónica SRI</h3>
+            <p>Emite, firma y autoriza facturas, notas de venta, notas de crédito y débito, retenciones, guías de remisión y liquidaciones de compra. El cliente recibe su RIDE y XML por correo.</p>
+          </div>
         </div>
-        <div class="feature-card">
-          <div class="feature-icon">📡</div>
-          <h3>Modo offline</h3>
-          <p>Sigue trabajando sin conexión. Los documentos se envían al SRI automáticamente cuando regresa el internet, sin perder nada.</p>
+        <div class="ex-caract">
+          <div class="ex-ico-caja"><svg><use href="#i-sin-internet"/></svg></div>
+          <div>
+            <h3>Sigue vendiendo sin internet</h3>
+            <p>Si se cae la conexión, el sistema sigue funcionando. Los comprobantes se envían al SRI solos cuando vuelve el internet.</p>
+          </div>
         </div>
-        <div class="feature-card">
-          <div class="feature-icon">👔</div>
-          <h3>Talento Humano completo</h3>
-          <p>Nómina mensual con cálculo automático IESS, tabla LORTI de Impuesto a la Renta 2025, décimos y fondos de reserva.</p>
+        <div class="ex-caract">
+          <div class="ex-ico-caja"><svg><use href="#i-personas"/></svg></div>
+          <div>
+            <h3>Nómina y Talento Humano</h3>
+            <p>Rol de pagos con aportes al IESS, impuesto a la renta con la tabla vigente, décimos, fondos de reserva, vacaciones y ausencias.</p>
+          </div>
         </div>
-        <div class="feature-card">
-          <div class="feature-icon">📦</div>
-          <h3>Inventario en tiempo real</h3>
-          <p>Control de stock, movimientos automáticos en cada venta y compra, alertas de stock bajo, importación masiva desde Excel.</p>
+        <div class="ex-caract">
+          <div class="ex-ico-caja"><svg><use href="#i-caja"/></svg></div>
+          <div>
+            <h3>Inventario en tiempo real</h3>
+            <p>Cada venta y compra mueve el stock automáticamente. Alertas de stock bajo e importación masiva de productos desde Excel o XML.</p>
+          </div>
         </div>
-        <div class="feature-card">
-          <div class="feature-icon">🏛️</div>
-          <h3>ATS y Declaraciones</h3>
-          <p>Generación automática del Anexo Transaccional (ATS), reportes tributarios y soporte para declaraciones IVA / Retenciones.</p>
+        <div class="ex-caract">
+          <div class="ex-ico-caja"><svg><use href="#i-tributario"/></svg></div>
+          <div>
+            <h3>ATS y declaraciones</h3>
+            <p>Genera el Anexo Transaccional y prepara el formulario 104 con los datos de tus ventas, compras y retenciones, sin digitar de nuevo.</p>
+          </div>
         </div>
-        <div class="feature-card">
-          <div class="feature-icon">🔒</div>
-          <h3>Roles y permisos</h3>
-          <p>Administrador, supervisor, contador, facturador y operador. Cada usuario ve y hace solo lo que le corresponde.</p>
+        <div class="ex-caract">
+          <div class="ex-ico-caja"><svg><use href="#i-libro"/></svg></div>
+          <div>
+            <h3>Contabilidad integrada</h3>
+            <p>Los asientos se generan desde cada documento. Plan de cuentas, libro mayor, balance de comprobación y estados financieros.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── ASISTENTE IA ── -->
+  <section class="ex-ia" id="asistente-ia">
+    <div class="container ex-ia-grid">
+      <div class="ex-ia-texto">
+        <div class="ex-etiqueta ex-etiqueta-oscura"><svg class="ex-ico-sm"><use href="#i-ia"/></svg> Nuevo · Asistente IA</div>
+        <h2>Pregúntale a tu sistema<br />como a un colaborador</h2>
+        <p>
+          Conecta AELA con tu asistente de inteligencia artificial (por ejemplo, Claude)
+          y consulta tus ventas, clientes, cuentas por cobrar o stock escribiendo en
+          lenguaje natural. También puede preparar proformas, registrar cobros y
+          facturar una proforma.
+        </p>
+        <ul class="ex-ia-lista">
+          <li><svg><use href="#i-check"/></svg> <span><strong>Siempre con tu confirmación.</strong> El asistente prepara la operación y nada se guarda hasta que tú la confirmas.</span></li>
+          <li><svg><use href="#i-check"/></svg> <span><strong>Respeta los permisos.</strong> Cada usuario solo ve y hace lo que su rol le permite.</span></li>
+          <li><svg><use href="#i-check"/></svg> <span><strong>Queda registrado.</strong> Cada acción del asistente se guarda en la auditoría.</span></li>
+        </ul>
+      </div>
+      <div class="ex-chat" aria-label="Conversación de ejemplo con el asistente">
+        <div class="ex-msg ex-msg-usuario">¿Qué clientes me deben más de 30 días?</div>
+        <div class="ex-msg ex-msg-ia">Tienes 3 clientes con saldo vencido: Ferretería El Sol ($640,00), Distribuidora Andina ($312,80) y Mi Bodega ($96,40).</div>
+        <div class="ex-msg ex-msg-usuario">Factura la proforma 0042 con transferencia.</div>
+        <div class="ex-msg ex-msg-ia">
+          Preparé la factura de $14,95 para Mi Bodega.
+          <div class="ex-msg-confirmar"><svg><use href="#i-candado"/></svg> Revisa el resumen y confirma para emitirla.</div>
         </div>
       </div>
     </div>
   </section>
 
   <!-- ── MÓDULOS ── -->
-  <section class="section section-dark" id="modulos">
+  <section class="section" id="modulos">
     <div class="container">
-      <div class="section-header">
-        <div class="section-badge">Módulos del sistema</div>
-        <h2>Un ecosistema completo</h2>
-        <p>Todos los módulos están integrados: los datos fluyen solos entre ventas, inventario, caja y contabilidad.</p>
+      <div class="ex-cabecera">
+        <div class="section-badge">Módulos</div>
+        <h2>Todo conectado en un solo sistema</h2>
+        <p>Los datos fluyen solos entre ventas, inventario, caja, bancos y contabilidad.</p>
       </div>
-      <div class="modules-grid">
-        <div class="module-item">
-          <span class="module-icon">📊</span>
-          <div><strong>Dashboard</strong><small>Indicadores en tiempo real: ventas, compras, caja, stock bajo</small></div>
-        </div>
-        <div class="module-item">
-          <span class="module-icon">🛍️</span>
-          <div><strong>Punto de Venta (POS)</strong><small>Interfaz táctil, búsqueda por código de barras, facturas y notas de venta</small></div>
-        </div>
-        <div class="module-item">
-          <span class="module-icon">📊</span>
-          <div><strong>Ventas</strong><small>Facturas, notas de venta, notas de débito, guías de remisión, caja diaria</small></div>
-        </div>
-        <div class="module-item">
-          <span class="module-icon">🛒</span>
-          <div><strong>Compras</strong><small>Registro de compras, importación desde XML SRI, retenciones automáticas</small></div>
-        </div>
-        <div class="module-item">
-          <span class="module-icon">📦</span>
-          <div><strong>Inventario</strong><small>Catálogo de productos, movimientos, importación Excel/XML</small></div>
-        </div>
-        <div class="module-item">
-          <span class="module-icon">👥</span>
-          <div><strong>Clientes y Proveedores</strong><small>Maestros con consulta automática al SRI por RUC o cédula</small></div>
-        </div>
-        <div class="module-item">
-          <span class="module-icon">💼</span>
-          <div><strong>Contabilidad</strong><small>Plan de cuentas, asientos, mayor, balance de comprobación</small></div>
-        </div>
-        <div class="module-item">
-          <span class="module-icon">🏦</span>
-          <div><strong>Bancos</strong><small>Registro de movimientos bancarios por cuenta</small></div>
-        </div>
-        <div class="module-item">
-          <span class="module-icon">🏛️</span>
-          <div><strong>Tributario</strong><small>Retenciones, ATS, liquidaciones, buzón SRI, declaraciones</small></div>
-        </div>
-        <div class="module-item">
-          <span class="module-icon">👔</span>
-          <div><strong>Talento Humano</strong><small>Empleados, nómina LORTI/IESS, décimos, ausencias, rol de pagos</small></div>
-        </div>
-        <div class="module-item">
-          <span class="module-icon">⚙️</span>
-          <div><strong>Configuración SRI</strong><small>Certificado digital, ambiente pruebas/producción, logo, datos emisor</small></div>
-        </div>
-        <div class="module-item">
-          <span class="module-icon">🔑</span>
-          <div><strong>Administración</strong><small>Gestión de usuarios, roles, empresas (multiempresa disponible)</small></div>
-        </div>
+      <div class="ex-modulos">
+        <div class="ex-modulo"><svg><use href="#i-grafico"/></svg><div><strong>Panel de control</strong><small>Ventas, compras, caja y stock bajo de un vistazo</small></div></div>
+        <div class="ex-modulo"><svg><use href="#i-pos"/></svg><div><strong>Punto de venta</strong><small>Pantalla táctil y lector de código de barras</small></div></div>
+        <div class="ex-modulo"><svg><use href="#i-ventas"/></svg><div><strong>Ventas</strong><small>Facturas, proformas, notas de venta y caja diaria</small></div></div>
+        <div class="ex-modulo"><svg><use href="#i-compras"/></svg><div><strong>Compras</strong><small>Importación desde XML del SRI y retenciones</small></div></div>
+        <div class="ex-modulo"><svg><use href="#i-caja"/></svg><div><strong>Inventario</strong><small>Catálogo, movimientos e importación Excel/XML</small></div></div>
+        <div class="ex-modulo"><svg><use href="#i-personas"/></svg><div><strong>Clientes y proveedores</strong><small>Datos del SRI al escribir el RUC o la cédula</small></div></div>
+        <div class="ex-modulo"><svg><use href="#i-libro"/></svg><div><strong>Contabilidad</strong><small>Asientos, mayor y estados financieros</small></div></div>
+        <div class="ex-modulo"><svg><use href="#i-banco"/></svg><div><strong>Bancos y cobros</strong><small>Cuentas, movimientos y cuentas por cobrar</small></div></div>
+        <div class="ex-modulo"><svg><use href="#i-tributario"/></svg><div><strong>Tributario</strong><small>ATS, formulario 104, buzón SRI y retenciones</small></div></div>
+        <div class="ex-modulo"><svg><use href="#i-personas"/></svg><div><strong>Talento Humano</strong><small>Empleados, rol de pagos, décimos y ausencias</small></div></div>
+        <div class="ex-modulo"><svg><use href="#i-ajustes"/></svg><div><strong>Configuración SRI</strong><small>Firma electrónica, ambiente, logo y emisor</small></div></div>
+        <div class="ex-modulo"><svg><use href="#i-llave"/></svg><div><strong>Administración</strong><small>Usuarios, roles y multiempresa</small></div></div>
       </div>
+    </div>
+  </section>
+
+  <!-- ── CÓMO EMPEZAR ── -->
+  <section class="section section-dark" id="como-empezar">
+    <div class="container">
+      <div class="ex-cabecera">
+        <div class="section-badge">Cómo empezar</div>
+        <h2>Factura en tres pasos</h2>
+        <p>Te acompañamos en la configuración para que emitas tu primera factura el mismo día.</p>
+      </div>
+      <ol class="ex-pasos">
+        <li class="ex-paso">
+          <span class="ex-paso-num">1</span>
+          <h3>Crea tu cuenta</h3>
+          <p>Regístrate con el RUC de tu empresa. El plan Lite es gratis y no necesitas tarjeta.</p>
+        </li>
+        <li class="ex-paso">
+          <span class="ex-paso-num">2</span>
+          <h3>Sube tu firma electrónica</h3>
+          <p>Carga el archivo .p12, tu logo y tus puntos de emisión. Puedes probar primero en el ambiente de pruebas del SRI.</p>
+        </li>
+        <li class="ex-paso">
+          <span class="ex-paso-num">3</span>
+          <h3>Emite y controla</h3>
+          <p>Factura, cobra y revisa tus reportes. El sistema envía cada comprobante al SRI y al correo de tu cliente.</p>
+        </li>
+      </ol>
     </div>
   </section>
 
   <!-- ── PLANES ── -->
   <section class="section" id="planes">
     <div class="container">
-      <div class="section-header">
+      <div class="ex-cabecera">
         <div class="section-badge">Planes y precios</div>
-        <h2>Planes por módulos, armados a tu medida</h2>
-        <p>Paga solo por lo que tu negocio necesita — desde facturar y declarar, hasta la operación completa con contabilidad y nómina.</p>
+        <h2>Planes por módulos, a tu medida</h2>
+        <p>Paga solo por lo que tu negocio necesita: desde facturar y declarar hasta la operación completa con contabilidad y nómina.</p>
       </div>
       <div class="plans-grid">
 
         <!-- LITE -->
         <div class="plan-card plan-card-lite">
-          <div class="plan-badge-free">🎁 Gratis</div>
+          <div class="plan-badge-free">Gratis</div>
           <div class="plan-header">
             <div class="plan-name">Lite</div>
-            <div class="plan-price plan-price-free">$0 <span style="font-size:.9rem;font-weight:500">/ siempre</span></div>
-            <div class="plan-desc">Ideal para pequeños negocios y emprendedores que están empezando</div>
+            <div class="plan-price plan-price-free">$0 <span class="ex-periodo">/ siempre</span></div>
+            <div class="plan-desc">Para pequeños negocios y emprendedores que están empezando</div>
           </div>
           <ul class="plan-features">
             <li class="ok">✅ Facturación electrónica</li>
@@ -251,7 +435,7 @@
         <div class="plan-card">
           <div class="plan-header">
             <div class="plan-name">Esencial</div>
-            <div class="plan-price">$25 <span style="font-size:.9rem;font-weight:500">/ mes</span></div>
+            <div class="plan-price">$25 <span class="ex-periodo">/ mes</span></div>
             <div class="plan-desc">Para profesionales y negocios que solo necesitan facturar y estar al día con el SRI</div>
           </div>
           <ul class="plan-features">
@@ -267,10 +451,11 @@
         </div>
 
         <!-- NEGOCIO -->
-        <div class="plan-card plan-card-featured">
+        <div class="plan-card plan-card-featured ex-plan-recomendado">
+          <div class="ex-cinta">Recomendado</div>
           <div class="plan-header">
             <div class="plan-name">Negocio</div>
-            <div class="plan-price">$45 <span style="font-size:.9rem;font-weight:500">/ mes</span></div>
+            <div class="plan-price">$45 <span class="ex-periodo">/ mes</span></div>
             <div class="plan-desc">Para negocios con punto de venta e inventario que también declaran impuestos</div>
           </div>
           <ul class="plan-features">
@@ -289,7 +474,7 @@
         <div class="plan-card">
           <div class="plan-header">
             <div class="plan-name">Completo</div>
-            <div class="plan-price">$75 <span style="font-size:.9rem;font-weight:500">/ mes</span></div>
+            <div class="plan-price">$75 <span class="ex-periodo">/ mes</span></div>
             <div class="plan-desc">Para empresas con compras, contabilidad y nómina completas</div>
           </div>
           <ul class="plan-features">
@@ -305,58 +490,37 @@
           </ul>
           <a href="https://wa.me/593978893520?text=Hola%2C%20quiero%20m%C3%A1s%20informaci%C3%B3n%20sobre%20el%20Plan%20Completo%20de%20AELA%20ERP%20%28%2475%2Fmes%29." target="_blank" rel="noopener" class="btn-plan">Solicitar este plan →</a>
         </div>
-
-        <!-- MEDIUM (plan original del sistema, sin cambios) -->
-        <div class="plan-card plan-card-featured">
-          <div class="plan-header">
-            <div class="plan-name">Medium</div>
-            <div class="plan-price">Consultar</div>
-            <div class="plan-desc">Para PYMEs con facturación electrónica y nómina</div>
-          </div>
-          <ul class="plan-features">
-            <li class="ok">✅ Todo lo de Lite</li>
-            <li class="ok">✅ Facturación electrónica</li>
-            <li class="ok">✅ Compras y proveedores</li>
-            <li class="ok">✅ Buzón SRI</li>
-            <li class="ok">✅ Guías de remisión</li>
-            <li class="ok">✅ Bancos</li>
-            <li class="ok">✅ Talento Humano (nómina LORTI/IESS)</li>
-            <li class="ok">✅ Usuarios ilimitados</li>
-          </ul>
-          <a href="registro.html?plan=medium" class="btn-plan btn-plan-featured">Probar 15 días gratis →</a>
-        </div>
-
-        <!-- PRO (plan original del sistema, sin cambios) -->
-        <div class="plan-card">
-          <div class="plan-header">
-            <div class="plan-name">Pro</div>
-            <div class="plan-price">Consultar</div>
-            <div class="plan-desc">Para empresas con contabilidad, ATS y multiempresa</div>
-          </div>
-          <ul class="plan-features">
-            <li class="ok">✅ Todo lo de Medium</li>
-            <li class="ok">✅ Retenciones automáticas</li>
-            <li class="ok">✅ ATS y declaraciones</li>
-            <li class="ok">✅ Liquidaciones de compra</li>
-            <li class="ok">✅ Notas de débito</li>
-            <li class="ok">✅ Contabilidad completa</li>
-            <li class="ok">✅ Reportes tributarios</li>
-            <li class="ok">✅ Usuarios ilimitados</li>
-            <li class="ok">✅ Multiempresa disponible</li>
-          </ul>
-          <a href="registro.html?plan=pro" class="btn-plan">Probar 15 días gratis →</a>
-        </div>
-
       </div>
+
+      <!-- MEDIUM y PRO: planes con prueba de 15 días (registro en línea) -->
+      <div class="ex-prueba">
+        <div class="ex-prueba-intro">
+          <h3>¿Prefieres probar antes?</h3>
+          <p>Crea tu cuenta en línea y usa los planes Medium o Pro durante <strong>15 días gratis</strong>, sin tarjeta de crédito.</p>
+        </div>
+        <div class="ex-prueba-planes">
+          <div class="ex-prueba-plan">
+            <div class="ex-prueba-nombre">Medium</div>
+            <p>Para PYMEs con facturación electrónica y nómina: compras y proveedores, buzón SRI, guías de remisión, bancos, Talento Humano y usuarios ilimitados.</p>
+            <a href="registro.html?plan=medium" class="btn-plan btn-plan-featured">Probar Medium 15 días →</a>
+          </div>
+          <div class="ex-prueba-plan">
+            <div class="ex-prueba-nombre">Pro</div>
+            <p>Todo lo de Medium más retenciones automáticas, ATS y declaraciones, liquidaciones de compra, notas de débito, contabilidad completa y multiempresa.</p>
+            <a href="registro.html?plan=pro" class="btn-plan">Probar Pro 15 días →</a>
+          </div>
+        </div>
+      </div>
+
       <p class="plans-note">
-        💡 Todos los planes incluyen soporte inicial, modo offline y actualizaciones del marco tributario SRI.
-        Los módulos de cada plan se pueden ajustar según lo que tu negocio necesite — escríbenos y armamos tu combinación ideal.
+        Todos los planes incluyen soporte inicial, modo sin internet y actualizaciones del marco tributario del SRI.
+        Los módulos de cada plan se pueden ajustar: escríbenos y armamos la combinación que tu negocio necesita.
       </p>
 
       <!-- ── PLAN CONTADOR DIRECTO ── -->
       <div class="plan-cta-banner">
         <div class="plan-cta-banner-text">
-          <span class="plan-cta-banner-badge">🧮 Para despachos contables y contadores independientes</span>
+          <span class="plan-cta-banner-badge">Para despachos contables y contadores independientes</span>
           <h3>Plan Contador Directo</h3>
           <p>
             Descarga automática de comprobantes del SRI (Buzón SRI) y genera tus
@@ -378,23 +542,35 @@
     </div>
   </section>
 
-  <!-- ── TECNOLOGIA ── -->
-  <section class="section section-accent" id="tecnologia">
+  <!-- ── SEGURIDAD ── -->
+  <section class="section section-dark" id="seguridad">
     <div class="container">
-      <div class="section-header">
-        <div class="section-badge">Tecnología</div>
-        <h2>Construido sobre bases sólidas</h2>
-        <p>Stack moderno, seguro y escalable.</p>
+      <div class="ex-cabecera">
+        <div class="section-badge">Seguridad y confianza</div>
+        <h2>Tu información, protegida</h2>
+        <p>La información de tu empresa es tuya. La cuidamos con las mismas prácticas que usan los sistemas empresariales.</p>
       </div>
-      <div class="tech-grid">
-        <div class="tech-item"><span class="tech-icon">⚛️</span><span>React 18</span></div>
-        <div class="tech-item"><span class="tech-icon">🟢</span><span>Node.js + Express</span></div>
-        <div class="tech-item"><span class="tech-icon">🐘</span><span>PostgreSQL</span></div>
-        <div class="tech-item"><span class="tech-icon">🔷</span><span>Prisma ORM</span></div>
-        <div class="tech-item"><span class="tech-icon">⚡</span><span>Vite</span></div>
-        <div class="tech-item"><span class="tech-icon">📲</span><span>PWA (Offline)</span></div>
-        <div class="tech-item"><span class="tech-icon">🔐</span><span>JWT Auth</span></div>
-        <div class="tech-item"><span class="tech-icon">☁️</span><span>Railway / Render</span></div>
+      <div class="ex-seguridad">
+        <div class="ex-seg">
+          <div class="ex-ico-caja"><svg><use href="#i-base"/></svg></div>
+          <h3>Base de datos propia</h3>
+          <p>Cada empresa trabaja en su propia base de datos, separada de las demás.</p>
+        </div>
+        <div class="ex-seg">
+          <div class="ex-ico-caja"><svg><use href="#i-candado"/></svg></div>
+          <h3>Conexión cifrada</h3>
+          <p>Todo viaja por HTTPS y las contraseñas se guardan cifradas, nunca en texto plano.</p>
+        </div>
+        <div class="ex-seg">
+          <div class="ex-ico-caja"><svg><use href="#i-escudo"/></svg></div>
+          <h3>Roles y permisos</h3>
+          <p>Administrador, contador, facturador, cajero y más. Cada usuario ve solo lo que le corresponde.</p>
+        </div>
+        <div class="ex-seg">
+          <div class="ex-ico-caja"><svg><use href="#i-historial"/></svg></div>
+          <h3>Auditoría</h3>
+          <p>Las acciones importantes quedan registradas: quién hizo qué y cuándo.</p>
+        </div>
       </div>
     </div>
   </section>
@@ -402,37 +578,100 @@
   <!-- ── HERRAMIENTAS SRI GRATUITAS ── -->
   <section class="section" id="herramientas">
     <div class="container">
-      <div class="section-header">
+      <div class="ex-cabecera">
         <div class="section-badge">Gratis · Sin registro</div>
         <h2>Herramientas SRI para el día a día</h2>
         <p>Úsalas aunque todavía no tengas AELA: consultas directas a los servicios públicos del SRI.</p>
       </div>
-      <div class="features-grid">
-        <a class="feature-card" href="herramientas.html#ruc">
-          <div class="feature-icon">🔎</div>
+      <div class="ex-herramientas">
+        <a class="ex-herr" href="herramientas.html#ruc">
+          <div class="ex-ico-caja"><svg><use href="#i-lupa"/></svg></div>
           <h3>Consultar un RUC</h3>
           <p>Razón social, estado, régimen, actividad y si es agente de retención o contribuyente especial.</p>
+          <span class="ex-enlace">Consultar <svg><use href="#i-flecha"/></svg></span>
         </a>
-        <a class="feature-card" href="herramientas.html#clave">
-          <div class="feature-icon">🔑</div>
+        <a class="ex-herr" href="herramientas.html#clave">
+          <div class="ex-ico-caja"><svg><use href="#i-llave"/></svg></div>
           <h3>Comprobante por clave de acceso</h3>
           <p>Verifica si el SRI autorizó un comprobante y descarga su XML o el PDF de la factura.</p>
+          <span class="ex-enlace">Verificar <svg><use href="#i-flecha"/></svg></span>
         </a>
-        <a class="feature-card" href="herramientas.html#xml">
-          <div class="feature-icon">📄</div>
+        <a class="ex-herr" href="herramientas.html#xml">
+          <div class="ex-ico-caja"><svg><use href="#i-pdf"/></svg></div>
           <h3>XML a PDF</h3>
           <p>Convierte el XML de una factura electrónica en su RIDE en PDF, listo para imprimir o enviar.</p>
+          <span class="ex-enlace">Convertir <svg><use href="#i-flecha"/></svg></span>
         </a>
-        <a class="feature-card" href="herramientas.html#retenciones">
-          <div class="feature-icon">🧮</div>
+        <a class="ex-herr" href="herramientas.html#retenciones">
+          <div class="ex-ico-caja"><svg><use href="#i-calculadora"/></svg></div>
           <h3>Calculadora de retenciones</h3>
           <p>Retención de renta e IVA con los porcentajes vigentes y el valor a pagar al proveedor.</p>
+          <span class="ex-enlace">Calcular <svg><use href="#i-flecha"/></svg></span>
         </a>
-        <a class="feature-card" href="guia-anular-factura.html">
-          <div class="feature-icon">📘</div>
+        <a class="ex-herr" href="guia-anular-factura.html">
+          <div class="ex-ico-caja"><svg><use href="#i-guia"/></svg></div>
           <h3>Guía: anular una factura</h3>
           <p>Hasta cuándo se anula en el SRI, cuándo usar nota de crédito y cómo declararlo sin descuadres.</p>
+          <span class="ex-enlace">Leer la guía <svg><use href="#i-flecha"/></svg></span>
         </a>
+        <a class="ex-herr" href="guias.html">
+          <div class="ex-ico-caja"><svg><use href="#i-guia"/></svg></div>
+          <h3>Guías de uso</h3>
+          <p>Primeros pasos, tu primera factura, productos, punto de venta y cómo vender sin internet.</p>
+          <span class="ex-enlace">Ver las guías <svg><use href="#i-flecha"/></svg></span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── PREGUNTAS FRECUENTES ── -->
+  <section class="section section-dark" id="preguntas">
+    <div class="container ex-faq-grid">
+      <div class="ex-cabecera ex-cabecera-izq">
+        <div class="section-badge">Preguntas frecuentes</div>
+        <h2>¿Tienes dudas?</h2>
+        <p>Si no encuentras tu respuesta, escríbenos por WhatsApp y te ayudamos.</p>
+        <a href="https://wa.me/593978893520?text=Hola%2C%20tengo%20una%20pregunta%20sobre%20AELA%20ERP." target="_blank" rel="noopener" class="ex-btn-secundario ex-btn-wa"><svg class="ex-ico-sm"><use href="#i-chat"/></svg> Preguntar por WhatsApp</a>
+      </div>
+      <div class="ex-faq">
+        <details>
+          <summary>¿Necesito firma electrónica para facturar?</summary>
+          <p>Sí. El SRI exige que cada comprobante electrónico esté firmado con una firma electrónica en formato .p12, emitida por una entidad autorizada. La cargas una sola vez en la configuración y el sistema firma cada documento automáticamente.</p>
+        </details>
+        <details>
+          <summary>¿El plan Lite es realmente gratis?</summary>
+          <p>Sí, sin costo y sin fecha de vencimiento. Incluye facturación electrónica, punto de venta, notas de venta, caja diaria, clientes y hasta 3 usuarios. Cuando necesites declaraciones, contabilidad o nómina, cambias de plan.</p>
+        </details>
+        <details>
+          <summary>¿Qué pasa si se va el internet?</summary>
+          <p>Puedes seguir vendiendo. Los comprobantes se guardan en el equipo y se envían al SRI automáticamente cuando vuelve la conexión.</p>
+        </details>
+        <details>
+          <summary>¿Puedo probar antes de emitir facturas reales?</summary>
+          <p>Sí. El sistema trabaja con el ambiente de pruebas del SRI, donde los comprobantes no tienen validez tributaria. Cuando todo esté listo, cambias a producción.</p>
+        </details>
+        <details>
+          <summary>¿Puedo traer mis productos y clientes desde otro sistema?</summary>
+          <p>Sí. Puedes importar tus clientes y productos desde Excel, y también productos desde los XML de tus facturas de compra. Para cargas más grandes te ayudamos durante la instalación.</p>
+        </details>
+        <details>
+          <summary>¿Manejo varias empresas con una sola cuenta?</summary>
+          <p>Sí, con los planes que incluyen multiempresa (Completo, Pro y Contador Directo). Es ideal para contadores que llevan varios clientes.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── LLAMADO FINAL ── -->
+  <section class="ex-cta-final">
+    <div class="container ex-cta-final-inner">
+      <div>
+        <h2>Empieza a facturar hoy</h2>
+        <p>Crea tu cuenta gratis o agenda una demo con tus propios datos.</p>
+      </div>
+      <div class="ex-cta-final-botones">
+        <a href="registro.html" class="ex-btn-blanco">Crear cuenta gratis</a>
+        <a href="#contacto" class="ex-btn-borde">Solicitar una demo</a>
       </div>
     </div>
   </section>
@@ -440,13 +679,13 @@
   <!-- ── CONTACTO ── -->
   <section class="section" id="contacto">
     <div class="container">
-      <div class="section-header">
+      <div class="ex-cabecera">
         <div class="section-badge">Contacto</div>
         <h2>Solicita tu demo gratuita</h2>
         <p>Te mostramos el sistema con tus propios datos en menos de 30 minutos.</p>
       </div>
       <div class="contact-wrapper">
-        <form class="contact-form" id="contact-form" action="mailto:info@aela.ec" method="post" enctype="text/plain">
+        <form class="contact-form" id="contact-form" novalidate>
           <div class="form-row">
             <div class="form-group">
               <label for="nombre">Nombre *</label>
@@ -471,62 +710,56 @@
             <label for="plan">Plan de interés</label>
             <select id="plan" name="plan">
               <option value="">Selecciona un plan…</option>
-              <option value="lite">Lite — Gratis (POS, facturación básica)</option>
-              <option value="esencial">Esencial $25/mes — Facturación + Declaraciones + ATS</option>
-              <option value="negocio">Negocio $45/mes — + POS e Inventario</option>
-              <option value="completo">Completo $75/mes — Contabilidad y Nómina</option>
-              <option value="contador-directo">Plan Contador Directo $35/año — Despachos contables</option>
-              <option value="no-se">No sé todavía, quiero asesoría</option>
+              <option value="Lite (gratis)">Lite — Gratis (POS, facturación básica)</option>
+              <option value="Esencial ($25/mes)">Esencial $25/mes — Facturación + Declaraciones + ATS</option>
+              <option value="Negocio ($45/mes)">Negocio $45/mes — + POS e Inventario</option>
+              <option value="Completo ($75/mes)">Completo $75/mes — Contabilidad y Nómina</option>
+              <option value="Contador Directo ($35/año)">Plan Contador Directo $35/año — Despachos contables</option>
+              <option value="No sé todavía, quiero asesoría">No sé todavía, quiero asesoría</option>
             </select>
           </div>
           <div class="form-group">
             <label for="mensaje">Mensaje</label>
             <textarea id="mensaje" name="mensaje" rows="4" placeholder="Cuéntanos sobre tu empresa, cuántos empleados tienen, qué módulos necesitan…"></textarea>
           </div>
-          <button type="submit" class="btn-primary btn-full">📩 Enviar solicitud de demo</button>
-          <p class="form-note">También puedes escribirnos directamente por WhatsApp o correo.</p>
+          <p class="ex-form-error" id="contact-error" role="alert" hidden></p>
+          <button type="submit" class="btn-primary btn-full ex-btn-wa-form"><svg class="ex-ico-sm"><use href="#i-chat"/></svg> Enviar solicitud por WhatsApp</button>
+          <p class="form-note">Al enviar se abrirá WhatsApp con tu solicitud lista; solo presiona enviar. También puedes escribirnos a <a href="mailto:ventas@corpsimtelec.com">ventas@corpsimtelec.com</a>.</p>
         </form>
         <div class="contact-info">
           <h3>CorpSimtelec</h3>
-          <p style="font-size:.82rem;color:var(--muted);margin-bottom:1rem;">Diseñado y desarrollado por <strong style="color:var(--text)">CorpSimtelec</strong> — Ecuador</p>
+          <p class="ex-contacto-intro">Diseñado y desarrollado por <strong>CorpSimtelec</strong>, Ecuador.</p>
           <div class="contact-item">
-            <span class="contact-icon">💬</span>
+            <span class="ex-contacto-ico"><svg><use href="#i-chat"/></svg></span>
             <div>
               <strong>WhatsApp</strong>
               <a href="https://wa.me/593978893520" target="_blank" rel="noopener">+593 097 889 3520</a>
             </div>
           </div>
           <div class="contact-item">
-            <span class="contact-icon">📧</span>
+            <span class="ex-contacto-ico"><svg><use href="#i-correo"/></svg></span>
             <div>
               <strong>Correo principal</strong>
               <a href="mailto:info@corpsimtelec.com">info@corpsimtelec.com</a>
             </div>
           </div>
           <div class="contact-item">
-            <span class="contact-icon">📨</span>
+            <span class="ex-contacto-ico"><svg><use href="#i-correo"/></svg></span>
             <div>
               <strong>Ventas</strong>
               <a href="mailto:ventas@corpsimtelec.com">ventas@corpsimtelec.com</a>
             </div>
           </div>
           <div class="contact-item">
-            <span class="contact-icon">🌐</span>
-            <div>
-              <strong>Alternativo</strong>
-              <a href="mailto:corpsimtelec@gmail.com">corpsimtelec@gmail.com</a>
-            </div>
-          </div>
-          <div class="contact-item">
-            <span class="contact-icon">🇪🇨</span>
+            <span class="ex-contacto-ico"><svg><use href="#i-ubicacion"/></svg></span>
             <div><strong>País</strong><span>Ecuador</span></div>
           </div>
           <div class="contact-item">
-            <span class="contact-icon">🕐</span>
+            <span class="ex-contacto-ico"><svg><use href="#i-reloj"/></svg></span>
             <div><strong>Soporte</strong><span>24/7 — todos los días</span></div>
           </div>
           <div class="contact-highlight">
-            <strong>🎁 Demo 100% gratuita</strong>
+            <strong>Demo 100% gratuita</strong>
             <p>Sin compromiso de compra. Te instalamos el sistema y lo probamos juntos con tus datos reales.</p>
           </div>
         </div>
@@ -536,7 +769,7 @@
 
   <!-- ── FOOTER ── -->
   <footer class="footer">
-    <div class="container footer-inner">
+    <div class="container footer-inner ex-footer-inner">
       <div class="footer-brand">
         <div class="footer-logo">
           <svg width="32" height="32" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
@@ -548,24 +781,27 @@
           <span class="footer-sigla">AELA</span>
         </div>
         <span class="footer-sub">ERP — Sistema de Gestión Empresarial para Ecuador</span>
-        <p>Solución 100% ecuatoriana para la gestión empresarial y tributaria.</p>
+        <p>Facturación electrónica, inventario, contabilidad y nómina en un solo sistema. Solución 100% ecuatoriana.</p>
       </div>
       <div class="footer-links">
-        <h4>Módulos</h4>
-        <a href="#modulos">Facturación electrónica</a>
-        <a href="#modulos">Talento Humano</a>
-        <a href="#modulos">Inventario</a>
-        <a href="#modulos">Contabilidad</a>
-        <a href="#modulos">ATS y Tributario</a>
+        <h4>Producto</h4>
+        <a href="#caracteristicas">Características</a>
+        <a href="#modulos">Módulos</a>
+        <a href="#asistente-ia">Asistente IA</a>
+        <a href="#planes">Planes y precios</a>
+        <a href="#seguridad">Seguridad</a>
+      </div>
+      <div class="footer-links">
+        <h4>Recursos</h4>
+        <a href="herramientas.html">Herramientas SRI gratis</a>
+        <a href="guias.html">Guías de uso</a>
+        <a href="guia-anular-factura.html">Guía: anular una factura</a>
+        <a href="#preguntas">Preguntas frecuentes</a>
       </div>
       <div class="footer-links">
         <h4>Empresa</h4>
-        <a href="#planes">Planes</a>
-        <a href="herramientas.html">Herramientas SRI gratis</a>
-        <a href="guia-anular-factura.html">Guía: anular una factura</a>
         <a href="#contacto">Contacto</a>
         <a href="registro.html?plan=pro">Prueba gratis 15 días</a>
-        <a href="guias.html">Guías de uso</a>
         <a href="mailto:info@corpsimtelec.com">info@corpsimtelec.com</a>
         <a href="https://wa.me/593978893520" target="_blank" rel="noopener">WhatsApp 24/7</a>
       </div>
@@ -573,11 +809,10 @@
     <div class="footer-bottom">
       <p>© 2026 <strong>AELA ERP</strong> — Gestión Empresarial Inteligente · Ecuador</p>
       <p>Diseñado y desarrollado por <a href="mailto:info@corpsimtelec.com"><strong>CorpSimtelec</strong></a> · Soporte 24/7 · <a href="https://wa.me/593978893520" target="_blank" rel="noopener">WhatsApp</a></p>
-      <!--<p>Desarrollado para cumplir con la normativa del <a href="https://www.sri.gob.ec" target="_blank" rel="noopener">SRI Ecuador</a></p>-->
     </div>
   </footer>
 
-  <script src="main.js"></script>
+  <script src="main.js?v=2"></script>
   <script src="whatsapp.js"></script>
 </body>
 </html>

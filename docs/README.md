@@ -4,6 +4,9 @@ Este directorio concentra la documentacion funcional y tecnica principal del pro
 
 ## Indice
 
+- `pendientes-2026-12-17-landing-empresarial.md`
+  - portada de la web rediseñada: vista del producto, soluciones, asistente IA, seguridad, cómo empezar, preguntas frecuentes
+  - íconos SVG en lugar de emojis, planes ordenados (Medium/Pro como prueba de 15 días), formulario de contacto por WhatsApp
 - `pendientes-2026-12-17-asistente-ia-facturar-proforma.md`
   - asistente IA: facturar una proforma con confirmación (factura electrónica real al SRI), toma atómica, idempotencia
   - refactor: `emitirFacturaVenta` (POST /api/facturas) y `vincularFacturaAProforma` compartidas con las pantallas
