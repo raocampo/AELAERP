@@ -19,6 +19,10 @@ import SelectorIvaFactura from '../shared/SelectorIvaFactura';
 import BotonEscaner from '../shared/BotonEscaner';
 import { useLectorCodigo } from '../../context/useLectorCodigo';
 import { errorIvaFactura } from '../../utils/ivaFactura';
+import { useAuth } from '../../context/useAuth';
+import SelectorSeries from '../Equipos/SelectorSeries';
+import { errorSeriesCarrito, lineaConSerie, seriesParaEnviar } from '../Equipos/seriesVenta';
+import { useCodigosConSerie } from '../Equipos/useCodigosConSerie';
 import './FormFactura.css';
 
 // ─── Constantes ──────────────────────────────────────────────────────────────
@@ -285,6 +289,11 @@ const FormFactura = () => {
 
   // ── Detalles ─────────────────────────────────────────────────────────────
   const [detalles, setDetalles] = useState([]);
+  // Módulo Equipos (fase 1): IMEI/serie de cada celular/equipo vendido.
+  const { sistema } = useAuth();
+  const moduloEquipos = Boolean(sistema?.equiposHabilitado);
+  const codigosSerie = useCodigosConSerie(moduloEquipos);
+  const [lineaSeries, setLineaSeries] = useState(null); // índice de la línea en el selector de IMEI
   // Descuento sobre el total de la factura (no por ítem) — a veces se pacta
   // sobre la compra completa. El SRI no tiene un campo de "descuento
   // general" en el XML, así que se reparte a prorrata entre los ítems antes
@@ -522,6 +531,9 @@ const FormFactura = () => {
   // conversión desde el catálogo al descontar stock, nunca desde lo que
   // mande esta pantalla (ver utils/inventario.js).
   const agregarDesdeProducto = (prod, esPaquete = false) => {
+    // Celular/equipo con control de serie: la cantidad sale de los IMEI.
+    const conSerie = moduloEquipos && prod.controlSerie && !esPaquete;
+    if (conSerie) setLineaSeries(detalles.length);
     setDetalles(prev => [...prev, {
       codigoPrincipal: prod.codigoPrincipal,
       codigoAuxiliar:  prod.codigoAuxiliar || '',
@@ -531,6 +543,7 @@ const FormFactura = () => {
       descuento:       '0',
       ivaPorcentaje:   mapearIva(prod.tarifaIva),
       ...(esPaquete ? { esPaquete: true } : {}),
+      ...(conSerie ? { controlSerie: true, series: [], cantidad: '0' } : {}),
     }]);
     setBusqProd('');
     setProdDropOpen(false);
@@ -606,6 +619,8 @@ const FormFactura = () => {
     if (Number(descuentoGeneral || 0) > subtotalAntesDescGeneral) {
       return toast.error(`El descuento general ($${Number(descuentoGeneral).toFixed(2)}) no puede ser mayor al subtotal ($${subtotalAntesDescGeneral.toFixed(2)})`);
     }
+    const errorSeries = errorSeriesCarrito(detalles, moduloEquipos, codigosSerie);
+    if (errorSeries) return toast.error(errorSeries);
 
     setSubmitting(true);
     try {
@@ -625,6 +640,7 @@ const FormFactura = () => {
           ivaPorcentaje:   parseInt(d.ivaPorcentaje)    || 0,
           ...(d.esPaquete && { esPaquete: true }),
           ...(d.manual && d.crearEnCatalogo && { crearEnCatalogo: true }),
+          ...seriesParaEnviar(d),
         })),
         pagos: pagos.map(p => ({
           formaPago:    p.codigoFormaPago,
@@ -833,6 +849,18 @@ const FormFactura = () => {
               <CrearProductoRapido codigo={codigoNuevo} onCerrar={() => setCodigoNuevo(null)}
                 onCreado={(p) => { setCodigoNuevo(null); if (p) agregarDesdeProducto(p); }} />
             )}
+            {lineaSeries !== null && detalles[lineaSeries] && (
+              <SelectorSeries
+                linea={detalles[lineaSeries]}
+                onCerrar={() => setLineaSeries(null)}
+                onAceptar={(series) => {
+                  setDetalles(prev => prev.map((d, i) => (
+                    i === lineaSeries ? { ...d, controlSerie: true, series, cantidad: String(series.length) } : d
+                  )));
+                  setLineaSeries(null);
+                }}
+              />
+            )}
           </div>
 
           {/* Tabla de ítems — envuelto en fact-tabla-outer para contener el scroll horizontal */}
@@ -870,10 +898,19 @@ const FormFactura = () => {
                     <input style={{ flex: '0 0 44px' }} value={det.codigoAuxiliar}
                       onChange={e => actualizarDetalle(idx, 'codigoAuxiliar', e.target.value)}
                       placeholder="-" />
-                    <input type="number" min="0.01" step="0.01"
-                      style={{ flex: '0 0 50px', textAlign: 'center' }}
-                      value={det.cantidad}
-                      onChange={e => actualizarDetalle(idx, 'cantidad', e.target.value)} />
+                    {moduloEquipos && !det.esPaquete && lineaConSerie(det, codigosSerie) ? (
+                      <button type="button" style={{ flex: '0 0 50px', padding: '2px 4px' }}
+                        className={(det.series || []).length && (det.series || []).length === Number(det.cantidad) ? 'btn-secondary' : 'btn-primary'}
+                        title={(det.series || []).join(', ') || 'Elegir IMEI/serie'}
+                        onClick={() => setLineaSeries(idx)}>
+                        {Number(det.cantidad) || 0} IMEI
+                      </button>
+                    ) : (
+                      <input type="number" min="0.01" step="0.01"
+                        style={{ flex: '0 0 50px', textAlign: 'center' }}
+                        value={det.cantidad}
+                        onChange={e => actualizarDetalle(idx, 'cantidad', e.target.value)} />
+                    )}
                     <input style={{ flex: 1, minWidth: 100 }}
                       value={det.descripcion}
                       onChange={e => actualizarDetalle(idx, 'descripcion', e.target.value)}

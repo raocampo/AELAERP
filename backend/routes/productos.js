@@ -332,6 +332,8 @@ router.post('/', permitirGestionarProductos, checkLimiteProductos, async (req, r
       imagenMenuUrl,
       visibleEnMenu,
       ordenMenu,
+      controlSerie,
+      equipoTipoId,
     } = req.body || {};
 
     // Validar sobre el valor YA recortado — un código o nombre de solo
@@ -369,6 +371,8 @@ router.post('/', permitirGestionarProductos, checkLimiteProductos, async (req, r
         imagenMenuUrl: imagenMenuUrl || null,
         visibleEnMenu: Boolean(visibleEnMenu),
         ordenMenu: parseInt(ordenMenu ?? 0, 10) || 0,
+        controlSerie: Boolean(controlSerie),
+        equipoTipoId: parseInt(equipoTipoId, 10) || null,
       },
     });
     res.status(201).json({ data: item, mensaje: 'Producto creado' });
@@ -403,6 +407,8 @@ router.put('/:id', permitirGestionarProductos, async (req, res) => {
       imagenMenuUrl,
       visibleEnMenu,
       ordenMenu,
+      controlSerie,
+      equipoTipoId,
     } = req.body || {};
 
     const actual = await prisma.productos_servicios.findFirst({
@@ -447,6 +453,8 @@ router.put('/:id', permitirGestionarProductos, async (req, res) => {
         ...(imagenMenuUrl !== undefined ? { imagenMenuUrl: imagenMenuUrl || null } : {}),
         ...(visibleEnMenu !== undefined ? { visibleEnMenu: Boolean(visibleEnMenu) } : {}),
         ...(ordenMenu !== undefined ? { ordenMenu: parseInt(ordenMenu, 10) || 0 } : {}),
+        ...(controlSerie !== undefined ? { controlSerie: Boolean(controlSerie) } : {}),
+        ...(equipoTipoId !== undefined ? { equipoTipoId: parseInt(equipoTipoId, 10) || null } : {}),
       },
     });
 

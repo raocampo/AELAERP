@@ -17,6 +17,9 @@ import SelectorIvaFactura from '../shared/SelectorIvaFactura';
 import BotonEscaner from '../shared/BotonEscaner';
 import { useLectorCodigo } from '../../context/useLectorCodigo';
 import { errorIvaFactura } from '../../utils/ivaFactura';
+import SelectorSeries from '../Equipos/SelectorSeries';
+import { errorSeriesCarrito, lineaConSerie, seriesParaEnviar } from '../Equipos/seriesVenta';
+import { useCodigosConSerie } from '../Equipos/useCodigosConSerie';
 import './PuntoVenta.css';
 
 const TIPOS_ID = [
@@ -41,6 +44,10 @@ export default function PuntoVenta() {
   const navigate = useNavigate();
   const location = useLocation();
   const { sistema } = useAuth();
+  // Módulo Equipos (fase 1): IMEI/serie de cada celular/equipo vendido.
+  const moduloEquipos = Boolean(sistema?.equiposHabilitado);
+  const codigosSerie = useCodigosConSerie(moduloEquipos);
+  const [lineaSeries, setLineaSeries] = useState(null); // uid de la línea en el selector de IMEI
   // Mesas y Comandas (restaurante): si venimos de "Cobrar mesa", precarga el
   // carrito con lo ya pedido y, al emitir con éxito, cierra la comanda y
   // libera la mesa — ver ComandaMesa.jsx. En el flujo normal de POS esto
@@ -329,6 +336,29 @@ export default function PuntoVenta() {
   // real de conversión desde el catálogo al descontar stock — nunca desde
   // lo que mande esta pantalla (ver utils/inventario.js).
   const agregarProducto = (producto, esPaquete = false) => {
+    // Celulares/equipos con control de serie: una línea por producto y se
+    // abre el selector de IMEI (la cantidad sale de los IMEI elegidos).
+    if (moduloEquipos && producto.controlSerie && !esPaquete) {
+      const existente = carrito.find((item) => item.codigoPrincipal === producto.codigoPrincipal && !item.esPaquete);
+      const uid = existente?.uid || nuevoUid();
+      if (!existente) {
+        setCarrito((prev) => [...prev, {
+          uid,
+          codigoPrincipal: producto.codigoPrincipal,
+          descripcion: producto.nombre,
+          cantidad: 0,
+          precioUnitario: Number(producto.precioUnitario || 0),
+          ivaPorcentaje: Number(producto.tarifaIva || 0),
+          descuento: 0,
+          controlSerie: true,
+          series: [],
+        }]);
+      }
+      setLineaSeries(uid);
+      setBusqueda('');
+      setResultados([]);
+      return;
+    }
     setCarrito((prev) => {
       const existente = prev.find((item) => item.codigoPrincipal === producto.codigoPrincipal && Boolean(item.esPaquete) === esPaquete);
       if (existente) {
@@ -375,6 +405,62 @@ export default function PuntoVenta() {
     ]);
   };
 
+  // Escanear el IMEI de un equipo en stock agrega su producto al carrito con
+  // ese IMEI ya elegido. Devuelve true si lo encontró.
+  const agregarEquipoPorIdentificador = async (valor) => {
+    let equipo;
+    try {
+      equipo = (await api.get('/equipos/buscar', { params: { valor } })).data?.data;
+    } catch {
+      return false;
+    }
+    if (!equipo) return false;
+    if (equipo.propietario !== 'EMPRESA' || !['EN_STOCK', 'RESERVADO'].includes(equipo.estado)) {
+      toast.error(`El equipo ${equipo.identificadorPrincipal} no está disponible para la venta (${equipo.estado}).`);
+      return true;
+    }
+    if (!equipo.productoId) {
+      toast.error(`El equipo ${equipo.identificadorPrincipal} no está enlazado a un producto. Edítelo en Equipos y elija el producto.`);
+      return true;
+    }
+    let producto;
+    try {
+      producto = (await api.get(`/productos/${equipo.productoId}`)).data?.data;
+    } catch {
+      toast.error('No se pudo cargar el producto del equipo');
+      return true;
+    }
+    if (!producto) return false;
+    const imei = equipo.identificadorPrincipal;
+    if (carrito.some((item) => (item.series || []).includes(imei))) {
+      toast(`${imei} ya está en el carrito.`);
+      return true;
+    }
+    setCarrito((prev) => {
+      const existente = prev.find((item) => item.codigoPrincipal === producto.codigoPrincipal && !item.esPaquete);
+      if (existente) {
+        return prev.map((item) => {
+          if (item !== existente) return item;
+          const series = [...(item.series || []), imei];
+          return { ...item, controlSerie: true, series, cantidad: series.length };
+        });
+      }
+      return [...prev, {
+        uid: nuevoUid(),
+        codigoPrincipal: producto.codigoPrincipal,
+        descripcion: producto.nombre,
+        cantidad: 1,
+        precioUnitario: Number(producto.precioUnitario || 0),
+        ivaPorcentaje: Number(producto.tarifaIva || 0),
+        descuento: 0,
+        controlSerie: true,
+        series: [imei],
+      }];
+    });
+    toast.success(`Agregado ${producto.nombre} — IMEI/serie ${imei}`);
+    return true;
+  };
+
   // `codigoLeido`: viene de la cámara o del celular vinculado como lector;
   // sin él se usa lo escrito (o lo que dejó la pistola USB) en el campo.
   const agregarProductoPorCodigo = async (codigoLeido) => {
@@ -407,6 +493,12 @@ export default function PuntoVenta() {
         setBusqueda(codigo);
         setResultados(items);
         toast('Se encontraron varios productos. Selecciona uno del listado.');
+        return;
+      }
+
+      // ¿Es el IMEI/serie de un equipo en stock? (escanear la caja del celular)
+      if (moduloEquipos && await agregarEquipoPorIdentificador(codigo)) {
+        setCodigoBarras('');
         return;
       }
 
@@ -540,6 +632,11 @@ export default function PuntoVenta() {
       toast('Se generó el código de las líneas manuales que se guardarán en el catálogo. Revise y cobre de nuevo.', { icon: 'ℹ️' });
       return;
     }
+    const errorSeries = errorSeriesCarrito(carrito, moduloEquipos, codigosSerie);
+    if (errorSeries) {
+      toast.error(errorSeries);
+      return;
+    }
     if (Number(descuentoGeneral || 0) > subtotalAntesDescGeneral) {
       toast.error(`El descuento general ($${Number(descuentoGeneral).toFixed(2)}) no puede ser mayor al subtotal ($${subtotalAntesDescGeneral.toFixed(2)})`);
       return;
@@ -635,6 +732,7 @@ export default function PuntoVenta() {
               descuento: Number(item.descuento || 0),
               ...(item.crearEnCatalogo && { crearEnCatalogo: true }),
               ...(item.esPaquete && { esPaquete: true }),
+              ...seriesParaEnviar(item),
             })),
             ...(puntoVenta && { establecimiento: puntoVenta.establecimiento, puntoEmision: puntoVenta.puntoEmision }),
           },
@@ -689,6 +787,7 @@ export default function PuntoVenta() {
               ivaPorcentaje: Number(item.ivaPorcentaje || 0),
               ...(item.crearEnCatalogo && { crearEnCatalogo: true }),
               ...(item.esPaquete && { esPaquete: true }),
+              ...seriesParaEnviar(item),
             })),
             pagos: pagos.map((p) => ({
               formaPago: FORMAS_FACTURA.find(f => f.value === p.formaPago)?.sriCodigo || p.formaPago,
@@ -918,6 +1017,18 @@ export default function PuntoVenta() {
               <CrearProductoRapido codigo={codigoNuevo} onCerrar={() => setCodigoNuevo(null)}
                 onCreado={(p) => { setCodigoNuevo(null); if (p) agregarProducto(p); }} />
             )}
+            {lineaSeries && carrito.some((item) => item.uid === lineaSeries) && (
+              <SelectorSeries
+                linea={carrito.find((item) => item.uid === lineaSeries)}
+                onCerrar={() => setLineaSeries(null)}
+                onAceptar={(series) => {
+                  setCarrito((prev) => prev.map((item) => (
+                    item.uid === lineaSeries ? { ...item, controlSerie: true, series, cantidad: series.length } : item
+                  )));
+                  setLineaSeries(null);
+                }}
+              />
+            )}
           </div>
           <div className="pos-search-wrap" ref={dropRef}>
             <input
@@ -983,7 +1094,17 @@ export default function PuntoVenta() {
                         placeholder="Descripción" style={{ width: '100%', minWidth: 140 }} />
                     </td>
                     <td>
-                      <input type="number" min="1" step="1" value={item.cantidad} onChange={(e) => actualizarLinea(item.uid, 'cantidad', e.target.value)} />
+                      {moduloEquipos && !item.esPaquete && lineaConSerie(item, codigosSerie) ? (
+                        // La cantidad la dan los IMEI elegidos (uno por unidad).
+                        <button type="button"
+                          className={(item.series || []).length && (item.series || []).length === Number(item.cantidad) ? 'btn-secondary' : 'btn-primary'}
+                          title={(item.series || []).join(', ') || 'Elegir IMEI/serie'}
+                          onClick={() => setLineaSeries(item.uid)}>
+                          {Number(item.cantidad) || 0} · IMEI
+                        </button>
+                      ) : (
+                        <input type="number" min="1" step="1" value={item.cantidad} onChange={(e) => actualizarLinea(item.uid, 'cantidad', e.target.value)} />
+                      )}
                     </td>
                     <td>
                       <input type="number" min="0" step="0.000001" value={item.precioUnitario} onChange={(e) => actualizarLinea(item.uid, 'precioUnitario', e.target.value)} />

@@ -22,6 +22,9 @@ const { registrarMovimientoCaja } = require('../utils/caja');
 const { esEfectivo, requiereBanco } = require('../utils/formasPago');
 const { validarPagosConBanco, registrarMovimientosBancariosDeVenta } = require('../utils/pagosVenta');
 const { aplicarMovimientosVentaDesdeDetalles } = require('../utils/inventario');
+const { Prisma } = require('@prisma/client');
+const { ErrorEquipos } = require('../utils/equipos');
+const { prepararSeriesVenta, aplicarVentaSeries, revertirVentaSeries } = require('../utils/equiposVenta');
 const { enviarDocumentoFiscal } = require('../utils/email');
 const {
   crearAsientoVentaNotaVenta,
@@ -134,6 +137,23 @@ async function eliminarAsientosNotaVenta({ notaVentaId, empresaId, db }) {
       await tx.asientos_contables.delete({ where: { id: a.id } });
     }
   });
+}
+
+// Descripción + IMEI/serie, garantía y condición de los equipos vendidos
+// (RCVRCD Art. 21 num. 1), una por línea. Sin equipos = la descripción tal cual.
+function textoDetalleNota(det) {
+  const adicionales = Array.isArray(det?.detallesAdicionales) ? det.detallesAdicionales : [];
+  return [det?.descripcion || '', ...adicionales
+    .filter((a) => a && a.nombre && a.valor)
+    .slice(0, 3)
+    .map((a) => `${a.nombre === 'Garantia' ? 'Garantía' : a.nombre === 'Condicion' ? 'Condición' : a.nombre}: ${a.valor}`)]
+    .join('\n');
+}
+
+function camposExtraNota(nota) {
+  return (Array.isArray(nota?.infoAdicional) ? nota.infoAdicional : [])
+    .filter((c) => c && c.nombre && c.valor)
+    .map((c) => ({ n: c.nombre === 'Garantia' ? 'Garantía' : c.nombre, v: String(c.valor) }));
 }
 
 // ─── Helper: RIDE A4 de Nota de Venta (formato SRI RIMPE) ────────────────────
@@ -320,9 +340,11 @@ async function generarRIDENotaVenta(nota, configSri, outputPath) {
       const prec  = parseFloat(det.precioUnitario) || 0;
       const desc  = Math.max(0, parseFloat(det.descuento) || 0);
       const tot   = cant * prec - desc;
-      const ROW_H = 13;
+      const descTexto = textoDetalleNota(det);
+      doc.fontSize(6.5).font('Helvetica');
+      const ROW_H = Math.max(13, doc.heightOfString(descTexto, { width: COLS[2].w - 4 }) + 6);
 
-      if (y > PH - 120) { doc.addPage(); y = 30; }
+      if (y + ROW_H > PH - 120) { doc.addPage(); y = 30; }
 
       doc.rect(ML, y, W, ROW_H).fill(idx % 2 === 0 ? BLANCO : BG_ALT);
       doc.rect(ML, y, W, ROW_H).lineWidth(0.2).stroke('#DDDDDD');
@@ -331,14 +353,14 @@ async function generarRIDENotaVenta(nota, configSri, outputPath) {
       const vals = [
         { v: det.codigoPrincipal || '',    al: 'left'  },
         { v: cant.toFixed(2),              al: 'right' },
-        { v: det.descripcion || '',        al: 'left'  },
+        { v: descTexto,                    al: 'left', wrap: true },
         { v: fmtM(prec),                   al: 'right' },
         { v: desc > 0 ? fmtM(desc) : '—', al: 'right' },
         { v: fmtM(tot),                    al: 'right' },
       ];
       vals.forEach((v, vi) => {
         doc.fontSize(6.5).font('Helvetica').fillColor(NEGRO)
-           .text(v.v, cx + 2, y + 3, { width: COLS[vi].w - 4, align: v.al, lineBreak: false });
+           .text(v.v, cx + 2, y + 3, { width: COLS[vi].w - 4, align: v.al, lineBreak: Boolean(v.wrap) });
         cx += COLS[vi].w;
       });
       y += ROW_H;
@@ -357,6 +379,7 @@ async function generarRIDENotaVenta(nota, configSri, outputPath) {
     if (nota.telefono)      camposIA.push({ n: 'Teléfono',   v: nota.telefono });
     if (nota.email)         camposIA.push({ n: 'Email',      v: nota.email });
     if (nota.observaciones) camposIA.push({ n: 'Observación', v: nota.observaciones });
+    camposIA.push(...camposExtraNota(nota));
 
     if (camposIA.length > 0) {
       doc.fontSize(7).font('Helvetica-Bold').fillColor(AZUL)
@@ -372,13 +395,16 @@ async function generarRIDENotaVenta(nota, configSri, outputPath) {
          .text('Valor', ML + LABEL_W + 3, yL2 + 3, { width: VAL_W - 6, lineBreak: false });
       yL2 += IA_H;
       camposIA.forEach((c, i) => {
-        doc.rect(ML, yL2, FP_W, IA_H).fill(i % 2 === 0 ? BLANCO : BG_ALT);
-        doc.rect(ML, yL2, FP_W, IA_H).lineWidth(0.2).stroke('#DDDDDD');
+        // Alto dinámico: la garantía puede ocupar varias líneas.
+        doc.fontSize(6.5).font('Helvetica');
+        const filaH = Math.max(IA_H, doc.heightOfString(c.v || '', { width: VAL_W - 6 }) + 4);
+        doc.rect(ML, yL2, FP_W, filaH).fill(i % 2 === 0 ? BLANCO : BG_ALT);
+        doc.rect(ML, yL2, FP_W, filaH).lineWidth(0.2).stroke('#DDDDDD');
         doc.fontSize(6.5).font('Helvetica-Bold').fillColor(GRIS)
            .text(c.n, ML + 3, yL2 + 2, { width: LABEL_W - 6, lineBreak: false });
         doc.fontSize(6.5).font('Helvetica').fillColor(NEGRO)
-           .text(c.v, ML + LABEL_W + 3, yL2 + 2, { width: VAL_W - 6, lineBreak: false });
-        yL2 += IA_H;
+           .text(c.v, ML + LABEL_W + 3, yL2 + 2, { width: VAL_W - 6, lineBreak: filaH > IA_H });
+        yL2 += filaH;
       });
       yL2 += 4;
     }
@@ -563,11 +589,13 @@ async function generarReciboNotaVenta(nota, configSri, outputPath) {
       const prec  = parseFloat(det.precioUnitario) || 0;
       const desc  = Math.max(0, parseFloat(det.descuento) || 0);
       const tot   = (cant * prec - desc).toFixed(2);
-      const descH = doc.heightOfString(det.descripcion || '', { width: C0 });
+      const descTexto = textoDetalleNota(det);
+      doc.fontSize(6.5).font('Helvetica');
+      const descH = doc.heightOfString(descTexto, { width: C0 });
       const rowH  = Math.max(descH, 9) + 2;
 
       doc.fontSize(6.5).font('Helvetica').fillColor('#000000')
-         .text(det.descripcion || '', ML, y, { width: C0 });
+         .text(descTexto, ML, y, { width: C0 });
       doc.text(cant.toFixed(2), ML + C0,           y, { width: C1, align: 'right', lineBreak: false });
       doc.text(prec.toFixed(2), ML + C0 + C1,      y, { width: C2, align: 'right', lineBreak: false });
       doc.text(tot,             ML + C0 + C1 + C2, y, { width: C3, align: 'right', lineBreak: false });
@@ -611,6 +639,19 @@ async function generarReciboNotaVenta(nota, configSri, outputPath) {
     });
 
     linea();
+
+    // Garantía de equipos vendidos (LODC Art. 11), si la hay.
+    const extrasTicket = camposExtraNota(nota);
+    if (extrasTicket.length) {
+      extrasTicket.forEach((c) => {
+        const txt = `${c.n}: ${c.v}`;
+        doc.fontSize(5.8).font('Helvetica').fillColor('#000000');
+        const h = doc.heightOfString(txt, { width: W });
+        doc.text(txt, ML, y, { width: W });
+        y += h + 3;
+      });
+      linea();
+    }
 
     // Pie RIMPE
     doc.fontSize(6).font('Helvetica-Bold').fillColor('#000000')
@@ -764,6 +805,8 @@ router.put('/:id', async (req, res) => {
       throw errAsiento;
     }
 
+    let detallesNota = detalles;
+    let infoAdicionalNota = null;
     const actualizada = await prisma.$transaction(async (tx) => {
       // Revertir efecto de inventario/caja de los datos ANTERIORES
       await aplicarMovimientosVentaDesdeDetalles({
@@ -772,6 +815,15 @@ router.put('/:id', async (req, res) => {
         referencia: nota.numeroNota, metadata: { notaVentaId: nota.id, edicion: true },
         revertir: true,
       });
+      // Equipos (IMEI/serie): los de la versión anterior vuelven a stock y
+      // se validan/venden los de la nueva — dentro de la misma transacción.
+      await revertirVentaSeries(tx, {
+        empresaId: req.empresa.id, detalles: nota.detalles || [],
+        documentoTipo: 'NOTA_VENTA', documentoId: nota.id, numero: nota.numeroNota,
+        usuarioId: req.usuario.id, motivo: 'Edición de la nota de venta',
+      });
+      const seriesVenta = await prepararSeriesVenta(tx, req.empresa.id, detalles, { config: await getConfigSRI(req.empresa.id), fecha: fechaDoc });
+      detallesNota = seriesVenta.detalles;
       if (Number(nota.total) > 0) {
         for (const pago of pagosAnteriores) {
           await registrarMovimientoCaja({
@@ -791,9 +843,18 @@ router.put('/:id', async (req, res) => {
       // Aplicar efecto de inventario/caja de los datos NUEVOS
       await aplicarMovimientosVentaDesdeDetalles({
         tx, empresaId: req.empresa.id, usuarioId: req.usuario.id,
-        detalles, tipoDocumento: 'NOTA_VENTA',
+        detalles: detallesNota, tipoDocumento: 'NOTA_VENTA',
         referencia: nota.numeroNota, metadata: { notaVentaId: nota.id, edicion: true },
       });
+      if (seriesVenta.hayEquipos) {
+        await aplicarVentaSeries(tx, {
+          empresaId: req.empresa.id, detalles: detallesNota,
+          documentoTipo: 'NOTA_VENTA', documentoId: nota.id, numero: nota.numeroNota,
+          fecha: fechaDoc, clienteId, comprador: { identificacion, razonSocial },
+          usuarioId: req.usuario.id,
+        });
+      }
+      infoAdicionalNota = seriesVenta.camposAdicionales.length ? seriesVenta.camposAdicionales : null;
       if (total > 0) {
         for (const pago of pagosNuevos) {
           await registrarMovimientoCaja({
@@ -821,7 +882,8 @@ router.put('/:id', async (req, res) => {
           telefono: telefono?.trim() || null,
           clienteId: clienteId ? parseInt(clienteId, 10) : null,
           subtotal, totalDescuento, total,
-          detalles,
+          detalles: detallesNota,
+          infoAdicional: infoAdicionalNota === null ? Prisma.DbNull : infoAdicionalNota,
           formaPago: formaPagoFinal,
           // Con un solo pago no-efectivo también hay que persistir el
           // desglose (aunque no sea "mixto") — si no, se pierde el bancoId y
@@ -852,6 +914,9 @@ router.put('/:id', async (req, res) => {
     res.json({ success: true, data: actualizada, mensaje: 'Nota de venta actualizada correctamente' });
   } catch (err) {
     console.error('Error editar nota de venta:', err);
+    if (err instanceof ErrorEquipos) {
+      return res.status(err.status || 400).json({ success: false, mensaje: err.message });
+    }
     if (/Stock insuficiente|Producto no encontrado/.test(err.message || '')) {
       return res.status(400).json({ success: false, mensaje: err.message });
     }
@@ -914,6 +979,12 @@ router.post('/', checkLimiteNotasVenta, async (req, res) => {
       return res.status(errPago.status || 400).json({ success: false, mensaje: errPago.message });
     }
 
+    // Módulo Equipos (fase 1): RCVRCD Art. 21 num. 1 — la nota de venta
+    // también debe consignar el IMEI/serie de los bienes identificados.
+    const fechaVentaEquipos = fechaEmision ? new Date(fechaEmision) : new Date();
+    const seriesVenta = await prepararSeriesVenta(prisma, req.empresa.id, detalles, { config, fecha: fechaVentaEquipos });
+    const detallesNota = seriesVenta.detalles;
+
     // Siguiente secuencial para esta empresa (respeta secuencial inicial configurado)
     const ultimo = await prisma.notas_venta.findFirst({
       where: { empresaId: req.empresa.id },
@@ -949,7 +1020,8 @@ router.post('/', checkLimiteNotasVenta, async (req, res) => {
           subtotal,
           totalDescuento,
           total,
-          detalles,
+          detalles: detallesNota,
+          ...(seriesVenta.camposAdicionales.length ? { infoAdicional: seriesVenta.camposAdicionales } : {}),
           formaPago: formaPagoFinal,
           // Con un solo pago no-efectivo también hay que persistir el
           // desglose (aunque no sea "mixto") — si no, se pierde el bancoId y
@@ -966,11 +1038,25 @@ router.post('/', checkLimiteNotasVenta, async (req, res) => {
         tx,
         empresaId: req.empresa.id,
         usuarioId: req.usuario.id,
-        detalles,
+        detalles: detallesNota,
         tipoDocumento: 'NOTA_VENTA',
         referencia: numeroNota,
         metadata: { notaVentaId: creada.id },
       });
+
+      if (seriesVenta.hayEquipos) {
+        await aplicarVentaSeries(tx, {
+          empresaId: req.empresa.id,
+          detalles: detallesNota,
+          documentoTipo: 'NOTA_VENTA',
+          documentoId: creada.id,
+          numero: numeroNota,
+          fecha: fechaDoc,
+          clienteId,
+          comprador: { identificacion, razonSocial },
+          usuarioId: req.usuario.id,
+        });
+      }
 
       for (const pago of pagosNuevos) {
         await registrarMovimientoCaja({
@@ -1038,6 +1124,9 @@ router.post('/', checkLimiteNotasVenta, async (req, res) => {
     }
   } catch (err) {
     console.error('Error crear nota de venta:', err);
+    if (err instanceof ErrorEquipos) {
+      return res.status(err.status || 400).json({ success: false, mensaje: err.message });
+    }
     if (/Stock insuficiente|Producto no encontrado/.test(err.message || '')) {
       return res.status(400).json({ success: false, mensaje: err.message });
     }
@@ -1118,6 +1207,12 @@ router.put('/:id/anular', async (req, res) => {
         referencia: nota.numeroNota,
         metadata: { notaVentaId: nota.id, anulado: true },
         revertir: true,
+      });
+
+      await revertirVentaSeries(tx, {
+        empresaId: req.empresa.id, detalles: nota.detalles || [],
+        documentoTipo: 'NOTA_VENTA', documentoId: nota.id, numero: nota.numeroNota,
+        usuarioId: req.usuario.id, motivo: motivo || 'Anulada por el usuario',
       });
 
       const pagosOriginales = Array.isArray(nota.pagos) && nota.pagos.length

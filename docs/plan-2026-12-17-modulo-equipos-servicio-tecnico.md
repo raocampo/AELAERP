@@ -1,8 +1,10 @@
 # Plan: Módulo "Equipos y Servicio Técnico"
 
-> **Estado (2026-12-18): fases 0, 2 y 3 implementadas**, activables por empresa
-> como el módulo Restaurante. Ver `pendientes-2026-12-18-modulo-equipos-servicio-tecnico.md`.
-> Pendientes: fase 1 (series en compras/ventas e IMEI en el XML), fase 4 y fase 5.
+> **Estado (2026-12-18): fases 0, 1, 2 y 3 implementadas**, activables por empresa
+> como el módulo Restaurante. Ver `pendientes-2026-12-18-modulo-equipos-servicio-tecnico.md`
+> y `pendientes-2026-12-18-fase1-imei-compras-ventas.md` (fase 1: IMEI en compras y
+> ventas, garantía en la factura; quedan la NC parcial y el buzón).
+> Pendientes: fase 4 y fase 5.
 
 ## 1. Origen y objetivo
 

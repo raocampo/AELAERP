@@ -12,6 +12,7 @@ const { proteger, autorizarPermiso } = require('../middleware/auth');
 const { requiereModulo } = require('../middleware/modulos');
 const eq = require('../utils/equipos');
 const { tienePermiso } = require('../utils/roles');
+const { registrarSeriesCompra } = require('../utils/equiposVenta');
 
 router.use(proteger);
 router.use(requiereModulo('equiposHabilitado'));
@@ -214,6 +215,111 @@ router.get('/buscar', autorizarPermiso(P_VER), async (req, res) => {
 router.get('/validar-imei', autorizarPermiso(P_VER), (req, res) => {
   const valor = eq.normalizarIdentificador(req.query.valor, 'imei');
   res.json({ success: true, data: { valor, valido: eq.imeiValido(valor) } });
+});
+
+// GET /api/equipos/disponibles?productoId=&codigo=&q= — unidades en stock
+// para elegir el IMEI/serie al vender (POS, factura, nota de venta).
+router.get('/disponibles', autorizarPermiso(P_VER), async (req, res) => {
+  try {
+    const empresaId = req.empresa.id;
+    let productoId = parseInt(req.query.productoId, 10) || null;
+    const codigo = String(req.query.codigo || '').trim().toUpperCase();
+    if (!productoId && codigo) {
+      const prod = await prisma.productos_servicios.findFirst({ where: { empresaId, codigoPrincipal: codigo }, select: { id: true } });
+      productoId = prod?.id || null;
+    }
+    const q = String(req.query.q || '').trim();
+    const where = {
+      empresaId,
+      propietario: 'EMPRESA',
+      estado: { in: ['EN_STOCK', 'RESERVADO'] },
+      ...(productoId ? { productoId } : {}),
+      ...(q ? { OR: [
+        { identificadorPrincipal: { contains: q.toUpperCase() } },
+        { idents: { some: { valor: { contains: q.toUpperCase() } } } },
+        { modelo: { contains: q, mode: 'insensitive' } },
+      ] } : {}),
+    };
+    const data = await prisma.equipos.findMany({
+      where,
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      take: 200,
+      select: {
+        id: true, identificadorPrincipal: true, marca: true, modelo: true, condicion: true, grado: true,
+        estado: true, productoId: true, atributos: true,
+        idents: { select: { tipo: true, valor: true } },
+        tipo: { select: { id: true, nombre: true, garantiaMesesNuevo: true, garantiaMesesReacond: true } },
+      },
+    });
+    res.json({ success: true, data });
+  } catch (error) {
+    responderError(res, error, 'GET /equipos/disponibles:');
+  }
+});
+
+// GET /api/equipos/productos-serie — códigos de los productos que se venden
+// con IMEI/serie (las pantallas de venta muestran el botón IMEI en esas líneas,
+// también cuando la línea viene de una proforma o de una copia).
+router.get('/productos-serie', autorizarPermiso(P_VER), async (req, res) => {
+  try {
+    const data = await prisma.productos_servicios.findMany({
+      where: { empresaId: req.empresa.id, controlSerie: true },
+      select: { id: true, codigoPrincipal: true },
+    });
+    res.json({ success: true, data });
+  } catch (error) {
+    responderError(res, error, 'GET /equipos/productos-serie:');
+  }
+});
+
+// GET /api/equipos/compra/:compraId — unidades registradas desde una compra.
+router.get('/compra/:compraId', autorizarPermiso(P_VER), async (req, res) => {
+  try {
+    const compraId = parseInt(req.params.compraId, 10);
+    if (!compraId) throw new eq.ErrorEquipos('Compra no válida');
+    const data = await prisma.equipos.findMany({
+      where: { empresaId: req.empresa.id, compraId },
+      orderBy: [{ compraLinea: 'asc' }, { id: 'asc' }],
+      select: {
+        id: true, compraLinea: true, identificadorPrincipal: true, estado: true, condicion: true, grado: true,
+        idents: { select: { tipo: true, valor: true } },
+      },
+    });
+    res.json({ success: true, data });
+  } catch (error) {
+    responderError(res, error, 'GET /equipos/compra/:compraId:');
+  }
+});
+
+// POST /api/equipos/ingreso-compra — registra los IMEI/series de una línea
+// de compra: { compraId, lineaIndex, series: ['IMEI1 / IMEI2', ...],
+// condicion?, grado?, marca?, modelo?, equipoTipoId? }.
+router.post('/ingreso-compra', autorizarPermiso(P_GESTIONAR), async (req, res) => {
+  try {
+    const empresaId = req.empresa.id;
+    const compraId = parseInt(req.body?.compraId, 10);
+    const lineaIndex = parseInt(req.body?.lineaIndex, 10);
+    if (!compraId || !Number.isInteger(lineaIndex) || lineaIndex < 0) throw new eq.ErrorEquipos('Indique la compra y la línea');
+    const compra = await prisma.facturas_compra.findFirst({ where: { id: compraId, empresaId } });
+    if (!compra) throw new eq.ErrorEquipos('Compra no encontrada', 404);
+    const creados = await prisma.$transaction((tx) => registrarSeriesCompra(tx, {
+      empresaId,
+      compra,
+      lineaIndex,
+      series: req.body?.series,
+      datos: {
+        condicion: req.body?.condicion,
+        grado: req.body?.grado,
+        marca: req.body?.marca,
+        modelo: req.body?.modelo,
+        equipoTipoId: req.body?.equipoTipoId,
+      },
+      usuarioId: req.usuario.id,
+    }), { maxWait: 10000, timeout: 30000 });
+    res.status(201).json({ success: true, data: creados, mensaje: `${creados.length} equipo(s) registrado(s)` });
+  } catch (error) {
+    responderError(res, error, 'POST /equipos/ingreso-compra:');
+  }
 });
 
 // GET /api/equipos/cuadre — unidades EN_STOCK por producto vs stockActual.

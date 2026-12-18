@@ -35,6 +35,8 @@ const FORM_INICIAL = {
   imagenMenuUrl: '',
   visibleEnMenu: false,
   ordenMenu: 0,
+  controlSerie: false,
+  equipoTipoId: '',
 };
 
 const MOVIMIENTO_INICIAL = {
@@ -106,6 +108,17 @@ export default function GestionProductos({ initialTab = 'catalogo' }) {
   const busquedaInicial = useRef(busqueda);
 
   const inventarioActivo = Boolean(sistema?.inventarioHabilitado);
+  // Módulo Equipos (fase 1): productos que se venden por unidad con IMEI/serie.
+  const equiposActivo = Boolean(sistema?.equiposHabilitado);
+  const [tiposEquipo, setTiposEquipo] = useState([]);
+  useEffect(() => {
+    if (!equiposActivo) return undefined;
+    let vivo = true;
+    api.get('/equipos/tipos')
+      .then((r) => { if (vivo) setTiposEquipo((r.data?.data || []).filter((t) => t.activo !== false)); })
+      .catch(() => {});
+    return () => { vivo = false; };
+  }, [equiposActivo]);
 
   const cargar = useCallback(async ({ busquedaActual = '' } = {}) => {
     setCargando(true);
@@ -227,6 +240,8 @@ export default function GestionProductos({ initialTab = 'catalogo' }) {
       imagenMenuUrl: producto.imagenMenuUrl || '',
       visibleEnMenu: Boolean(producto.visibleEnMenu),
       ordenMenu: producto.ordenMenu ?? 0,
+      controlSerie: Boolean(producto.controlSerie),
+      equipoTipoId: producto.equipoTipoId ?? '',
     });
     setCampoLector(null);
     setModalProducto(true);
@@ -1056,6 +1071,33 @@ export default function GestionProductos({ initialTab = 'catalogo' }) {
                 <input type="checkbox" checked={form.activo} onChange={(e) => setForm((prev) => ({ ...prev, activo: e.target.checked }))} />
                 <span>Producto activo</span>
               </label>
+
+              {equiposActivo && (
+                <div className="prod-menu-digital full">
+                  <h3>Equipos (IMEI / serie)</h3>
+                  <label className="prod-check full">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(form.controlSerie)}
+                      onChange={(e) => setForm((prev) => ({ ...prev, controlSerie: e.target.checked }))}
+                    />
+                    <span>Se vende con IMEI / número de serie (celulares, laptops, electrodomésticos)</span>
+                  </label>
+                  {form.controlSerie && (
+                    <label className="full">
+                      <span>Tipo de equipo (identificadores y garantía)</span>
+                      <select value={form.equipoTipoId ?? ''} onChange={(e) => setForm((prev) => ({ ...prev, equipoTipoId: e.target.value }))}>
+                        <option value="">— Elegir —</option>
+                        {tiposEquipo.map((t) => <option key={t.id} value={t.id}>{t.nombre}</option>)}
+                      </select>
+                      <small>
+                        Al vender se pedirá el IMEI/serie de cada unidad y se imprimirá en la factura con la garantía
+                        (Reglamento de Comprobantes de Venta, Art. 19). Las unidades se registran desde la compra.
+                      </small>
+                    </label>
+                  )}
+                </div>
+              )}
 
               {sistema?.restauranteHabilitado && (
                 <div className="prod-menu-digital full">

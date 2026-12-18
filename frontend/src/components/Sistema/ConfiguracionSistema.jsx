@@ -80,6 +80,7 @@ const FORM_INICIAL = {
     garantiaServicioDias: 30,
     diasAbandono: 90,
     terminosRecepcion: '',
+    textoGarantiaFactura: '',
   },
 };
 
@@ -526,6 +527,19 @@ export default function ConfiguracionSistema() {
                 <textarea rows={5} value={opcEquipos.terminosRecepcion}
                   onChange={(e) => actualizarEquipos('terminosRecepcion', e.target.value)} />
               </label>
+              {opcEquipos.garantiasHabilitado && (
+                <label className="syscfg-field">
+                  <span>Garantía impresa en la factura / nota de venta de equipos (máx. 300 caracteres)</span>
+                  <textarea rows={3} maxLength={300} value={opcEquipos.textoGarantiaFactura || ''}
+                    onChange={(e) => actualizarEquipos('textoGarantiaFactura', e.target.value)} />
+                  <small>
+                    Va en la Información Adicional del comprobante. {'{empresa}'} y {'{direccion}'} se reemplazan por su
+                    nombre comercial y la dirección del establecimiento. La Ley de Defensa del Consumidor (Art. 11) pide
+                    decir quién la otorga, qué cubre, el plazo y dónde se hace efectiva. El plazo de cada equipo
+                    (meses) sale del tipo de equipo y se imprime junto al IMEI. {(opcEquipos.textoGarantiaFactura || '').length}/300
+                  </small>
+                </label>
+              )}
             </div>
           )}
         </section>

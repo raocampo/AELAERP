@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import api from '../../services/api';
 import { useAuth } from '../../context/useAuth';
 import { parseFechaLocal, formatFechaHora } from '../../utils/fecha';
+import RegistrarSeriesCompra from '../Equipos/RegistrarSeriesCompra';
 import './DetalleCompra.css';
 
 const FORMAS_PAGO = {
@@ -99,6 +100,30 @@ export default function DetalleCompra() {
   const [itemPvpUtilidad, setItemPvpUtilidad] = useState('');
   const [itemPvpPvp, setItemPvpPvp] = useState('');
   const [guardandoItemPvp, setGuardandoItemPvp] = useState(false);
+
+  // Módulo Equipos (fase 1): IMEI/series de las líneas de celulares/equipos.
+  const equiposActivo = Boolean(sistema?.equiposHabilitado);
+  const [productosSerie, setProductosSerie] = useState(new Set()); // ids de productos con control de serie
+  const [unidadesCompra, setUnidadesCompra] = useState([]);
+  const [lineaSeriesCompra, setLineaSeriesCompra] = useState(null);
+  const cargarUnidadesCompra = async () => {
+    if (!equiposActivo) return;
+    try {
+      const r = await api.get(`/equipos/compra/${id}`);
+      setUnidadesCompra(r.data?.data || []);
+    } catch { /* el detalle de la compra se muestra igual */ }
+  };
+  useEffect(() => {
+    if (!equiposActivo) return undefined;
+    let vivo = true;
+    api.get('/equipos/productos-serie')
+      .then((r) => { if (vivo) setProductosSerie(new Set((r.data?.data || []).map((p) => p.id))); })
+      .catch(() => {});
+    api.get(`/equipos/compra/${id}`)
+      .then((r) => { if (vivo) setUnidadesCompra(r.data?.data || []); })
+      .catch(() => {});
+    return () => { vivo = false; };
+  }, [equiposActivo, id]);
 
   // Modal cuenta contable de gasto
   const [modalCuenta, setModalCuenta] = useState(false);
@@ -1012,6 +1037,20 @@ export default function DetalleCompra() {
                         ✏️
                       </button>
                     )}
+                    {equiposActivo && (productosSerie.has(detalle.productoId) || unidadesCompra.some((u) => u.compraLinea === index)) && (() => {
+                      const registradas = unidadesCompra.filter((u) => u.compraLinea === index && u.estado !== 'BAJA').length;
+                      const total = Math.floor((Number(detalle.cantidad) || 0) * Math.max(1, parseInt(detalle.unidadesPorPaquete ?? 1, 10) || 1));
+                      if (compra.anulada && !registradas) return null;
+                      return (
+                        <button type="button"
+                          className={registradas >= total ? 'btn-secondary' : 'btn-primary'}
+                          style={{ marginLeft: 4, padding: '2px 8px', fontSize: '.8rem', whiteSpace: 'nowrap' }}
+                          title="Registrar el IMEI / serie de cada unidad de esta línea"
+                          onClick={() => setLineaSeriesCompra(index)}>
+                          IMEI {registradas}/{total}
+                        </button>
+                      );
+                    })()}
                   </td>
                 </tr>
               ))}
@@ -1129,6 +1168,17 @@ export default function DetalleCompra() {
           </div>
         )}
       </section>
+
+      {lineaSeriesCompra !== null && (
+        <RegistrarSeriesCompra
+          compraId={compra.id}
+          lineaIndex={lineaSeriesCompra}
+          linea={detalles[lineaSeriesCompra]}
+          unidades={unidadesCompra.filter((u) => u.compraLinea === lineaSeriesCompra)}
+          onCerrar={() => setLineaSeriesCompra(null)}
+          onListo={() => { setLineaSeriesCompra(null); cargarUnidadesCompra(); }}
+        />
+      )}
     </div>
   );
 }

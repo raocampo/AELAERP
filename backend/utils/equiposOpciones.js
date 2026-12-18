@@ -14,6 +14,12 @@ const TERMINOS_RECEPCION_DEFAULT = [
   'Los equipos no retirados en el plazo indicado después del aviso de "listo" podrán considerarse abandonados según la ley.',
 ].join('\n');
 
+// Texto del campo "Garantia" en la Información Adicional de la factura
+// (máx. 300 caracteres, Ficha Técnica 9.11). LODC Art. 11: la garantía debe
+// decir quién la otorga, qué cubre, condiciones y dónde se hace efectiva.
+// {empresa} y {direccion} se reemplazan al emitir.
+const TEXTO_GARANTIA_FACTURA_DEFAULT = 'Otorgada por {empresa} por defectos de fábrica, en el plazo indicado en cada equipo. No cubre golpes, humedad, pantalla rota, manipulación de terceros ni daños eléctricos. Válida en {direccion} con esta factura.';
+
 const OPCIONES_DEFAULT = Object.freeze({
   rubro: 'celulares',
   tallerHabilitado: true,
@@ -22,6 +28,7 @@ const OPCIONES_DEFAULT = Object.freeze({
   garantiaServicioDias: 30,
   diasAbandono: 90,
   terminosRecepcion: TERMINOS_RECEPCION_DEFAULT,
+  textoGarantiaFactura: TEXTO_GARANTIA_FACTURA_DEFAULT,
 });
 
 function entero(valor, fallback, min, max) {
@@ -52,6 +59,9 @@ function normalizarOpcionesEquipos(valor) {
     garantiaServicioDias: entero(o.garantiaServicioDias, d.garantiaServicioDias, 0, 730),
     diasAbandono: entero(o.diasAbandono, d.diasAbandono, 1, 3650),
     terminosRecepcion: terminos,
+    textoGarantiaFactura: typeof o.textoGarantiaFactura === 'string' && o.textoGarantiaFactura.trim()
+      ? o.textoGarantiaFactura.trim().slice(0, 300)
+      : d.textoGarantiaFactura,
   };
 }
 
@@ -59,5 +69,6 @@ module.exports = {
   RUBROS,
   OPCIONES_DEFAULT,
   TERMINOS_RECEPCION_DEFAULT,
+  TEXTO_GARANTIA_FACTURA_DEFAULT,
   normalizarOpcionesEquipos,
 };

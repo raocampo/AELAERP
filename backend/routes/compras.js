@@ -23,6 +23,8 @@ const {
 } = require('../utils/importarComprasHistoricas');
 const { extraerIdentificacionReceptorXml } = require('../utils/buzon');
 const { necesitaRevisionCedula } = require('../utils/comprasFiscal');
+const { ErrorEquipos } = require('../utils/equipos');
+const { darDeBajaUnidadesCompra } = require('../utils/equiposVenta');
 const {
   construirWhereCompras, estadoDeclaracionCompra, ACCIONES_LOTE, MAX_LOTE, aplicarCambioLote,
 } = require('../utils/comprasFiltro');
@@ -1818,6 +1820,13 @@ router.patch('/:id/anular', async (req, res) => {
     const resumen = { inventarioRevertido: 0, cajaRevertida: false };
 
     await prisma.$transaction(async (tx) => {
+      // 0. Equipos con IMEI/serie registrados desde esta compra: si alguno ya
+      //    se vendió o salió del stock se bloquea; si no, pasan a BAJA y sus
+      //    IMEI quedan libres para registrarlos en la compra corregida.
+      resumen.equiposDadosDeBaja = await darDeBajaUnidadesCompra(tx, {
+        empresaId, compraId, usuarioId: req.usuario.id, motivo: `Compra anulada: ${motivo}`,
+      });
+
       // 1. Marcar como anulada
       await tx.facturas_compra.update({
         where: { id: compraId },
@@ -1899,6 +1908,9 @@ router.patch('/:id/anular', async (req, res) => {
     });
   } catch (error) {
     console.error('PATCH /compras/:id/anular:', error);
+    if (error instanceof ErrorEquipos) {
+      return res.status(error.status || 400).json({ success: false, mensaje: error.message });
+    }
     res.status(500).json({ success: false, mensaje: error.message || 'No se pudo anular la compra' });
   }
 });
@@ -2388,6 +2400,10 @@ router.delete('/:id', async (req, res) => {
     }
 
     await prisma.$transaction(async (tx) => {
+      // Equipos registrados desde esta compra (si no se anuló antes).
+      await darDeBajaUnidadesCompra(tx, {
+        empresaId, compraId, usuarioId: req.usuario.id, motivo: 'Compra eliminada',
+      });
       await tx.retenciones.deleteMany({ where: { compraId } });
       await tx.facturas_compra.delete({ where: { id: compraId } });
     });
@@ -2404,6 +2420,9 @@ router.delete('/:id', async (req, res) => {
     res.json({ success: true, mensaje: `Compra ${compra.numeroFactura} eliminada definitivamente` });
   } catch (error) {
     console.error('DELETE /compras/:id:', error);
+    if (error instanceof ErrorEquipos) {
+      return res.status(error.status || 400).json({ success: false, mensaje: error.message });
+    }
     res.status(500).json({ success: false, mensaje: error.message || 'No se pudo eliminar la compra' });
   }
 });

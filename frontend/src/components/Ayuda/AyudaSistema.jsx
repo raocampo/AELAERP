@@ -682,13 +682,27 @@ const SECCIONES = [
         <ul>
           <li>Cada unidad física tiene su ficha. <strong>Ningún IMEI o serie se puede repetir</strong>, tampoco el IMEI 2.</li>
           <li><strong>Stock propio:</strong> registra las unidades que tienes para la venta (con costo, condición, grado y el producto del catálogo). La opción "registrar otra unidad igual" agiliza la carga de varios equipos del mismo modelo.</li>
-          <li><strong>Vendido:</strong> en la ficha, <em>Cambiar estado → Vendido</em> registra el cliente y la fecha; la garantía se calcula sola según el tipo de equipo. La venta se emite como siempre (POS o factura).</li>
+          <li><strong>Vendido:</strong> lo normal es vender con el IMEI en el POS, la factura o la nota de venta (ver el punto 3): la unidad queda vendida sola. <em>Cambiar estado → Vendido</em> en la ficha queda para casos especiales.</li>
           <li><strong>Cuadre con inventario:</strong> compara las unidades "En stock" de cada producto con su stock.</li>
           <li>Busca por IMEI o serie con el lector de código de barras o con la cámara (📷).</li>
           <li>El <strong>historial</strong> muestra todo lo que le pasó al equipo: ingreso, venta, entradas al taller, diagnósticos, entregas y notas.</li>
         </ul>
 
-        <h4>3. Taller: órdenes de servicio</h4>
+        <h4>3. IMEI en compras y ventas, con garantía en la factura</h4>
+        <p>El <strong>Reglamento de Comprobantes de Venta (Art. 19 num. 2 y Art. 21 num. 1)</strong> exige que la factura y la nota de venta indiquen el <strong>número de serie</strong> de los bienes que lo tienen (el IMEI en los celulares). AELA lo pone en los <em>detalles adicionales</em> de cada ítem del comprobante electrónico (hasta 3 datos de 300 caracteres por ítem, según la ficha técnica del SRI).</p>
+        <ol>
+          <li><strong>Producto:</strong> en Gestión de Productos marca <em>"Se vende con IMEI / número de serie"</em> y elige el tipo de equipo.</li>
+          <li><strong>Compra:</strong> en el detalle de la compra, cada línea de ese producto tiene el botón <em>IMEI 0/N</em>. Escanea o escribe un IMEI por renglón (dos IMEI del mismo equipo, en el mismo renglón separados por "/"). Cada unidad queda en stock con el costo de la compra.</li>
+          <li><strong>Venta:</strong> al agregar el producto en el POS, la factura o la nota de venta se abre la ventana de IMEI: escanéalo o márcalo en la lista. En el POS también puedes <strong>escanear el IMEI directamente</strong> en el campo de código y se agrega el producto con ese IMEI. La cantidad de la línea es el número de IMEI elegidos.</li>
+          <li><strong>En el comprobante</strong> cada ítem lleva: <em>IMEI</em> (o <em>Serie</em>), <em>Garantía</em> ("12 meses, hasta 18/12/2027") y, si no es nuevo, <em>Condición</em> ("Reacondicionado grado A" — la Ley de Defensa del Consumidor, Art. 12, pide indicarlo en la factura). En la Información Adicional va el texto de la garantía: quién la otorga, qué cubre y dónde se hace efectiva (Art. 11). El texto se edita en <em>Configuración del sistema → Equipos</em>.</li>
+          <li><strong>Al emitir</strong> la unidad queda <em>Vendida</em> al cliente, con fecha y garantía, y el documento enlazado en su historial. Un mismo IMEI no se puede vender dos veces (ni desde dos cajas a la vez).</li>
+          <li><strong>Anular</strong> la factura o nota de venta devuelve la unidad a stock. Anular una compra da de baja sus unidades y libera los IMEI, salvo que alguna ya se haya vendido (entonces se bloquea).</li>
+        </ol>
+        <div className="ayuda-nota">
+          Sin el módulo activo, o en ventas sin equipos, el comprobante sale exactamente igual que antes.
+        </div>
+
+        <h4>4. Taller: órdenes de servicio</h4>
         <ol>
           <li><strong>Recibir equipo:</strong> cliente, equipo (búscalo por IMEI/serie o regístralo), falla, accesorios, estado físico y, si aplica, la clave de desbloqueo. Imprime el <strong>comprobante de recepción</strong> (dos copias) para que el cliente firme.</li>
           <li><strong>Diagnóstico y presupuesto:</strong> el técnico registra el diagnóstico, los repuestos (del catálogo) y la mano de obra. Con "Avisar por WhatsApp" se abre el mensaje listo para enviar.</li>

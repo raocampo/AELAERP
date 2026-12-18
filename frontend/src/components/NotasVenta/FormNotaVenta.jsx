@@ -16,6 +16,10 @@ import { requiereBanco } from '../../utils/formasPago';
 import { useBancos } from '../../hooks/useBancos';
 import BotonEscaner from '../shared/BotonEscaner';
 import { useLectorCodigo } from '../../context/useLectorCodigo';
+import { useAuth } from '../../context/useAuth';
+import SelectorSeries from '../Equipos/SelectorSeries';
+import { errorSeriesCarrito, lineaConSerie, seriesParaEnviar } from '../Equipos/seriesVenta';
+import { useCodigosConSerie } from '../Equipos/useCodigosConSerie';
 import './FormNotaVenta.css';
 
 const TIPOS_ID = [
@@ -75,6 +79,12 @@ export default function FormNotaVenta() {
 
   // ── Detalle ──────────────────────────────────────────────────────────────
   const [detalles, setDetalles] = useState([{ ...DETALLE_VACIO }]);
+  // Módulo Equipos (fase 1): IMEI/serie de cada celular/equipo vendido
+  // (RCVRCD Art. 21: también en la nota de venta).
+  const { sistema } = useAuth();
+  const moduloEquipos = Boolean(sistema?.equiposHabilitado);
+  const codigosSerie = useCodigosConSerie(moduloEquipos);
+  const [lineaSeries, setLineaSeries] = useState(null); // índice de la línea en el selector de IMEI
   const [busqProd,     setBusqProd]     = useState('');
   const [prodResults,  setProdResults]  = useState([]);
   const [prodDropOpen, setProdDropOpen] = useState(false);
@@ -167,6 +177,7 @@ export default function FormNotaVenta() {
               descuento:       String(d.descuento ?? 0),
               codigoPrincipal: d.codigoPrincipal || '',
               codigoAuxiliar:  d.codigoAuxiliar || '',
+              ...(Array.isArray(d.series) && d.series.length ? { controlSerie: true, series: d.series } : {}),
             }))
           : [{ ...DETALLE_VACIO }]);
         // Pagos mixtos (ej. notas creadas desde POS con 2+ formas de pago):
@@ -294,6 +305,10 @@ export default function FormNotaVenta() {
   // conversión desde el catálogo al descontar stock, nunca desde lo que
   // mande esta pantalla (ver utils/inventario.js).
   const agregarDesdeProducto = (prod, esPaquete = false) => {
+    // Celular/equipo con control de serie: la cantidad sale de los IMEI.
+    const conSerie = moduloEquipos && prod.controlSerie && !esPaquete;
+    const reemplaza = detalles.length === 1 && !detalles[0].descripcion && !detalles[0].precioUnitario;
+    if (conSerie) setLineaSeries(reemplaza ? 0 : detalles.length);
     setDetalles(prev => {
       // Si la única línea existente está totalmente vacía (estado inicial),
       // se reemplaza en vez de dejar una fila en blanco antes del producto.
@@ -308,6 +323,7 @@ export default function FormNotaVenta() {
         codigoPrincipal: prod.codigoPrincipal || '',
         codigoAuxiliar:  prod.codigoAuxiliar  || '',
         ...(esPaquete ? { esPaquete: true } : {}),
+        ...(conSerie ? { controlSerie: true, series: [], cantidad: '0' } : {}),
       }];
     });
     setBusqProd('');
@@ -350,6 +366,8 @@ export default function FormNotaVenta() {
     if (pagos.some((p) => requiereBanco({ formaPago: p.formaPago }) && !p.bancoId)) {
       return toast.error('Selecciona la cuenta bancaria para cada pago con transferencia, tarjeta o app móvil');
     }
+    const errorSeries = errorSeriesCarrito(detalles, moduloEquipos, codigosSerie);
+    if (errorSeries) return toast.error(errorSeries);
 
     setSubmitting(true);
     try {
@@ -369,6 +387,7 @@ export default function FormNotaVenta() {
           codigoAuxiliar:  d.codigoAuxiliar  || undefined,
           ...(d.esPaquete && { esPaquete: true }),
           ...(d.manual && d.crearEnCatalogo && { crearEnCatalogo: true }),
+          ...seriesParaEnviar(d),
         })),
         formaPago: pagos.length === 1 ? pagos[0].formaPago : 'Mixto',
         pagos: pagos.length > 1
@@ -517,6 +536,18 @@ export default function FormNotaVenta() {
               <CrearProductoRapido codigo={codigoNuevo} onCerrar={() => setCodigoNuevo(null)}
                 onCreado={(p) => { setCodigoNuevo(null); if (p) agregarDesdeProducto(p); }} />
             )}
+            {lineaSeries !== null && detalles[lineaSeries] && (
+              <SelectorSeries
+                linea={detalles[lineaSeries]}
+                onCerrar={() => setLineaSeries(null)}
+                onAceptar={(series) => {
+                  setDetalles(prev => prev.map((d, i) => (
+                    i === lineaSeries ? { ...d, controlSerie: true, series, cantidad: String(series.length) } : d
+                  )));
+                  setLineaSeries(null);
+                }}
+              />
+            )}
           </div>
 
           <div className="fnv-table-wrap">
@@ -555,9 +586,18 @@ export default function FormNotaVenta() {
                           placeholder="Descripción del producto/servicio" required />
                       </td>
                       <td>
-                        <input type="number" value={d.cantidad} min="0.01" step="0.01"
-                          onChange={e => actualizarDetalle(idx, 'cantidad', e.target.value)}
-                          style={{ width: 68, textAlign: 'center' }} />
+                        {moduloEquipos && !d.esPaquete && lineaConSerie(d, codigosSerie) ? (
+                          <button type="button" style={{ width: 68 }}
+                            className={(d.series || []).length && (d.series || []).length === Number(d.cantidad) ? 'btn-secondary' : 'btn-primary'}
+                            title={(d.series || []).join(', ') || 'Elegir IMEI/serie'}
+                            onClick={() => setLineaSeries(idx)}>
+                            {Number(d.cantidad) || 0} IMEI
+                          </button>
+                        ) : (
+                          <input type="number" value={d.cantidad} min="0.01" step="0.01"
+                            onChange={e => actualizarDetalle(idx, 'cantidad', e.target.value)}
+                            style={{ width: 68, textAlign: 'center' }} />
+                        )}
                       </td>
                       <td>
                         <input type="number" value={d.precioUnitario} min="0" step="0.000001"

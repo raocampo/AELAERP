@@ -114,6 +114,16 @@ function generarRecibo(doc, emp, ancho = 80, abrirCajon = false) {
     // Segunda línea con precio unitario
     const precUnit = `  $${Number(item.precioUnitario || 0).toFixed(2)} c/u`;
     add(linea(precUnit));
+    // IMEI/serie, garantía y condición de equipos (módulo Equipos), en
+    // trozos del ancho del papel.
+    const adicionales = Array.isArray(item.detallesAdicionales) ? item.detallesAdicionales.slice(0, 3) : [];
+    for (const ad of adicionales) {
+      if (!ad || !ad.nombre || !ad.valor) continue;
+      // Nombres sin tildes (IMEI, Serie, Garantia, Condicion): la impresora
+      // térmica no siempre trae la página de códigos con acentos.
+      const texto = `  ${ad.nombre}: ${ad.valor}`;
+      for (let i = 0; i < texto.length; i += chars) add(linea(texto.slice(i, i + chars)));
+    }
   }
 
   add(sep);

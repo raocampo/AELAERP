@@ -297,6 +297,30 @@ function _textoGranContribuyenteRide(doc, config, x, y, color) {
   return y + 10;
 }
 
+// <detallesAdicionales> de un ítem (Ficha Técnica, tabla 12 ítem 8: máximo
+// tres <detAdicional nombre valor/> de hasta 300 caracteres). Lo usa la venta
+// de equipos con IMEI/serie (RCVRCD Art. 19 num. 2: los bienes identificados
+// con número de serie deben consignarlo en la factura). Sin datos → [] y el
+// XML queda exactamente igual que antes.
+function _detallesAdicionalesValidos(lista) {
+  if (!Array.isArray(lista)) return [];
+  return lista
+    .map((d) => ({ nombre: t(d?.nombre), valor: t(d?.valor) }))
+    .filter((d) => d.nombre && d.valor)
+    .slice(0, 3)
+    .map((d) => ({ nombre: d.nombre.slice(0, 300), valor: d.valor.slice(0, 300) }));
+}
+
+// Campos extra de <infoAdicional> pedidos por el llamador (p. ej. la
+// "Garantia" de la venta de equipos). Máx. 300 caracteres por campo.
+function _camposAdicionalesExtra(lista) {
+  if (!Array.isArray(lista)) return [];
+  return lista
+    .map((c) => ({ nombre: t(c?.nombre), valor: t(c?.valor) }))
+    .filter((c) => c.nombre && c.valor)
+    .map((c) => ({ nombre: c.nombre.slice(0, 300), valor: c.valor.slice(0, 300) }));
+}
+
 function _agregarInfoAdicional(root, camposAd = [], config = null) {
   const campos = [..._campoGranContribuyente(config), ...camposAd, { nombre: 'RUC Proveedor', valor: RUC_PROVEEDOR_SISTEMA }];
   const infoAd = root.ele('infoAdicional');
@@ -381,6 +405,7 @@ function generarXMLFactura(data, config) {
       ivaTarifa:       tarifaDisplay,
       ivaBaseImponible: subtotalLineaFull.toFixed(2),
       ivaValor:        ivaLineaFull.toFixed(2),
+      detallesAdicionales: _detallesAdicionalesValidos(det.detallesAdicionales),
     };
   });
 
@@ -518,6 +543,12 @@ function generarXMLFactura(data, config) {
     detEle.ele('precioUnitario').txt(det.precioUnitario);
     detEle.ele('descuento').txt(det.descuento);
     detEle.ele('precioTotalSinImpuesto').txt(det.precioTotalSinImpuesto);
+    // XSD factura v1.1.0: <detallesAdicionales> va entre
+    // <precioTotalSinImpuesto> y <impuestos>; solo si hay datos.
+    if (det.detallesAdicionales && det.detallesAdicionales.length) {
+      const adEle = detEle.ele('detallesAdicionales');
+      det.detallesAdicionales.forEach((d) => adEle.ele('detAdicional', { nombre: d.nombre, valor: d.valor }));
+    }
     const impEle = detEle.ele('impuestos').ele('impuesto');
     impEle.ele('codigo').txt(det.ivaCodigo);
     impEle.ele('codigoPorcentaje').txt(det.ivaCodPct);
@@ -534,6 +565,10 @@ function generarXMLFactura(data, config) {
     if (direccionComprador)     camposAd.push({ nombre: 'Direccion',   valor: direccionComprador });
     if (data.vendedor)          camposAd.push({ nombre: 'Vendedor',    valor: data.vendedor });
     if (observaciones)          camposAd.push({ nombre: 'Observacion', valor: observaciones });
+    // Extras (p. ej. "Garantia" en la venta de equipos). Ficha 9.11: máximo
+    // 15 <campoAdicional> en total, contando Gran Contribuyente y RUC Proveedor.
+    const maxExtras = Math.max(0, 15 - 1 - _campoGranContribuyente(config).length - camposAd.length);
+    camposAd.push(..._camposAdicionalesExtra(data.camposAdicionales).slice(0, maxExtras));
     _agregarInfoAdicional(root, camposAd, config);
   }
 
@@ -1517,7 +1552,10 @@ async function generarRIDEFactura(factura, configSri, outputPath, opciones = {})
       const desc     = Math.max(0, parseFloat(det.descuento) || 0);
       const ivaPct   = parseInt(det.ivaPorcentaje)    || 0;
       const tot      = (cant * prec - desc);
-      const descTexto = det.descripcion || '';
+      // IMEI/serie, garantía y condición del equipo (<detallesAdicionales>)
+      // debajo de la descripción, igual que en el XML.
+      const adicionales = _detallesAdicionalesValidos(det.detallesAdicionales);
+      const descTexto = [det.descripcion || '', ...adicionales.map((a) => `${({ Garantia: 'Garantía', Condicion: 'Condición' })[a.nombre] || a.nombre}: ${a.valor}`)].join('\n');
 
       // Alto dinámico: la Descripción puede tener bastante texto (concepto largo,
       // ej. contratos/planillas) y no debe solaparse con la fila siguiente.
@@ -1570,6 +1608,9 @@ async function generarRIDEFactura(factura, configSri, outputPath, opciones = {})
     if (factura.vendedor)           camposIA.push({ n: 'Vendedor',    v: factura.vendedor });
     if (factura.observaciones)      camposIA.push({ n: 'Observación', v: factura.observaciones });
     if (factura.placaVehiculo)      camposIA.push({ n: 'Placa Vehículo', v: factura.placaVehiculo });
+    // Campos extra guardados con la factura (p. ej. "Garantia" de equipos).
+    const extrasIA = Array.isArray(factura.infoAdicional) ? factura.infoAdicional : [];
+    _camposAdicionalesExtra(extrasIA).forEach((c) => camposIA.push({ n: c.nombre === 'Garantia' ? 'Garantía' : c.nombre, v: c.valor }));
     camposIA.push({ n: 'RUC Proveedor', v: RUC_PROVEEDOR_SISTEMA });
     }
 

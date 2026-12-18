@@ -296,6 +296,10 @@ model productos_servicios {
   imagenMenuUrl   String?  @db.Text
   visibleEnMenu   Boolean  @default(false)
   ordenMenu       Int      @default(0)
+  // Módulo Equipos (fase 1): se vende por unidad con IMEI/serie. Sin efecto
+  // mientras el módulo esté apagado en la empresa.
+  controlSerie    Boolean  @default(false)
+  equipoTipoId    Int?
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
@@ -478,6 +482,9 @@ model equipos {
   origen                 String    @default("INGRESO_MANUAL") @db.VarChar(30)
   fechaVenta             DateTime?
   garantiaHasta          DateTime?
+  // Fase 1: unidad ingresada desde una compra (compras.id + índice de línea).
+  compraId               Int?
+  compraLinea            Int?
   notas                  String?
   createdAt              DateTime  @default(now())
   updatedAt              DateTime  @default(now()) @updatedAt
@@ -491,6 +498,7 @@ model equipos {
 
   @@index([empresaId, estado])
   @@index([clienteId])
+  @@index([empresaId, compraId])
   @@map("equipos")
 }
 
@@ -1517,6 +1525,8 @@ model notas_venta {
   pagos               Json?
   fechaEmision        DateTime
   observaciones       String?
+  // Campos adicionales [{nombre, valor}] — p. ej. "Garantia" de equipos.
+  infoAdicional       Json?
   anulada             Boolean  @default(false)
   motivoAnulacion     String?
   pdfUrl              String?  @db.VarChar(500)

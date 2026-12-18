@@ -38,6 +38,7 @@ const { condicionComprasDeducibles } = require('../utils/comprasFiscal');
 const { requiereNCAutomaticaPorVentana, fechaLimiteAnulacionSri, MODOS_ANULACION } = require('../utils/anulacionFactura');
 const { validarIvaFactura } = require('../utils/ivaFactura');
 const { normalizarTelefonoContacto } = require('../utils/telefonoContacto');
+const { prepararSeriesVenta, aplicarVentaSeries, revertirVentaSeries } = require('../utils/equiposVenta');
 
 // Aplicar autenticación JWT a todas las rutas
 router.use(proteger);
@@ -1260,6 +1261,13 @@ async function emitirFacturaVentaInterno({ empresaId, usuario, tenantSlug, req, 
     // construcción del SRI llevan ese código en <codigoAuxiliar> de cada ítem.
     detallesFinales = await completarCodigoAuxiliarSri(prisma, empresaId, detallesFinales);
 
+    // Módulo Equipos (fase 1): IMEI/serie de cada unidad vendida en
+    // <detallesAdicionales> (RCVRCD Art. 19 num. 2) + garantía (LODC Art. 11).
+    // Se valida aquí, antes de reservar el secuencial. Sin módulo o sin
+    // equipos en la venta, los detalles quedan igual.
+    const seriesVenta = await prepararSeriesVenta(prisma, empresaId, detallesFinales, { config, fecha });
+    detallesFinales = seriesVenta.detalles;
+
     // Punto de venta que emite el documento — si no viene en el body (ej.
     // integraciones que no seleccionan punto de venta), cae al único
     // establecimiento/puntoEmision configurado en configuracion_sri.
@@ -1305,6 +1313,7 @@ async function emitirFacturaVentaInterno({ empresaId, usuario, tenantSlug, req, 
         detalles: detallesFinales, pagos, propina, observaciones,
         vendedor: usuario.nombre || null,
         placaVehiculo: placaVehiculoNormalizada,
+        camposAdicionales: seriesVenta.camposAdicionales,
       }, config));
 
       pagosFinales = pagos || [{ formaPago: 'Efectivo', total: totales.importeTotal }];
@@ -1345,8 +1354,23 @@ async function emitirFacturaVentaInterno({ empresaId, usuario, tenantSlug, req, 
           vendedor: usuario.nombre || null,
           placaVehiculo: placaVehiculoNormalizada,
           emisorId: usuario.id,
+          ...(seriesVenta.camposAdicionales.length ? { infoAdicional: seriesVenta.camposAdicionales } : {}),
         },
       });
+
+      if (seriesVenta.hayEquipos) {
+        await aplicarVentaSeries(tx, {
+          empresaId,
+          detalles: detallesFinales,
+          documentoTipo: 'FACTURA',
+          documentoId: creada.id,
+          numero: numeroFactura,
+          fecha,
+          clienteId,
+          comprador: { identificacion: identificacionComprador, razonSocial: razonSocialComprador },
+          usuarioId: usuario.id,
+        });
+      }
 
       await aplicarMovimientosVentaDesdeDetalles({
         tx,
@@ -1642,6 +1666,17 @@ router.post('/:id/anular', permitirAnularFacturacion, async (req, res) => {
         referencia: factura.numeroFactura,
         metadata: { facturaId: factura.id, anulado: true },
         revertir: true,
+      });
+
+      // Equipos vendidos con IMEI/serie vuelven a stock (módulo Equipos).
+      await revertirVentaSeries(tx, {
+        empresaId: req.empresa.id,
+        detalles: factura.detalles || [],
+        documentoTipo: 'FACTURA',
+        documentoId: factura.id,
+        numero: factura.numeroFactura,
+        usuarioId: req.usuario.id,
+        motivo,
       });
 
       // Revertir caja/bancos línea-por-línea, con el mismo desglose de pagos
