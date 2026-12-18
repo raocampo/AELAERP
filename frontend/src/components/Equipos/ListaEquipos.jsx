@@ -10,6 +10,8 @@ import { useAuth } from '../../context/useAuth';
 import { tienePermiso } from '../../utils/roles';
 import BotonEscaner from '../shared/BotonEscaner';
 import Badge from './Badge';
+import ComprasPendientesImei from './ComprasPendientesImei';
+import { useImeiPendientesCompras } from './useImeiPendientes';
 import { ESTADOS_EQUIPO, CONDICIONES, descripcionEquipo, fecha } from './equiposUtils';
 import './Equipos.css';
 
@@ -59,6 +61,8 @@ export default function ListaEquipos() {
   const [propietario, setPropietario] = useState('');
   const [cargando, setCargando] = useState(true);
   const [modal, setModal] = useState(null);
+  const puedeRegistrarCompras = puedeGestionar || tienePermiso(usuario?.rol, 'compras.gestionar', usuario?.permisosExtra);
+  const [pendientes, recargarPendientes] = useImeiPendientesCompras(puedeRegistrarCompras);
 
   const cargar = useCallback(() => {
     setCargando(true);
@@ -106,6 +110,16 @@ export default function ListaEquipos() {
         <div className="eqp-aviso info">
           Las unidades del stock se registran con su IMEI o serie desde <b>Compras</b> (botón «IMEI» en el detalle de la compra) o desde <b>Productos</b> (botón «IMEI» del producto, para el stock que ya tiene).
           Los equipos de los clientes se registran al crear la orden de servicio.
+        </div>
+      )}
+
+      {pendientes?.unidadesFaltantes > 0 && (
+        <div className="eqp-aviso eqp-fila" style={{ justifyContent: 'space-between', gap: 10 }}>
+          <span>
+            ⚠ <b>{pendientes.unidadesFaltantes}</b> equipo(s) de {pendientes.compras.length} compra(s) aún no tienen su IMEI / serie registrado
+            {pendientes.compras.some((c) => c.origen === 'BUZON_SRI') ? ' (incluye compras del buzón del SRI)' : ''}.
+          </span>
+          <button type="button" className="btn-primary" onClick={() => setModal('pendientes')}>Registrar IMEI</button>
         </div>
       )}
 
@@ -171,6 +185,12 @@ export default function ListaEquipos() {
       )}
 
       {modal === 'cuadre' && <ModalCuadre onCerrar={() => setModal(null)} />}
+      {modal === 'pendientes' && (
+        <ComprasPendientesImei
+          onCerrar={() => { setModal(null); recargarPendientes(); }}
+          onCambio={() => { cargar(); recargarPendientes(); }}
+        />
+      )}
     </div>
   );
 }

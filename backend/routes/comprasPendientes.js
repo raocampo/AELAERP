@@ -75,6 +75,7 @@ router.post('/:id/asignar', async (req, res) => {
     });
     if (!producto) return res.status(404).json({ success: false, mensaje: 'Producto no encontrado' });
 
+    let lineaIndex = null; // línea de la compra que quedó enlazada (para registrar sus IMEI)
     const resultado = await prisma.$transaction(async (tx) => {
       const compra = await tx.facturas_compra.findFirst({ where: { id: item.compraId, empresaId } });
 
@@ -138,9 +139,10 @@ router.post('/:id/asignar', async (req, res) => {
           ? compra.detalles
           : (typeof compra.detalles === 'string' ? JSON.parse(compra.detalles || '[]') : []);
         let sincronizado = false;
-        const detallesActualizados = detalles.map((d) => {
+        const detallesActualizados = detalles.map((d, i) => {
           if (!sincronizado && !d.productoId && d.codigoPrincipal === item.codigoPrincipal) {
             sincronizado = true;
+            lineaIndex = i;
             return { ...d, productoId: producto.id, inventariable: producto.inventariable, movimientoAplicado: Boolean(movimiento) };
           }
           return d;
@@ -162,6 +164,9 @@ router.post('/:id/asignar', async (req, res) => {
     res.json({
       success: true,
       data: resultado.actualizado,
+      // Módulo Equipos: si el producto se vende con IMEI, la pantalla ofrece
+      // registrar las series de esa línea de compra en ese momento.
+      equipos: producto.controlSerie && lineaIndex !== null ? { compraId: item.compraId, lineaIndex } : null,
       mensaje: resultado.movimientoAplicado
         ? 'Ítem asignado y stock actualizado correctamente'
         : 'Ítem marcado como resuelto, pero no se aplicó movimiento de inventario (inventario deshabilitado o producto no inventariable)',

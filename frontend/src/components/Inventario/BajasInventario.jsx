@@ -2,7 +2,7 @@
 // Circular NAC-DGECCGC26-00000006): registro que descuenta stock y genera el
 // asiento, datos de la declaración juramentada, acta PDF y documentos.
 // Reutiliza los componentes y estilos de Activos Fijos (prefijo af-).
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { Fragment, useState, useEffect, useCallback, useRef } from 'react';
 import api from '../../services/api';
 import { useAuth } from '../../context/useAuth';
 import { tienePermiso } from '../../utils/roles';
@@ -56,6 +56,51 @@ function CamposJustificacion({ form, set, destino }) {
   );
 }
 
+// ─── Unidades con IMEI / serie de una línea (módulo Equipos) ─────────────────
+function UnidadesBaja({ item, onCambiar }) {
+  const [filtro, setFiltro] = useState('');
+  if (!item.unidades) return <p className="af-ayuda">Cargando unidades…</p>;
+  const marcadas = new Set(item.equipos);
+  const marcar = (id, si) => {
+    const nuevo = new Set(marcadas);
+    if (si) nuevo.add(id); else nuevo.delete(id);
+    onCambiar([...nuevo]);
+  };
+  const texto = (u) => [u.identificadorPrincipal, ...(u.idents || []).map((x) => x.valor)].join(' ');
+  const visibles = item.unidades.filter((u) => !filtro.trim() || texto(u).toLowerCase().includes(filtro.trim().toLowerCase()));
+  const leer = (e) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    const v = filtro.trim();
+    if (!v) return;
+    const u = item.unidades.find((x) => texto(x).split(' ').includes(v));
+    if (u) { marcar(u.id, true); setFiltro(''); }
+  };
+  return (
+    <div className="bi-unidades">
+      <div className="bi-unidades-cab">
+        <strong>IMEI / series que salen:</strong> {marcadas.size} marcada(s) de {item.unidades.length} en stock
+        {item.sinRegistrar > 0 && <span className="af-ayuda"> · {cant(item.sinRegistrar)} unidad(es) del stock no tienen IMEI registrado y pueden salir sin marcar</span>}
+      </div>
+      {item.unidades.length > 6 && (
+        <input value={filtro} onChange={(e) => setFiltro(e.target.value)} onKeyDown={leer}
+          placeholder="Buscar o escanear el IMEI / serie (Enter = marcar)" className="bi-unidades-filtro" />
+      )}
+      {item.unidades.length === 0 ? <p className="af-ayuda">No hay unidades registradas en stock de este producto.</p> : (
+        <div className="bi-unidades-lista">
+          {visibles.map((u) => (
+            <label key={u.id} className={marcadas.has(u.id) ? 'marcada' : ''}>
+              <input type="checkbox" checked={marcadas.has(u.id)} onChange={(e) => marcar(u.id, e.target.checked)} />
+              <span className="af-codigo">{u.identificadorPrincipal}</span>
+              {u.condicion && u.condicion !== 'NUEVO' ? <small> {u.condicion.toLowerCase()}{u.grado ? ` ${u.grado}` : ''}</small> : null}
+            </label>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 // ─── Nueva baja ──────────────────────────────────────────────────────────────
 function FormNuevaBaja({ opciones, onClose, onSaved }) {
   const cuentas = useCuentasMovimiento();
@@ -82,13 +127,29 @@ function FormNuevaBaja({ opciones, onClose, onSaved }) {
   }, [busqueda]);
 
   const agregar = (p) => {
-    setItems((lista) => (lista.some((i) => i.productoId === p.id) ? lista : [...lista, {
+    // Con el módulo Equipos, los productos con IMEI / serie piden marcar las unidades.
+    const serie = Boolean(opciones.equipos && p.controlSerie);
+    if (items.some((i) => i.productoId === p.id)) { setBusqueda(''); setResultados([]); return; }
+    setItems((lista) => [...lista, {
       productoId: p.id, codigo: p.codigoPrincipal, nombre: p.nombre, stock: p.stockActual, costoUnitario: p.costoUnitario, cantidad: '', observacion: '',
-    }]));
+      serie, equipos: [], unidades: serie ? null : undefined, sinRegistrar: 0,
+    }]);
+    if (serie) {
+      api.get(`/inventario/bajas/unidades/${p.id}`)
+        .then((r) => setItems((lista) => lista.map((i) => (i.productoId === p.id
+          ? { ...i, unidades: r.data?.data?.unidades || [], sinRegistrar: r.data?.data?.sinRegistrar || 0 } : i))))
+        .catch(() => setItems((lista) => lista.map((i) => (i.productoId === p.id ? { ...i, unidades: [] } : i))));
+    }
     setBusqueda('');
     setResultados([]);
   };
   const cambiarItem = (id, campo, valor) => setItems((lista) => lista.map((i) => (i.productoId === id ? { ...i, [campo]: valor } : i)));
+  // Al marcar unidades, la cantidad sigue al número de marcadas (más las que salgan sin IMEI).
+  const cambiarUnidades = (id, equipos) => setItems((lista) => lista.map((i) => {
+    if (i.productoId !== id) return i;
+    const sinImeiAntes = Math.max(0, (Number(i.cantidad) || 0) - i.equipos.length);
+    return { ...i, equipos, cantidad: String(equipos.length + Math.min(sinImeiAntes, i.sinRegistrar)) };
+  }));
   const total = items.reduce((s, i) => s + Number(i.cantidad || 0) * i.costoUnitario, 0);
 
   const handleSubmit = async (e) => {
@@ -97,6 +158,17 @@ function FormNuevaBaja({ opciones, onClose, onSaved }) {
     if (!items.length) { setError('Agregue al menos un producto'); return; }
     const excedido = items.find((i) => Number(i.cantidad) > i.stock);
     if (excedido) { setError(`La cantidad de ${excedido.nombre} supera el stock (${cant(excedido.stock)})`); return; }
+    for (const i of items.filter((x) => x.serie)) {
+      const n = Number(i.cantidad);
+      if (!Number.isInteger(n)) { setError(`${i.nombre} se maneja por unidades: la cantidad debe ser un número entero`); return; }
+      if (n < i.equipos.length) { setError(`${i.nombre}: marcó ${i.equipos.length} unidades y la cantidad es ${n}`); return; }
+      if (n - i.equipos.length > i.sinRegistrar) {
+        setError(i.sinRegistrar > 0
+          ? `${i.nombre}: marque las unidades que salen (solo ${cant(i.sinRegistrar)} del stock no tienen IMEI registrado)`
+          : `${i.nombre}: marque qué unidades (IMEI / serie) se dan de baja`);
+        return;
+      }
+    }
     if (!window.confirm(`¿Registrar la baja por $${formatMoney(total)}? Se descontará el stock${opciones.contabilidad ? ' y se generará el asiento contable' : ''}.`)) return;
     setGuardando(true);
     try {
@@ -104,7 +176,7 @@ function FormNuevaBaja({ opciones, onClose, onSaved }) {
         ...form,
         cuentaGastoId: form.cuentaGastoId || null,
         cuentaInventarioId: form.cuentaInventarioId || null,
-        items: items.map((i) => ({ productoId: i.productoId, cantidad: i.cantidad, observacion: i.observacion })),
+        items: items.map((i) => ({ productoId: i.productoId, cantidad: i.cantidad, observacion: i.observacion, ...(i.serie ? { equipos: i.equipos } : {}) })),
       });
       onSaved(r.data?.mensaje || 'Baja registrada', r.data?.data?.baja?.id);
     } catch (err) {
@@ -162,11 +234,12 @@ function FormNuevaBaja({ opciones, onClose, onSaved }) {
                 <thead><tr><th>Producto</th><th className="num">Stock</th><th className="num">Cantidad</th><th className="num">Costo unit.</th><th className="num">Total</th><th>Observación</th><th /></tr></thead>
                 <tbody>
                   {items.map((i) => (
-                    <tr key={i.productoId}>
-                      <td><span className="af-codigo">{i.codigo}</span> {i.nombre}</td>
+                    <Fragment key={i.productoId}>
+                    <tr>
+                      <td><span className="af-codigo">{i.codigo}</span> {i.nombre}{i.serie && <small className="af-sub">Con IMEI / serie</small>}</td>
                       <td className="num">{cant(i.stock)}</td>
                       <td className="num">
-                        <input className="bi-cantidad" type="number" min="0.001" step="any" max={i.stock} value={i.cantidad}
+                        <input className="bi-cantidad" type="number" min={i.serie ? 1 : 0.001} step={i.serie ? 1 : 'any'} max={i.stock} value={i.cantidad}
                           onChange={(e) => cambiarItem(i.productoId, 'cantidad', e.target.value)} required />
                       </td>
                       <td className="num">{formatMoney(i.costoUnitario)}</td>
@@ -174,6 +247,12 @@ function FormNuevaBaja({ opciones, onClose, onSaved }) {
                       <td><input value={i.observacion} onChange={(e) => cambiarItem(i.productoId, 'observacion', e.target.value)} maxLength={300} placeholder="Opcional" /></td>
                       <td><button type="button" className="af-btn af-btn-link af-texto-peligro" onClick={() => setItems((l) => l.filter((x) => x.productoId !== i.productoId))} aria-label="Quitar">✕</button></td>
                     </tr>
+                    {i.serie && (
+                      <tr className="bi-fila-unidades">
+                        <td colSpan={7}><UnidadesBaja item={i} onCambiar={(eq) => cambiarUnidades(i.productoId, eq)} /></td>
+                      </tr>
+                    )}
+                    </Fragment>
                   ))}
                 </tbody>
                 <tfoot><tr><td colSpan={4}>Total al costo</td><td className="num">{formatMoney(total)}</td><td colSpan={2} /></tr></tfoot>
@@ -356,7 +435,7 @@ function DetalleBaja({ bajaId, opciones, puedeGestionar, onVolver, onToast }) {
             <thead><tr><th>Código</th><th>Producto</th><th className="num">Cantidad</th><th className="num">Costo unit.</th><th className="num">Total</th><th>Observación</th></tr></thead>
             <tbody>
               {baja.items.map((i) => (
-                <tr key={i.id}><td className="af-codigo">{i.codigo}</td><td>{i.nombre}</td><td className="num">{cant(i.cantidad)}</td><td className="num">{formatMoney(i.costoUnitario)}</td><td className="num">{formatMoney(i.total)}</td><td>{i.observacion || ''}</td></tr>
+                <tr key={i.id}><td className="af-codigo">{i.codigo}</td><td>{i.nombre}{Array.isArray(i.series) && i.series.length > 0 && <small className="af-sub">IMEI / serie: {i.series.map((s) => s.identificador).join(', ')}</small>}</td><td className="num">{cant(i.cantidad)}</td><td className="num">{formatMoney(i.costoUnitario)}</td><td className="num">{formatMoney(i.total)}</td><td>{i.observacion || ''}</td></tr>
               ))}
             </tbody>
           </table>

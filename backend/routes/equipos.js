@@ -14,6 +14,7 @@ const eq = require('../utils/equipos');
 const { tienePermiso } = require('../utils/roles');
 const { registrarSeriesCompra, identificadoresDesdeTexto } = require('../utils/equiposVenta');
 const taller = require('../utils/taller');
+const eqInv = require('../utils/equiposInventario');
 
 router.use(proteger);
 router.use(requiereModulo('equiposHabilitado'));
@@ -23,6 +24,9 @@ const P_GESTIONAR  = 'equipos.gestionar';
 const P_ADMIN      = 'equipos.administrar';
 // Registrar el equipo de un cliente que llega al taller.
 const P_REG_CLIENTE = ['equipos.gestionar', 'servicio.recepcion'];
+// Registrar los IMEI de una compra (también quien gestiona compras).
+const P_COMPRA_VER = [...P_VER, 'compras.gestionar'];
+const P_COMPRA     = ['equipos.gestionar', 'compras.gestionar'];
 
 function responderError(res, error, contexto) {
   if (error instanceof eq.ErrorEquipos) {
@@ -445,10 +449,18 @@ router.get('/factura/:facturaId', autorizarPermiso(P_VER), async (req, res) => {
 });
 
 // GET /api/equipos/compra/:compraId — unidades registradas desde una compra.
-router.get('/compra/:compraId', autorizarPermiso(P_VER), async (req, res) => {
+// Además devuelve `lineas`: las líneas de equipos de la compra (también las
+// del buzón sin producto enlazado) con unidades, registradas y faltantes.
+router.get('/compra/:compraId', autorizarPermiso(P_COMPRA_VER), async (req, res) => {
   try {
     const compraId = parseInt(req.params.compraId, 10);
     if (!compraId) throw new eq.ErrorEquipos('Compra no válida');
+    const compra = await prisma.facturas_compra.findFirst({
+      where: { id: compraId, empresaId: req.empresa.id },
+      select: { id: true, detalles: true, anulada: true },
+    });
+    if (!compra) throw new eq.ErrorEquipos('Compra no encontrada', 404);
+    const lineas = await eqInv.lineasSerieCompra(prisma, req.empresa.id, compra);
     const data = await prisma.equipos.findMany({
       where: { empresaId: req.empresa.id, compraId },
       orderBy: [{ compraLinea: 'asc' }, { id: 'asc' }],
@@ -457,16 +469,30 @@ router.get('/compra/:compraId', autorizarPermiso(P_VER), async (req, res) => {
         idents: { select: { tipo: true, valor: true } },
       },
     });
-    res.json({ success: true, data });
+    res.json({ success: true, data, lineas, anulada: Boolean(compra.anulada) });
   } catch (error) {
     responderError(res, error, 'GET /equipos/compra/:compraId:');
+  }
+});
+
+// GET /api/equipos/compras-pendientes?dias=365&origen=BUZON_SRI — compras con
+// líneas de equipos a las que les faltan IMEI/series (incluye las del buzón).
+router.get('/compras-pendientes', autorizarPermiso(P_COMPRA_VER), async (req, res) => {
+  try {
+    const data = await eqInv.comprasPendientesImei(prisma, req.empresa.id, {
+      dias: req.query.dias,
+      soloBuzon: req.query.origen === 'BUZON_SRI',
+    });
+    res.json({ success: true, data });
+  } catch (error) {
+    responderError(res, error, 'GET /equipos/compras-pendientes:');
   }
 });
 
 // POST /api/equipos/ingreso-compra — registra los IMEI/series de una línea
 // de compra: { compraId, lineaIndex, series: ['IMEI1 / IMEI2', ...],
 // condicion?, grado?, marca?, modelo?, equipoTipoId? }.
-router.post('/ingreso-compra', autorizarPermiso(P_GESTIONAR), async (req, res) => {
+router.post('/ingreso-compra', autorizarPermiso(P_COMPRA), async (req, res) => {
   try {
     const empresaId = req.empresa.id;
     const compraId = parseInt(req.body?.compraId, 10);
@@ -679,6 +705,18 @@ router.post('/:id/estado', autorizarPermiso(P_GESTIONAR), async (req, res) => {
         data.garantiaHasta = null;
       } else if (nuevo === 'BAJA') {
         tipoEvento = 'BAJA';
+        // Un equipo en stock de un producto inventariable se da de baja desde
+        // Inventario → Bajas de inventario (descuenta el stock, genera el
+        // asiento y el acta). Aquí solo cambiaría el estado y descuadraría.
+        if (actual.estado === 'EN_STOCK' && actual.productoId) {
+          const [cfg, prod] = await Promise.all([
+            tx.configuracion_sistema.findUnique({ where: { empresaId }, select: { inventarioHabilitado: true } }),
+            tx.productos_servicios.findFirst({ where: { id: actual.productoId, empresaId }, select: { inventariable: true } }),
+          ]);
+          if (cfg?.inventarioHabilitado && prod?.inventariable) {
+            throw new eq.ErrorEquipos('Este equipo cuenta en el stock del producto. Dé de baja desde Inventario → Bajas de inventario marcando esta unidad, para que el stock, el asiento y el acta cuadren.');
+          }
+        }
       }
       const eq2 = await tx.equipos.update({ where: { id }, data });
       await eq.registrarEvento(tx, { empresaId, equipoId: id, tipo: tipoEvento, usuarioId: req.usuario.id, detalle });

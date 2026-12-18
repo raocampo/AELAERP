@@ -49,6 +49,10 @@ function errorCliente(res, err, contexto) {
   if (err && err.constructor === Error && !err.code && err.message) {
     return res.status(400).json({ success: false, mensaje: err.message });
   }
+  // Errores del módulo Equipos (unidades con IMEI): traen su estado HTTP.
+  if (err?.status >= 400 && err.status < 500 && err.message) {
+    return res.status(err.status).json({ success: false, mensaje: err.message });
+  }
   console.error(contexto, err);
   return res.status(500).json({ success: false, mensaje: 'Error interno al procesar la baja de inventario' });
 }
@@ -117,6 +121,7 @@ router.get('/opciones', async (req, res) => {
       success: true,
       data: {
         causas: bi.CAUSAS, destinos: bi.DESTINOS, tiposAdjunto: bi.TIPOS_ADJUNTO, contabilidad,
+        equipos: Boolean(config?.equiposHabilitado),
         cuentas: contabilidad ? await bi.cuentasSugeridas({ db: db(req), empresaId: empresaId(req) }) : null,
       },
     });
@@ -131,11 +136,44 @@ router.get('/productos', async (req, res) => {
     const where = { empresaId: empresaId(req), inventariable: true, stockActual: { gt: 0 } };
     if (q) where.OR = [{ codigoPrincipal: { contains: q, mode: 'insensitive' } }, { nombre: { contains: q, mode: 'insensitive' } }, { codigoAuxiliar: { contains: q, mode: 'insensitive' } }];
     const productos = await db(req).productos_servicios.findMany({
-      where, select: { id: true, codigoPrincipal: true, nombre: true, stockActual: true, costoUnitario: true }, orderBy: { nombre: 'asc' }, take: 30,
+      where, select: { id: true, codigoPrincipal: true, nombre: true, stockActual: true, costoUnitario: true, controlSerie: true }, orderBy: { nombre: 'asc' }, take: 30,
     });
     res.json({ success: true, data: productos.map((p) => ({ ...p, stockActual: num(p.stockActual), costoUnitario: num(p.costoUnitario) })) });
   } catch (err) {
     errorCliente(res, err, 'GET /inventario/bajas/productos:');
+  }
+});
+
+// Unidades en stock (IMEI/serie) de un producto con control de serie, para
+// marcar cuáles salen en la baja (módulo Equipos).
+router.get('/unidades/:productoId', async (req, res) => {
+  try {
+    const empId = empresaId(req);
+    const productoId = toInt(req.params.productoId);
+    const producto = await db(req).productos_servicios.findFirst({
+      where: { id: productoId, empresaId: empId }, select: { id: true, nombre: true, stockActual: true, controlSerie: true },
+    });
+    if (!producto) return res.status(404).json({ success: false, mensaje: 'Producto no encontrado' });
+    const unidades = await db(req).equipos.findMany({
+      where: { empresaId: empId, productoId, propietario: 'EMPRESA', estado: 'EN_STOCK' },
+      select: {
+        id: true, identificadorPrincipal: true, condicion: true, grado: true, costo: true, createdAt: true,
+        idents: { select: { tipo: true, valor: true } },
+      },
+      orderBy: { id: 'asc' },
+      take: 2000,
+    });
+    const stock = Math.floor(num(producto.stockActual));
+    res.json({
+      success: true,
+      data: {
+        producto: { ...producto, stockActual: num(producto.stockActual) },
+        unidades: unidades.map((u) => ({ ...u, costo: u.costo == null ? null : num(u.costo) })),
+        sinRegistrar: Math.max(0, stock - unidades.length),
+      },
+    });
+  } catch (err) {
+    errorCliente(res, err, 'GET /inventario/bajas/unidades/:productoId:');
   }
 });
 

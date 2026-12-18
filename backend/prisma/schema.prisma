@@ -3030,6 +3030,8 @@ model bajas_inventario_items {
   total         Decimal @default(0) @db.Decimal(14, 2)
   observacion   String? @db.VarChar(300)
   movimientoId  Int?
+  /// Módulo Equipos: unidades dadas de baja [{ equipoId, identificador }]
+  series        Json?
 
   baja bajas_inventario @relation(fields: [bajaId], references: [id], onDelete: Cascade)
 

@@ -5,6 +5,9 @@ import api from '../../services/api';
 import AuthContext from '../../context/auth-context';
 import { formatFechaCorta, hoyLocal } from '../../utils/fecha';
 import DropZone from '../shared/DropZone';
+import { tienePermiso } from '../../utils/roles';
+import ComprasPendientesImei from '../Equipos/ComprasPendientesImei';
+import { useImeiPendientesCompras } from '../Equipos/useImeiPendientes';
 import './BuzonSRI.css';
 
 const TIPO_COLORES = {
@@ -168,7 +171,7 @@ async function consultarSriAutomatico(payload, onProgreso) {
 
 export default function BuzonSRI() {
   const navigate = useNavigate();
-  const { empresa } = useContext(AuthContext);
+  const { empresa, sistema, usuario } = useContext(AuthContext);
 
   const [tab, setTab] = useState('descarga');
   const [paso, setPaso] = useState(1);
@@ -238,6 +241,17 @@ export default function BuzonSRI() {
   const [cargandoHistorial, setCargandoHistorial] = useState(false);
 
   const [diagnostico, setDiagnostico]         = useState(null);
+
+  // Módulo Equipos: compras importadas con celulares/equipos sin IMEI.
+  const avisoImei = Boolean(sistema?.equiposHabilitado) && ['equipos.gestionar', 'compras.gestionar']
+    .some((p) => tienePermiso(usuario?.rol, p, usuario?.permisosExtra));
+  const [imeiPend, recargarImeiPend] = useImeiPendientesCompras(avisoImei);
+  const [modalImei, setModalImei] = useState(false);
+  const imeiBuzon = (imeiPend?.compras || []).filter((c) => c.origen === 'BUZON_SRI');
+  const unidadesImeiBuzon = imeiBuzon.reduce((s, c) => s + c.lineas.reduce((t, l) => t + l.faltan, 0), 0);
+  useEffect(() => {
+    if (dmResumen || resumenImport || resumenZip || resumenXml || txtResumen) recargarImeiPend();
+  }, [dmResumen, resumenImport, resumenZip, resumenXml, txtResumen, recargarImeiPend]);
   const [corrDiagnostico, setCorrDiagnostico] = useState(false);
 
 
@@ -687,6 +701,19 @@ export default function BuzonSRI() {
           </button>
         </div>
       </div>
+
+      {unidadesImeiBuzon > 0 && (
+        <div className="buzon-aviso-imei" style={{
+          display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap',
+          padding: '10px 12px', borderRadius: 10, background: '#fef3c7', color: '#92400e', marginBottom: 12,
+        }}>
+          <span>📱 <b>{unidadesImeiBuzon}</b> equipo(s) de {imeiBuzon.length} compra(s) importada(s) del buzón aún no tienen su IMEI / serie registrado.</span>
+          <button type="button" className="btn-primary" onClick={() => setModalImei(true)}>Registrar IMEI</button>
+        </div>
+      )}
+      {modalImei && (
+        <ComprasPendientesImei onCerrar={() => { setModalImei(false); recargarImeiPend(); }} onCambio={recargarImeiPend} />
+      )}
 
       {diagnostico && (
         <div className="buzon-diagnostico">

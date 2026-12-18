@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import api from '../../services/api';
+import { useAuth } from '../../context/useAuth';
+import { RegistrarSeriesCompraLinea } from '../Equipos/RegistrarSeriesCompra';
 import { parseFechaLocal } from '../../utils/fecha';
 import { adivinarUnidadesDesdeNombre } from '../../utils/adivinarPaquete';
 import './ListaCompras.css';
@@ -64,7 +66,7 @@ function ModalAsignar({ item, productoPreseleccionado, onClose, onAsignado }) {
         recordarCodigo,
       });
       toast.success(res.data?.mensaje || 'Ítem asignado correctamente');
-      onAsignado();
+      onAsignado(res.data?.equipos || null);
     } catch (err) {
       toast.error(err.response?.data?.mensaje || 'Error al asignar el ítem');
     } finally {
@@ -248,6 +250,10 @@ export default function ObsequiosPendientes() {
   const [loading, setLoading] = useState(true);
   const [modalAsignar, setModalAsignar] = useState(null);
   const [modalCrear, setModalCrear] = useState(null);
+  // Módulo Equipos: al asignar un producto que se vende con IMEI se ofrece
+  // registrar las series de esa línea de la compra en ese momento.
+  const { sistema } = useAuth();
+  const [lineaImei, setLineaImei] = useState(null);
 
   const cargar = () => {
     setLoading(true);
@@ -401,7 +407,11 @@ export default function ObsequiosPendientes() {
           item={modalAsignar}
           productoPreseleccionado={modalAsignar.__preseleccionar ? modalAsignar.productoSugerido : null}
           onClose={() => setModalAsignar(null)}
-          onAsignado={() => { setModalAsignar(null); cargar(); }}
+          onAsignado={(equipos) => {
+            setModalAsignar(null);
+            cargar();
+            if (equipos && sistema?.equiposHabilitado) setLineaImei(equipos);
+          }}
         />
       )}
       {modalCrear && (
@@ -409,6 +419,14 @@ export default function ObsequiosPendientes() {
           item={modalCrear}
           onClose={() => setModalCrear(null)}
           onCreado={() => { setModalCrear(null); cargar(); }}
+        />
+      )}
+      {lineaImei && (
+        <RegistrarSeriesCompraLinea
+          compraId={lineaImei.compraId}
+          lineaIndex={lineaImei.lineaIndex}
+          onCerrar={() => setLineaImei(null)}
+          onListo={() => setLineaImei(null)}
         />
       )}
     </div>

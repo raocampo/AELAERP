@@ -5,6 +5,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const sri = require('../utils/sri');
 const ev = require('../utils/equiposVenta');
+const eqInv = require('../utils/equiposInventario');
 const { imeiValido } = require('../utils/equipos');
 
 // ─── BD falsa en memoria ─────────────────────────────────────────────────────
@@ -68,7 +69,7 @@ function crearBD() {
   });
   const db = { tablas };
   for (const t of ['configuracion_sistema', 'productos_servicios', 'equipos', 'equipos_identificadores',
-    'equipos_eventos', 'equipos_tipos', 'clientes']) db[t] = modelo(t);
+    'equipos_eventos', 'equipos_tipos', 'clientes', 'facturas_compra', 'codigos_compra_alternos']) db[t] = modelo(t);
   return db;
 }
 
@@ -93,8 +94,8 @@ async function sembrar({ habilitado = true, opciones = {} } = {}) {
   await db.configuracion_sistema.create({ data: { empresaId: 1, equiposHabilitado: habilitado, equiposOpciones: opciones } });
   const tipo = await db.equipos_tipos.create({ data: { empresaId: 1, nombre: 'Celulares', garantiaMesesNuevo: 12, garantiaMesesReacond: 3,
     identificadores: [{ clave: 'imei1', etiqueta: 'IMEI 1', obligatorio: true, validacion: 'imei' }, { clave: 'imei2', etiqueta: 'IMEI 2', validacion: 'imei' }] } });
-  const prod = await db.productos_servicios.create({ data: { empresaId: 1, codigoPrincipal: 'A15', nombre: 'Samsung A15', controlSerie: true } });
-  const otro = await db.productos_servicios.create({ data: { empresaId: 1, codigoPrincipal: 'FUNDA', nombre: 'Funda', controlSerie: false } });
+  const prod = await db.productos_servicios.create({ data: { empresaId: 1, codigoPrincipal: 'A15', nombre: 'Samsung A15', controlSerie: true, activo: true } });
+  const otro = await db.productos_servicios.create({ data: { empresaId: 1, codigoPrincipal: 'FUNDA', nombre: 'Funda', controlSerie: false, activo: true } });
   const unidad = async (base, extra = {}) => {
     const v = imei(base);
     const e = await db.equipos.create({ data: { empresaId: 1, equipoTipoId: tipo.id, productoId: prod.id, identificadorPrincipal: v,
@@ -278,4 +279,93 @@ test('texto de garantía: reemplaza datos y nunca pasa de 300 caracteres', () =>
   const largo = ev.textoGarantiaFactura('{empresa} '.padEnd(250, 'x') + ' {direccion}', { empresa: 'E', direccion: 'D'.repeat(200) });
   assert.ok(largo.length <= 300);
   assert.match(largo, /…$/);
+});
+
+// ─── IMEI pendientes de compras (buzón) y bajas por unidad ───────────────────
+
+test('compras del buzón: la línea sin producto enlazado se resuelve por código o alias y queda pendiente de IMEI', async () => {
+  const { db, prod, tipo } = await sembrar();
+  await db.productos_servicios.update({ where: { id: prod.id }, data: { equipoTipoId: tipo.id } });
+  await db.codigos_compra_alternos.create({ data: { empresaId: 1, codigo: 'SM-A155', productoId: prod.id, unidadesEquivalentes: 1 } });
+  const buzon = await db.facturas_compra.create({ data: {
+    empresaId: 1, anulada: false, numeroFactura: '001-001-000000555', razonSocialProveedor: 'MAYORISTA', fechaEmision: new Date(), origenRegistro: 'BUZON_SRI',
+    detalles: [
+      { codigoPrincipal: 'A15', descripcion: 'SAMSUNG A15 128GB', cantidad: 2, precioUnitario: 150, subtotal: 300 },
+      { codigoPrincipal: 'FUNDA', descripcion: 'Funda', cantidad: 5, precioUnitario: 2, subtotal: 10 },
+      { codigoPrincipal: 'SM-A155', descripcion: 'SAMSUNG A15 (código proveedor)', cantidad: 1, precioUnitario: 150, subtotal: 150 },
+      { codigoPrincipal: 'XYZ', descripcion: 'Desconocido', cantidad: 1, precioUnitario: 9, subtotal: 9 },
+    ] } });
+  await db.facturas_compra.create({ data: { empresaId: 1, anulada: true, numeroFactura: 'ANULADA', fechaEmision: new Date(), detalles: [{ codigoPrincipal: 'A15', cantidad: 3 }] } });
+
+  let r = await eqInv.comprasPendientesImei(db, 1, {});
+  assert.equal(r.compras.length, 1);
+  assert.equal(r.unidadesFaltantes, 3);
+  assert.deepEqual(r.compras[0].lineas.map((l) => [l.index, l.productoId, l.faltan, l.enlazado]), [[0, prod.id, 2, false], [2, prod.id, 1, false]]);
+
+  // Se registra sobre la línea sin productoId: el producto lo pone el servidor.
+  const creados = await ev.registrarSeriesCompra(db, { empresaId: 1, compra: buzon, lineaIndex: 0, series: [imei('35693803564390'), imei('35693803564391')] });
+  assert.ok(creados.every((e) => e.productoId === prod.id && e.equipoTipoId === tipo.id && e.costo === 150));
+  await ev.registrarSeriesCompra(db, { empresaId: 1, compra: buzon, lineaIndex: 2, series: [imei('35693803564392')] });
+  // Una línea que no es de ningún producto no se puede registrar.
+  await assert.rejects(ev.registrarSeriesCompra(db, { empresaId: 1, compra: buzon, lineaIndex: 3, series: [imei('35693803564393')] }), /no corresponde a ningún producto/);
+
+  r = await eqInv.comprasPendientesImei(db, 1, {});
+  assert.equal(r.compras.length, 0);
+  const lineas = await eqInv.lineasSerieCompra(db, 1, buzon);
+  assert.deepEqual(lineas.map((l) => [l.index, l.registradas, l.faltan]), [[0, 2, 0], [2, 1, 0]]);
+});
+
+test('sin productos con IMEI no hay nada pendiente', async () => {
+  const { db, prod } = await sembrar();
+  await db.productos_servicios.update({ where: { id: prod.id }, data: { controlSerie: false } });
+  const r = await eqInv.comprasPendientesImei(db, 1, {});
+  assert.equal(r.sinProductosSerie, true);
+});
+
+test('baja por unidad: exige marcar las unidades, valida estado y producto, y la anulación las devuelve', async () => {
+  const { db, prod, otro, unidad } = await sembrar();
+  const u1 = await unidad('35693803564400');
+  const u2 = await unidad('35693803564401');
+  const vendida = await unidad('35693803564402', { estado: 'VENDIDO' });
+  const p = { ...prod, stockActual: 3 }; // 2 con IMEI en stock + 1 sin registrar
+  const item = (extra) => ({ productoId: prod.id, cantidad: 1, ...extra });
+
+  // 1 unidad del stock sin IMEI puede salir sin marcar; 2 no.
+  assert.equal((await eqInv.prepararBajaSeries(db, { empresaId: 1, items: [item()], productos: [p] })).size, 0);
+  await assert.rejects(eqInv.prepararBajaSeries(db, { empresaId: 1, items: [item({ cantidad: 2 })], productos: [p] }), /solo 1 del stock no tienen IMEI/);
+  await assert.rejects(eqInv.prepararBajaSeries(db, { empresaId: 1, items: [item({ cantidad: 2 })], productos: [{ ...p, stockActual: 2 }] }), /marque qué unidades/);
+  await assert.rejects(eqInv.prepararBajaSeries(db, { empresaId: 1, items: [item({ cantidad: 1.5, equipos: [u1.id] })], productos: [p] }), /número entero/);
+  await assert.rejects(eqInv.prepararBajaSeries(db, { empresaId: 1, items: [item({ equipos: [u1.id, u2.id] })], productos: [p] }), /marcó 2 unidades/);
+  await assert.rejects(eqInv.prepararBajaSeries(db, { empresaId: 1, items: [item({ equipos: [vendida.id] })], productos: [p] }), /no está en stock/);
+  await assert.rejects(eqInv.prepararBajaSeries(db, { empresaId: 1, items: [{ productoId: otro.id, cantidad: 1, equipos: [u1.id] }], productos: [{ ...otro, controlSerie: true }] }), /no es de Funda/);
+
+  const mapa = await eqInv.prepararBajaSeries(db, { empresaId: 1, items: [item({ cantidad: 2, equipos: [u1.id, u2.id] })], productos: [p] });
+  const series = mapa.get(prod.id);
+  assert.deepEqual(series, [{ equipoId: u1.id, identificador: u1.imei }, { equipoId: u2.id, identificador: u2.imei }]);
+
+  assert.equal(await eqInv.aplicarBajaSeries(db, { empresaId: 1, bajaId: 9, numero: 'BAJ-000009', causa: 'Daño', series, usuarioId: 1 }), 2);
+  assert.ok([u1.id, u2.id].every((id) => db.tablas.equipos.find((e) => e.id === id).estado === 'BAJA'));
+  assert.equal(db.tablas.equipos_eventos.filter((e) => e.tipo === 'BAJA' && e.documentoTipo === 'BAJA_INVENTARIO' && e.documentoId === 9).length, 2);
+  // Los IMEI no se liberan (el equipo existe y puede volver).
+  assert.equal(db.tablas.equipos_identificadores.filter((x) => [u1.imei, u2.imei].includes(x.valor)).length, 2);
+  // Otra baja con las mismas unidades: ya no están en stock.
+  await assert.rejects(eqInv.aplicarBajaSeries(db, { empresaId: 1, bajaId: 10, numero: 'BAJ-000010', series }), /ya no está en stock/);
+
+  // Una se vendió "a mano" después: al anular solo vuelve la que sigue de baja.
+  db.tablas.equipos.find((e) => e.id === u2.id).estado = 'VENDIDO';
+  assert.equal(await eqInv.revertirBajaSeries(db, { empresaId: 1, bajaId: 9, numero: 'BAJ-000009', items: [{ series }], motivo: 'error' }), 1);
+  assert.equal(db.tablas.equipos.find((e) => e.id === u1.id).estado, 'EN_STOCK');
+  assert.ok(db.tablas.equipos_eventos.some((e) => e.equipoId === u1.id && e.tipo === 'BAJA_ANULADA'));
+
+  // Con el módulo apagado no se exige nada.
+  db.tablas.configuracion_sistema[0].equiposHabilitado = false;
+  assert.equal((await eqInv.prepararBajaSeries(db, { empresaId: 1, items: [item({ cantidad: 3 })], productos: [p] })).size, 0);
+});
+
+test('una unidad de compra dada de baja del inventario sigue contando en la línea', async () => {
+  const { db, prod } = await sembrar();
+  const compra = { id: 21, anulada: false, detalles: [{ productoId: prod.id, descripcion: 'A15', cantidad: 1, precioUnitario: 150, subtotal: 150 }] };
+  const [u] = await ev.registrarSeriesCompra(db, { empresaId: 1, compra, lineaIndex: 0, series: [imei('35693803564410')] });
+  await eqInv.aplicarBajaSeries(db, { empresaId: 1, bajaId: 1, numero: 'BAJ-1', series: [{ equipoId: u.id, identificador: u.identificadorPrincipal }] });
+  await assert.rejects(ev.registrarSeriesCompra(db, { empresaId: 1, compra, lineaIndex: 0, series: [imei('35693803564411')] }), /ya hay 1 registrada/);
 });

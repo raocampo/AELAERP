@@ -4,6 +4,9 @@ Este directorio concentra la documentacion funcional y tecnica principal del pro
 
 ## Indice
 
+- `pendientes-2026-12-18-imei-buzon-bajas-unidad.md`
+  - IMEI de las compras del buzón del SRI (líneas sin producto reconocidas por código o alias), lista de equipos de compras sin IMEI con avisos en Equipos y en el buzón, registro al asignar en Ítems por revisar
+  - bajas de inventario por unidad: se marcan los IMEI que salen, pasan a BAJA, van en el acta y vuelven a stock si se anula la baja
 - `pendientes-2026-12-18-taller-ordenes-servicio.md`
   - nueva orden de servicio con los campos de la orden en papel: cliente desde clientes/catastro SRI (sin "cliente nuevo"), equipo por serie con marca, modelo y P/N, fecha y hora de recibido, entrega con atajos, fallas comunes por tipo, fotos (PC y celular por QR)
   - repuestos entregados por bodega al técnico (sin doble descuento al cobrar), WhatsApp de la empresa con historial, consulta e informe de garantía, IMEI del stock desde Productos, devolución parcial con nota de crédito

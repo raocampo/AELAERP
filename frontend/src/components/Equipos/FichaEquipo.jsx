@@ -27,7 +27,8 @@ const ESTADOS_MANUALES = {
 function detalleEvento(ev) {
   const d = ev.detalle || {};
   const partes = [];
-  if (d.numero) partes.push(`Orden N.° ${d.numero}`);
+  if (d.numero) partes.push(ev.documentoTipo === 'BAJA_INVENTARIO' ? `Baja de inventario ${d.numero}` : `Orden N.° ${d.numero}`);
+  if (ev.documentoTipo === 'BAJA_INVENTARIO' && d.causa) partes.push(`Causa: ${d.causa}`);
   if (d.desde && d.hacia) partes.push(`${ESTADOS_EQUIPO[d.desde]?.label || ESTADOS_ORDEN[d.desde]?.label || d.desde} → ${ESTADOS_EQUIPO[d.hacia]?.label || ESTADOS_ORDEN[d.hacia]?.label || d.hacia}`);
   if (d.falla) partes.push(`Falla: ${d.falla}`);
   if (d.diagnostico) partes.push(`Diagnóstico: ${d.diagnostico}`);

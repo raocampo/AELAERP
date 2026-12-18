@@ -35,3 +35,28 @@
 }
 .bi-resultados button:hover { background: #f5f3ff; }
 .bi-cantidad { width: 90px; text-align: right; }
+
+/* Unidades con IMEI / serie (módulo Equipos) */
+.bi-fila-unidades td { background: #f8fafc; padding-top: 0.25rem; }
+.bi-unidades { font-size: 0.85rem; }
+.bi-unidades-cab { margin-bottom: 0.4rem; }
+.bi-unidades-filtro {
+  width: 100%;
+  max-width: 360px;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  margin-bottom: 0.4rem;
+}
+.bi-unidades-lista { display: flex; flex-wrap: wrap; gap: 0.35rem; max-height: 180px; overflow-y: auto; }
+.bi-unidades-lista label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.25rem 0.55rem;
+  border: 1px solid #d1d5db;
+  border-radius: 999px;
+  background: #fff;
+  cursor: pointer;
+}
+.bi-unidades-lista label.marcada { border-color: #dc2626; background: #fef2f2; }

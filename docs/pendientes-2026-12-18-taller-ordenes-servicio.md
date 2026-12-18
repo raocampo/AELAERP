@@ -84,7 +84,7 @@ el proveedor, tiempo de garantía por serie y la devolución parcial con nota de
 - Frontend vitest 49/49 (`equiposUtils.test.js`), `vite build` y eslint sin errores.
 
 ## 8. Pendiente
-- Registrar IMEI desde compras pendientes del buzón; bajas de inventario por unidad.
+- ~~Registrar IMEI desde compras pendientes del buzón; bajas de inventario por unidad~~ — hecho: `pendientes-2026-12-18-imei-buzon-bajas-unidad.md`.
 - Si la NC queda rechazada por el SRI, las unidades devueltas ya volvieron a stock (igual que hoy con la anulación).
 - Patrón de desbloqueo dibujado (hoy se escribe, p. ej. 1-5-9-6).
 - WhatsApp Business API (envío automático) si el cliente lo pide.

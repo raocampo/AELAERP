@@ -2,7 +2,7 @@
 // Cada renglón es una unidad; si el equipo tiene dos IMEI (dual SIM) se
 // escriben en el mismo renglón separados por "/". El costo de cada unidad es
 // el de la línea de la compra.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import api from '../../services/api';
 import { identificadoresUnidad } from './seriesVenta';
@@ -10,7 +10,9 @@ import './Equipos.css';
 
 const ESTADOS = { EN_STOCK: 'En stock', VENDIDO: 'Vendido', BAJA: 'De baja', RESERVADO: 'Reservado' };
 
-export default function RegistrarSeriesCompra({ compraId, lineaIndex, linea, unidades = [], onCerrar, onListo }) {
+// `total` (opcional) son las unidades de la línea calculadas por el servidor
+// (incluye la venta por paquete de un alias del proveedor).
+export default function RegistrarSeriesCompra({ compraId, lineaIndex, linea, total, unidades = [], anulada = false, onCerrar, onListo }) {
   const [texto, setTexto] = useState('');
   const [condicion, setCondicion] = useState('NUEVO');
   const [grado, setGrado] = useState('');
@@ -18,8 +20,12 @@ export default function RegistrarSeriesCompra({ compraId, lineaIndex, linea, uni
   const [guardando, setGuardando] = useState(false);
 
   const porPaquete = Math.max(1, parseInt(linea?.unidadesPorPaquete ?? 1, 10) || 1);
-  const cantidad = Math.floor((Number(linea?.cantidad) || 0) * porPaquete);
-  const activas = unidades.filter((u) => u.estado !== 'BAJA');
+  const cantidad = Number.isFinite(Number(total)) && total !== undefined && total !== null
+    ? Number(total)
+    : Math.floor((Number(linea?.cantidad) || 0) * porPaquete);
+  // En una compra vigente cuentan todas sus unidades, también las que después
+  // se dieron de baja del inventario; en una anulada, ninguna.
+  const activas = anulada ? unidades.filter((u) => u.estado !== 'BAJA') : unidades;
   const faltan = Math.max(0, cantidad - activas.length);
   const renglones = texto.split('\n').map((s) => s.trim()).filter(Boolean);
 
@@ -64,7 +70,9 @@ export default function RegistrarSeriesCompra({ compraId, lineaIndex, linea, uni
           </div>
         )}
 
-        {faltan > 0 ? (
+        {anulada ? (
+          <div className="eqp-aviso">La compra está anulada; sus unidades quedaron de baja.</div>
+        ) : faltan > 0 ? (
           <>
             <label className="eqp-campo">
               <span>IMEI / series (uno por renglón)</span>
@@ -110,7 +118,7 @@ export default function RegistrarSeriesCompra({ compraId, lineaIndex, linea, uni
 
         <div className="eqp-modal-pie">
           <button type="button" className="btn-secondary" onClick={onCerrar}>Cerrar</button>
-          {faltan > 0 && (
+          {faltan > 0 && !anulada && (
             <button type="button" className="btn-primary" onClick={guardar} disabled={guardando || !renglones.length}>
               {guardando ? 'Registrando…' : `Registrar ${renglones.length || ''} equipo(s)`}
             </button>
@@ -118,5 +126,53 @@ export default function RegistrarSeriesCompra({ compraId, lineaIndex, linea, uni
         </div>
       </div>
     </div>
+  );
+}
+
+// Abre el registro con solo la compra y la línea (desde Equipos, el buzón o
+// Ítems por revisar): carga las unidades y la línea desde el servidor.
+export function RegistrarSeriesCompraLinea({ compraId, lineaIndex, onCerrar, onListo }) {
+  const [datos, setDatos] = useState(null);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    let vivo = true;
+    api.get(`/equipos/compra/${compraId}`)
+      .then((r) => { if (vivo) setDatos(r.data || {}); })
+      .catch((e) => { if (vivo) setError(e.response?.data?.mensaje || 'No se pudo cargar la compra'); });
+    return () => { vivo = false; };
+  }, [compraId]);
+
+  if (error || !datos) {
+    return (
+      <div className="eqp-modal-fondo" onClick={onCerrar}>
+        <div className="eqp-modal" style={{ maxWidth: 420 }} onClick={(e) => e.stopPropagation()}>
+          <p>{error || 'Cargando…'}</p>
+          <div className="eqp-modal-pie"><button type="button" className="btn-secondary" onClick={onCerrar}>Cerrar</button></div>
+        </div>
+      </div>
+    );
+  }
+  const linea = (datos.lineas || []).find((l) => l.index === lineaIndex);
+  if (!linea) {
+    return (
+      <div className="eqp-modal-fondo" onClick={onCerrar}>
+        <div className="eqp-modal" style={{ maxWidth: 420 }} onClick={(e) => e.stopPropagation()}>
+          <p>Esta línea de la compra no corresponde a un producto que se venda con IMEI / serie.</p>
+          <div className="eqp-modal-pie"><button type="button" className="btn-secondary" onClick={onCerrar}>Cerrar</button></div>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <RegistrarSeriesCompra
+      compraId={compraId}
+      lineaIndex={lineaIndex}
+      linea={{ descripcion: linea.descripcion }}
+      total={linea.total}
+      anulada={datos.anulada}
+      unidades={(datos.data || []).filter((u) => u.compraLinea === lineaIndex)}
+      onCerrar={onCerrar}
+      onListo={onListo}
+    />
   );
 }

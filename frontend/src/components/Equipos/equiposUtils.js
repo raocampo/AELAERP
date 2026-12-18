@@ -40,6 +40,7 @@ export const TIPOS_EVENTO = {
   VENTA: 'Venta',
   DEVOLUCION: 'Devolución / venta anulada',
   BAJA: 'Baja',
+  BAJA_ANULADA: 'Baja de inventario anulada (vuelve a stock)',
   CAMBIO_ESTADO: 'Cambio de estado',
   AJUSTE: 'Corrección de datos',
   NOTA: 'Nota',

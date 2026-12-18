@@ -105,12 +105,16 @@ export default function DetalleCompra() {
   const equiposActivo = Boolean(sistema?.equiposHabilitado);
   const [productosSerie, setProductosSerie] = useState(new Set()); // ids de productos con control de serie
   const [unidadesCompra, setUnidadesCompra] = useState([]);
+  // Líneas de equipos según el servidor (también las del buzón que no tienen
+  // producto enlazado y se reconocen por código o alias del proveedor).
+  const [lineasSerie, setLineasSerie] = useState([]);
   const [lineaSeriesCompra, setLineaSeriesCompra] = useState(null);
   const cargarUnidadesCompra = async () => {
     if (!equiposActivo) return;
     try {
       const r = await api.get(`/equipos/compra/${id}`);
       setUnidadesCompra(r.data?.data || []);
+      setLineasSerie(r.data?.lineas || []);
     } catch { /* el detalle de la compra se muestra igual */ }
   };
   useEffect(() => {
@@ -120,7 +124,7 @@ export default function DetalleCompra() {
       .then((r) => { if (vivo) setProductosSerie(new Set((r.data?.data || []).map((p) => p.id))); })
       .catch(() => {});
     api.get(`/equipos/compra/${id}`)
-      .then((r) => { if (vivo) setUnidadesCompra(r.data?.data || []); })
+      .then((r) => { if (vivo) { setUnidadesCompra(r.data?.data || []); setLineasSerie(r.data?.lineas || []); } })
       .catch(() => {});
     return () => { vivo = false; };
   }, [equiposActivo, id]);
@@ -1037,9 +1041,10 @@ export default function DetalleCompra() {
                         ✏️
                       </button>
                     )}
-                    {equiposActivo && (productosSerie.has(detalle.productoId) || unidadesCompra.some((u) => u.compraLinea === index)) && (() => {
-                      const registradas = unidadesCompra.filter((u) => u.compraLinea === index && u.estado !== 'BAJA').length;
-                      const total = Math.floor((Number(detalle.cantidad) || 0) * Math.max(1, parseInt(detalle.unidadesPorPaquete ?? 1, 10) || 1));
+                    {equiposActivo && (productosSerie.has(detalle.productoId) || lineasSerie.some((l) => l.index === index) || unidadesCompra.some((u) => u.compraLinea === index)) && (() => {
+                      const info = lineasSerie.find((l) => l.index === index);
+                      const registradas = unidadesCompra.filter((u) => u.compraLinea === index && (!compra.anulada || u.estado !== 'BAJA')).length;
+                      const total = info ? info.total : Math.floor((Number(detalle.cantidad) || 0) * Math.max(1, parseInt(detalle.unidadesPorPaquete ?? 1, 10) || 1));
                       if (compra.anulada && !registradas) return null;
                       return (
                         <button type="button"
@@ -1174,6 +1179,8 @@ export default function DetalleCompra() {
           compraId={compra.id}
           lineaIndex={lineaSeriesCompra}
           linea={detalles[lineaSeriesCompra]}
+          total={lineasSerie.find((l) => l.index === lineaSeriesCompra)?.total}
+          anulada={Boolean(compra.anulada)}
           unidades={unidadesCompra.filter((u) => u.compraLinea === lineaSeriesCompra)}
           onCerrar={() => setLineaSeriesCompra(null)}
           onListo={() => { setLineaSeriesCompra(null); cargarUnidadesCompra(); }}

@@ -37,7 +37,12 @@ function enviarActaBajaInventarioPdf({ empresa, baja }, res) {
     { titulo: 'Código', ancho: 14 }, { titulo: 'Descripción', ancho: 42 }, { titulo: 'Cantidad', ancho: 12, alinear: 'right' },
     { titulo: 'Costo unitario', ancho: 15, alinear: 'right' }, { titulo: 'Total', ancho: 15, alinear: 'right' },
   ], [
-    ...baja.items.map((i) => [i.codigo, i.nombre + (i.observacion ? ` — ${i.observacion}` : ''), cant(i.cantidad), money(i.costoUnitario), money(i.total)]),
+    ...baja.items.map((i) => [
+      i.codigo,
+      i.nombre + (i.observacion ? ` — ${i.observacion}` : '')
+        + (Array.isArray(i.series) && i.series.length ? `\nIMEI / serie: ${i.series.map((s) => s.identificador).join(', ')}` : ''),
+      cant(i.cantidad), money(i.costoUnitario), money(i.total),
+    ]),
     ['', 'TOTAL', '', '', money(baja.total)],
   ]);
 

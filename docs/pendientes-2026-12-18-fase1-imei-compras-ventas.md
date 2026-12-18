@@ -116,8 +116,8 @@ vez; cada producto, según su categoría, activa lo que le corresponde.
 
 ## 5. Pendiente (no incluido en esta fase)
 - ~~**Devolución con nota de crédito parcial**~~ — hecho el mismo día: ver `pendientes-2026-12-18-taller-ordenes-servicio.md` §6.
-- Registrar IMEI desde las **compras pendientes del buzón** (hoy se registran en el detalle de la compra ya creada).
-- **Bajas de inventario** de productos con serie: elegir qué unidades salen (hoy la unidad se marca de baja en su ficha).
+- ~~Registrar IMEI desde las **compras pendientes del buzón**~~ — hecho: ver `pendientes-2026-12-18-imei-buzon-bajas-unidad.md` §1.
+- ~~**Bajas de inventario** de productos con serie: elegir qué unidades salen~~ — hecho: ver `pendientes-2026-12-18-imei-buzon-bajas-unidad.md` §2.
 - **Cuadre**: si se vende un producto con serie sin el módulo, o se registra stock sin IMEI, el cuadre de Equipos mostrará la diferencia.
   - Para el stock que ya existía sin IMEI: botón 📱 en Productos (ver `pendientes-2026-12-18-taller-ordenes-servicio.md` §1).
 - Fases 4 (trade-in, requiere al contador) y 5 siguen sin autorizar.

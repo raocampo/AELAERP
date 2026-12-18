@@ -499,13 +499,17 @@ async function registrarSeriesCompra(tx, { empresaId, compra, lineaIndex, series
     .map((s) => String(s || '').trim()).filter(Boolean);
   if (!lista.length) throw new ErrorEquipos('Ingrese al menos un IMEI o serie');
 
-  const productoId = linea.productoId ? Number(linea.productoId) : null;
-  const producto = productoId
-    ? await tx.productos_servicios.findFirst({ where: { id: productoId, empresaId }, select: { id: true, nombre: true, equipoTipoId: true } })
-    : null;
+  // Las líneas que llegan del buzón del SRI pueden no tener productoId: se
+  // resuelve en el servidor por código, código auxiliar o alias del proveedor.
+  const producto = linea.productoId
+    ? await tx.productos_servicios.findFirst({ where: { id: Number(linea.productoId), empresaId }, select: { id: true, nombre: true, equipoTipoId: true } })
+    : await require('./equiposInventario').productoDeLinea(tx, empresaId, linea);
+  if (!producto) throw new ErrorEquipos('Esta línea no corresponde a ningún producto del catálogo. Asigne primero el producto (Compras → Ítems por revisar) y vuelva a intentar.');
 
+  // Cuentan todas las unidades de la línea, también las que luego se dieron de
+  // baja del inventario (la compra no se anuló: esas unidades sí llegaron).
   const yaRegistradas = await tx.equipos.count({
-    where: { empresaId, origen: 'COMPRA', compraId: compra.id, compraLinea: lineaIndex, estado: { not: 'BAJA' } },
+    where: { empresaId, origen: 'COMPRA', compraId: compra.id, compraLinea: lineaIndex },
   });
   // Venta por paquete: la línea puede venir en cajas de N unidades.
   const porPaquete = Math.max(1, parseInt(linea.unidadesPorPaquete ?? 1, 10) || 1);

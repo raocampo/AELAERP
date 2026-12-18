@@ -15,12 +15,16 @@
  * unitario del producto. La justificación (declaración juramentada) se
  * completa después, sin plazo; mientras falte, la baja se reporta como no
  * deducible.
+ *
+ * Módulo Equipos: en los productos con control de serie se marca qué unidades
+ * (IMEI/serie) salen; pasan a BAJA y vuelven a stock si se anula la baja.
  */
 const prisma = require('../config/prisma');
 const { aplicarMovimientoInventario } = require('./inventario');
 const { crearAsientoContable, obtenerConfiguracionContable } = require('./contabilidad');
 const { obtenerConfiguracionSistemaOperativa } = require('./configuracionSistema');
 const { fechaSoloDia, validarPeriodoAbierto } = require('./activosFijos');
+const { prepararBajaSeries, aplicarBajaSeries, revertirBajaSeries } = require('./equiposInventario');
 
 const CAUSAS = {
   CADUCIDAD: 'Caducidad / vencimiento',
@@ -133,7 +137,7 @@ function leerItems(items) {
     if (!productoId) throw new Error('Producto inválido en la baja');
     if (!(cantidad > 0)) throw new Error('La cantidad de cada producto debe ser mayor a cero');
     if (porProducto.has(productoId)) throw new Error('Un producto está repetido en la baja; sume las cantidades en una sola línea');
-    porProducto.set(productoId, { productoId, cantidad, observacion: texto(it?.observacion, 300) });
+    porProducto.set(productoId, { productoId, cantidad, observacion: texto(it?.observacion, 300), equipos: Array.isArray(it?.equipos) ? it.equipos : [] });
   }
   return [...porProducto.values()];
 }
@@ -189,6 +193,8 @@ async function registrarBaja({ db = prisma, empresaId, body = {}, usuarioId = nu
     const costoUnitario = num(p.costoUnitario);
     return { ...it, codigo: p.codigoPrincipal, nombre: p.nombre, costoUnitario, total: round2(it.cantidad * costoUnitario) };
   });
+  // IMEI/series de las líneas de equipos (solo con el módulo Equipos activo).
+  const seriesPorProducto = await prepararBajaSeries(db, { empresaId, items, productos });
   const total = round2(lineas.reduce((s, l) => s + l.total, 0));
 
   let cuentaGasto = null;
@@ -213,6 +219,8 @@ async function registrarBaja({ db = prisma, empresaId, body = {}, usuarioId = nu
       },
     });
     for (const l of lineas) {
+      const series = seriesPorProducto.get(l.productoId) || null;
+      if (series) await aplicarBajaSeries(tx, { empresaId, bajaId: baja.id, numero, causa: CAUSAS[body.causa], series, usuarioId });
       const mov = await aplicarMovimientoInventario({
         tx, empresaId, productoId: l.productoId, usuarioId, tipo: 'BAJA', deltaCantidad: -l.cantidad,
         referencia: numero, observacion: `Baja ${numero}: ${CAUSAS[body.causa]}`, metadata: { bajaInventarioId: baja.id },
@@ -221,6 +229,7 @@ async function registrarBaja({ db = prisma, empresaId, body = {}, usuarioId = nu
         data: {
           bajaId: baja.id, productoId: l.productoId, codigo: l.codigo, nombre: l.nombre, cantidad: l.cantidad,
           costoUnitario: l.costoUnitario, total: l.total, observacion: l.observacion, movimientoId: mov?.movimiento?.id ?? null,
+          ...(series ? { series } : {}),
         },
       });
     }
@@ -268,6 +277,7 @@ async function anularBaja({ db = prisma, empresaId, bajaId, motivo, usuarioId = 
     }));
   }
   return db.$transaction(async (tx) => {
+    await revertirBajaSeries(tx, { empresaId, bajaId: baja.id, numero: baja.numero, items: baja.items, motivo: razon, usuarioId });
     for (const it of baja.items) {
       await aplicarMovimientoInventario({
         tx, empresaId, productoId: it.productoId, usuarioId, tipo: 'BAJA_ANULADA', deltaCantidad: num(it.cantidad),
