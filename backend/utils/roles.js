@@ -43,6 +43,10 @@ const ROLE_DEFINITIONS = {
     key: 'vendedor',
     label: 'Agente Vendedor',
   },
+  tecnico: {
+    key: 'tecnico',
+    label: 'Técnico',
+  },
 };
 
 const ROLE_ALIASES = {
@@ -62,6 +66,9 @@ const ROLE_ALIASES = {
   preventista: 'vendedor',
   agente: 'vendedor',
   agente_vendedor: 'vendedor',
+  tecnica: 'tecnico',
+  técnico: 'tecnico',
+  técnica: 'tecnico',
 };
 
 const PERMISSIONS = {
@@ -106,7 +113,7 @@ const PERMISSIONS = {
   'cajaChica.gestionar': ['admin', 'supervisor', 'contador'],
 
   'clientes.gestionar':   ['admin', 'supervisor', 'contador', 'asistente_contabilidad', 'facturador', 'secretaria', 'operador', 'cajero'],
-  'productos.ver':        ['admin', 'supervisor', 'contador', 'asistente_contabilidad', 'facturador', 'secretaria', 'operador', 'mesero', 'cajero', 'vendedor'],
+  'productos.ver':        ['admin', 'supervisor', 'contador', 'asistente_contabilidad', 'facturador', 'secretaria', 'operador', 'mesero', 'cajero', 'vendedor', 'tecnico'],
   'productos.gestionar':  ['admin', 'supervisor', 'facturador', 'secretaria'],
   'productos.eliminar':   ['admin', 'supervisor'],
   'notasVenta.gestionar': ['admin', 'supervisor', 'facturador', 'secretaria', 'operador', 'cajero'],
@@ -153,6 +160,20 @@ const PERMISSIONS = {
   'mesas.cobrar':        ['cajero'],
   'mesas.cocina':        ['admin', 'supervisor', 'cocina'],
   'mesas.administrar':   ['admin', 'supervisor'],
+
+  // Equipos y Servicio Técnico (módulo opcional, equiposHabilitado).
+  // equipos.ver         → buscar por IMEI/serie y ver fichas e historial.
+  // equipos.gestionar   → registrar stock propio, editar fichas, marcar vendido/baja.
+  // equipos.administrar → tipos de equipo (identificadores, características, garantía).
+  // servicio.recepcion  → recibir equipos en el taller (orden de servicio).
+  // servicio.tecnico    → diagnosticar, presupuestar, reparar; ver la clave de desbloqueo.
+  // servicio.entregar   → entregar el equipo (cobro en el POS) o anular la orden.
+  'equipos.ver':          ['admin', 'supervisor', 'facturador', 'secretaria', 'operador', 'cajero', 'tecnico'],
+  'equipos.gestionar':    ['admin', 'supervisor', 'facturador', 'secretaria'],
+  'equipos.administrar':  ['admin', 'supervisor'],
+  'servicio.recepcion':   ['admin', 'supervisor', 'facturador', 'secretaria', 'operador', 'cajero'],
+  'servicio.tecnico':     ['admin', 'supervisor', 'tecnico'],
+  'servicio.entregar':    ['admin', 'supervisor', 'facturador', 'secretaria', 'cajero'],
 };
 
 const DEFAULT_ROLE = 'operador';

@@ -1,0 +1,63 @@
+// ====================================
+// utils/equiposOpciones.js — AELA
+// Opciones del módulo Equipos y Servicio Técnico guardadas en
+// configuracion_sistema.equiposOpciones (JSON). Archivo aparte, sin
+// dependencias, porque lo usa utils/configuracionSistema.js.
+// ====================================
+
+const RUBROS = ['celulares', 'computadoras', 'electrodomesticos', 'generico'];
+
+const TERMINOS_RECEPCION_DEFAULT = [
+  'El cliente declara que el equipo es de su propiedad o de procedencia lícita.',
+  'El taller no se responsabiliza por la información guardada en el equipo; se recomienda respaldarla antes de entregarlo.',
+  'El presupuesto se informa antes de reparar y solo se trabaja con la aprobación del cliente.',
+  'Los equipos no retirados en el plazo indicado después del aviso de "listo" podrán considerarse abandonados según la ley.',
+].join('\n');
+
+const OPCIONES_DEFAULT = Object.freeze({
+  rubro: 'celulares',
+  tallerHabilitado: true,
+  garantiasHabilitado: true,
+  pedirClaveDesbloqueo: true,
+  garantiaServicioDias: 30,
+  diasAbandono: 90,
+  terminosRecepcion: TERMINOS_RECEPCION_DEFAULT,
+});
+
+function entero(valor, fallback, min, max) {
+  const n = parseInt(valor, 10);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, n));
+}
+
+function booleano(valor, fallback) {
+  if (valor === undefined || valor === null) return fallback;
+  return Boolean(valor);
+}
+
+// Acepta objeto, texto JSON o nada; siempre devuelve un objeto completo.
+function normalizarOpcionesEquipos(valor) {
+  let o = valor;
+  if (typeof o === 'string') {
+    try { o = JSON.parse(o); } catch { o = null; }
+  }
+  if (!o || typeof o !== 'object' || Array.isArray(o)) o = {};
+  const d = OPCIONES_DEFAULT;
+  const terminos = typeof o.terminosRecepcion === 'string' ? o.terminosRecepcion.slice(0, 3000) : d.terminosRecepcion;
+  return {
+    rubro: RUBROS.includes(o.rubro) ? o.rubro : d.rubro,
+    tallerHabilitado: booleano(o.tallerHabilitado, d.tallerHabilitado),
+    garantiasHabilitado: booleano(o.garantiasHabilitado, d.garantiasHabilitado),
+    pedirClaveDesbloqueo: booleano(o.pedirClaveDesbloqueo, d.pedirClaveDesbloqueo),
+    garantiaServicioDias: entero(o.garantiaServicioDias, d.garantiaServicioDias, 0, 730),
+    diasAbandono: entero(o.diasAbandono, d.diasAbandono, 1, 3650),
+    terminosRecepcion: terminos,
+  };
+}
+
+module.exports = {
+  RUBROS,
+  OPCIONES_DEFAULT,
+  TERMINOS_RECEPCION_DEFAULT,
+  normalizarOpcionesEquipos,
+};

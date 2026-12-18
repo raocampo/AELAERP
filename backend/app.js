@@ -77,6 +77,8 @@ const retencionesRecibidasRoutes  = require('./routes/retenciones-recibidas');
 const externalRoutes              = require('./routes/external');
 const suscripcionPagoRoutes       = require('./routes/suscripcionPago');
 const mesasRoutes                 = require('./routes/mesas');
+const equiposRoutes               = require('./routes/equipos');
+const servicioTecnicoRoutes       = require('./routes/servicioTecnico');
 const menuPublicoRoutes           = require('./routes/menuPublico');
 const comprobantesPublicosRoutes  = require('./routes/comprobantesPublicos');
 const estadisticasRoutes          = require('./routes/estadisticas');
@@ -127,6 +129,8 @@ app.use('/api/facturas', facturasRoutes);
 app.use('/api/notas-venta', notasVentaRoutes);
 app.use('/api/estadisticas', estadisticasRoutes);
 app.use('/api/mesas', mesasRoutes);
+app.use('/api/equipos', equiposRoutes);                    // Equipos y Servicio Técnico (opcional)
+app.use('/api/servicio-tecnico', servicioTecnicoRoutes);
 app.use('/api/menu-publico', menuPublicoRoutes);
 app.use('/api/comprobantes-publicos', comprobantesPublicosRoutes);
 app.use('/api/retenciones', soloPro, retencionesRoutes);

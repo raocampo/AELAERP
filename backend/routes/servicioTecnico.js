@@ -1,0 +1,550 @@
+// ====================================
+// routes/servicioTecnico.js — AELA
+// Taller del módulo Equipos y Servicio Técnico: órdenes de servicio
+// (recepción → diagnóstico → presupuesto/aprobación → reparación → listo →
+// entrega). El cobro NO se reimplementa: el frontend lleva los ítems al POS
+// (igual que "Cobrar mesa" en routes/mesas.js) y, emitida la venta, enlaza el
+// documento con POST /ordenes/:id/entregar.
+// ====================================
+const express = require('express');
+const router  = express.Router();
+const prisma  = require('../config/prisma');
+const { proteger, autorizarPermiso } = require('../middleware/auth');
+const { requiereModulo } = require('../middleware/modulos');
+const { tienePermiso } = require('../utils/roles');
+const { cifrar, descifrar } = require('../utils/cifrado');
+const eq = require('../utils/equipos');
+
+router.use(proteger);
+router.use(requiereModulo('equiposHabilitado'));
+// El taller es una opción dentro del módulo (equiposOpciones.tallerHabilitado).
+router.use((req, res, next) => {
+  if (req.configuracionSistema?.equiposOpciones?.tallerHabilitado === false) {
+    return res.status(403).json({ success: false, mensaje: 'El taller (órdenes de servicio) está desactivado en la configuración del módulo' });
+  }
+  next();
+});
+
+const P_VER       = ['servicio.recepcion', 'servicio.tecnico', 'servicio.entregar', 'equipos.gestionar'];
+const P_RECEPCION = 'servicio.recepcion';
+const P_EDITAR    = ['servicio.recepcion', 'servicio.tecnico'];
+const P_TECNICO   = 'servicio.tecnico';
+const P_ENTREGAR  = 'servicio.entregar';
+
+function responderError(res, error, contexto) {
+  if (error instanceof eq.ErrorEquipos) {
+    return res.status(error.status).json({ success: false, mensaje: error.message });
+  }
+  if (error?.code === 'P2002') {
+    return res.status(409).json({ success: false, mensaje: 'Conflicto al guardar: intente de nuevo' });
+  }
+  console.error(contexto, error);
+  return res.status(500).json({ success: false, mensaje: 'No se pudo completar la operación' });
+}
+
+const idParam = (req) => {
+  const id = parseInt(req.params.id, 10);
+  if (!Number.isInteger(id) || id <= 0) throw new eq.ErrorEquipos('Id no válido');
+  return id;
+};
+
+function fechaOpcional(valor, etiqueta) {
+  if (valor === undefined) return undefined;
+  if (valor === null || valor === '') return null;
+  const f = new Date(valor);
+  if (Number.isNaN(f.getTime())) throw new eq.ErrorEquipos(`${etiqueta} no válida`);
+  return f;
+}
+
+function texto(valor, max) {
+  if (valor === undefined) return undefined;
+  const s = String(valor ?? '').trim().slice(0, max);
+  return s || null;
+}
+
+// Nunca se devuelve la clave de desbloqueo en listados ni en el detalle.
+function publicarOrden(orden) {
+  if (!orden) return orden;
+  const { claveDesbloqueo, ...resto } = orden;
+  const items = Array.isArray(orden.items) ? orden.items : [];
+  return { ...resto, items, tieneClave: Boolean(claveDesbloqueo), totales: eq.calcularTotalesItems(items) };
+}
+
+// Estado al que vuelve el equipo cuando sale del taller.
+function estadoEquipoAlSalir(equipo) {
+  if (equipo.propietario === 'CLIENTE') return 'ENTREGADO';
+  if (equipo.fechaVenta) return 'VENDIDO';
+  return 'EN_STOCK';
+}
+
+const INCLUDE_ORDEN = {
+  cliente: { select: { id: true, razonSocial: true, identificacion: true, tipoIdentificacion: true, telefono: true, email: true, direccion: true } },
+  equipo: {
+    select: {
+      id: true, identificadorPrincipal: true, identificadores: true, atributos: true, marca: true, modelo: true,
+      propietario: true, condicion: true, estado: true, garantiaHasta: true, fechaVenta: true,
+      tipo: { select: { id: true, nombre: true, identificadores: true } },
+    },
+  },
+};
+
+// GET /api/servicio-tecnico/resumen — conteo por estado y equipos abandonados.
+router.get('/resumen', autorizarPermiso(P_VER), async (req, res) => {
+  try {
+    const empresaId = req.empresa.id;
+    const grupos = await prisma.ordenes_servicio.groupBy({
+      by: ['estado'],
+      where: { empresaId, estado: { notIn: eq.ESTADOS_ORDEN_CERRADOS } },
+      _count: { _all: true },
+    });
+    const dias = req.configuracionSistema?.equiposOpciones?.diasAbandono || 90;
+    const limite = new Date(Date.now() - dias * 86400000);
+    const abandonados = await prisma.ordenes_servicio.count({
+      where: { empresaId, estado: { in: ['LISTO', 'NO_REPARADO'] }, OR: [{ listoEn: { lt: limite } }, { listoEn: null, updatedAt: { lt: limite } }] },
+    });
+    res.json({
+      success: true,
+      data: {
+        porEstado: Object.fromEntries(grupos.map((g) => [g.estado, g._count._all])),
+        abandonados,
+        diasAbandono: dias,
+      },
+    });
+  } catch (error) {
+    responderError(res, error, 'GET /servicio-tecnico/resumen:');
+  }
+});
+
+// GET /api/servicio-tecnico/tecnicos — usuarios que pueden ser asignados.
+router.get('/tecnicos', autorizarPermiso(P_VER), async (req, res) => {
+  try {
+    const usuarios = await prisma.usuarios.findMany({
+      where: { empresaId: req.empresa.id, activo: true },
+      select: { id: true, nombre: true, rol: true, permisosExtra: true },
+      orderBy: { nombre: 'asc' },
+    });
+    const tecnicos = usuarios
+      .filter((u) => tienePermiso(u.rol, P_TECNICO, Array.isArray(u.permisosExtra) ? u.permisosExtra : []))
+      .map(({ id, nombre, rol }) => ({ id, nombre, rol }));
+    res.json({ success: true, data: tecnicos });
+  } catch (error) {
+    responderError(res, error, 'GET /servicio-tecnico/tecnicos:');
+  }
+});
+
+// GET /api/servicio-tecnico/ordenes?estado=&abiertas=1&q=&tecnicoId=
+router.get('/ordenes', autorizarPermiso(P_VER), async (req, res) => {
+  try {
+    const empresaId = req.empresa.id;
+    const where = { empresaId };
+    if (eq.ESTADOS_ORDEN.includes(req.query.estado)) where.estado = req.query.estado;
+    else if (req.query.abiertas === '1') where.estado = { notIn: eq.ESTADOS_ORDEN_CERRADOS };
+    if (req.query.tecnicoId) where.tecnicoId = parseInt(req.query.tecnicoId, 10) || -1;
+    if (req.query.equipoId) where.equipoId = parseInt(req.query.equipoId, 10) || -1;
+    const q = String(req.query.q || '').trim();
+    if (q) {
+      const numero = /^\d+$/.test(q) ? parseInt(q, 10) : null;
+      where.OR = [
+        ...(numero ? [{ numero }] : []),
+        { cliente: { razonSocial: { contains: q, mode: 'insensitive' } } },
+        { cliente: { identificacion: { contains: q } } },
+        { equipo: { identificadorPrincipal: { contains: q.toUpperCase().replace(/\s/g, '') } } },
+        { equipo: { modelo: { contains: q, mode: 'insensitive' } } },
+      ];
+    }
+    const take = Math.min(300, Math.max(1, parseInt(req.query.limite, 10) || 200));
+    const ordenes = await prisma.ordenes_servicio.findMany({
+      where,
+      include: INCLUDE_ORDEN,
+      orderBy: [{ createdAt: 'desc' }],
+      take,
+    });
+    const tecnicos = await prisma.usuarios.findMany({
+      where: { id: { in: [...new Set(ordenes.map((o) => o.tecnicoId).filter(Boolean))] } },
+      select: { id: true, nombre: true },
+    });
+    const nombre = Object.fromEntries(tecnicos.map((t) => [t.id, t.nombre]));
+    res.json({ success: true, data: ordenes.map((o) => ({ ...publicarOrden(o), tecnicoNombre: nombre[o.tecnicoId] || null })) });
+  } catch (error) {
+    responderError(res, error, 'GET /servicio-tecnico/ordenes:');
+  }
+});
+
+// GET /api/servicio-tecnico/ordenes/:id
+router.get('/ordenes/:id', autorizarPermiso(P_VER), async (req, res) => {
+  try {
+    const id = idParam(req);
+    const empresaId = req.empresa.id;
+    const orden = await prisma.ordenes_servicio.findFirst({ where: { id, empresaId }, include: INCLUDE_ORDEN });
+    if (!orden) throw new eq.ErrorEquipos('Orden no encontrada', 404);
+    const [anteriores, usuarios, empresa] = await Promise.all([
+      prisma.ordenes_servicio.findMany({
+        where: { empresaId, equipoId: orden.equipoId, NOT: { id } },
+        select: { id: true, numero: true, tipo: true, estado: true, fallaReportada: true, diagnostico: true, createdAt: true, entregadoEn: true },
+        orderBy: { createdAt: 'desc' },
+        take: 20,
+      }),
+      prisma.usuarios.findMany({
+        where: { id: { in: [orden.tecnicoId, orden.recibidoPorId].filter(Boolean) } },
+        select: { id: true, nombre: true },
+      }),
+      prisma.empresas.findUnique({
+        where: { id: empresaId },
+        select: { ruc: true, razonSocial: true, nombreComercial: true, direccion: true, telefono: true },
+      }),
+    ]);
+    const nombre = Object.fromEntries(usuarios.map((u) => [u.id, u.nombre]));
+    const [factura, notaVenta] = await Promise.all([
+      orden.facturaId ? prisma.facturas.findFirst({ where: { id: orden.facturaId, empresaId }, select: { id: true, numeroFactura: true, importeTotal: true } }) : null,
+      orden.notaVentaId ? prisma.notas_venta.findFirst({ where: { id: orden.notaVentaId, empresaId }, select: { id: true, numeroNota: true } }) : null,
+    ]);
+    res.json({
+      success: true,
+      data: {
+        ...publicarOrden(orden),
+        tecnicoNombre: nombre[orden.tecnicoId] || null,
+        recibidoPorNombre: nombre[orden.recibidoPorId] || null,
+        garantiaEquipo: eq.estadoGarantia(orden.equipo),
+        ordenesAnteriores: anteriores,
+        empresa,
+        factura,
+        notaVenta,
+        terminosRecepcion: req.configuracionSistema?.equiposOpciones?.terminosRecepcion || '',
+        transiciones: eq.TRANSICIONES_ORDEN[orden.estado] || [],
+      },
+    });
+  } catch (error) {
+    responderError(res, error, 'GET /servicio-tecnico/ordenes/:id:');
+  }
+});
+
+// GET /api/servicio-tecnico/ordenes/:id/clave — solo técnicos; queda en el historial.
+router.get('/ordenes/:id/clave', autorizarPermiso(P_TECNICO), async (req, res) => {
+  try {
+    const id = idParam(req);
+    const orden = await prisma.ordenes_servicio.findFirst({ where: { id, empresaId: req.empresa.id }, select: { id: true, numero: true, equipoId: true, claveDesbloqueo: true } });
+    if (!orden) throw new eq.ErrorEquipos('Orden no encontrada', 404);
+    if (!orden.claveDesbloqueo) throw new eq.ErrorEquipos('La orden no tiene clave registrada', 404);
+    let clave;
+    try { clave = descifrar(orden.claveDesbloqueo); } catch { throw new eq.ErrorEquipos('No se pudo leer la clave guardada', 500); }
+    await eq.registrarEvento(prisma, {
+      empresaId: req.empresa.id, equipoId: orden.equipoId, tipo: 'CLAVE_CONSULTADA',
+      usuarioId: req.usuario.id, documentoTipo: 'ORDEN_SERVICIO', documentoId: orden.id, detalle: { numero: orden.numero },
+    });
+    res.json({ success: true, data: { clave } });
+  } catch (error) {
+    responderError(res, error, 'GET /servicio-tecnico/ordenes/:id/clave:');
+  }
+});
+
+// POST /api/servicio-tecnico/ordenes — recepción del equipo.
+// Body: { clienteId, equipoId | equipo: {…datos para registrarlo}, tipo,
+//         fallaReportada, accesoriosRecibidos, estadoFisico, claveDesbloqueo,
+//         prioridad, fechaPromesa, observaciones, tecnicoId }
+router.post('/ordenes', autorizarPermiso(P_RECEPCION), async (req, res) => {
+  try {
+    const empresaId = req.empresa.id;
+    const body = req.body || {};
+    const clienteId = parseInt(body.clienteId, 10);
+    if (!clienteId) throw new eq.ErrorEquipos('Seleccione el cliente');
+    const falla = texto(body.fallaReportada, 3000);
+    if (!falla) throw new eq.ErrorEquipos('Describa la falla o el trabajo solicitado');
+    const tipo = eq.TIPOS_ORDEN.includes(body.tipo) ? body.tipo : 'REPARACION';
+    const prioridad = eq.PRIORIDADES.includes(body.prioridad) ? body.prioridad : 'NORMAL';
+    const opciones = req.configuracionSistema?.equiposOpciones || {};
+    const claveTexto = opciones.pedirClaveDesbloqueo === false ? '' : String(body.claveDesbloqueo || '').trim().slice(0, 100);
+
+    const crear = () => prisma.$transaction(async (tx) => {
+      const cliente = await tx.clientes.findFirst({ where: { id: clienteId, empresaId }, select: { id: true } });
+      if (!cliente) throw new eq.ErrorEquipos('Cliente no encontrado', 404);
+
+      let equipo;
+      if (body.equipoId) {
+        equipo = await tx.equipos.findFirst({ where: { id: parseInt(body.equipoId, 10), empresaId } });
+        if (!equipo) throw new eq.ErrorEquipos('Equipo no encontrado', 404);
+        if (equipo.propietario === 'EMPRESA' && equipo.estado !== 'VENDIDO') {
+          throw new eq.ErrorEquipos('Este equipo es parte del stock de la empresa: solo ingresa al taller después de venderlo. Las reparaciones del stock propio se registrarán como reacondicionamiento (próxima fase).');
+        }
+        // Un equipo de cliente puede cambiar de dueño (lo vendió o lo regaló).
+        if (equipo.propietario === 'CLIENTE' && equipo.clienteId !== clienteId) {
+          await tx.equipos.update({ where: { id: equipo.id }, data: { clienteId } });
+          await eq.registrarEvento(tx, {
+            empresaId, equipoId: equipo.id, tipo: 'CAMBIO_PROPIETARIO', usuarioId: req.usuario.id,
+            detalle: { clienteAnteriorId: equipo.clienteId, clienteNuevoId: clienteId },
+          });
+        }
+      } else if (body.equipo) {
+        equipo = await eq.crearEquipo(tx, empresaId, { ...body.equipo, propietario: 'CLIENTE', clienteId, estado: 'EN_TALLER' }, req.usuario.id);
+      } else {
+        throw new eq.ErrorEquipos('Seleccione o registre el equipo');
+      }
+      const abierta = await tx.ordenes_servicio.findFirst({
+        where: { empresaId, equipoId: equipo.id, estado: { notIn: eq.ESTADOS_ORDEN_CERRADOS } },
+        select: { numero: true },
+      });
+      if (abierta) throw new eq.ErrorEquipos(`El equipo ya tiene abierta la orden N.° ${abierta.numero}`, 409);
+
+      const ultima = await tx.ordenes_servicio.findFirst({ where: { empresaId }, orderBy: { numero: 'desc' }, select: { numero: true } });
+      const numero = (ultima?.numero || 0) + 1;
+      const garantia = eq.estadoGarantia(equipo);
+
+      const orden = await tx.ordenes_servicio.create({
+        data: {
+          empresaId,
+          numero,
+          clienteId,
+          equipoId: equipo.id,
+          tipo,
+          estado: 'RECIBIDO',
+          prioridad,
+          fallaReportada: falla,
+          accesoriosRecibidos: texto(body.accesoriosRecibidos, 1000),
+          estadoFisico: texto(body.estadoFisico, 1000),
+          claveDesbloqueo: claveTexto ? cifrar(claveTexto) : null,
+          observaciones: texto(body.observaciones, 2000),
+          fechaPromesa: fechaOpcional(body.fechaPromesa, 'Fecha prometida') || null,
+          tecnicoId: parseInt(body.tecnicoId, 10) || null,
+          recibidoPorId: req.usuario.id,
+          garantiaServicioDias: opciones.garantiaServicioDias ?? null,
+          codigoConsulta: eq.generarCodigoConsulta(),
+          items: [],
+        },
+      });
+      await tx.equipos.update({ where: { id: equipo.id }, data: { estado: 'EN_TALLER' } });
+      await eq.registrarEvento(tx, {
+        empresaId, equipoId: equipo.id, tipo: 'INGRESO_TALLER', usuarioId: req.usuario.id,
+        documentoTipo: 'ORDEN_SERVICIO', documentoId: orden.id,
+        detalle: { numero, tipo, falla, ...(tipo === 'GARANTIA' ? { garantia: garantia.texto } : {}) },
+      });
+      return orden;
+    });
+
+    // Dos recepciones simultáneas pueden chocar en el número: se reintenta.
+    let orden;
+    for (let intento = 0; ; intento++) {
+      try {
+        orden = await crear();
+        break;
+      } catch (e) {
+        if (e?.code === 'P2002' && intento < 3) continue;
+        throw e;
+      }
+    }
+    res.status(201).json({ success: true, data: publicarOrden(orden), mensaje: `Orden N.° ${orden.numero} registrada` });
+  } catch (error) {
+    responderError(res, error, 'POST /servicio-tecnico/ordenes:');
+  }
+});
+
+// PUT /api/servicio-tecnico/ordenes/:id — diagnóstico, presupuesto, ítems…
+router.put('/ordenes/:id', autorizarPermiso(P_EDITAR), async (req, res) => {
+  try {
+    const id = idParam(req);
+    const empresaId = req.empresa.id;
+    const body = req.body || {};
+    const actual = await prisma.ordenes_servicio.findFirst({ where: { id, empresaId } });
+    if (!actual) throw new eq.ErrorEquipos('Orden no encontrada', 404);
+    if (eq.ESTADOS_ORDEN_CERRADOS.includes(actual.estado)) throw new eq.ErrorEquipos('La orden ya está cerrada');
+
+    const data = {};
+    const set = (k, v) => { if (v !== undefined) data[k] = v; };
+    set('diagnostico', texto(body.diagnostico, 3000));
+    set('accesoriosRecibidos', texto(body.accesoriosRecibidos, 1000));
+    set('estadoFisico', texto(body.estadoFisico, 1000));
+    set('observaciones', texto(body.observaciones, 2000));
+    set('fechaPromesa', fechaOpcional(body.fechaPromesa, 'Fecha prometida'));
+    if (body.fallaReportada !== undefined) {
+      const f = texto(body.fallaReportada, 3000);
+      if (!f) throw new eq.ErrorEquipos('La falla reportada no puede quedar vacía');
+      data.fallaReportada = f;
+    }
+    if (body.prioridad !== undefined && eq.PRIORIDADES.includes(body.prioridad)) data.prioridad = body.prioridad;
+    if (body.tecnicoId !== undefined) data.tecnicoId = parseInt(body.tecnicoId, 10) || null;
+    if (body.presupuesto !== undefined) {
+      data.presupuesto = body.presupuesto === '' || body.presupuesto === null ? null : eq.redondear(body.presupuesto);
+      if (data.presupuesto !== null && data.presupuesto < 0) throw new eq.ErrorEquipos('Presupuesto no válido');
+    }
+    if (body.garantiaServicioDias !== undefined) {
+      data.garantiaServicioDias = body.garantiaServicioDias === '' || body.garantiaServicioDias === null
+        ? null : Math.min(730, Math.max(0, parseInt(body.garantiaServicioDias, 10) || 0));
+    }
+    if (body.items !== undefined) data.items = eq.normalizarItems(body.items);
+    if (body.claveDesbloqueo !== undefined) {
+      const c = String(body.claveDesbloqueo || '').trim().slice(0, 100);
+      data.claveDesbloqueo = c ? cifrar(c) : null;
+    }
+
+    const orden = await prisma.$transaction(async (tx) => {
+      const o = await tx.ordenes_servicio.update({ where: { id }, data, include: INCLUDE_ORDEN });
+      if (data.diagnostico !== undefined && data.diagnostico !== actual.diagnostico && data.diagnostico) {
+        await eq.registrarEvento(tx, {
+          empresaId, equipoId: actual.equipoId, tipo: 'DIAGNOSTICO', usuarioId: req.usuario.id,
+          documentoTipo: 'ORDEN_SERVICIO', documentoId: id, detalle: { numero: actual.numero, diagnostico: data.diagnostico },
+        });
+      }
+      return o;
+    });
+    res.json({ success: true, data: publicarOrden(orden), mensaje: 'Orden actualizada' });
+  } catch (error) {
+    responderError(res, error, 'PUT /servicio-tecnico/ordenes/:id:');
+  }
+});
+
+// POST /api/servicio-tecnico/ordenes/:id/estado { estado, nota }
+router.post('/ordenes/:id/estado', autorizarPermiso(P_EDITAR), async (req, res) => {
+  try {
+    const id = idParam(req);
+    const empresaId = req.empresa.id;
+    const nuevo = req.body?.estado;
+    const nota = texto(req.body?.nota, 1000);
+    const orden = await prisma.$transaction(async (tx) => {
+      const actual = await tx.ordenes_servicio.findFirst({ where: { id, empresaId } });
+      if (!actual) throw new eq.ErrorEquipos('Orden no encontrada', 404);
+      if (!eq.transicionPermitida(actual.estado, nuevo)) {
+        throw new eq.ErrorEquipos(`No se puede pasar de ${actual.estado} a ${nuevo || '(vacío)'}`);
+      }
+      const data = { estado: nuevo };
+      if (nuevo === 'LISTO' || nuevo === 'NO_REPARADO') data.listoEn = new Date();
+      else data.listoEn = null;
+      const o = await tx.ordenes_servicio.update({ where: { id }, data, include: INCLUDE_ORDEN });
+      const tipoEvento = { EN_REPARACION: 'REPARACION', LISTO: 'REPARACION_LISTA', NO_REPARADO: 'NO_REPARADO' }[nuevo] || 'CAMBIO_ESTADO_TALLER';
+      await eq.registrarEvento(tx, {
+        empresaId, equipoId: actual.equipoId, tipo: tipoEvento, usuarioId: req.usuario.id,
+        documentoTipo: 'ORDEN_SERVICIO', documentoId: id,
+        detalle: { numero: actual.numero, desde: actual.estado, hacia: nuevo, nota },
+      });
+      return o;
+    });
+    res.json({ success: true, data: publicarOrden(orden), mensaje: 'Estado actualizado' });
+  } catch (error) {
+    responderError(res, error, 'POST /servicio-tecnico/ordenes/:id/estado:');
+  }
+});
+
+// POST /api/servicio-tecnico/ordenes/:id/aprobacion { aprobado, aprobadoPor, presupuesto? }
+router.post('/ordenes/:id/aprobacion', autorizarPermiso(P_EDITAR), async (req, res) => {
+  try {
+    const id = idParam(req);
+    const empresaId = req.empresa.id;
+    const aprobado = Boolean(req.body?.aprobado);
+    const aprobadoPor = texto(req.body?.aprobadoPor, 150);
+    if (!aprobadoPor) throw new eq.ErrorEquipos('Indique quién aprobó o rechazó (nombre y medio: llamada, WhatsApp, en persona…)');
+    const orden = await prisma.$transaction(async (tx) => {
+      const actual = await tx.ordenes_servicio.findFirst({ where: { id, empresaId } });
+      if (!actual) throw new eq.ErrorEquipos('Orden no encontrada', 404);
+      if (!['ESPERA_APROBACION', 'EN_DIAGNOSTICO', 'RECIBIDO'].includes(actual.estado)) {
+        throw new eq.ErrorEquipos('La orden no está esperando aprobación');
+      }
+      const data = {
+        aprobado,
+        aprobadoPor,
+        fechaAprobacion: new Date(),
+        estado: aprobado ? 'EN_REPARACION' : 'NO_REPARADO',
+        listoEn: aprobado ? null : new Date(),
+      };
+      if (req.body?.presupuesto !== undefined && req.body.presupuesto !== '') data.presupuesto = eq.redondear(req.body.presupuesto);
+      const o = await tx.ordenes_servicio.update({ where: { id }, data, include: INCLUDE_ORDEN });
+      await eq.registrarEvento(tx, {
+        empresaId, equipoId: actual.equipoId, tipo: aprobado ? 'PRESUPUESTO_APROBADO' : 'PRESUPUESTO_RECHAZADO',
+        usuarioId: req.usuario.id, documentoTipo: 'ORDEN_SERVICIO', documentoId: id,
+        detalle: { numero: actual.numero, aprobadoPor, presupuesto: o.presupuesto },
+      });
+      return o;
+    });
+    res.json({ success: true, data: publicarOrden(orden), mensaje: aprobado ? 'Presupuesto aprobado' : 'Presupuesto rechazado' });
+  } catch (error) {
+    responderError(res, error, 'POST /servicio-tecnico/ordenes/:id/aprobacion:');
+  }
+});
+
+// POST /api/servicio-tecnico/ordenes/:id/entregar
+// { tipo: 'factura'|'nota_venta', documentoId }  → entrega con cobro (desde el POS)
+// { sinCobro: true, motivo }                      → garantía, no reparado, cortesía
+router.post('/ordenes/:id/entregar', autorizarPermiso(P_ENTREGAR), async (req, res) => {
+  try {
+    const id = idParam(req);
+    const empresaId = req.empresa.id;
+    const body = req.body || {};
+    const orden = await prisma.$transaction(async (tx) => {
+      const actual = await tx.ordenes_servicio.findFirst({ where: { id, empresaId }, include: { equipo: true } });
+      if (!actual) throw new eq.ErrorEquipos('Orden no encontrada', 404);
+      if (actual.estado === 'ENTREGADO') throw new eq.ErrorEquipos('La orden ya fue entregada');
+      if (actual.estado === 'ANULADA') throw new eq.ErrorEquipos('La orden está anulada');
+
+      if (!['LISTO', 'NO_REPARADO'].includes(actual.estado)) {
+        throw new eq.ErrorEquipos('Solo se entrega una orden en estado LISTO o NO REPARADO');
+      }
+      const data = { estado: 'ENTREGADO', entregadoEn: new Date(), claveDesbloqueo: null };
+      const detalle = { numero: actual.numero };
+      if (body.documentoId) {
+        const documentoId = parseInt(body.documentoId, 10);
+        if (body.tipo === 'factura') {
+          const f = await tx.facturas.findFirst({ where: { id: documentoId, empresaId }, select: { id: true, numeroFactura: true } });
+          if (!f) throw new eq.ErrorEquipos('Factura no encontrada', 404);
+          data.facturaId = f.id;
+          Object.assign(detalle, { documento: 'FACTURA', numeroDocumento: f.numeroFactura });
+        } else if (body.tipo === 'nota_venta') {
+          const n = await tx.notas_venta.findFirst({ where: { id: documentoId, empresaId }, select: { id: true, numeroNota: true } });
+          if (!n) throw new eq.ErrorEquipos('Nota de venta no encontrada', 404);
+          data.notaVentaId = n.id;
+          Object.assign(detalle, { documento: 'NOTA_VENTA', numeroDocumento: n.numeroNota });
+        } else {
+          throw new eq.ErrorEquipos('Tipo de documento no válido');
+        }
+      } else {
+        if (!body.sinCobro) throw new eq.ErrorEquipos('Cobre la orden en el POS o márquela como entrega sin cobro');
+        const motivo = texto(body.motivo, 500);
+        const total = eq.calcularTotalesItems(Array.isArray(actual.items) ? actual.items : []).total;
+        if (total > 0 && actual.tipo !== 'GARANTIA' && actual.estado !== 'NO_REPARADO' && !motivo) {
+          throw new eq.ErrorEquipos('La orden tiene valores por cobrar: indique el motivo de la entrega sin cobro');
+        }
+        detalle.sinCobro = true;
+        detalle.motivo = motivo;
+      }
+      const o = await tx.ordenes_servicio.update({ where: { id }, data, include: INCLUDE_ORDEN });
+      await tx.equipos.update({ where: { id: actual.equipoId }, data: { estado: estadoEquipoAlSalir(actual.equipo) } });
+      await eq.registrarEvento(tx, {
+        empresaId, equipoId: actual.equipoId, tipo: 'ENTREGA', usuarioId: req.usuario.id,
+        documentoTipo: data.facturaId ? 'FACTURA' : (data.notaVentaId ? 'NOTA_VENTA' : 'ORDEN_SERVICIO'),
+        documentoId: data.facturaId || data.notaVentaId || id,
+        detalle: { ...detalle, garantiaServicioDias: actual.garantiaServicioDias },
+      });
+      return o;
+    });
+    res.json({ success: true, data: publicarOrden(orden), mensaje: 'Equipo entregado' });
+  } catch (error) {
+    responderError(res, error, 'POST /servicio-tecnico/ordenes/:id/entregar:');
+  }
+});
+
+// POST /api/servicio-tecnico/ordenes/:id/anular { motivo }
+router.post('/ordenes/:id/anular', autorizarPermiso(P_ENTREGAR), async (req, res) => {
+  try {
+    const id = idParam(req);
+    const empresaId = req.empresa.id;
+    const motivo = texto(req.body?.motivo, 500);
+    if (!motivo) throw new eq.ErrorEquipos('Indique el motivo de la anulación');
+    const orden = await prisma.$transaction(async (tx) => {
+      const actual = await tx.ordenes_servicio.findFirst({ where: { id, empresaId }, include: { equipo: true } });
+      if (!actual) throw new eq.ErrorEquipos('Orden no encontrada', 404);
+      if (eq.ESTADOS_ORDEN_CERRADOS.includes(actual.estado)) throw new eq.ErrorEquipos('La orden ya está cerrada');
+      const o = await tx.ordenes_servicio.update({
+        where: { id },
+        data: { estado: 'ANULADA', motivoAnulacion: motivo, claveDesbloqueo: null, entregadoEn: new Date() },
+        include: INCLUDE_ORDEN,
+      });
+      await tx.equipos.update({ where: { id: actual.equipoId }, data: { estado: estadoEquipoAlSalir(actual.equipo) } });
+      await eq.registrarEvento(tx, {
+        empresaId, equipoId: actual.equipoId, tipo: 'ORDEN_ANULADA', usuarioId: req.usuario.id,
+        documentoTipo: 'ORDEN_SERVICIO', documentoId: id, detalle: { numero: actual.numero, motivo },
+      });
+      return o;
+    });
+    res.json({ success: true, data: publicarOrden(orden), mensaje: 'Orden anulada' });
+  } catch (error) {
+    responderError(res, error, 'POST /servicio-tecnico/ordenes/:id/anular:');
+  }
+});
+
+module.exports = router;
+module.exports._interno = { publicarOrden, estadoEquipoAlSalir };

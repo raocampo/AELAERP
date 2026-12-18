@@ -10,6 +10,7 @@ export const ROLE_OPTIONS = [
   { value: 'cajero',                 label: 'Cajero' },
   { value: 'cocina',                 label: 'Cocina' },
   { value: 'vendedor',               label: 'Agente Vendedor' },
+  { value: 'tecnico',                label: 'Técnico' },
 ];
 
 const ROLE_LABELS = Object.fromEntries(ROLE_OPTIONS.map((role) => [role.value, role.label]));
@@ -31,6 +32,9 @@ const ROLE_ALIASES = {
   preventista: 'vendedor',
   agente: 'vendedor',
   agente_vendedor: 'vendedor',
+  tecnica: 'tecnico',
+  técnico: 'tecnico',
+  técnica: 'tecnico',
 };
 
 const PERMISSIONS = {
@@ -67,7 +71,7 @@ const PERMISSIONS = {
   'cajaChica.gestionar': ['admin', 'supervisor', 'contador'],
 
   'clientes.gestionar':   ['admin', 'supervisor', 'contador', 'asistente_contabilidad', 'facturador', 'secretaria', 'operador', 'cajero'],
-  'productos.ver':        ['admin', 'supervisor', 'contador', 'asistente_contabilidad', 'facturador', 'secretaria', 'operador', 'mesero', 'cajero', 'vendedor'],
+  'productos.ver':        ['admin', 'supervisor', 'contador', 'asistente_contabilidad', 'facturador', 'secretaria', 'operador', 'mesero', 'cajero', 'vendedor', 'tecnico'],
   'productos.gestionar':  ['admin', 'supervisor', 'facturador', 'secretaria'],
   'productos.eliminar':   ['admin', 'supervisor'],
   'notasVenta.gestionar': ['admin', 'supervisor', 'facturador', 'secretaria', 'operador', 'cajero'],
@@ -97,6 +101,14 @@ const PERMISSIONS = {
   'mesas.cobrar':      ['cajero'],
   'mesas.cocina':      ['admin', 'supervisor', 'cocina'],
   'mesas.administrar': ['admin', 'supervisor'],
+
+  // Equipos y Servicio Técnico (módulo opcional) — espejo de backend/utils/roles.js.
+  'equipos.ver':         ['admin', 'supervisor', 'facturador', 'secretaria', 'operador', 'cajero', 'tecnico'],
+  'equipos.gestionar':   ['admin', 'supervisor', 'facturador', 'secretaria'],
+  'equipos.administrar': ['admin', 'supervisor'],
+  'servicio.recepcion':  ['admin', 'supervisor', 'facturador', 'secretaria', 'operador', 'cajero'],
+  'servicio.tecnico':    ['admin', 'supervisor', 'tecnico'],
+  'servicio.entregar':   ['admin', 'supervisor', 'facturador', 'secretaria', 'cajero'],
 };
 
 export const normalizarRol = (rol) => {
@@ -134,6 +146,7 @@ export const PERMISOS_POR_MODULO = [
   { modulo: 'Agente Vendedor',  permisos: ['vendedor.ver', 'vendedor.pedidos', 'vendedor.cobros', 'vendedor.asignar'] },
   { modulo: 'Ventas / Caja',   permisos: ['notasVenta.gestionar', 'caja.ver', 'caja.gestionar', 'pos.usar', 'estadisticas.ver'] },
   { modulo: 'Mesas y Comandas', permisos: ['mesas.gestionar', 'mesas.tomarPedido', 'mesas.cobrar', 'mesas.cocina', 'mesas.administrar'] },
+  { modulo: 'Equipos y Servicio Técnico', permisos: ['equipos.ver', 'equipos.gestionar', 'equipos.administrar', 'servicio.recepcion', 'servicio.tecnico', 'servicio.entregar'] },
   { modulo: 'Inventario',      permisos: ['inventario.ver', 'inventario.gestionar', 'inventario.bajas'] },
   { modulo: 'RRHH / Nómina',   permisos: ['rrhh.ver', 'rrhh.gestionar', 'rrhh.nomina'] },
 ];
@@ -186,4 +199,10 @@ export const PERMISO_LABELS = {
   'mesas.cobrar':          'Cobrar y anular pedidos de mesa (cajero)',
   'mesas.cocina':          'Ver cola de cocina y marcar listos',
   'mesas.administrar':     'Crear/editar mesas del local',
+  'equipos.ver':           'Ver equipos (IMEI/serie) y su historial',
+  'equipos.gestionar':     'Registrar y editar equipos del stock',
+  'equipos.administrar':   'Configurar tipos de equipo',
+  'servicio.recepcion':    'Recibir equipos en el taller',
+  'servicio.tecnico':      'Diagnosticar y reparar (técnico)',
+  'servicio.entregar':     'Entregar equipos y anular órdenes',
 };

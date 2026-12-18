@@ -668,6 +668,53 @@ const SECCIONES = [
     ),
   },
   {
+    id: 'equipos-servicio-tecnico',
+    icono: '🔧',
+    titulo: 'Equipos y Servicio Técnico (IMEI, garantías y taller)',
+    contenido: (
+      <div className="ayuda-contenido">
+        <p>Módulo opcional para negocios que <strong>venden o reparan equipos</strong>: celulares, computadoras, impresoras, electrodomésticos. Viene <strong>apagado</strong>; se activa por empresa en <em>Configuración del sistema → Equipos y Servicio Técnico</em>, igual que Mesas y Comandas. Si no se activa, no aparece en ningún menú.</p>
+
+        <h4>1. Tipos de equipo</h4>
+        <p>En <em>Equipos y Servicio Técnico → Tipos de equipo</em> crea los tipos a partir de una plantilla (celulares, computadoras, electrodomésticos u otros) y ajústalos: qué identificadores se piden (IMEI 1, IMEI 2, serie…), qué características se registran (capacidad, color, RAM…) y los meses de garantía para equipos nuevos y usados. El IMEI se valida: 15 dígitos con su dígito verificador.</p>
+
+        <h4>2. Equipos (IMEI / serie)</h4>
+        <ul>
+          <li>Cada unidad física tiene su ficha. <strong>Ningún IMEI o serie se puede repetir</strong>, tampoco el IMEI 2.</li>
+          <li><strong>Stock propio:</strong> registra las unidades que tienes para la venta (con costo, condición, grado y el producto del catálogo). La opción "registrar otra unidad igual" agiliza la carga de varios equipos del mismo modelo.</li>
+          <li><strong>Vendido:</strong> en la ficha, <em>Cambiar estado → Vendido</em> registra el cliente y la fecha; la garantía se calcula sola según el tipo de equipo. La venta se emite como siempre (POS o factura).</li>
+          <li><strong>Cuadre con inventario:</strong> compara las unidades "En stock" de cada producto con su stock.</li>
+          <li>Busca por IMEI o serie con el lector de código de barras o con la cámara (📷).</li>
+          <li>El <strong>historial</strong> muestra todo lo que le pasó al equipo: ingreso, venta, entradas al taller, diagnósticos, entregas y notas.</li>
+        </ul>
+
+        <h4>3. Taller: órdenes de servicio</h4>
+        <ol>
+          <li><strong>Recibir equipo:</strong> cliente, equipo (búscalo por IMEI/serie o regístralo), falla, accesorios, estado físico y, si aplica, la clave de desbloqueo. Imprime el <strong>comprobante de recepción</strong> (dos copias) para que el cliente firme.</li>
+          <li><strong>Diagnóstico y presupuesto:</strong> el técnico registra el diagnóstico, los repuestos (del catálogo) y la mano de obra. Con "Avisar por WhatsApp" se abre el mensaje listo para enviar.</li>
+          <li><strong>Respuesta del cliente:</strong> registra quién aprobó o rechazó y por qué medio.</li>
+          <li><strong>Reparación → Listo.</strong> El tablero muestra las órdenes por estado y avisa de equipos sin retirar.</li>
+          <li><strong>Entrega:</strong> "Cobrar en el POS" lleva los ítems y el cliente al POS; al emitir la factura o nota de venta, la orden queda entregada y enlazada al documento, y los repuestos se descuentan del inventario como cualquier venta. Las garantías, cortesías o equipos no reparados se entregan "sin cobro" con su motivo.</li>
+        </ol>
+
+        <h4>Roles</h4>
+        <table className="ayuda-tabla">
+          <thead><tr><th>Permiso</th><th>Quién lo tiene por defecto</th></tr></thead>
+          <tbody>
+            <tr><td>Recibir equipos</td><td>Administrador, supervisor, facturador, secretaria, operador, cajero</td></tr>
+            <tr><td>Diagnosticar y reparar (ver la clave)</td><td>Administrador, supervisor y el nuevo rol <strong>Técnico</strong></td></tr>
+            <tr><td>Entregar y anular órdenes</td><td>Administrador, supervisor, facturador, secretaria, cajero</td></tr>
+            <tr><td>Registrar stock y configurar tipos</td><td>Administrador y supervisor (stock también facturador y secretaria)</td></tr>
+          </tbody>
+        </table>
+
+        <div className="ayuda-nota">
+          🔒 La clave de desbloqueo se guarda <strong>cifrada</strong>, solo la ve quien tiene el permiso de técnico (cada consulta queda en el historial) y <strong>se borra al entregar</strong> el equipo.
+        </div>
+      </div>
+    ),
+  },
+  {
     id: 'etiquetas-productos',
     icono: '🏷️',
     titulo: 'Etiquetas de Productos y regalos/combos en compras',

@@ -79,6 +79,12 @@ const ComandaMesa = lazy(() => import('./components/Restaurante/ComandaMesa'));
 const VistaCocina = lazy(() => import('./components/Restaurante/VistaCocina'));
 const ReportesRestaurante = lazy(() => import('./components/Restaurante/ReportesRestaurante'));
 const MenuPublico = lazy(() => import('./components/Restaurante/MenuPublico'));
+const ListaEquipos = lazy(() => import('./components/Equipos/ListaEquipos'));
+const FichaEquipo = lazy(() => import('./components/Equipos/FichaEquipo'));
+const TiposEquipo = lazy(() => import('./components/Equipos/TiposEquipo'));
+const TableroServicio = lazy(() => import('./components/Equipos/TableroServicio'));
+const NuevaOrdenServicio = lazy(() => import('./components/Equipos/NuevaOrdenServicio'));
+const DetalleOrdenServicio = lazy(() => import('./components/Equipos/DetalleOrdenServicio'));
 const ComprobantePublico = lazy(() => import('./components/Facturacion/ComprobantePublico'));
 const LectorCelular = lazy(() => import('./components/Lector/LectorCelular'));
 const ConfiguracionSistema = lazy(() => import('./components/Sistema/ConfiguracionSistema'));
@@ -268,6 +274,12 @@ function App() {
                 <Route path="restaurante/mesas/:mesaId/comanda" element={<ModuleRoute moduleKey="restaurante"><PermissionRoute permission={['mesas.gestionar', 'mesas.tomarPedido', 'mesas.cobrar']}><ComandaMesa /></PermissionRoute></ModuleRoute>} />
                 <Route path="restaurante/cocina" element={<ModuleRoute moduleKey="restaurante"><PermissionRoute permission={['mesas.gestionar', 'mesas.cocina']}><VistaCocina /></PermissionRoute></ModuleRoute>} />
                 <Route path="restaurante/reportes" element={<ModuleRoute moduleKey="restaurante"><PermissionRoute permission={['mesas.gestionar', 'mesas.cobrar']}><ReportesRestaurante /></PermissionRoute></ModuleRoute>} />
+                <Route path="equipos" element={<ModuleRoute moduleKey="equipos"><PermissionRoute permission={['equipos.ver', 'equipos.gestionar']}><ListaEquipos /></PermissionRoute></ModuleRoute>} />
+                <Route path="equipos/tipos" element={<ModuleRoute moduleKey="equipos"><PermissionRoute permission="equipos.administrar"><TiposEquipo /></PermissionRoute></ModuleRoute>} />
+                <Route path="equipos/:id" element={<ModuleRoute moduleKey="equipos"><PermissionRoute permission={['equipos.ver', 'equipos.gestionar', 'servicio.recepcion', 'servicio.tecnico', 'servicio.entregar']}><FichaEquipo /></PermissionRoute></ModuleRoute>} />
+                <Route path="servicio-tecnico" element={<ModuleRoute moduleKey="equipos"><PermissionRoute permission={['servicio.recepcion', 'servicio.tecnico', 'servicio.entregar']}><TableroServicio /></PermissionRoute></ModuleRoute>} />
+                <Route path="servicio-tecnico/nueva" element={<ModuleRoute moduleKey="equipos"><PermissionRoute permission="servicio.recepcion"><NuevaOrdenServicio /></PermissionRoute></ModuleRoute>} />
+                <Route path="servicio-tecnico/:id" element={<ModuleRoute moduleKey="equipos"><PermissionRoute permission={['servicio.recepcion', 'servicio.tecnico', 'servicio.entregar']}><DetalleOrdenServicio /></PermissionRoute></ModuleRoute>} />
 
                 {/* Inventario — disponible desde Lite (máx 200 productos) */}
                 <Route path="inventario" element={<ModuleRoute moduleKey="inventario"><PermissionRoute permission="inventario.ver"><GestionProductos initialTab="inventario" /></PermissionRoute></ModuleRoute>} />

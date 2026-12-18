@@ -1,7 +1,8 @@
 # Plan: Módulo "Equipos y Servicio Técnico"
 
-> **Estado: PLAN, sin implementar.** No se toca código hasta que el usuario lo
-> autorice. Fecha: 2026-12-17.
+> **Estado (2026-12-18): fases 0, 2 y 3 implementadas**, activables por empresa
+> como el módulo Restaurante. Ver `pendientes-2026-12-18-modulo-equipos-servicio-tecnico.md`.
+> Pendientes: fase 1 (series en compras/ventas e IMEI en el XML), fase 4 y fase 5.
 
 ## 1. Origen y objetivo
 

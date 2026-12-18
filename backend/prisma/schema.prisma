@@ -112,6 +112,9 @@ model empresas {
   restauranteMesas                 restaurante_mesas[]
   restauranteComandas              restaurante_comandas[]
   restauranteLlamadas              restaurante_llamadas[]
+  equiposTipos                     equipos_tipos[]
+  equipos                          equipos[]
+  ordenesServicio                  ordenes_servicio[]
   comisionesDevengadas             comision_devengada[]
   metasVendedor                    meta_vendedor[]
   codigosCompraAlternos            codigos_compra_alternos[]
@@ -215,6 +218,8 @@ model clientes {
   notas_venta notas_venta[]
   cobros      cobros_cliente[]
   anticipos   anticipos_cliente[]
+  equipos         equipos[]
+  ordenesServicio ordenes_servicio[]
 
   @@unique([empresaId, identificacion])
   @@index([empresaId])
@@ -393,6 +398,12 @@ model configuracion_sistema {
   // imprime el recibo de venta) porque físicamente son equipos distintos:
   // una en caja, otra en cocina.
   restauranteHabilitado     Boolean  @default(false)
+  // Equipos y Servicio Técnico (2026-12-18) — apagado por defecto, igual que
+  // Mesas y Comandas: solo para el cliente que vende o repara equipos
+  // (celulares, computadoras…). equiposOpciones: rubro, taller, textos del
+  // comprobante de recepción, garantía del servicio (utils/equipos.js).
+  equiposHabilitado         Boolean  @default(false)
+  equiposOpciones           Json?
   // Módulo Agente Vendedor (docs/roadmap-agente-vendedor.md) — gateado por
   // plan Medium/Pro (capacidadesPlan), disponible en Lite solo por "combo"
   // vía modulosContratados explícito (2026-09-11).
@@ -412,6 +423,162 @@ model configuracion_sistema {
   empresa empresas @relation(fields: [empresaId], references: [id])
 
   @@map("configuracion_sistema")
+}
+
+// ====================================
+// EQUIPOS Y SERVICIO TÉCNICO (2026-12-18)
+// docs/plan-2026-12-17-modulo-equipos-servicio-tecnico.md. Módulo opcional
+// por empresa (configuracion_sistema.equiposHabilitado). Una fila de
+// `equipos` = una unidad física (celular, laptop…), propia (EMPRESA) o de un
+// cliente que la trae al taller (CLIENTE). No toca stockActual ni el kárdex.
+// ====================================
+model equipos_tipos {
+  id                   Int      @id @default(autoincrement())
+  empresaId            Int
+  nombre               String   @db.VarChar(80)
+  plantilla            String   @default("generico") @db.VarChar(30)
+  // [{clave, etiqueta, obligatorio, validacion: 'imei'|'alfanumerico'|'libre'}]
+  identificadores      Json     @default("[]")
+  // [{clave, etiqueta, tipo: 'texto'|'numero'|'opciones', opciones?: []}]
+  atributos            Json     @default("[]")
+  garantiaMesesNuevo   Int      @default(12)
+  garantiaMesesReacond Int      @default(3)
+  activo               Boolean  @default(true)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @default(now()) @updatedAt
+
+  empresa empresas  @relation(fields: [empresaId], references: [id])
+  equipos equipos[]
+
+  @@unique([empresaId, nombre])
+  @@map("equipos_tipos")
+}
+
+model equipos {
+  id                     Int       @id @default(autoincrement())
+  empresaId              Int
+  equipoTipoId           Int?
+  productoId             Int?
+  identificadorPrincipal String    @db.VarChar(60)
+  identificadores        Json      @default("{}")
+  atributos              Json      @default("{}")
+  marca                  String?   @db.VarChar(80)
+  modelo                 String?   @db.VarChar(120)
+  // EMPRESA (stock propio) | CLIENTE (equipo traído al taller)
+  propietario            String    @default("EMPRESA") @db.VarChar(10)
+  clienteId              Int?
+  // NUEVO | REACONDICIONADO | USADO
+  condicion              String    @default("NUEVO") @db.VarChar(20)
+  grado                  String?   @db.VarChar(2)
+  // EN_STOCK | RESERVADO | VENDIDO | EN_TALLER | EN_REACONDICIONAMIENTO |
+  // DEVUELTO_PROVEEDOR | BAJA | ENTREGADO
+  estado                 String    @default("EN_STOCK") @db.VarChar(30)
+  costo                  Decimal   @default(0) @db.Decimal(12, 2)
+  precioSugerido         Decimal?  @db.Decimal(12, 2)
+  origen                 String    @default("INGRESO_MANUAL") @db.VarChar(30)
+  fechaVenta             DateTime?
+  garantiaHasta          DateTime?
+  notas                  String?
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @default(now()) @updatedAt
+
+  empresa      empresas                  @relation(fields: [empresaId], references: [id])
+  tipo         equipos_tipos?            @relation(fields: [equipoTipoId], references: [id])
+  cliente      clientes?                 @relation(fields: [clienteId], references: [id])
+  idents       equipos_identificadores[]
+  eventos      equipos_eventos[]
+  ordenes      ordenes_servicio[]
+
+  @@index([empresaId, estado])
+  @@index([clienteId])
+  @@map("equipos")
+}
+
+// Un valor por fila para impedir IMEI/serie repetidos en la empresa (incluido
+// el IMEI 2 de los celulares de doble SIM).
+model equipos_identificadores {
+  id        Int    @id @default(autoincrement())
+  empresaId Int
+  equipoId  Int
+  tipo      String @db.VarChar(30)
+  valor     String @db.VarChar(60)
+
+  equipo equipos @relation(fields: [equipoId], references: [id], onDelete: Cascade)
+
+  @@unique([empresaId, valor])
+  @@index([equipoId])
+  @@map("equipos_identificadores")
+}
+
+// Historial (trazabilidad): solo se agregan filas, nunca se editan.
+model equipos_eventos {
+  id            Int      @id @default(autoincrement())
+  empresaId     Int
+  equipoId      Int
+  fecha         DateTime @default(now())
+  tipo          String   @db.VarChar(30)
+  usuarioId     Int?
+  documentoTipo String?  @db.VarChar(30)
+  documentoId   Int?
+  detalle       Json?
+  costo         Decimal? @db.Decimal(12, 2)
+
+  equipo equipos @relation(fields: [equipoId], references: [id], onDelete: Cascade)
+
+  @@index([equipoId, fecha])
+  @@map("equipos_eventos")
+}
+
+// Taller: recepción → diagnóstico → presupuesto → reparación → entrega.
+// Al entregar con cobro se emite la venta en el POS (igual que "Cobrar mesa")
+// y el documento queda enlazado aquí (facturaId / notaVentaId).
+model ordenes_servicio {
+  id                   Int       @id @default(autoincrement())
+  empresaId            Int
+  numero               Int
+  clienteId            Int
+  equipoId             Int
+  // REPARACION | MANTENIMIENTO | GARANTIA
+  tipo                 String    @default("REPARACION") @db.VarChar(20)
+  // RECIBIDO | EN_DIAGNOSTICO | ESPERA_APROBACION | EN_REPARACION |
+  // ESPERA_REPUESTO | LISTO | ENTREGADO | NO_REPARADO | ANULADA
+  estado               String    @default("RECIBIDO") @db.VarChar(20)
+  prioridad            String    @default("NORMAL") @db.VarChar(10)
+  fallaReportada       String
+  accesoriosRecibidos  String?
+  estadoFisico         String?
+  // Cifrada con utils/cifrado.js; se borra al entregar el equipo.
+  claveDesbloqueo      String?
+  diagnostico          String?
+  presupuesto          Decimal?  @db.Decimal(12, 2)
+  aprobado             Boolean?
+  aprobadoPor          String?   @db.VarChar(150)
+  fechaAprobacion      DateTime?
+  // [{tipo: 'REPUESTO'|'MANO_OBRA', codigoPrincipal, descripcion, cantidad,
+  //   precioUnitario, ivaPorcentaje}]
+  items                Json      @default("[]")
+  tecnicoId            Int?
+  recibidoPorId        Int?
+  fechaPromesa         DateTime?
+  garantiaServicioDias Int?
+  facturaId            Int?
+  notaVentaId          Int?
+  observaciones        String?
+  motivoAnulacion      String?
+  codigoConsulta       String    @unique @db.VarChar(20)
+  listoEn              DateTime?
+  entregadoEn          DateTime?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @default(now()) @updatedAt
+
+  empresa empresas @relation(fields: [empresaId], references: [id])
+  cliente clientes @relation(fields: [clienteId], references: [id])
+  equipo  equipos  @relation(fields: [equipoId], references: [id])
+
+  @@unique([empresaId, numero])
+  @@index([empresaId, estado])
+  @@index([equipoId])
+  @@map("ordenes_servicio")
 }
 
 // ====================================

@@ -152,6 +152,7 @@ export function obtenerModulosHabilitados(sistema) {
     bancos: Boolean(sistema?.bancosHabilitado),
     talentoHumano: Boolean(sistema?.talentoHumanoHabilitado),
     restaurante: Boolean(sistema?.restauranteHabilitado),
+    equipos: Boolean(sistema?.equiposHabilitado),
   };
 }
 

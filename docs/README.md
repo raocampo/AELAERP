@@ -4,12 +4,15 @@ Este directorio concentra la documentacion funcional y tecnica principal del pro
 
 ## Indice
 
+- `pendientes-2026-12-18-modulo-equipos-servicio-tecnico.md`
+  - módulo Equipos y Servicio Técnico activable por empresa (como Restaurante): tipos de equipo, IMEI/serie únicos, historial, garantías, taller con órdenes de servicio y cobro en el POS; rol Técnico
+  - página web: sección "Módulos especializados" (Restaurante y Equipos y Servicio Técnico)
 - `pendientes-2026-12-17-app-camara-impresora-red.md`
   - app móvil: Expo SDK 54 alineado, lectura con cámara (POS, factura, pedido, comanda, inventario, nuevo producto), crear producto con el código, lector del computador
   - Agente de impresión: impresora de red (IP privada) desde cualquier equipo web o app; impresión directa desde la app (módulo nativo aela-impresora-red)
 - `plan-2026-12-17-app-movil-terminales.md` (PLAN, sin implementar)
   - app móvil en terminales Sunmi V2s/V3, Zebra TC22/TC27 y PAX A920Pro: capa de terminal (impresora interna, Bluetooth, red directa, PDF), lectores (Sunmi, DataWedge, cámara), configuración por equipo
-- `plan-2026-12-17-modulo-equipos-servicio-tecnico.md` (PLAN, sin implementar)
+- `plan-2026-12-17-modulo-equipos-servicio-tecnico.md` (PLAN; fases 0, 2 y 3 implementadas el 2026-12-18)
   - módulo genérico por serie/IMEI activable por cliente: tipos de equipo, compras/ventas con serie, taller (mantenimiento y reparación), garantías, trade-in, reacondicionamiento, trazabilidad
 - `pendientes-2026-12-17-contacto-correo-precios.md`
   - POST /api/contacto: el formulario "Solicita tu demo" llega por correo a ventas (Responder a = visitante), con campo trampa y límites

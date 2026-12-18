@@ -4,6 +4,7 @@
 // ====================================
 const { SBU_ULTIMO } = require('./sbuEcuador');
 const prisma = require('../config/prisma');
+const { normalizarOpcionesEquipos } = require('./equiposOpciones');
 
 const TIPOS_SISTEMA   = ['lite', 'medium', 'pro'];
 const MODOS_OPERACION = ['monoempresa', 'multiempresa'];
@@ -253,6 +254,10 @@ async function obtenerConfiguracionSistemaOperativa(empresaOrId, tx = prisma) {
     regimenDecimoCuarto:      ['sierra', 'costa'].includes(config?.regimenDecimoCuarto) ? config.regimenDecimoCuarto : 'sierra',
     // No gateado por plan — preferencia operativa igual que sucursalesHabilitado.
     importacionesHabilitado:  Boolean(config?.importacionesHabilitado ?? false),
+    // Equipos y Servicio Técnico — no gateado por plan, igual que Mesas y
+    // Comandas: se activa solo para el cliente cuyo negocio lo necesita.
+    equiposHabilitado:        Boolean(config?.equiposHabilitado ?? false),
+    equiposOpciones:          normalizarOpcionesEquipos(config?.equiposOpciones),
   };
 }
 
@@ -328,6 +333,9 @@ function construirPayloadConfiguracionSistema(actual = {}, reqBody = {}) {
     // Mesas y Comandas (restaurantes) — sin flag(), igual que sucursales/importaciones:
     // no gateado por plan, cualquier tenant puede activarlo si su negocio lo necesita.
     restauranteHabilitado:    Boolean(reqBody.restauranteHabilitado !== undefined ? reqBody.restauranteHabilitado : actual.restauranteHabilitado),
+    // Equipos y Servicio Técnico — sin flag(), igual que restauranteHabilitado.
+    equiposHabilitado:        Boolean(reqBody.equiposHabilitado !== undefined ? reqBody.equiposHabilitado : actual.equiposHabilitado),
+    equiposOpciones:          normalizarOpcionesEquipos(reqBody.equiposOpciones !== undefined ? reqBody.equiposOpciones : actual.equiposOpciones),
     // Costos fijos mensuales (arriendo, sueldos administrativos, servicios) —
     // usado solo por el reporte de punto de equilibrio del módulo restaurante.
     costosFijosMensuales:     reqBody.costosFijosMensuales !== undefined

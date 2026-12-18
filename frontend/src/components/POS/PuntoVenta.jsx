@@ -46,12 +46,18 @@ export default function PuntoVenta() {
   // libera la mesa — ver ComandaMesa.jsx. En el flujo normal de POS esto
   // queda en null y no cambia nada del comportamiento existente.
   const [comandaOrigen, setComandaOrigen] = useState(location.state?.comandaParaCobrar || null);
+  // Equipos y Servicio Técnico: "Cobrar en el POS" desde una orden de
+  // servicio precarga sus repuestos/mano de obra y el cliente; al emitir con
+  // éxito marca la orden como entregada (DetalleOrdenServicio.jsx). Null en
+  // el flujo normal del POS.
+  const [ordenServicioOrigen, setOrdenServicioOrigen] = useState(location.state?.ordenServicioParaCobrar || null);
+  const clienteOrden = location.state?.ordenServicioParaCobrar?.cliente || null;
   const [tipoDocumento, setTipoDocumento] = useState(sistema?.documentoPosDefault || 'factura');
-  const [tipoId, setTipoId] = useState('07');
-  const [identificacion, setIdentificacion] = useState('9999999999999');
-  const [razonSocial, setRazonSocial] = useState('CONSUMIDOR FINAL');
-  const [direccion, setDireccion] = useState('');
-  const [email, setEmail] = useState('');
+  const [tipoId, setTipoId] = useState(clienteOrden?.tipoIdentificacion || '07');
+  const [identificacion, setIdentificacion] = useState(clienteOrden?.identificacion || '9999999999999');
+  const [razonSocial, setRazonSocial] = useState(clienteOrden?.razonSocial || 'CONSUMIDOR FINAL');
+  const [direccion, setDireccion] = useState(clienteOrden?.direccion || '');
+  const [email, setEmail] = useState(clienteOrden?.email || '');
   // Pagos mixtos: 1+ líneas {formaPago, monto, referencia}. Con 1 sola línea
   // se comporta igual que antes (el monto se autocompleta con el total); con
   // 2+ el cajero reparte el total entre varias formas de pago. El valor de
@@ -87,7 +93,7 @@ export default function PuntoVenta() {
   const uidSeq = useRef(0);
   const nuevoUid = () => `L${Date.now()}-${uidSeq.current++}`;
   const [carrito, setCarrito] = useState(() => (
-    location.state?.comandaParaCobrar?.items?.map((it) => ({
+    (location.state?.comandaParaCobrar?.items || location.state?.ordenServicioParaCobrar?.items)?.map((it) => ({
       uid: `L0-${uidSeq.current++}`,
       codigoPrincipal: it.codigoPrincipal,
       descripcion: it.descripcion,
@@ -96,12 +102,14 @@ export default function PuntoVenta() {
       ivaPorcentaje: Number(it.ivaPorcentaje || 0),
     })) || []
   ));
-  const [telefono, setTelefono] = useState('');
+  const [telefono, setTelefono] = useState(clienteOrden?.telefono || '');
   const [guardando, setGuardando] = useState(false);
   const [buscandoSRI, setBuscandoSRI] = useState(false);
   const [mensajeSRI, setMensajeSRI] = useState('');
-  const [clienteIdBD, setClienteIdBD] = useState(null);
-  const [clienteOriginal, setClienteOriginal] = useState({ direccion: '', email: '', telefono: '' });
+  const [clienteIdBD, setClienteIdBD] = useState(clienteOrden?.id || null);
+  const [clienteOriginal, setClienteOriginal] = useState({
+    direccion: clienteOrden?.direccion || '', email: clienteOrden?.email || '', telefono: clienteOrden?.telefono || '',
+  });
   const [docEmitido, setDocEmitido] = useState(null); // { id, tipo, numero, total }
   const [showModalCliente, setShowModalCliente] = useState(false);
   const [puntoVenta, setPuntoVenta] = useState(null);
@@ -493,6 +501,19 @@ export default function PuntoVenta() {
     }
   };
 
+  // Equipos y Servicio Técnico: enlaza la venta con la orden y la marca
+  // entregada. Best-effort, igual que la comanda: la venta ya está hecha.
+  const entregarOrdenSiCorresponde = async (tipo, documentoId) => {
+    if (!ordenServicioOrigen || !documentoId) return;
+    try {
+      await api.post(`/servicio-tecnico/ordenes/${ordenServicioOrigen.id}/entregar`, { tipo, documentoId });
+      toast.success(`Orden de servicio N.° ${ordenServicioOrigen.numero} entregada`);
+      setOrdenServicioOrigen(null);
+    } catch (err) {
+      toast.error(err.response?.data?.mensaje || 'La venta se registró, pero no se pudo marcar la orden como entregada: hágalo desde la orden');
+    }
+  };
+
   const emitirDocumento = async () => {
     if (errorIva) return toast.error(errorIva);
     if (carrito.length === 0) {
@@ -642,6 +663,7 @@ export default function PuntoVenta() {
             void abrirReciboEmitido(creada.id, 'nota_venta');
           }
           void cerrarComandaSiCorresponde('nota_venta', creada?.id);
+          void entregarOrdenSiCorresponde('nota_venta', creada?.id);
         }
       } else {
         const resp = await apiOffline('/facturas', {
@@ -700,6 +722,7 @@ export default function PuntoVenta() {
             void abrirReciboEmitido(creada.id, 'factura');
           }
           void cerrarComandaSiCorresponde('factura', creada?.id);
+          void entregarOrdenSiCorresponde('factura', creada?.id);
         }
       }
     } catch (error) {
@@ -712,6 +735,11 @@ export default function PuntoVenta() {
   return (
     <>
     <div className="pos-page">
+      {ordenServicioOrigen && (
+        <div className="pos-comanda-banner">
+          🛠️ Cobrando la orden de servicio N.° {ordenServicioOrigen.numero} — al emitir se registra la entrega del equipo.
+        </div>
+      )}
       {comandaOrigen && (
         <div className="pos-comanda-banner">
           🍽️ Cobrando {comandaOrigen.mesaNombre || 'mesa'} — al emitir se libera la mesa automáticamente.

@@ -71,6 +71,16 @@ const FORM_INICIAL = {
   importacionesHabilitado: false,
   restauranteHabilitado: false,
   costosFijosMensuales: 0,
+  equiposHabilitado: false,
+  equiposOpciones: {
+    rubro: 'celulares',
+    tallerHabilitado: true,
+    garantiasHabilitado: true,
+    pedirClaveDesbloqueo: true,
+    garantiaServicioDias: 30,
+    diasAbandono: 90,
+    terminosRecepcion: '',
+  },
 };
 
 export default function ConfiguracionSistema() {
@@ -181,6 +191,11 @@ export default function ConfiguracionSistema() {
   };
 
   const actualizar = (campo, valor) => setForm((prev) => ({ ...prev, [campo]: valor }));
+  const actualizarEquipos = (campo, valor) => setForm((prev) => ({
+    ...prev,
+    equiposOpciones: { ...FORM_INICIAL.equiposOpciones, ...(prev.equiposOpciones || {}), [campo]: valor },
+  }));
+  const opcEquipos = { ...FORM_INICIAL.equiposOpciones, ...(form.equiposOpciones || {}) };
 
   const agregarPrefijo = () => {
     const p = nuevoPrefijo.trim().toUpperCase();
@@ -448,6 +463,70 @@ export default function ConfiguracionSistema() {
                 Usado solo para el reporte de Punto de Equilibrio (Mesas → Reportes).
               </small>
             </label>
+          )}
+        </section>
+
+        {/* ── Equipos y Servicio Técnico ───────────────────────────────── */}
+        <section className="syscfg-card">
+          <h2>Equipos y Servicio Técnico</h2>
+          <p className="syscfg-note">
+            Para negocios que venden o reparan equipos (celulares, computadoras,
+            impresoras, electrodomésticos): control por IMEI o serie, historial de
+            cada equipo, garantías y taller con órdenes de servicio. Si tu negocio
+            no lo necesita, déjalo desactivado.
+          </p>
+          <label className="syscfg-check">
+            <input
+              type="checkbox"
+              checked={Boolean(form.equiposHabilitado)}
+              onChange={(e) => actualizar('equiposHabilitado', e.target.checked)}
+            />
+            <span>Habilitar Equipos y Servicio Técnico</span>
+          </label>
+          {form.equiposHabilitado && (
+            <div style={{ marginTop: 12, display: 'grid', gap: 10 }}>
+              <label className="syscfg-field" style={{ maxWidth: 320 }}>
+                <span>Rubro principal</span>
+                <select value={opcEquipos.rubro} onChange={(e) => actualizarEquipos('rubro', e.target.value)}>
+                  <option value="celulares">Celulares y tablets (IMEI)</option>
+                  <option value="computadoras">Computadoras y laptops</option>
+                  <option value="electrodomesticos">Impresoras y electrodomésticos</option>
+                  <option value="generico">Otros equipos</option>
+                </select>
+                <small className="syscfg-note" style={{ margin: '4px 0 0' }}>
+                  Define el tipo de equipo que se propone primero. Puedes crear más tipos en Equipos → Tipos de equipo.
+                </small>
+              </label>
+              <label className="syscfg-check">
+                <input type="checkbox" checked={opcEquipos.tallerHabilitado} onChange={(e) => actualizarEquipos('tallerHabilitado', e.target.checked)} />
+                <span>Taller: órdenes de servicio (mantenimiento y reparación)</span>
+              </label>
+              <label className="syscfg-check">
+                <input type="checkbox" checked={opcEquipos.garantiasHabilitado} onChange={(e) => actualizarEquipos('garantiasHabilitado', e.target.checked)} />
+                <span>Garantías: fecha de garantía de cada equipo vendido y reclamos</span>
+              </label>
+              <label className="syscfg-check">
+                <input type="checkbox" checked={opcEquipos.pedirClaveDesbloqueo} onChange={(e) => actualizarEquipos('pedirClaveDesbloqueo', e.target.checked)} />
+                <span>Pedir la clave o patrón de desbloqueo al recibir (se guarda cifrada y se borra al entregar)</span>
+              </label>
+              <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+                <label className="syscfg-field" style={{ maxWidth: 220 }}>
+                  <span>Garantía del servicio (días)</span>
+                  <input type="number" min="0" max="730" value={opcEquipos.garantiaServicioDias}
+                    onChange={(e) => actualizarEquipos('garantiaServicioDias', parseInt(e.target.value, 10) || 0)} />
+                </label>
+                <label className="syscfg-field" style={{ maxWidth: 260 }}>
+                  <span>Equipo abandonado después de (días)</span>
+                  <input type="number" min="1" max="3650" value={opcEquipos.diasAbandono}
+                    onChange={(e) => actualizarEquipos('diasAbandono', parseInt(e.target.value, 10) || 1)} />
+                </label>
+              </div>
+              <label className="syscfg-field">
+                <span>Condiciones impresas en el comprobante de recepción</span>
+                <textarea rows={5} value={opcEquipos.terminosRecepcion}
+                  onChange={(e) => actualizarEquipos('terminosRecepcion', e.target.value)} />
+              </label>
+            </div>
           )}
         </section>
 

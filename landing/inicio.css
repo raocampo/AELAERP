@@ -126,6 +126,7 @@
 
 /* ── SOLUCIONES ───────────────────────────────────────────── */
 .ex-soluciones { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.4rem; }
+.ex-soluciones-2 { grid-template-columns: repeat(2, 1fr); max-width: 960px; margin: 0 auto; }
 .ex-solucion {
   background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 2rem 1.8rem;
   transition: transform .2s, box-shadow .2s, border-color .2s;

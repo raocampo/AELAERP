@@ -145,6 +145,16 @@ const GRUPOS_MENU = [
     ],
   },
   {
+    id: 'equipos',
+    icon: '🔧',
+    label: 'Equipos y Servicio Técnico',
+    items: [
+      { to: '/servicio-tecnico', icon: '🛠️', label: 'Órdenes de servicio', permiso: ['servicio.recepcion', 'servicio.tecnico', 'servicio.entregar'], modulo: 'equiposHabilitado' },
+      { to: '/equipos',          icon: '📱', label: 'Equipos (IMEI / serie)', permiso: ['equipos.ver', 'equipos.gestionar'], modulo: 'equiposHabilitado' },
+      { to: '/equipos/tipos',    icon: '⚙️', label: 'Tipos de equipo', permiso: 'equipos.administrar', modulo: 'equiposHabilitado' },
+    ],
+  },
+  {
     id: 'clientes-proveedores',
     icon: '👥',
     label: 'Clientes y Proveedores',
