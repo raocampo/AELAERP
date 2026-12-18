@@ -374,7 +374,30 @@ async function buscarPorIdentificador(tx, empresaId, valor) {
   return ident?.equipoId || null;
 }
 
+// Tipos base de la empresa (2026-12-18): un negocio puede vender a la vez
+// celulares, computadoras y electrodomésticos, así que no se elige un "rubro":
+// se crean los cuatro tipos de las plantillas y cada PRODUCTO indica el suyo
+// (de ahí salen los identificadores —IMEI o serie— y los meses de garantía).
+// Solo si la empresa aún no tiene ninguno; el índice único (empresaId,
+// nombre) + skipDuplicates evita duplicados si dos pantallas llegan a la vez.
+async function asegurarTiposBase(db, empresaId) {
+  const existentes = await db.equipos_tipos.count({ where: { empresaId } });
+  if (existentes > 0) return 0;
+  const data = Object.entries(PLANTILLAS).map(([plantilla, p]) => ({
+    empresaId,
+    nombre: p.nombre,
+    plantilla,
+    identificadores: p.identificadores,
+    atributos: p.atributos,
+    garantiaMesesNuevo: p.garantiaMesesNuevo,
+    garantiaMesesReacond: p.garantiaMesesReacond,
+  }));
+  const r = await db.equipos_tipos.createMany({ data, skipDuplicates: true });
+  return r?.count ?? data.length;
+}
+
 module.exports = {
+  asegurarTiposBase,
   ErrorEquipos,
   PLANTILLAS,
   ESTADOS_EQUIPO,

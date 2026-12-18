@@ -12,7 +12,7 @@ usuario autorizó implementarlo con dos condiciones:
   `restauranteHabilitado`.
 - Se activa en Configuración del sistema → **Equipos y Servicio Técnico**.
 - `equiposOpciones` (JSON, normalizado en `utils/equiposOpciones.js`) guarda:
-  - el rubro;
+  - ~~el rubro~~ (quitado el mismo día: ver `pendientes-2026-12-18-fase1-imei-compras-ventas.md` §5);
   - si el taller está activo;
   - si las garantías están activas;
   - si se pide la clave de desbloqueo;

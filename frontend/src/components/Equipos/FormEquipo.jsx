@@ -60,7 +60,7 @@ export default function FormEquipo({ tipos = [], valor, onChange, modo = 'client
         <label className="eqp-campo">
           <span>Tipo de equipo</span>
           <select value={v.equipoTipoId || ''} onChange={(e) => set('equipoTipoId', e.target.value ? Number(e.target.value) : '')}>
-            <option value="">Otro (solo serie)</option>
+            <option value="">— Elija el tipo —</option>
             {tipos.filter((t) => t.activo !== false).map((t) => <option key={t.id} value={t.id}>{t.nombre}</option>)}
           </select>
         </label>
@@ -166,7 +166,11 @@ export default function FormEquipo({ tipos = [], valor, onChange, modo = 'client
           </div>
           <label className="eqp-campo">
             <span>Producto del catálogo</span>
-            <BuscadorProducto valor={v.producto || null} onElegir={(p) => onChange({ ...v, producto: p, productoId: p?.id || null })} />
+            <BuscadorProducto valor={v.producto || null} onElegir={(p) => onChange({
+              ...v, producto: p, productoId: p?.id || null,
+              // El tipo de equipo lo define el producto (IMEI o serie, garantía).
+              ...(p?.equipoTipoId ? { equipoTipoId: Number(p.equipoTipoId) } : {}),
+            })} />
             <small>Vincular la unidad con su producto permite cuadrar las unidades registradas con el stock.</small>
           </label>
         </>

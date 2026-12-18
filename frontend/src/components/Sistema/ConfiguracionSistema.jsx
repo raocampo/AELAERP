@@ -73,7 +73,6 @@ const FORM_INICIAL = {
   costosFijosMensuales: 0,
   equiposHabilitado: false,
   equiposOpciones: {
-    rubro: 'celulares',
     tallerHabilitado: true,
     garantiasHabilitado: true,
     pedirClaveDesbloqueo: true,
@@ -486,18 +485,13 @@ export default function ConfiguracionSistema() {
           </label>
           {form.equiposHabilitado && (
             <div style={{ marginTop: 12, display: 'grid', gap: 10 }}>
-              <label className="syscfg-field" style={{ maxWidth: 320 }}>
-                <span>Rubro principal</span>
-                <select value={opcEquipos.rubro} onChange={(e) => actualizarEquipos('rubro', e.target.value)}>
-                  <option value="celulares">Celulares y tablets (IMEI)</option>
-                  <option value="computadoras">Computadoras y laptops</option>
-                  <option value="electrodomesticos">Impresoras y electrodomésticos</option>
-                  <option value="generico">Otros equipos</option>
-                </select>
-                <small className="syscfg-note" style={{ margin: '4px 0 0' }}>
-                  Define el tipo de equipo que se propone primero. Puedes crear más tipos en Equipos → Tipos de equipo.
-                </small>
-              </label>
+              <small className="syscfg-note" style={{ margin: 0 }}>
+                Sirve para cualquier combinación: celulares, computadoras, impresoras y electrodomésticos a la vez.
+                Se crean solos los tipos base (Celulares y tablets con IMEI, Computadoras y laptops, Impresoras y
+                electrodomésticos, Otros equipos) y <strong>cada producto indica su tipo</strong> en Gestión de Productos:
+                de ahí salen el IMEI o la serie que se pide y los meses de garantía. Los tipos se ajustan en
+                Equipos → Tipos de equipo.
+              </small>
               <label className="syscfg-check">
                 <input type="checkbox" checked={opcEquipos.tallerHabilitado} onChange={(e) => actualizarEquipos('tallerHabilitado', e.target.checked)} />
                 <span>Taller: órdenes de servicio (mantenimiento y reparación)</span>

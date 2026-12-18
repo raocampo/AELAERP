@@ -89,7 +89,32 @@ varias líneas antes de reservar el número de factura.
 4. Registrar la compra como siempre; en su detalle, botón "IMEI 0/N" → escanear los IMEI.
 5. Vender en el POS, la factura o la nota de venta escaneando el IMEI.
 
-## 4. Pendiente (no incluido en esta fase)
+## 4. Sin "rubro principal": el tipo lo define cada producto
+
+Pedido del usuario (con captura de Configuración del sistema): no se debe escoger un
+rubro, porque hay clientes que venden toda la tecnología y los electrodomésticos a la
+vez; cada producto, según su categoría, activa lo que le corresponde.
+
+- Se quitó el selector "Rubro principal" de Configuración del sistema; la opción
+  `rubro` ya no existe en `equiposOpciones` (si estaba guardada, se ignora).
+- Al usar el módulo por primera vez (`GET /api/equipos/tipos`) se crean solos los
+  cuatro **tipos base**:
+  - Celulares y tablets: IMEI 1, IMEI 2 y serie; 12 meses de garantía nuevo y 3 meses reacondicionado.
+  - Computadoras y laptops: serie.
+  - Impresoras y electrodomésticos: serie.
+  - Otros equipos: serie.
+
+  Solo se crean si la empresa no tiene ninguno (`asegurarTiposBase`; índice único y
+  `skipDuplicates`). Se pueden ajustar o ampliar en Equipos → Tipos de equipo.
+- **Cada producto indica su tipo** en Gestión de Productos:
+  - el tipo es obligatorio al marcar "Se vende con IMEI";
+  - la pantalla muestra qué identificadores pide y la garantía;
+  - de ahí salen el IMEI o la serie al registrar la compra y los meses de garantía al vender.
+- Al registrar un equipo y elegir el producto, el tipo se toma del producto. Ya no
+  hay un tipo preseleccionado por rubro: la lista dice "— Elija el tipo —".
+- Prueba nueva (tipos base una sola vez); backend 374/374.
+
+## 5. Pendiente (no incluido en esta fase)
 - **Devolución con nota de crédito parcial**: hoy la NC no toca las unidades. Si se anula la factura completa, las unidades sí vuelven a stock. Para una devolución parcial, mientras tanto, usar en la ficha del equipo *Cambiar estado → Devolución*.
 - Registrar IMEI desde las **compras pendientes del buzón** (hoy se registran en el detalle de la compra ya creada).
 - **Bajas de inventario** de productos con serie: elegir qué unidades salen (hoy la unidad se marca de baja en su ficha).

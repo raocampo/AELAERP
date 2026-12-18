@@ -6,6 +6,7 @@ Este directorio concentra la documentacion funcional y tecnica principal del pro
 
 - `pendientes-2026-12-18-fase1-imei-compras-ventas.md`
   - fase 1 del módulo Equipos: IMEI/serie en compras, factura, nota de venta y POS (RCVRCD Art. 19/21); `<detallesAdicionales>` con IMEI, garantía y condición; texto de garantía en la Información Adicional (LODC Art. 11/12); anulación devuelve a stock
+  - sin "rubro principal": se crean los tipos base (celulares, computadoras, electrodomésticos, otros) y cada producto indica su tipo
 - `pendientes-2026-12-18-modulo-equipos-servicio-tecnico.md`
   - módulo Equipos y Servicio Técnico activable por empresa (como Restaurante): tipos de equipo, IMEI/serie únicos, historial, garantías, taller con órdenes de servicio y cobro en el POS; rol Técnico
   - página web: sección "Módulos especializados" (Restaurante y Equipos y Servicio Técnico)

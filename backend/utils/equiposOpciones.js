@@ -5,8 +5,6 @@
 // dependencias, porque lo usa utils/configuracionSistema.js.
 // ====================================
 
-const RUBROS = ['celulares', 'computadoras', 'electrodomesticos', 'generico'];
-
 const TERMINOS_RECEPCION_DEFAULT = [
   'El cliente declara que el equipo es de su propiedad o de procedencia lícita.',
   'El taller no se responsabiliza por la información guardada en el equipo; se recomienda respaldarla antes de entregarlo.',
@@ -21,7 +19,6 @@ const TERMINOS_RECEPCION_DEFAULT = [
 const TEXTO_GARANTIA_FACTURA_DEFAULT = 'Otorgada por {empresa} por defectos de fábrica, en el plazo indicado en cada equipo. No cubre golpes, humedad, pantalla rota, manipulación de terceros ni daños eléctricos. Válida en {direccion} con esta factura.';
 
 const OPCIONES_DEFAULT = Object.freeze({
-  rubro: 'celulares',
   tallerHabilitado: true,
   garantiasHabilitado: true,
   pedirClaveDesbloqueo: true,
@@ -52,7 +49,6 @@ function normalizarOpcionesEquipos(valor) {
   const d = OPCIONES_DEFAULT;
   const terminos = typeof o.terminosRecepcion === 'string' ? o.terminosRecepcion.slice(0, 3000) : d.terminosRecepcion;
   return {
-    rubro: RUBROS.includes(o.rubro) ? o.rubro : d.rubro,
     tallerHabilitado: booleano(o.tallerHabilitado, d.tallerHabilitado),
     garantiasHabilitado: booleano(o.garantiasHabilitado, d.garantiasHabilitado),
     pedirClaveDesbloqueo: booleano(o.pedirClaveDesbloqueo, d.pedirClaveDesbloqueo),
@@ -66,7 +62,6 @@ function normalizarOpcionesEquipos(valor) {
 }
 
 module.exports = {
-  RUBROS,
   OPCIONES_DEFAULT,
   TERMINOS_RECEPCION_DEFAULT,
   TEXTO_GARANTIA_FACTURA_DEFAULT,

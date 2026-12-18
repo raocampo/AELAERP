@@ -245,13 +245,26 @@ test('configuración: el módulo viene apagado y se activa por empresa sin depen
   assert.equal(base.equiposHabilitado, false);
   const activo = construirPayloadConfiguracionSistema({ tipoSistema: 'lite', modulosContratados: ['facturacionHabilitada'] }, { equiposHabilitado: true, equiposOpciones: { rubro: 'computadoras', diasAbandono: '-5' } });
   assert.equal(activo.equiposHabilitado, true);
-  assert.equal(activo.equiposOpciones.rubro, 'computadoras');
+  // Ya no hay "rubro": un negocio puede vender de todo; el tipo lo da cada producto.
+  assert.equal('rubro' in activo.equiposOpciones, false);
   assert.equal(activo.equiposOpciones.diasAbandono, 1);
   // Restaurante sigue igual (no se tocó).
   assert.equal(activo.restauranteHabilitado, false);
   const op = normalizarOpcionesEquipos('{no es json');
   assert.equal(op.tallerHabilitado, true);
-  assert.equal(op.rubro, 'celulares');
+});
+
+test('tipos base: se crean los cuatro una sola vez, sin elegir rubro', async () => {
+  const creados = [];
+  const db = { equipos_tipos: {
+    count: async () => creados.length,
+    createMany: async ({ data, skipDuplicates }) => { assert.equal(skipDuplicates, true); creados.push(...data); return { count: data.length }; },
+  } };
+  assert.equal(await eq.asegurarTiposBase(db, 7), 4);
+  assert.deepEqual(creados.map((t) => t.plantilla), ['celulares', 'computadoras', 'electrodomesticos', 'generico']);
+  assert.ok(creados.every((t) => t.empresaId === 7));
+  assert.equal(creados[0].identificadores[0].validacion, 'imei');
+  assert.equal(await eq.asegurarTiposBase(db, 7), 0);
 });
 
 // ─── Rutas ─────────────────────────────────────────────────────────────────

@@ -51,6 +51,7 @@ router.get('/plantillas', autorizarPermiso(P_VER), (req, res) => {
 
 router.get('/tipos', autorizarPermiso(P_VER), async (req, res) => {
   try {
+    await eq.asegurarTiposBase(prisma, req.empresa.id);
     const tipos = await prisma.equipos_tipos.findMany({
       where: { empresaId: req.empresa.id, ...(req.query.todos ? {} : { activo: true }) },
       orderBy: { nombre: 'asc' },

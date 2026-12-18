@@ -88,7 +88,7 @@ function ModalRegistrar({ tipos, tipoInicial, onCerrar, onCreado }) {
 
 export default function ListaEquipos() {
   const navigate = useNavigate();
-  const { usuario, sistema } = useAuth();
+  const { usuario } = useAuth();
   const puedeGestionar = tienePermiso(usuario?.rol, 'equipos.gestionar', usuario?.permisosExtra);
   const [tipos, setTipos] = useState([]);
   const [equipos, setEquipos] = useState([]);
@@ -127,8 +127,9 @@ export default function ListaEquipos() {
     }
   };
 
-  const rubro = sistema?.equiposOpciones?.rubro;
-  const tipoInicial = tipos.find((t) => t.plantilla === rubro)?.id || tipos[0]?.id || '';
+  // Sin tipo por defecto: el negocio puede tener varios (celulares,
+  // computadoras, electrodomésticos…); se elige o se toma del producto.
+  const tipoInicial = '';
   const paginas = Math.max(1, Math.ceil(total / 30));
 
   return (

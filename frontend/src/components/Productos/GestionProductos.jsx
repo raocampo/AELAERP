@@ -257,6 +257,11 @@ export default function GestionProductos({ initialTab = 'catalogo' }) {
       toast.error('Código y nombre no pueden quedar vacíos');
       return;
     }
+    // Equipos: el tipo del producto decide si se pide IMEI o serie y la garantía.
+    if (equiposActivo && form.controlSerie && !form.equipoTipoId) {
+      toast.error('Elija el tipo de equipo del producto (Celulares, Computadoras, Electrodomésticos u Otros)');
+      return;
+    }
     setGuardando(true);
     try {
       const payload = {
@@ -1090,6 +1095,16 @@ export default function GestionProductos({ initialTab = 'catalogo' }) {
                         <option value="">— Elegir —</option>
                         {tiposEquipo.map((t) => <option key={t.id} value={t.id}>{t.nombre}</option>)}
                       </select>
+                      {(() => {
+                        const t = tiposEquipo.find((x) => String(x.id) === String(form.equipoTipoId));
+                        if (!t) return null;
+                        const ids = (Array.isArray(t.identificadores) ? t.identificadores : []).map((d) => d.etiqueta || d.clave).join(', ');
+                        return (
+                          <small style={{ display: 'block', color: '#0f766e', fontWeight: 600 }}>
+                            Pide: {ids || 'Serie'} · Garantía: {t.garantiaMesesNuevo} meses nuevo, {t.garantiaMesesReacond} meses reacondicionado/usado
+                          </small>
+                        );
+                      })()}
                       <small>
                         Al vender se pedirá el IMEI/serie de cada unidad y se imprimirá en la factura con la garantía
                         (Reglamento de Comprobantes de Venta, Art. 19). Las unidades se registran desde la compra.

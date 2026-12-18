@@ -54,8 +54,9 @@ export default function NuevaOrdenServicio() {
       .catch(() => setEquiposCliente([]));
   }, [cliente?.id]);
 
-  const rubro = opciones.rubro;
-  const tipoInicial = tipos.find((t) => t.plantilla === rubro)?.id || tipos[0]?.id || '';
+  // Sin tipo por defecto: el negocio puede tener varios (celulares,
+  // computadoras, electrodomésticos…); se elige o se toma del producto.
+  const tipoInicial = '';
 
   const buscarEquipo = async (valor) => {
     const v = String(valor || busqueda).trim();

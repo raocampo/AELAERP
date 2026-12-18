@@ -676,7 +676,7 @@ const SECCIONES = [
         <p>Módulo opcional para negocios que <strong>venden o reparan equipos</strong>: celulares, computadoras, impresoras, electrodomésticos. Viene <strong>apagado</strong>; se activa por empresa en <em>Configuración del sistema → Equipos y Servicio Técnico</em>, igual que Mesas y Comandas. Si no se activa, no aparece en ningún menú.</p>
 
         <h4>1. Tipos de equipo</h4>
-        <p>En <em>Equipos y Servicio Técnico → Tipos de equipo</em> crea los tipos a partir de una plantilla (celulares, computadoras, electrodomésticos u otros) y ajústalos: qué identificadores se piden (IMEI 1, IMEI 2, serie…), qué características se registran (capacidad, color, RAM…) y los meses de garantía para equipos nuevos y usados. El IMEI se valida: 15 dígitos con su dígito verificador.</p>
+        <p>No hay que elegir un "rubro": un mismo negocio puede vender celulares, computadoras, impresoras y electrodomésticos. Al activar el módulo se crean solos cuatro tipos base (<em>Celulares y tablets</em> con IMEI, <em>Computadoras y laptops</em>, <em>Impresoras y electrodomésticos</em> y <em>Otros equipos</em>, con serie) y <strong>cada producto indica su tipo</strong> en Gestión de Productos. En <em>Equipos y Servicio Técnico → Tipos de equipo</em> puedes ajustarlos o crear más desde una plantilla: qué identificadores se piden (IMEI 1, IMEI 2, serie…), qué características se registran (capacidad, color, RAM…) y los meses de garantía para equipos nuevos y usados. El IMEI se valida: 15 dígitos con su dígito verificador.</p>
 
         <h4>2. Equipos (IMEI / serie)</h4>
         <ul>
