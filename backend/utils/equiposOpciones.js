@@ -26,6 +26,9 @@ const OPCIONES_DEFAULT = Object.freeze({
   diasAbandono: 90,
   terminosRecepcion: TERMINOS_RECEPCION_DEFAULT,
   textoGarantiaFactura: TEXTO_GARANTIA_FACTURA_DEFAULT,
+  // WhatsApp de la empresa (solo dígitos): aparece en el comprobante del
+  // taller y en los avisos al cliente.
+  whatsappEmpresa: '',
 });
 
 function entero(valor, fallback, min, max) {
@@ -58,6 +61,7 @@ function normalizarOpcionesEquipos(valor) {
     textoGarantiaFactura: typeof o.textoGarantiaFactura === 'string' && o.textoGarantiaFactura.trim()
       ? o.textoGarantiaFactura.trim().slice(0, 300)
       : d.textoGarantiaFactura,
+    whatsappEmpresa: String(o.whatsappEmpresa ?? '').replace(/\D/g, '').slice(0, 15),
   };
 }
 

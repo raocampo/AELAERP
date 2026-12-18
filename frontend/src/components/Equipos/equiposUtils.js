@@ -55,6 +55,10 @@ export const TIPOS_EVENTO = {
   ORDEN_ANULADA: 'Orden anulada',
   CLAVE_CONSULTADA: 'Clave de desbloqueo consultada',
   CAMBIO_PROPIETARIO: 'Cambio de propietario',
+  ANULACION_VENTA: 'Venta anulada (vuelve a stock)',
+  WHATSAPP: 'Aviso por WhatsApp',
+  REPUESTO_ENTREGADO: 'Repuesto entregado por bodega',
+  REPUESTO_DEVUELTO: 'Repuesto devuelto a bodega',
 };
 
 export const dinero = (n) => `$${(Number(n) || 0).toFixed(2)}`;
@@ -86,58 +90,134 @@ function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
-// Comprobante de recepción del taller (para imprimir o guardar en PDF desde
-// el diálogo de impresión del navegador). Dos copias: cliente y taller.
-export function imprimirComprobanteRecepcion(orden) {
-  const emp = orden.empresa || {};
-  const cli = orden.cliente || {};
-  const eq = orden.equipo || {};
-  const terminos = String(orden.terminosRecepcion || '').split('\n').filter((l) => l.trim());
-  const copia = (titulo) => `
-    <section class="copia">
-      <header>
-        <div>
-          <h1>${esc(emp.nombreComercial || emp.razonSocial || '')}</h1>
-          <div>${esc(emp.razonSocial || '')}${emp.ruc ? ` · RUC ${esc(emp.ruc)}` : ''}</div>
-          <div>${esc(emp.direccion || '')}${emp.telefono ? ` · Tel. ${esc(emp.telefono)}` : ''}</div>
-        </div>
-        <div class="num">
-          <div>ORDEN DE SERVICIO</div>
-          <strong>N.° ${esc(String(orden.numero).padStart(6, '0'))}</strong>
-          <div>${esc(fecha(orden.createdAt, true))}</div>
-          <div class="cod">Código: ${esc(orden.codigoConsulta || '')}</div>
-        </div>
-      </header>
-      <p class="titulo-copia">${esc(titulo)}</p>
-      <table>
-        <tr><th>Cliente</th><td>${esc(cli.razonSocial)} — ${esc(cli.identificacion)}</td><th>Teléfono</th><td>${esc(cli.telefono || '')}</td></tr>
-        <tr><th>Equipo</th><td>${esc(descripcionEquipo(eq))}</td><th>Tipo</th><td>${esc(TIPOS_ORDEN[orden.tipo] || orden.tipo)}</td></tr>
-        <tr><th>Identificación</th><td colspan="3">${esc(identificadoresTexto(eq))}</td></tr>
-        <tr><th>Falla reportada</th><td colspan="3">${esc(orden.fallaReportada)}</td></tr>
-        <tr><th>Accesorios</th><td colspan="3">${esc(orden.accesoriosRecibidos || 'Ninguno')}</td></tr>
-        <tr><th>Estado físico</th><td colspan="3">${esc(orden.estadoFisico || '—')}</td></tr>
-        ${orden.fechaPromesa ? `<tr><th>Fecha estimada</th><td colspan="3">${esc(fecha(orden.fechaPromesa))}</td></tr>` : ''}
-        ${orden.presupuesto ? `<tr><th>Presupuesto</th><td colspan="3">${esc(dinero(orden.presupuesto))}</td></tr>` : ''}
-      </table>
-      ${terminos.length ? `<ol class="terminos">${terminos.map((t) => `<li>${esc(t)}</li>`).join('')}</ol>` : ''}
-      <div class="firmas"><div>Firma del cliente</div><div>Recibido por: ${esc(orden.recibidoPorNombre || '')}</div></div>
-    </section>`;
-  const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Orden ${esc(orden.numero)}</title>
-  <style>
-    body { font-family: Arial, sans-serif; font-size: 12px; color: #111; margin: 16px; }
-    .copia { border: 1px solid #999; padding: 12px; margin-bottom: 18px; page-break-inside: avoid; }
-    header { display: flex; justify-content: space-between; gap: 12px; }
-    h1 { font-size: 16px; margin: 0 0 4px; }
-    .num { text-align: right; } .num strong { font-size: 16px; display: block; } .cod { font-family: monospace; }
-    .titulo-copia { font-weight: bold; text-transform: uppercase; font-size: 11px; color: #555; margin: 6px 0; }
-    table { width: 100%; border-collapse: collapse; margin-top: 6px; }
-    th { text-align: left; width: 110px; background: #f2f2f2; } th, td { border: 1px solid #ccc; padding: 4px 6px; vertical-align: top; }
-    .terminos { font-size: 10px; color: #333; margin: 8px 0 0; padding-left: 16px; }
-    .firmas { display: flex; justify-content: space-between; margin-top: 36px; gap: 24px; }
-    .firmas div { flex: 1; border-top: 1px solid #333; padding-top: 4px; text-align: center; }
-    @media print { body { margin: 0; } }
-  </style></head><body>${copia('Copia del cliente')}${copia('Copia del taller')}
-  <script>window.onload = () => { window.print(); };</script></body></html>`;
+// ─── Listas para elegir en la recepción ─────────────────────────────────────
+
+// Marcas más comunes en Ecuador; se suman las que la empresa ya registró.
+export const MARCAS_BASE = [
+  'Apple', 'Samsung', 'Xiaomi', 'Redmi', 'Poco', 'Motorola', 'Huawei', 'Honor', 'Oppo', 'Realme', 'Vivo',
+  'Tecno', 'Infinix', 'ZTE', 'Nokia', 'Alcatel', 'Google', 'OnePlus',
+  'HP', 'Dell', 'Lenovo', 'Asus', 'Acer', 'MSI', 'Toshiba', 'Sony', 'Microsoft', 'Gigabyte',
+  'Epson', 'Canon', 'Brother', 'Xerox', 'Kyocera',
+  'LG', 'TCL', 'Hisense', 'Panasonic', 'Philips', 'JBL',
+  'Indurama', 'Mabe', 'Whirlpool', 'Electrolux', 'Oster', 'Black+Decker', 'Umco', 'Durex', 'Haceb', 'Midea', 'Teka',
+];
+
+// Fallas comunes según el tipo de trabajo y el tipo de equipo (plantilla).
+// Mantenimiento: solo preventivo o correctivo.
+const FALLAS_REPARACION = {
+  celulares: ['No enciende', 'No carga', 'Pantalla rota / dañada', 'Táctil no responde', 'Batería se descarga rápido', 'Se mojó / humedad', 'No tiene señal', 'Sin audio o micrófono', 'Cámara no funciona', 'Puerto de carga dañado', 'Se reinicia solo', 'Sistema operativo dañado o lento', 'Cuenta o patrón bloqueado', 'Botones dañados'],
+  computadoras: ['No enciende', 'No da video', 'Sistema operativo dañado o lento', 'Virus o publicidad', 'Pantalla dañada', 'Teclado dañado', 'Touchpad no funciona', 'No carga / batería', 'Se calienta y se apaga', 'Disco dañado / no arranca', 'Bisagras rotas', 'Sin audio', 'Wi-Fi no funciona', 'Puertos USB dañados', 'Impresora no imprime / atasca papel'],
+  electrodomesticos: ['No enciende', 'No enfría / no calienta', 'Hace ruido', 'Fuga de agua', 'Muestra código de error', 'Tarjeta electrónica dañada', 'Motor no gira', 'Daño por variación de voltaje', 'Panel o display no responde'],
+  generico: ['No enciende', 'No funciona correctamente', 'Daño físico', 'Daño eléctrico', 'Hace ruido', 'Muestra error'],
+};
+const FALLAS_GARANTIA = {
+  celulares: ['Falla de fábrica', 'No enciende', 'No carga', 'Pantalla con fallas (sin golpes)', 'Batería defectuosa', 'Se reinicia solo', 'Falla de señal', 'Falla de audio o micrófono', 'Cámara no funciona'],
+  computadoras: ['Falla de fábrica', 'No enciende', 'No da video', 'Disco o memoria defectuosa', 'Teclado o touchpad defectuoso', 'Batería defectuosa', 'Pantalla con fallas (sin golpes)'],
+  electrodomesticos: ['Falla de fábrica', 'No enciende', 'No enfría / no calienta', 'Ruido anormal', 'Fuga de agua', 'Muestra código de error'],
+  generico: ['Falla de fábrica', 'No enciende', 'No funciona correctamente'],
+};
+export function fallasComunes(tipoOrden, plantilla) {
+  if (tipoOrden === 'MANTENIMIENTO') return ['Preventivo', 'Correctivo'];
+  const mapa = tipoOrden === 'GARANTIA' ? FALLAS_GARANTIA : FALLAS_REPARACION;
+  return mapa[plantilla] || mapa.generico;
+}
+
+export const ACCESORIOS_COMUNES = ['Cargador', 'Cable', 'Funda / estuche', 'Chip (SIM)', 'Memoria', 'Batería', 'Caja', 'Mouse', 'Control remoto'];
+
+// "No enciende, No carga. El cliente indica que se cayó" — texto que se guarda.
+export function componerTexto(elegidos, detalle, prefijo = '') {
+  const base = elegidos.length ? `${prefijo}${elegidos.join(', ')}` : '';
+  const extra = String(detalle || '').trim();
+  if (base && extra) return `${base}. ${extra}`;
+  return base || extra;
+}
+
+// Plazos rápidos para la fecha estimada de entrega.
+export const PLAZOS_ENTREGA = [
+  { dias: 0, label: 'Hoy' },
+  { dias: 1, label: '1 día' },
+  { dias: 2, label: '2 días' },
+  { dias: 3, label: '3 días' },
+  { dias: 7, label: '1 semana' },
+];
+
+const dos = (n) => String(n).padStart(2, '0');
+export function fechaLocalISO(d = new Date()) {
+  return `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}`;
+}
+export function horaLocal(d = new Date()) {
+  return `${dos(d.getHours())}:${dos(d.getMinutes())}`;
+}
+export function sumarDiasISO(dias, desde = new Date()) {
+  const d = new Date(desde);
+  d.setDate(d.getDate() + Number(dias || 0));
+  return fechaLocalISO(d);
+}
+// Fecha (aaaa-mm-dd) + hora (hh:mm) locales → ISO para el servidor.
+export function combinarFechaHora(fechaTxt, horaTxt) {
+  if (!fechaTxt) return null;
+  const d = new Date(`${fechaTxt}T${horaTxt || '12:00'}`);
+  return Number.isNaN(d.getTime()) ? null : d.toISOString();
+}
+
+// ─── WhatsApp ────────────────────────────────────────────────────────────────
+
+// Número para wa.me: 0991234567 → 593991234567.
+export function numeroWhatsApp(telefono) {
+  const tel = String(telefono || '').replace(/\D/g, '');
+  if (!tel) return '';
+  if (tel.startsWith('593')) return tel;
+  if (tel.startsWith('0')) return `593${tel.slice(1)}`;
+  if (tel.length === 9 && tel.startsWith('9')) return `593${tel}`;
+  return tel;
+}
+
+export const MOTIVOS_WHATSAPP = {
+  recibido: 'Equipo recibido',
+  hallazgo: 'Hallazgo en la revisión',
+  presupuesto: 'Presupuesto',
+  repuesto: 'Espera de repuesto',
+  listo: 'Listo para retirar',
+  libre: 'Mensaje libre',
+};
+
+export function mensajeWhatsApp(orden, motivo, extra = '') {
+  const nombre = (orden.cliente?.razonSocial || '').split(' ')[0] || '';
+  const equipo = descripcionEquipo(orden.equipo);
+  const negocio = orden.empresa?.nombreComercial || orden.empresa?.razonSocial || '';
+  const saludo = `Hola ${nombre}, le saluda ${negocio}.`;
+  const ref = `su ${equipo} (orden N.° ${orden.numero})`;
+  const detalle = String(extra || '').trim();
+  switch (motivo) {
+    case 'hallazgo':
+      return `${saludo} Al revisar ${ref} encontramos lo siguiente: ${detalle || '…'}. ¿Nos autoriza a continuar? Quedamos atentos.`;
+    case 'presupuesto':
+      return `${saludo} Revisamos ${ref}. Diagnóstico: ${orden.diagnostico || '—'}. Presupuesto: ${dinero(orden.presupuesto ?? orden.totales?.total)}. ¿Nos autoriza la reparación?`;
+    case 'repuesto':
+      return `${saludo} Para ${ref} estamos esperando un repuesto${detalle ? ` (${detalle})` : ''}. Le avisaremos apenas llegue.`;
+    case 'listo':
+      return `${saludo} ${ref.charAt(0).toUpperCase()}${ref.slice(1)} ya está listo para retirar. Valor a pagar: ${dinero(orden.totales?.total)}.${orden.diasAbandono ? ` Recuerde retirarlo dentro de ${orden.diasAbandono} días.` : ''}`;
+    case 'libre':
+      return detalle ? `${saludo} ${detalle}` : saludo;
+    default:
+      return `${saludo} Recibimos ${ref}. Código de consulta: ${orden.codigoConsulta || '—'}. Le avisaremos cuando tengamos el diagnóstico.`;
+  }
+}
+
+export function enlaceWhatsAppTexto(telefono, texto) {
+  const numero = numeroWhatsApp(telefono);
+  if (!numero) return null;
+  return `https://wa.me/${numero}?text=${encodeURIComponent(texto)}`;
+}
+
+// Texto para avisar al cliente por WhatsApp (lo envía el usuario).
+export function enlaceWhatsApp(orden, tipoAviso) {
+  return enlaceWhatsAppTexto(orden?.cliente?.telefono, mensajeWhatsApp(orden, tipoAviso));
+}
+
+// ─── Impresión ───────────────────────────────────────────────────────────────
+
+function abrirImpresion(html) {
   const w = window.open('', '_blank');
   if (!w) return false;
   w.document.open();
@@ -146,23 +226,155 @@ export function imprimirComprobanteRecepcion(orden) {
   return true;
 }
 
-// Texto para avisar al cliente por WhatsApp (lo envía el usuario).
-export function enlaceWhatsApp(orden, tipoAviso) {
-  const tel = String(orden?.cliente?.telefono || '').replace(/\D/g, '');
-  if (!tel) return null;
-  const numero = tel.startsWith('0') ? `593${tel.slice(1)}` : tel;
-  const nombre = (orden.cliente?.razonSocial || '').split(' ')[0] || '';
-  const equipo = descripcionEquipo(orden.equipo);
-  const negocio = orden.empresa?.nombreComercial || orden.empresa?.razonSocial || '';
-  let texto;
-  if (tipoAviso === 'presupuesto') {
-    texto = `Hola ${nombre}, le saluda ${negocio}. Revisamos su ${equipo} (orden N.° ${orden.numero}). Diagnóstico: ${orden.diagnostico || '—'}. Presupuesto: ${dinero(orden.presupuesto ?? orden.totales?.total)}. ¿Nos autoriza la reparación?`;
-  } else if (tipoAviso === 'listo') {
-    texto = `Hola ${nombre}, le saluda ${negocio}. Su ${equipo} (orden N.° ${orden.numero}) ya está listo para retirar. Valor a pagar: ${dinero(orden.totales?.total)}.`;
-  } else {
-    texto = `Hola ${nombre}, le saluda ${negocio}. Recibimos su ${equipo} con la orden N.° ${orden.numero}. Le avisaremos cuando tengamos el diagnóstico.`;
+const ESTILO_IMPRESION = `
+    body { font-family: Arial, sans-serif; font-size: 12px; color: #111; margin: 16px; }
+    .copia { border: 1px solid #999; padding: 12px; margin-bottom: 18px; page-break-inside: avoid; }
+    header { display: flex; justify-content: space-between; gap: 12px; border-bottom: 2px solid #1e3a8a; padding-bottom: 6px; }
+    h1 { font-size: 17px; margin: 0 0 4px; color: #1e3a8a; }
+    .num { text-align: right; } .num strong { font-size: 18px; display: block; color: #b91c1c; } .cod { font-family: monospace; }
+    .titulo-copia { font-weight: bold; text-transform: uppercase; font-size: 11px; color: #555; margin: 6px 0; }
+    table { width: 100%; border-collapse: collapse; margin-top: 6px; }
+    th { text-align: left; width: 130px; background: #eef2ff; } th, td { border: 1px solid #c7d2fe; padding: 5px 6px; vertical-align: top; }
+    .nota { margin-top: 8px; padding: 6px 8px; border: 1px solid #1e3a8a; font-size: 11px; }
+    .terminos { font-size: 10px; color: #333; margin: 8px 0 0; padding-left: 16px; }
+    .firmas { display: flex; justify-content: space-between; margin-top: 36px; gap: 24px; }
+    .firmas div { flex: 1; border-top: 1px solid #333; padding-top: 4px; text-align: center; }
+    .fotos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+    .fotos figure { margin: 0; border: 1px solid #ccc; padding: 4px; page-break-inside: avoid; }
+    .fotos img { width: 100%; height: 180px; object-fit: contain; background: #f8f8f8; }
+    .fotos figcaption { font-size: 10px; color: #444; margin-top: 2px; }
+    h2 { font-size: 13px; margin: 14px 0 4px; color: #1e3a8a; }
+    @media print { body { margin: 0; } }`;
+
+function encabezadoEmpresa(emp, whatsapp) {
+  return `
+        <div>
+          <h1>${esc(emp.nombreComercial || emp.razonSocial || '')}</h1>
+          <div>${esc(emp.razonSocial || '')}${emp.ruc ? ` · RUC ${esc(emp.ruc)}` : ''}</div>
+          <div>${esc(emp.direccion || '')}${emp.telefono ? ` · Tel. ${esc(emp.telefono)}` : ''}${whatsapp ? ` · WhatsApp ${esc(whatsapp)}` : ''}</div>
+        </div>`;
+}
+
+// Comprobante de recepción del taller (para imprimir o guardar en PDF desde
+// el diálogo de impresión del navegador). Dos copias: cliente y taller.
+// Mismos datos que la orden de mantenimiento en papel: fecha, nombre, cédula,
+// teléfono, equipo, serie, motivo, técnico, costo del servicio y del hardware.
+export function imprimirComprobanteRecepcion(orden) {
+  const emp = orden.empresa || {};
+  const cli = orden.cliente || {};
+  const eq = orden.equipo || {};
+  const t = orden.totales || {};
+  const terminos = String(orden.terminosRecepcion || '').split('\n').filter((l) => l.trim());
+  const equipoTxt = [eq.tipo?.nombre, descripcionEquipo(eq)].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).join(' — ');
+  const valor = (n) => (Number(n) > 0 ? dinero(n) : '');
+  const copia = (titulo) => `
+    <section class="copia">
+      <header>
+        ${encabezadoEmpresa(emp, orden.whatsappEmpresa)}
+        <div class="num">
+          <div>ORDEN DE SERVICIO TÉCNICO</div>
+          <strong>N.° ${esc(String(orden.numero).padStart(9, '0'))}</strong>
+          <div class="cod">Código de consulta: ${esc(orden.codigoConsulta || '')}</div>
+        </div>
+      </header>
+      <p class="titulo-copia">${esc(titulo)} · ${esc(TIPOS_ORDEN[orden.tipo] || orden.tipo)}</p>
+      <table>
+        <tr><th>Fecha y hora</th><td>${esc(fecha(orden.recibidoEn || orden.createdAt, true))}</td><th>Entrega estimada</th><td>${esc(orden.fechaPromesa ? fecha(orden.fechaPromesa, true) : '')}</td></tr>
+        <tr><th>Nombre</th><td colspan="3">${esc(cli.razonSocial)}</td></tr>
+        <tr><th>Cédula / RUC</th><td>${esc(cli.identificacion)}</td><th>Teléfono</th><td>${esc(cli.telefono || '')}</td></tr>
+        <tr><th>Equipo</th><td colspan="3">${esc(equipoTxt)}</td></tr>
+        <tr><th>Serie / IMEI</th><td colspan="3">${esc(identificadoresTexto(eq))}</td></tr>
+        <tr><th>Motivo</th><td colspan="3">${esc(orden.fallaReportada)}</td></tr>
+        <tr><th>Accesorios</th><td colspan="3">${esc(orden.accesoriosRecibidos || 'Ninguno')}</td></tr>
+        <tr><th>Estado físico</th><td colspan="3">${esc(orden.estadoFisico || '—')}</td></tr>
+        <tr><th>Técnico</th><td colspan="3">${esc(orden.tecnicoNombre || '')}</td></tr>
+        <tr><th>Costo servicio</th><td>${esc(valor(t.manoObra))}</td><th>Costo hardware</th><td>${esc(valor(t.repuestos))}</td></tr>
+        ${orden.presupuesto ? `<tr><th>Valor estimado</th><td colspan="3">${esc(dinero(orden.presupuesto))}</td></tr>` : ''}
+      </table>
+      ${orden.diasAbandono ? `<div class="nota"><b>NOTA:</b> Pasados ${esc(orden.diasAbandono)} días de permanencia del equipo en el departamento técnico después del aviso de "listo", la empresa no se responsabiliza.</div>` : ''}
+      ${terminos.length ? `<ol class="terminos">${terminos.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}
+      <div class="firmas"><div>Firma del cliente</div><div>Recibido por: ${esc(orden.recibidoPorNombre || '')}</div></div>
+    </section>`;
+  const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Orden ${esc(orden.numero)}</title>
+  <style>${ESTILO_IMPRESION}</style></head><body>${copia('Copia del cliente')}${copia('Copia del taller')}
+  <script>window.onload = () => { window.print(); };</script></body></html>`;
+  return abrirImpresion(html);
+}
+
+// Informe técnico de garantía para el importador o distribuidor: datos de la
+// compra al proveedor y de la venta, falla, diagnóstico y fotos.
+// `fotos`: [{ src (dataURL), etapa, descripcion }].
+export function imprimirInformeGarantia(orden, fotos = []) {
+  const emp = orden.empresa || {};
+  const cli = orden.cliente || {};
+  const eq = orden.equipo || {};
+  const compra = orden.compraEquipo;
+  const venta = orden.ventaEquipo;
+  const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Informe de garantía — orden ${esc(orden.numero)}</title>
+  <style>${ESTILO_IMPRESION}</style></head><body>
+    <header>
+      ${encabezadoEmpresa(emp, orden.whatsappEmpresa)}
+      <div class="num">
+        <div>INFORME TÉCNICO DE GARANTÍA</div>
+        <strong>Orden N.° ${esc(String(orden.numero).padStart(9, '0'))}</strong>
+        <div>${esc(fecha(new Date(), true))}</div>
+      </div>
+    </header>
+    <h2>Para</h2>
+    <table>
+      <tr><th>Proveedor / importador</th><td>${esc(compra?.proveedor || '')}${compra?.rucProveedor ? ` — RUC ${esc(compra.rucProveedor)}` : ''}</td></tr>
+      <tr><th>Factura de compra</th><td>${esc(compra?.numero || '')}${compra?.fecha ? ` del ${esc(fecha(compra.fecha))}` : ''}</td></tr>
+    </table>
+    <h2>Equipo</h2>
+    <table>
+      <tr><th>Equipo</th><td>${esc([eq.tipo?.nombre, descripcionEquipo(eq)].filter(Boolean).join(' — '))}</td></tr>
+      <tr><th>Serie / IMEI</th><td>${esc(identificadoresTexto(eq))}</td></tr>
+      <tr><th>Vendido al cliente</th><td>${esc(cli.razonSocial || '')}${venta?.numero ? ` — ${esc(venta.documentoTipo === 'NOTA_VENTA' ? 'Nota de venta' : 'Factura')} ${esc(venta.numero)}` : ''}${venta?.fecha ? ` del ${esc(fecha(venta.fecha))}` : ''}</td></tr>
+      <tr><th>Garantía</th><td>${esc(orden.garantiaEquipo?.texto || '')}</td></tr>
+    </table>
+    <h2>Revisión técnica</h2>
+    <table>
+      <tr><th>Recibido</th><td>${esc(fecha(orden.recibidoEn || orden.createdAt, true))}</td></tr>
+      <tr><th>Falla reportada</th><td>${esc(orden.fallaReportada)}</td></tr>
+      <tr><th>Diagnóstico</th><td>${esc(orden.diagnostico || '')}</td></tr>
+      <tr><th>Estado físico</th><td>${esc(orden.estadoFisico || '')}</td></tr>
+      <tr><th>Accesorios</th><td>${esc(orden.accesoriosRecibidos || '')}</td></tr>
+      <tr><th>Técnico</th><td>${esc(orden.tecnicoNombre || '')}</td></tr>
+    </table>
+    <p>Solicitamos el cambio o la reparación del equipo por garantía de fábrica. El equipo no presenta golpes, humedad ni manipulación de terceros, salvo lo indicado en el estado físico y en las fotos.</p>
+    ${fotos.length ? `<h2>Fotos</h2><div class="fotos">${fotos.map((f) => `<figure><img src="${f.src}" alt=""><figcaption>${esc(ETAPAS_FOTO[f.etapa] || f.etapa || '')}${f.descripcion ? ` — ${esc(f.descripcion)}` : ''}</figcaption></figure>`).join('')}</div>` : ''}
+    <div class="firmas"><div>Técnico: ${esc(orden.tecnicoNombre || '')}</div><div>${esc(emp.nombreComercial || emp.razonSocial || '')}</div></div>
+    <script>window.onload = () => { setTimeout(() => window.print(), 300); };</script>
+  </body></html>`;
+  return abrirImpresion(html);
+}
+
+export const ETAPAS_FOTO = {
+  RECEPCION: 'Al recibir',
+  REVISION: 'En la revisión',
+  REPARACION: 'Reparación',
+  ENTREGA: 'Al entregar',
+};
+
+// Reduce una foto antes de subirla (≈1600 px, JPEG): una foto de celular de
+// 4 MB queda en unos 300 KB.
+export async function reducirFoto(archivo, lado = 1600, calidad = 0.82) {
+  if (!archivo?.type?.startsWith('image/')) return archivo;
+  try {
+    const bmp = await createImageBitmap(archivo);
+    const escala = Math.min(1, lado / Math.max(bmp.width, bmp.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(bmp.width * escala);
+    canvas.height = Math.round(bmp.height * escala);
+    canvas.getContext('2d').drawImage(bmp, 0, 0, canvas.width, canvas.height);
+    bmp.close?.();
+    const blob = await new Promise((ok) => canvas.toBlob(ok, 'image/jpeg', calidad));
+    if (!blob || blob.size >= archivo.size) return archivo;
+    const nombre = String(archivo.name || 'foto').replace(/\.[^.]+$/, '') + '.jpg';
+    return new File([blob], nombre, { type: 'image/jpeg' });
+  } catch {
+    return archivo;
   }
-  return `https://wa.me/${numero}?text=${encodeURIComponent(texto)}`;
 }
 
 // Dígito verificador del IMEI (Luhn) — misma regla que el backend.

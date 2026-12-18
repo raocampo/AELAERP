@@ -9,6 +9,7 @@ import { CODIGOS_MATERIALES_CONSTRUCCION, materialConstruccionPorCodigo } from '
 import { useSearchParams } from 'react-router-dom';
 import DropZone from '../shared/DropZone';
 import BotonEscaner from '../shared/BotonEscaner';
+import RegistrarSeriesProducto from '../Equipos/RegistrarSeriesProducto';
 import { useLectorCodigo } from '../../context/useLectorCodigo';
 import { campoDestinoLector, NOMBRE_CAMPO_CODIGO as NOMBRE_CAMPO } from '../../utils/lectorProducto';
 import './GestionProductos.css';
@@ -111,6 +112,9 @@ export default function GestionProductos({ initialTab = 'catalogo' }) {
   // Módulo Equipos (fase 1): productos que se venden por unidad con IMEI/serie.
   const equiposActivo = Boolean(sistema?.equiposHabilitado);
   const [tiposEquipo, setTiposEquipo] = useState([]);
+  // Registrar los IMEI/series del stock existente de un producto.
+  const [seriesProductoId, setSeriesProductoId] = useState(null);
+  const cerrarSeries = useCallback(() => setSeriesProductoId(null), []);
   useEffect(() => {
     if (!equiposActivo) return undefined;
     let vivo = true;
@@ -644,6 +648,9 @@ export default function GestionProductos({ initialTab = 'catalogo' }) {
                         <td className="prod-table-actions">
                           <div className="tbl-acciones">
                             <button className="btn-icon ic-editar" title="Editar" onClick={() => editarProducto(producto)}><IcEditar/></button>
+                            {equiposActivo && producto.controlSerie && (
+                              <button className="btn-icon" title="IMEI / series de las unidades en stock" onClick={() => setSeriesProductoId(producto.id)}>📱</button>
+                            )}
                             <button className="btn-icon" title="Fusionar con otro producto (es un duplicado)" onClick={() => abrirFusion(producto)}>🔗</button>
                             <button className="btn-icon ic-eliminar" title="Eliminar" onClick={() => eliminarProducto(producto.id)}><IcEliminar/></button>
                           </div>
@@ -1107,7 +1114,8 @@ export default function GestionProductos({ initialTab = 'catalogo' }) {
                       })()}
                       <small>
                         Al vender se pedirá el IMEI/serie de cada unidad y se imprimirá en la factura con la garantía
-                        (Reglamento de Comprobantes de Venta, Art. 19). Las unidades se registran desde la compra.
+                        (Reglamento de Comprobantes de Venta, Art. 19). Las unidades nuevas se registran desde la compra; las que ya
+                        tiene en stock, con el botón 📱 del producto en la lista.
                       </small>
                     </label>
                   )}
@@ -1284,6 +1292,7 @@ export default function GestionProductos({ initialTab = 'catalogo' }) {
       )}
 
       {/* ── MODAL FUSIONAR PRODUCTOS DUPLICADOS ── */}
+      {seriesProductoId && <RegistrarSeriesProducto productoId={seriesProductoId} onCerrar={cerrarSeries} />}
       {modalFusion && (
         <div className="prod-modal-overlay" onClick={() => setModalFusion(null)}>
           <div className="prod-modal" onClick={(e) => e.stopPropagation()}>

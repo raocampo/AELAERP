@@ -14,6 +14,11 @@ const { requiereModulo } = require('../middleware/modulos');
 const { tienePermiso } = require('../utils/roles');
 const { cifrar, descifrar } = require('../utils/cifrado');
 const eq = require('../utils/equipos');
+const taller = require('../utils/taller');
+const multer = require('multer');
+const QRCode = require('qrcode');
+
+const subirFoto = multer({ storage: multer.memoryStorage(), limits: { fileSize: taller.MAX_FOTO_BYTES } });
 
 router.use(proteger);
 router.use(requiereModulo('equiposHabilitado'));
@@ -30,6 +35,8 @@ const P_RECEPCION = 'servicio.recepcion';
 const P_EDITAR    = ['servicio.recepcion', 'servicio.tecnico'];
 const P_TECNICO   = 'servicio.tecnico';
 const P_ENTREGAR  = 'servicio.entregar';
+// Bodega: entrega/devolución de repuestos al técnico (mueve el inventario).
+const P_BODEGA    = ['inventario.gestionar', 'equipos.gestionar'];
 
 function responderError(res, error, contexto) {
   if (error instanceof eq.ErrorEquipos) {
@@ -67,7 +74,17 @@ function publicarOrden(orden) {
   if (!orden) return orden;
   const { claveDesbloqueo, ...resto } = orden;
   const items = Array.isArray(orden.items) ? orden.items : [];
-  return { ...resto, items, tieneClave: Boolean(claveDesbloqueo), totales: eq.calcularTotalesItems(items) };
+  const fotos = orden._count?.fotos;
+  delete resto._count;
+  return {
+    ...resto,
+    items,
+    recibidoEn: orden.recibidoEn || orden.createdAt,
+    tieneClave: Boolean(claveDesbloqueo),
+    totales: taller.totalesOrden(items),
+    itemsCobro: taller.itemsParaCobro({ ...orden, items }),
+    ...(fotos !== undefined ? { totalFotos: fotos } : {}),
+  };
 }
 
 // Estado al que vuelve el equipo cuando sale del taller.
@@ -82,10 +99,11 @@ const INCLUDE_ORDEN = {
   equipo: {
     select: {
       id: true, identificadorPrincipal: true, identificadores: true, atributos: true, marca: true, modelo: true,
-      propietario: true, condicion: true, estado: true, garantiaHasta: true, fechaVenta: true,
-      tipo: { select: { id: true, nombre: true, identificadores: true } },
+      propietario: true, condicion: true, estado: true, garantiaHasta: true, fechaVenta: true, compraId: true, productoId: true,
+      tipo: { select: { id: true, nombre: true, identificadores: true, plantilla: true } },
     },
   },
+  _count: { select: { fotos: true } },
 };
 
 // GET /api/servicio-tecnico/resumen — conteo por estado y equipos abandonados.
@@ -190,9 +208,11 @@ router.get('/ordenes/:id', autorizarPermiso(P_VER), async (req, res) => {
       }),
       prisma.empresas.findUnique({
         where: { id: empresaId },
-        select: { ruc: true, razonSocial: true, nombreComercial: true, direccion: true, telefono: true },
+        select: { ruc: true, razonSocial: true, nombreComercial: true, direccion: true, telefono: true, email: true },
       }),
     ]);
+    const opciones = req.configuracionSistema?.equiposOpciones || {};
+    const infoGarantia = await taller.infoGarantia(prisma, empresaId, orden.equipo);
     const nombre = Object.fromEntries(usuarios.map((u) => [u.id, u.nombre]));
     const [factura, notaVenta] = await Promise.all([
       orden.facturaId ? prisma.facturas.findFirst({ where: { id: orden.facturaId, empresaId }, select: { id: true, numeroFactura: true, importeTotal: true } }) : null,
@@ -204,7 +224,11 @@ router.get('/ordenes/:id', autorizarPermiso(P_VER), async (req, res) => {
         ...publicarOrden(orden),
         tecnicoNombre: nombre[orden.tecnicoId] || null,
         recibidoPorNombre: nombre[orden.recibidoPorId] || null,
-        garantiaEquipo: eq.estadoGarantia(orden.equipo),
+        garantiaEquipo: infoGarantia.garantia,
+        ventaEquipo: infoGarantia.venta,
+        compraEquipo: infoGarantia.compra,
+        whatsappEmpresa: opciones.whatsappEmpresa || '',
+        diasAbandono: opciones.diasAbandono || 90,
         ordenesAnteriores: anteriores,
         empresa,
         factura,
@@ -253,6 +277,15 @@ router.post('/ordenes', autorizarPermiso(P_RECEPCION), async (req, res) => {
     const prioridad = eq.PRIORIDADES.includes(body.prioridad) ? body.prioridad : 'NORMAL';
     const opciones = req.configuracionSistema?.equiposOpciones || {};
     const claveTexto = opciones.pedirClaveDesbloqueo === false ? '' : String(body.claveDesbloqueo || '').trim().slice(0, 100);
+    // Fecha y hora en que el cliente dejó el equipo: por defecto ahora; se
+    // puede corregir (equipo recibido antes de digitarlo), nunca a futuro.
+    const recibidoEn = fechaOpcional(body.recibidoEn, 'Fecha de recepción') || new Date();
+    if (recibidoEn.getTime() > Date.now() + 10 * 60000) throw new eq.ErrorEquipos('La fecha de recepción no puede ser futura');
+    let presupuesto = null;
+    if (body.presupuesto !== undefined && body.presupuesto !== null && body.presupuesto !== '') {
+      presupuesto = eq.redondear(body.presupuesto);
+      if (!(presupuesto >= 0)) throw new eq.ErrorEquipos('Valor estimado no válido');
+    }
 
     const crear = () => prisma.$transaction(async (tx) => {
       const cliente = await tx.clientes.findFirst({ where: { id: clienteId, empresaId }, select: { id: true } });
@@ -305,6 +338,8 @@ router.post('/ordenes', autorizarPermiso(P_RECEPCION), async (req, res) => {
           fechaPromesa: fechaOpcional(body.fechaPromesa, 'Fecha prometida') || null,
           tecnicoId: parseInt(body.tecnicoId, 10) || null,
           recibidoPorId: req.usuario.id,
+          recibidoEn,
+          presupuesto,
           garantiaServicioDias: opciones.garantiaServicioDias ?? null,
           codigoConsulta: eq.generarCodigoConsulta(),
           items: [],
@@ -368,14 +403,18 @@ router.put('/ordenes/:id', autorizarPermiso(P_EDITAR), async (req, res) => {
       data.garantiaServicioDias = body.garantiaServicioDias === '' || body.garantiaServicioDias === null
         ? null : Math.min(730, Math.max(0, parseInt(body.garantiaServicioDias, 10) || 0));
     }
-    if (body.items !== undefined) data.items = eq.normalizarItems(body.items);
+    if (body.items !== undefined) data.items = taller.normalizarItemsOrden(body.items, actual.items);
     if (body.claveDesbloqueo !== undefined) {
       const c = String(body.claveDesbloqueo || '').trim().slice(0, 100);
       data.claveDesbloqueo = c ? cifrar(c) : null;
     }
 
     const orden = await prisma.$transaction(async (tx) => {
-      const o = await tx.ordenes_servicio.update({ where: { id }, data, include: INCLUDE_ORDEN });
+      // Si mientras se editaba bodega entregó/devolvió un repuesto, no se
+      // pisan los ítems: el usuario actualiza la pantalla y vuelve a guardar.
+      const r = await tx.ordenes_servicio.updateMany({ where: { id, empresaId, updatedAt: actual.updatedAt }, data });
+      if (r.count !== 1) throw new eq.ErrorEquipos('La orden cambió mientras tanto (p. ej. bodega entregó un repuesto): actualice la pantalla y vuelva a guardar', 409);
+      const o = await tx.ordenes_servicio.findFirst({ where: { id }, include: INCLUDE_ORDEN });
       if (data.diagnostico !== undefined && data.diagnostico !== actual.diagnostico && data.diagnostico) {
         await eq.registrarEvento(tx, {
           empresaId, equipoId: actual.equipoId, tipo: 'DIAGNOSTICO', usuarioId: req.usuario.id,
@@ -543,6 +582,178 @@ router.post('/ordenes/:id/anular', autorizarPermiso(P_ENTREGAR), async (req, res
     res.json({ success: true, data: publicarOrden(orden), mensaje: 'Orden anulada' });
   } catch (error) {
     responderError(res, error, 'POST /servicio-tecnico/ordenes/:id/anular:');
+  }
+});
+
+// ─── Repuestos desde bodega ──────────────────────────────────────────────────
+// POST /api/servicio-tecnico/ordenes/:id/bodega/entregar { uid }
+router.post('/ordenes/:id/bodega/entregar', autorizarPermiso(P_BODEGA), async (req, res) => {
+  try {
+    const id = idParam(req);
+    const empresaId = req.empresa.id;
+    const uid = String(req.body?.uid || '');
+    const orden = await prisma.ordenes_servicio.findFirst({ where: { id, empresaId }, select: { tecnicoId: true } });
+    if (!orden) throw new eq.ErrorEquipos('Orden no encontrada', 404);
+    const tecnico = orden.tecnicoId
+      ? await prisma.usuarios.findFirst({ where: { id: orden.tecnicoId }, select: { nombre: true } })
+      : null;
+    await prisma.$transaction((tx) => taller.entregarRepuestoBodega(tx, {
+      empresaId, ordenId: id, uid, usuarioId: req.usuario.id, tecnicoNombre: tecnico?.nombre || null,
+    }), { maxWait: 10000, timeout: 30000 });
+    const o = await prisma.ordenes_servicio.findFirst({ where: { id }, include: INCLUDE_ORDEN });
+    res.json({ success: true, data: publicarOrden(o), mensaje: `Repuesto entregado a ${tecnico?.nombre || 'el técnico'} y descontado del inventario` });
+  } catch (error) {
+    responderError(res, error, 'POST /servicio-tecnico/ordenes/:id/bodega/entregar:');
+  }
+});
+
+// POST /api/servicio-tecnico/ordenes/:id/bodega/devolver { uid }
+router.post('/ordenes/:id/bodega/devolver', autorizarPermiso(P_BODEGA), async (req, res) => {
+  try {
+    const id = idParam(req);
+    await prisma.$transaction((tx) => taller.devolverRepuestoBodega(tx, {
+      empresaId: req.empresa.id, ordenId: id, uid: String(req.body?.uid || ''), usuarioId: req.usuario.id,
+    }), { maxWait: 10000, timeout: 30000 });
+    const o = await prisma.ordenes_servicio.findFirst({ where: { id }, include: INCLUDE_ORDEN });
+    res.json({ success: true, data: publicarOrden(o), mensaje: 'Repuesto devuelto a bodega' });
+  } catch (error) {
+    responderError(res, error, 'POST /servicio-tecnico/ordenes/:id/bodega/devolver:');
+  }
+});
+
+// ─── WhatsApp: queda constancia de cada aviso enviado al cliente ─────────────
+// POST /api/servicio-tecnico/ordenes/:id/whatsapp { motivo, mensaje }
+router.post('/ordenes/:id/whatsapp', autorizarPermiso(P_VER), async (req, res) => {
+  try {
+    const id = idParam(req);
+    const empresaId = req.empresa.id;
+    const mensaje = texto(req.body?.mensaje, 2000);
+    if (!mensaje) throw new eq.ErrorEquipos('Escriba el mensaje');
+    const orden = await prisma.ordenes_servicio.findFirst({ where: { id, empresaId }, select: { id: true, numero: true, equipoId: true } });
+    if (!orden) throw new eq.ErrorEquipos('Orden no encontrada', 404);
+    await eq.registrarEvento(prisma, {
+      empresaId, equipoId: orden.equipoId, tipo: 'WHATSAPP', usuarioId: req.usuario.id,
+      documentoTipo: 'ORDEN_SERVICIO', documentoId: orden.id,
+      detalle: { numero: orden.numero, motivo: texto(req.body?.motivo, 60), mensaje },
+    });
+    res.status(201).json({ success: true, mensaje: 'Aviso registrado en el historial' });
+  } catch (error) {
+    responderError(res, error, 'POST /servicio-tecnico/ordenes/:id/whatsapp:');
+  }
+});
+
+// GET /api/servicio-tecnico/ordenes/:id/historial — eventos de esta orden
+// (avisos por WhatsApp, repuestos, cambios de estado…).
+router.get('/ordenes/:id/historial', autorizarPermiso(P_VER), async (req, res) => {
+  try {
+    const id = idParam(req);
+    const empresaId = req.empresa.id;
+    const eventos = await prisma.equipos_eventos.findMany({
+      where: { empresaId, documentoTipo: 'ORDEN_SERVICIO', documentoId: id },
+      orderBy: [{ fecha: 'desc' }, { id: 'desc' }],
+      take: 200,
+    });
+    const usuarios = await prisma.usuarios.findMany({
+      where: { id: { in: [...new Set(eventos.map((e) => e.usuarioId).filter(Boolean))] } },
+      select: { id: true, nombre: true },
+    });
+    const nombre = Object.fromEntries(usuarios.map((u) => [u.id, u.nombre]));
+    res.json({ success: true, data: eventos.map((e) => ({ ...e, usuarioNombre: nombre[e.usuarioId] || null })) });
+  } catch (error) {
+    responderError(res, error, 'GET /servicio-tecnico/ordenes/:id/historial:');
+  }
+});
+
+// ─── Fotos del equipo ────────────────────────────────────────────────────────
+const SELECT_FOTO = { id: true, etapa: true, nombre: true, mime: true, tamano: true, descripcion: true, origen: true, usuarioId: true, createdAt: true };
+
+// GET /api/servicio-tecnico/ordenes/:id/fotos — lista (sin el contenido).
+router.get('/ordenes/:id/fotos', autorizarPermiso(P_VER), async (req, res) => {
+  try {
+    const id = idParam(req);
+    const data = await prisma.ordenes_servicio_fotos.findMany({
+      where: { ordenId: id, empresaId: req.empresa.id },
+      select: SELECT_FOTO,
+      orderBy: { id: 'asc' },
+    });
+    res.json({ success: true, data });
+  } catch (error) {
+    responderError(res, error, 'GET /servicio-tecnico/ordenes/:id/fotos:');
+  }
+});
+
+// GET /api/servicio-tecnico/fotos/:fid — la imagen.
+router.get('/fotos/:fid', autorizarPermiso(P_VER), async (req, res) => {
+  try {
+    const fid = parseInt(req.params.fid, 10);
+    if (!fid) throw new eq.ErrorEquipos('Id no válido');
+    const f = await prisma.ordenes_servicio_fotos.findFirst({ where: { id: fid, empresaId: req.empresa.id } });
+    if (!f) throw new eq.ErrorEquipos('Foto no encontrada', 404);
+    res.setHeader('Content-Type', f.mime);
+    res.setHeader('Cache-Control', 'private, max-age=86400');
+    res.send(Buffer.from(f.contenido));
+  } catch (error) {
+    responderError(res, error, 'GET /servicio-tecnico/fotos/:fid:');
+  }
+});
+
+// POST /api/servicio-tecnico/ordenes/:id/fotos (multipart: foto, etapa, descripcion)
+router.post('/ordenes/:id/fotos', autorizarPermiso(P_VER), (req, res, next) => {
+  subirFoto.single('foto')(req, res, (err) => {
+    if (err) return res.status(400).json({ success: false, mensaje: err.code === 'LIMIT_FILE_SIZE' ? 'La foto supera 6 MB' : err.message });
+    return next();
+  });
+}, async (req, res) => {
+  try {
+    const id = idParam(req);
+    // req.prisma explícito: multer corta el contexto del cliente por empresa.
+    const db = req.prisma || prisma;
+    const foto = await taller.guardarFoto(db, {
+      empresaId: req.empresa.id, ordenId: id, archivo: req.file,
+      etapa: req.body?.etapa, descripcion: req.body?.descripcion, usuarioId: req.usuario.id, origen: 'PC',
+    });
+    res.status(201).json({ success: true, data: foto });
+  } catch (error) {
+    responderError(res, error, 'POST /servicio-tecnico/ordenes/:id/fotos:');
+  }
+});
+
+// DELETE /api/servicio-tecnico/fotos/:fid
+router.delete('/fotos/:fid', autorizarPermiso(P_EDITAR), async (req, res) => {
+  try {
+    const fid = parseInt(req.params.fid, 10);
+    const f = await prisma.ordenes_servicio_fotos.findFirst({ where: { id: fid || -1, empresaId: req.empresa.id }, select: { id: true } });
+    if (!f) throw new eq.ErrorEquipos('Foto no encontrada', 404);
+    await prisma.ordenes_servicio_fotos.delete({ where: { id: f.id } });
+    res.json({ success: true, mensaje: 'Foto eliminada' });
+  } catch (error) {
+    responderError(res, error, 'DELETE /servicio-tecnico/fotos/:fid:');
+  }
+});
+
+/** Origen del sistema (frontend) para armar el enlace del celular. */
+function origenFrontend(origenPedido) {
+  try {
+    const u = new URL(String(origenPedido || ''));
+    if (u.protocol === 'https:' || u.protocol === 'http:') return u.origin;
+  } catch { /* usar el configurado */ }
+  return (process.env.FRONTEND_URL || 'http://localhost:5173').split(',')[0].trim().replace(/\/+$/, '');
+}
+
+// POST /api/servicio-tecnico/ordenes/:id/fotos/celular { origen } — QR para
+// tomar las fotos con el celular (enlace válido 2 horas, solo sube fotos).
+router.post('/ordenes/:id/fotos/celular', autorizarPermiso(P_VER), async (req, res) => {
+  try {
+    const id = idParam(req);
+    const empresaId = req.empresa.id;
+    const orden = await prisma.ordenes_servicio.findFirst({ where: { id, empresaId }, select: { id: true } });
+    if (!orden) throw new eq.ErrorEquipos('Orden no encontrada', 404);
+    const { token, expira } = taller.crearEnlaceFotos({ db: req.prisma || prisma, empresaId, ordenId: id, usuarioId: req.usuario.id });
+    const url = `${origenFrontend(req.body?.origen)}/fotos-taller/${token}`;
+    const qr = await QRCode.toDataURL(url, { margin: 1, width: 280, errorCorrectionLevel: 'M' });
+    res.json({ success: true, data: { url, qr, expira: new Date(expira).toISOString() } });
+  } catch (error) {
+    responderError(res, error, 'POST /servicio-tecnico/ordenes/:id/fotos/celular:');
   }
 });
 

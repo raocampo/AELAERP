@@ -8,6 +8,7 @@ import { useAuth } from '../../context/useAuth';
 import { tienePermiso } from '../../utils/roles';
 import BotonEscaner from '../shared/BotonEscaner';
 import Badge from './Badge';
+import ConsultaGarantia from './ConsultaGarantia';
 import { COLUMNAS_TABLERO, ESTADOS_ORDEN, TIPOS_ORDEN, descripcionEquipo, fecha, dinero } from './equiposUtils';
 import './Equipos.css';
 
@@ -43,6 +44,7 @@ export default function TableroServicio() {
   const [tecnicoId, setTecnicoId] = useState('');
   const [vista, setVista] = useState('abiertas');
   const [cargando, setCargando] = useState(true);
+  const [consulta, setConsulta] = useState(false);
 
   const cargar = useCallback(() => {
     setCargando(true);
@@ -76,9 +78,11 @@ export default function TableroServicio() {
           <p>Recepción, diagnóstico, reparación y entrega de equipos de clientes.</p>
         </div>
         <div className="eqp-acciones">
-          {puedeRecibir && <button type="button" className="btn-primary" onClick={() => navigate('/servicio-tecnico/nueva')}>+ Recibir equipo</button>}
+          <button type="button" className="btn-secondary" onClick={() => setConsulta(true)}>🔎 Consultar garantía</button>
+          {puedeRecibir && <button type="button" className="btn-primary" onClick={() => navigate('/servicio-tecnico/nueva')}>+ Nueva orden de servicio</button>}
         </div>
       </div>
+      {consulta && <ConsultaGarantia puedeRecibir={puedeRecibir} onCerrar={() => setConsulta(false)} />}
 
       {resumen?.abandonados > 0 && (
         <div className="eqp-aviso">

@@ -563,10 +563,16 @@ model ordenes_servicio {
   aprobadoPor          String?   @db.VarChar(150)
   fechaAprobacion      DateTime?
   // [{tipo: 'REPUESTO'|'MANO_OBRA', codigoPrincipal, descripcion, cantidad,
-  //   precioUnitario, ivaPorcentaje}]
+  //   precioUnitario, ivaPorcentaje, productoId?,
+  //   bodega?: {cantidad, fecha, usuarioId, tecnicoId, tecnicoNombre}}]
+  // `bodega`: el repuesto ya salió del inventario al entregarlo al técnico
+  // (al cobrar se factura con otro código para no descontarlo dos veces).
   items                Json      @default("[]")
   tecnicoId            Int?
   recibidoPorId        Int?
+  // Fecha y hora real en que el cliente dejó el equipo (createdAt es cuándo
+  // se digitó). null en órdenes anteriores: se usa createdAt.
+  recibidoEn           DateTime?
   fechaPromesa         DateTime?
   garantiaServicioDias Int?
   facturaId            Int?
@@ -582,11 +588,38 @@ model ordenes_servicio {
   empresa empresas @relation(fields: [empresaId], references: [id])
   cliente clientes @relation(fields: [clienteId], references: [id])
   equipo  equipos  @relation(fields: [equipoId], references: [id])
+  fotos   ordenes_servicio_fotos[]
 
   @@unique([empresaId, numero])
   @@index([empresaId, estado])
   @@index([equipoId])
   @@map("ordenes_servicio")
+}
+
+// Fotos del equipo en el taller (desde el computador o desde el celular por
+// QR). Se guardan reducidas (≈1600 px, JPEG) en la propia base de datos, como
+// los adjuntos de las bajas de inventario.
+model ordenes_servicio_fotos {
+  id          Int      @id @default(autoincrement())
+  empresaId   Int
+  ordenId     Int
+  // RECEPCION | REVISION | REPARACION | ENTREGA
+  etapa       String   @default("RECEPCION") @db.VarChar(20)
+  nombre      String   @db.VarChar(200)
+  mime        String   @db.VarChar(100)
+  tamano      Int
+  contenido   Bytes
+  descripcion String?  @db.VarChar(200)
+  usuarioId   Int?
+  // PC | CELULAR
+  origen      String   @default("PC") @db.VarChar(10)
+  createdAt   DateTime @default(now())
+
+  orden ordenes_servicio @relation(fields: [ordenId], references: [id], onDelete: Cascade)
+
+  @@index([ordenId])
+  @@index([empresaId])
+  @@map("ordenes_servicio_fotos")
 }
 
 // ====================================

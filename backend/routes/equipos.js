@@ -12,7 +12,8 @@ const { proteger, autorizarPermiso } = require('../middleware/auth');
 const { requiereModulo } = require('../middleware/modulos');
 const eq = require('../utils/equipos');
 const { tienePermiso } = require('../utils/roles');
-const { registrarSeriesCompra } = require('../utils/equiposVenta');
+const { registrarSeriesCompra, identificadoresDesdeTexto } = require('../utils/equiposVenta');
+const taller = require('../utils/taller');
 
 router.use(proteger);
 router.use(requiereModulo('equiposHabilitado'));
@@ -156,8 +157,8 @@ router.put('/tipos/:id', autorizarPermiso(P_ADMIN), async (req, res) => {
 // ─── Equipos (unidades) ──────────────────────────────────────────────────────
 
 const INCLUDE_LISTA = {
-  tipo: { select: { id: true, nombre: true } },
-  cliente: { select: { id: true, razonSocial: true, identificacion: true } },
+  tipo: { select: { id: true, nombre: true, plantilla: true, identificadores: true } },
+  cliente: { select: { id: true, razonSocial: true, identificacion: true, telefono: true, email: true } },
 };
 
 // GET /api/equipos?q=&estado=&propietario=&clienteId=&pagina=
@@ -206,7 +207,8 @@ router.get('/buscar', autorizarPermiso(P_VER), async (req, res) => {
     const equipoId = await eq.buscarPorIdentificador(prisma, req.empresa.id, req.query.valor);
     if (!equipoId) return res.status(404).json({ success: false, mensaje: 'No hay ningún equipo con ese IMEI o serie' });
     const equipo = await prisma.equipos.findFirst({ where: { id: equipoId, empresaId: req.empresa.id }, include: INCLUDE_LISTA });
-    res.json({ success: true, data: { ...equipo, garantia: eq.estadoGarantia(equipo) } });
+    const info = await taller.infoGarantia(prisma, req.empresa.id, equipo);
+    res.json({ success: true, data: { ...equipo, garantia: info.garantia, venta: info.venta, compra: info.compra } });
   } catch (error) {
     responderError(res, error, 'GET /equipos/buscar:');
   }
@@ -270,6 +272,175 @@ router.get('/productos-serie', autorizarPermiso(P_VER), async (req, res) => {
     res.json({ success: true, data });
   } catch (error) {
     responderError(res, error, 'GET /equipos/productos-serie:');
+  }
+});
+
+// GET /api/equipos/marcas — marcas ya usadas por la empresa (se suman a la
+// lista base del frontend).
+router.get('/marcas', autorizarPermiso(P_VER), async (req, res) => {
+  try {
+    const filas = await prisma.equipos.findMany({
+      where: { empresaId: req.empresa.id, marca: { not: null } },
+      distinct: ['marca'],
+      select: { marca: true },
+      take: 500,
+    });
+    res.json({ success: true, data: filas.map((f) => f.marca).filter(Boolean).sort((a, b) => a.localeCompare(b, 'es')) });
+  } catch (error) {
+    responderError(res, error, 'GET /equipos/marcas:');
+  }
+});
+
+// GET /api/equipos/sugerir-modelo?marca=&pn= — modelos conocidos de la marca
+// y, si se da el P/N (número de parte), el modelo que ya se registró con ese
+// P/N o el producto del catálogo con ese código.
+router.get('/sugerir-modelo', autorizarPermiso(P_VER), async (req, res) => {
+  try {
+    const empresaId = req.empresa.id;
+    const marca = String(req.query.marca || '').trim();
+    const pn = String(req.query.pn || '').trim().toUpperCase().slice(0, 60);
+    const modelos = marca
+      ? (await prisma.equipos.findMany({
+        where: { empresaId, marca: { equals: marca, mode: 'insensitive' }, modelo: { not: null } },
+        distinct: ['modelo'],
+        select: { modelo: true },
+        take: 200,
+      })).map((m) => m.modelo).filter(Boolean).sort((a, b) => a.localeCompare(b, 'es'))
+      : [];
+    let porPn = null;
+    if (pn) {
+      const previo = await prisma.equipos.findFirst({
+        where: { empresaId, atributos: { path: ['pn'], equals: pn } },
+        orderBy: { id: 'desc' },
+        select: { marca: true, modelo: true, equipoTipoId: true },
+      });
+      if (previo) {
+        porPn = { ...previo, fuente: 'equipo' };
+      } else {
+        const prod = await prisma.productos_servicios.findFirst({
+          where: { empresaId, OR: [{ codigoPrincipal: pn }, { codigoAuxiliar: pn }] },
+          select: { nombre: true, equipoTipoId: true },
+        });
+        if (prod) porPn = { marca: null, modelo: prod.nombre, equipoTipoId: prod.equipoTipoId, fuente: 'producto' };
+      }
+    }
+    res.json({ success: true, data: { modelos, porPn } });
+  } catch (error) {
+    responderError(res, error, 'GET /equipos/sugerir-modelo:');
+  }
+});
+
+// GET /api/equipos/producto/:productoId — unidades de un producto (para
+// registrarlas desde Productos) y cuántas faltan según el stock.
+router.get('/producto/:productoId', autorizarPermiso(P_VER), async (req, res) => {
+  try {
+    const empresaId = req.empresa.id;
+    const productoId = parseInt(req.params.productoId, 10);
+    const producto = await prisma.productos_servicios.findFirst({
+      where: { id: productoId || -1, empresaId },
+      select: { id: true, codigoPrincipal: true, nombre: true, stockActual: true, inventariable: true, controlSerie: true, equipoTipoId: true },
+    });
+    if (!producto) throw new eq.ErrorEquipos('Producto no encontrado', 404);
+    const unidades = await prisma.equipos.findMany({
+      where: { empresaId, productoId, propietario: 'EMPRESA', estado: { in: ['EN_STOCK', 'RESERVADO'] } },
+      orderBy: { id: 'asc' },
+      select: { id: true, identificadorPrincipal: true, estado: true, condicion: true, grado: true, origen: true, idents: { select: { tipo: true, valor: true } } },
+    });
+    const tipo = producto.equipoTipoId
+      ? await prisma.equipos_tipos.findFirst({ where: { id: producto.equipoTipoId, empresaId }, select: { id: true, nombre: true, identificadores: true } })
+      : null;
+    const stock = Number(producto.stockActual) || 0;
+    res.json({
+      success: true,
+      data: {
+        producto: { ...producto, stockActual: stock },
+        tipo,
+        unidades,
+        faltan: producto.inventariable ? Math.max(0, Math.floor(stock) - unidades.length) : null,
+      },
+    });
+  } catch (error) {
+    responderError(res, error, 'GET /equipos/producto/:productoId:');
+  }
+});
+
+// POST /api/equipos/ingreso-producto — registra los IMEI/series del stock que
+// ya existe (inventario inicial o mercadería sin compra registrada):
+// { productoId, series: ['IMEI1 / IMEI2', ...], condicion?, grado? }.
+// No mueve el inventario: identifica unidades que ya están en el stock.
+router.post('/ingreso-producto', autorizarPermiso(P_GESTIONAR), async (req, res) => {
+  try {
+    const empresaId = req.empresa.id;
+    const productoId = parseInt(req.body?.productoId, 10);
+    const lista = (Array.isArray(req.body?.series) ? req.body.series : String(req.body?.series || '').split(/\n+/))
+      .map((s) => String(s || '').trim()).filter(Boolean);
+    if (!lista.length) throw new eq.ErrorEquipos('Ingrese al menos un IMEI o serie');
+    if (lista.length > 200) throw new eq.ErrorEquipos('Máximo 200 unidades por vez');
+    const creados = await prisma.$transaction(async (tx) => {
+      const producto = await tx.productos_servicios.findFirst({ where: { id: productoId || -1, empresaId } });
+      if (!producto) throw new eq.ErrorEquipos('Producto no encontrado', 404);
+      if (!producto.controlSerie) throw new eq.ErrorEquipos('Marque el producto como "Se vende con IMEI / serie" primero');
+      if (!producto.equipoTipoId) throw new eq.ErrorEquipos('Elija el tipo de equipo del producto primero');
+      const tipo = await tx.equipos_tipos.findFirst({ where: { id: producto.equipoTipoId, empresaId } });
+      if (producto.inventariable) {
+        const registradas = await tx.equipos.count({
+          where: { empresaId, productoId: producto.id, propietario: 'EMPRESA', estado: { in: ['EN_STOCK', 'RESERVADO'] } },
+        });
+        const stock = Math.floor(Number(producto.stockActual) || 0);
+        if (registradas + lista.length > stock) {
+          throw new eq.ErrorEquipos(`El stock de "${producto.nombre}" es ${stock} y ya hay ${registradas} unidad(es) con IMEI/serie: puede registrar hasta ${Math.max(0, stock - registradas)}. Si llegó mercadería nueva, regístrela desde la compra.`);
+        }
+      }
+      const out = [];
+      for (const textoSerie of lista) {
+        out.push(await eq.crearEquipo(tx, empresaId, {
+          equipoTipoId: tipo?.id || null,
+          productoId: producto.id,
+          identificadores: identificadoresDesdeTexto(tipo, textoSerie),
+          modelo: producto.nombre,
+          propietario: 'EMPRESA',
+          condicion: req.body?.condicion,
+          grado: req.body?.grado,
+          costo: Number(producto.costoUnitario) || 0,
+          origen: 'INVENTARIO_INICIAL',
+          notas: 'Registrado desde Productos (stock existente)',
+        }, req.usuario.id));
+      }
+      return out;
+    }, { maxWait: 10000, timeout: 30000 });
+    res.status(201).json({ success: true, data: creados, mensaje: `${creados.length} unidad(es) registrada(s)` });
+  } catch (error) {
+    responderError(res, error, 'POST /equipos/ingreso-producto:');
+  }
+});
+
+// GET /api/equipos/factura/:facturaId — equipos vendidos en una factura y si
+// todavía se pueden devolver con nota de crédito (siguen VENDIDO).
+router.get('/factura/:facturaId', autorizarPermiso(P_VER), async (req, res) => {
+  try {
+    const empresaId = req.empresa.id;
+    const facturaId = parseInt(req.params.facturaId, 10);
+    const factura = await prisma.facturas.findFirst({ where: { id: facturaId || -1, empresaId }, select: { detalles: true } });
+    if (!factura) throw new eq.ErrorEquipos('Factura no encontrada', 404);
+    const detalles = Array.isArray(factura.detalles) ? factura.detalles : [];
+    const porLinea = detalles.map((d, i) => (Array.isArray(d?.equiposVendidos) ? d.equiposVendidos.map((u) => ({ ...u, linea: i })) : [])).flat();
+    const ids = porLinea.map((u) => Number(u.id)).filter(Boolean);
+    const estados = ids.length
+      ? await prisma.equipos.findMany({ where: { empresaId, id: { in: ids } }, select: { id: true, estado: true, identificadorPrincipal: true } })
+      : [];
+    const estadoDe = new Map(estados.map((e) => [e.id, e]));
+    res.json({
+      success: true,
+      data: porLinea.map((u) => ({
+        id: Number(u.id),
+        linea: u.linea,
+        identificador: estadoDe.get(Number(u.id))?.identificadorPrincipal || u.identificador,
+        estado: estadoDe.get(Number(u.id))?.estado || 'NO_EXISTE',
+        devolvible: estadoDe.get(Number(u.id))?.estado === 'VENDIDO',
+      })),
+    });
+  } catch (error) {
+    responderError(res, error, 'GET /equipos/factura/:facturaId:');
   }
 });
 
@@ -385,7 +556,7 @@ router.get('/:id', autorizarPermiso(P_VER), async (req, res) => {
       data: {
         ...equipo,
         producto,
-        garantia: eq.estadoGarantia(equipo),
+        ...(await taller.infoGarantia(prisma, empresaId, equipo)),
         eventos: equipo.eventos.map((e) => ({ ...e, usuarioNombre: nombres[e.usuarioId] || null })),
       },
     });

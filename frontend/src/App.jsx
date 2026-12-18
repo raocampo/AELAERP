@@ -87,6 +87,7 @@ const NuevaOrdenServicio = lazy(() => import('./components/Equipos/NuevaOrdenSer
 const DetalleOrdenServicio = lazy(() => import('./components/Equipos/DetalleOrdenServicio'));
 const ComprobantePublico = lazy(() => import('./components/Facturacion/ComprobantePublico'));
 const LectorCelular = lazy(() => import('./components/Lector/LectorCelular'));
+const FotosTallerCelular = lazy(() => import('./components/Equipos/FotosTallerCelular'));
 const ConfiguracionSistema = lazy(() => import('./components/Sistema/ConfiguracionSistema'));
 const TablaUtilidades      = lazy(() => import('./components/Configuracion/TablaUtilidades'));
 const AsistenteIA          = lazy(() => import('./components/AsistenteIA/AsistenteIA'));
@@ -223,6 +224,7 @@ function App() {
               <Route path="/comprobante/:slug" element={<ComprobantePublico />} />
               {/* Celular como lector de códigos: el token del enlace (QR) es la credencial. */}
               <Route path="/lector/:token" element={<LectorCelular />} />
+              <Route path="/fotos-taller/:token" element={<FotosTallerCelular />} />
 
               {/* Protegidas dentro del Layout */}
               <Route path="/" element={

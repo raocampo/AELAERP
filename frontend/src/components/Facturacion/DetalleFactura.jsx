@@ -10,6 +10,7 @@ import toast from 'react-hot-toast';
 import { formatFechaLarga, formatFechaHora, formatFechaCorta, fechaLimiteAnulacionSri, ventanaLibreAnulacionVencida } from '../../utils/fecha';
 import { abrirBlobEnNuevaPestana, descargarXml } from '../../utils/exportCsv';
 import { errorIvaFactura } from '../../utils/ivaFactura';
+import { useAuth } from '../../context/useAuth';
 import './DetalleFactura.css';
 // ─── Timeline de estado SRI ───────────────────────────────────────────────────
 const PASOS_SRI = [
@@ -53,6 +54,10 @@ const DetalleFactura = () => {
   const [modalNC,    setModalNC]    = useState(false);
   const [ncMotivo,   setNcMotivo]   = useState('');
   const [ncDetalles, setNcDetalles] = useState([]);
+  // Equipos con IMEI/serie vendidos en la factura (módulo Equipos): en una
+  // devolución parcial se eligen los que vuelven a stock.
+  const { sistema } = useAuth();
+  const [ncEquipos, setNcEquipos] = useState([]);
   const [enviandoNC, setEnviandoNC] = useState(false);
 
   // Modal Anular
@@ -72,7 +77,7 @@ const DetalleFactura = () => {
       setFactura(f);
       // Inicializar detalles NC con los mismos detalles de la factura
       const dets = typeof f.detalles === 'string' ? JSON.parse(f.detalles) : f.detalles;
-      setNcDetalles(dets.map(d => ({ ...d, incluir: true })));
+      setNcDetalles(dets.map(d => ({ ...d, incluir: true, cantidadOriginal: d.cantidad, devolver: [] })));
     } catch {
       toast.error('Error al cargar la factura');
     } finally {
@@ -138,10 +143,27 @@ const DetalleFactura = () => {
     }
   };
 
+  useEffect(() => {
+    if (!modalNC || !sistema?.equiposHabilitado || !factura?.id) return;
+    const conEquipos = (Array.isArray(factura.detalles) ? factura.detalles : []).some((d) => Array.isArray(d?.equiposVendidos) && d.equiposVendidos.length);
+    if (!conEquipos) { setNcEquipos([]); return; }
+    api.get(`/equipos/factura/${factura.id}`).then((r) => setNcEquipos(r.data.data || [])).catch(() => setNcEquipos([]));
+  }, [modalNC, sistema?.equiposHabilitado, factura]);
+
+  const alternarDevolucion = (i, equipoId) => {
+    setNcDetalles(prev => prev.map((x, j) => {
+      if (j !== i) return x;
+      const devolver = x.devolver.includes(equipoId) ? x.devolver.filter((v) => v !== equipoId) : [...x.devolver, equipoId];
+      return { ...x, devolver, incluir: devolver.length ? true : x.incluir, cantidad: devolver.length ? devolver.length : x.cantidadOriginal };
+    }));
+  };
+
   const emitirNC = async () => {
     const detallesFiltrados = ncDetalles.filter(d => d.incluir);
     if (!ncMotivo) return toast.error('Escribe el motivo de la Nota de Crédito');
     if (!detallesFiltrados.length) return toast.error('Selecciona al menos un ítem');
+    const malaCantidad = detallesFiltrados.find(d => !(Number(d.cantidad) > 0) || Number(d.cantidad) > Number(d.cantidadOriginal));
+    if (malaCantidad) return toast.error(`Revisa la cantidad de "${malaCantidad.descripcion}" (máximo ${malaCantidad.cantidadOriginal})`);
     setEnviandoNC(true);
     try {
       const res = await api.post('/facturas/notas-credito', {
@@ -152,6 +174,7 @@ const DetalleFactura = () => {
           cantidad:       d.cantidad,
           precioUnitario: d.precioUnitario,
           ivaPorcentaje:  d.ivaPorcentaje,
+          ...(d.devolver?.length ? { devolverEquipos: d.devolver } : {}),
         })),
       });
       toast.success(`Nota de Crédito ${res.data.data.numeroNC} emitida`);
@@ -602,9 +625,45 @@ const DetalleFactura = () => {
                     checked={d.incluir}
                     onChange={e => setNcDetalles(prev => prev.map((x, j) => j === i ? { ...x, incluir: e.target.checked } : x))}
                   />
-                  <span>{d.descripcion} — {d.cantidad} x ${parseFloat(d.precioUnitario).toFixed(2)}</span>
+                  <span style={{ flex: 1 }}>{d.descripcion} — ${parseFloat(d.precioUnitario).toFixed(2)} c/u</span>
+                  <input
+                    type="number"
+                    min="0"
+                    step="any"
+                    max={d.cantidadOriginal}
+                    value={d.cantidad}
+                    disabled={!d.incluir || d.devolver.length > 0}
+                    title={`Cantidad a acreditar (máximo ${d.cantidadOriginal})`}
+                    style={{ width: 70 }}
+                    onChange={e => setNcDetalles(prev => prev.map((x, j) => j === i ? { ...x, cantidad: e.target.value } : x))}
+                  />
                 </label>
               ))}
+              {ncEquipos.length > 0 && (
+                <div style={{ marginTop: 10, padding: 10, background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 8 }}>
+                  <strong>Equipos devueltos (vuelven a stock)</strong>
+                  <p style={{ margin: '4px 0 8px', fontSize: 13, color: '#475569' }}>
+                    Marque los IMEI/series que el cliente devuelve: la cantidad de la línea se ajusta sola, el IMEI va en la nota de crédito
+                    y el equipo regresa al inventario. Si solo es un descuento, no marque ninguno.
+                  </p>
+                  {ncDetalles.map((d, i) => {
+                    const unidades = ncEquipos.filter((u) => u.linea === i);
+                    if (!unidades.length) return null;
+                    return (
+                      <div key={i} style={{ marginBottom: 6 }}>
+                        <div style={{ fontSize: 13, fontWeight: 600 }}>{d.descripcion}</div>
+                        {unidades.map((u) => (
+                          <label key={u.id} style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 13, opacity: u.devolvible ? 1 : 0.6 }}>
+                            <input type="checkbox" disabled={!u.devolvible} checked={d.devolver.includes(u.id)} onChange={() => alternarDevolucion(i, u.id)} />
+                            <span style={{ fontFamily: 'monospace' }}>{u.identificador}</span>
+                            {!u.devolvible && <span>({u.estado === 'EN_STOCK' ? 'ya devuelto' : u.estado})</span>}
+                          </label>
+                        ))}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
 
             <div className="modal-actions">

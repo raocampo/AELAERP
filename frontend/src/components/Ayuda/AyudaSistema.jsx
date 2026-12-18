@@ -681,7 +681,8 @@ const SECCIONES = [
         <h4>2. Equipos (IMEI / serie)</h4>
         <ul>
           <li>Cada unidad física tiene su ficha. <strong>Ningún IMEI o serie se puede repetir</strong>, tampoco el IMEI 2.</li>
-          <li><strong>Stock propio:</strong> registra las unidades que tienes para la venta (con costo, condición, grado y el producto del catálogo). La opción "registrar otra unidad igual" agiliza la carga de varios equipos del mismo modelo.</li>
+          <li><strong>Stock propio:</strong> las unidades no se registran a mano en esta pantalla (sería repetir el producto). Entran desde <em>Compras</em> (botón <em>IMEI</em> de cada línea) o, para el stock que ya tienes, desde <em>Productos</em> (botón 📱 del producto): un IMEI o serie por renglón, hasta completar el stock.</li>
+          <li><strong>Equipos de clientes:</strong> se registran solos al crear la orden de servicio.</li>
           <li><strong>Vendido:</strong> lo normal es vender con el IMEI en el POS, la factura o la nota de venta (ver el punto 3): la unidad queda vendida sola. <em>Cambiar estado → Vendido</em> en la ficha queda para casos especiales.</li>
           <li><strong>Cuadre con inventario:</strong> compara las unidades "En stock" de cada producto con su stock.</li>
           <li>Busca por IMEI o serie con el lector de código de barras o con la cámara (📷).</li>
@@ -697,6 +698,7 @@ const SECCIONES = [
           <li><strong>En el comprobante</strong> cada ítem lleva: <em>IMEI</em> (o <em>Serie</em>), <em>Garantía</em> ("12 meses, hasta 18/12/2027") y, si no es nuevo, <em>Condición</em> ("Reacondicionado grado A" — la Ley de Defensa del Consumidor, Art. 12, pide indicarlo en la factura). En la Información Adicional va el texto de la garantía: quién la otorga, qué cubre y dónde se hace efectiva (Art. 11). El texto se edita en <em>Configuración del sistema → Equipos</em>.</li>
           <li><strong>Al emitir</strong> la unidad queda <em>Vendida</em> al cliente, con fecha y garantía, y el documento enlazado en su historial. Un mismo IMEI no se puede vender dos veces (ni desde dos cajas a la vez).</li>
           <li><strong>Anular</strong> la factura o nota de venta devuelve la unidad a stock. Anular una compra da de baja sus unidades y libera los IMEI, salvo que alguna ya se haya vendido (entonces se bloquea).</li>
+          <li><strong>Devolución parcial con nota de crédito:</strong> en la factura, <em>Emitir Nota de Crédito</em> permite bajar la cantidad de cada línea y marcar los IMEI que el cliente devuelve. Esos equipos vuelven a stock (sin cliente ni garantía), suman al inventario y su IMEI va en la nota de crédito («IMEI devuelto»). Si es solo un descuento, no marques ningún IMEI.</li>
         </ol>
         <div className="ayuda-nota">
           Sin el módulo activo, o en ventas sin equipos, el comprobante sale exactamente igual que antes.
@@ -704,11 +706,16 @@ const SECCIONES = [
 
         <h4>4. Taller: órdenes de servicio</h4>
         <ol>
-          <li><strong>Recibir equipo:</strong> cliente, equipo (búscalo por IMEI/serie o regístralo), falla, accesorios, estado físico y, si aplica, la clave de desbloqueo. Imprime el <strong>comprobante de recepción</strong> (dos copias) para que el cliente firme.</li>
-          <li><strong>Diagnóstico y presupuesto:</strong> el técnico registra el diagnóstico, los repuestos (del catálogo) y la mano de obra. Con "Avisar por WhatsApp" se abre el mensaje listo para enviar.</li>
+          <li><strong>Nueva orden de servicio — cliente:</strong> búscalo por nombre, cédula o RUC; busca en tus clientes y en el catastro del SRI, para relacionarlo y no duplicarlo. Solo si no existe se abre la ventana para registrarlo (con su celular, para WhatsApp). Si luego se factura a otro nombre, eso se elige al cobrar.</li>
+          <li><strong>Equipo:</strong> busca por número de serie o IMEI (también con «Leer código», que usa la cámara para leer el código de barras de la etiqueta). Si ya vino antes o se lo vendimos, aparece con su historial y el <strong>tiempo de garantía que le queda</strong>; si no, se activan los campos: tipo, marca (lista), modelo y P/N (si ese P/N ya se registró, completa el modelo).</li>
+          <li><strong>Trabajo:</strong> fecha y hora de recibido (ahora, editable), entrega estimada (hoy, 1, 2, 3 días, una semana u otra fecha, con hora), fallas comunes según el tipo (en <em>Mantenimiento</em>: preventivo o correctivo) más observaciones, accesorios, estado físico con <strong>fotos</strong>, clave o patrón y valor estimado. Imprime la <strong>orden</strong> (dos copias) para que el cliente firme: lleva los mismos datos que la orden de papel, con costo del servicio y del hardware y la nota de días de permanencia.</li>
+          <li><strong>Fotos:</strong> desde el computador o con el celular: «Tomar fotos con el celular» muestra un QR; el celular abre una página para tomar las fotos (sin iniciar sesión, vale 2 horas) y aparecen solas en la orden.</li>
+          <li><strong>Diagnóstico y presupuesto:</strong> el técnico registra el diagnóstico, el servicio (mano de obra) y los repuestos (de productos). <strong>Bodega</strong> entrega cada repuesto al técnico con «Entregar desde bodega»: sale del inventario en ese momento, ligado a la orden, al cliente y al técnico; si no se usa, «Devolver a bodega».</li>
+          <li><strong>WhatsApp:</strong> «WhatsApp al cliente» arma el mensaje (recibido, hallazgo en la revisión, presupuesto, espera de repuesto, listo o libre) y lo abre en el WhatsApp de la empresa (WhatsApp Web o la aplicación). Cada aviso queda en el historial de la orden. El número de la empresa se configura en <em>Configuración del sistema → Equipos</em> y sale en la orden impresa.</li>
+          <li><strong>Garantía:</strong> «Consultar garantía» (en Órdenes de servicio) dice, por IMEI o serie, cuánto le queda, con qué factura se vendió y a qué proveedor se compró. En una orden de tipo Garantía, «Informe de garantía» imprime (o guarda en PDF) el informe para el importador o distribuidor, con las fotos.</li>
           <li><strong>Respuesta del cliente:</strong> registra quién aprobó o rechazó y por qué medio.</li>
           <li><strong>Reparación → Listo.</strong> El tablero muestra las órdenes por estado y avisa de equipos sin retirar.</li>
-          <li><strong>Entrega:</strong> "Cobrar en el POS" lleva los ítems y el cliente al POS; al emitir la factura o nota de venta, la orden queda entregada y enlazada al documento, y los repuestos se descuentan del inventario como cualquier venta. Las garantías, cortesías o equipos no reparados se entregan "sin cobro" con su motivo.</li>
+          <li><strong>Entrega:</strong> "Cobrar en el POS" lleva los ítems y el cliente al POS; al emitir la factura o nota de venta, la orden queda entregada y enlazada al documento. Los repuestos que no pasaron por bodega se descuentan del inventario como cualquier venta; los que entregó bodega ya se descontaron y no se descuentan otra vez. Las garantías, cortesías o equipos no reparados se entregan "sin cobro" con su motivo.</li>
         </ol>
 
         <h4>Roles</h4>

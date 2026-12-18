@@ -622,7 +622,7 @@ function generarXMLNotaCredito(data, config) {
     totalIva += iva;
     const acum = subtotalesPorTasa.get(ivaPct) || { sub: 0, iva: 0 };
     subtotalesPorTasa.set(ivaPct, { sub: acum.sub + sub, iva: acum.iva + iva });
-    return { descripcion: det.descripcion, cantidad: cant, precio, sub, ivaPct, iva };
+    return { descripcion: det.descripcion, cantidad: cant, precio, sub, ivaPct, iva, adicionales: _detallesAdicionalesValidos(det.detallesAdicionales) };
   });
 
   totalSinImpuestos = parseFloat(totalSinImpuestos.toFixed(2));
@@ -686,6 +686,12 @@ function generarXMLNotaCredito(data, config) {
     detEle.ele('precioUnitario').txt(det.precio.toFixed(6));
     detEle.ele('descuento').txt('0.00');
     detEle.ele('precioTotalSinImpuesto').txt(det.sub.toFixed(2));
+    // XSD notaCredito v1.1.0: <detallesAdicionales> antes de <impuestos> (IMEI
+    // de los equipos devueltos). Sin datos, el XML queda igual que antes.
+    if (det.adicionales.length) {
+      const adEle = detEle.ele('detallesAdicionales');
+      det.adicionales.forEach((d) => adEle.ele('detAdicional', { nombre: d.nombre, valor: d.valor }));
+    }
     const impEle = detEle.ele('impuestos').ele('impuesto');
     impEle.ele('codigo').txt('2');
     impEle.ele('codigoPorcentaje').txt(IVA_CODIGO[det.ivaPct] || '0');
@@ -1818,6 +1824,15 @@ async function generarRIDENotaCredito(nc, configSri, outputPath) {
         .text(fmtPrecioUnitario(prec), 345, y + 3, { width: 60, align: 'right' })
         .text(sub, 410, y + 3, { width: 70, align: 'right' });
       y += 14;
+      // IMEI/serie de los equipos devueltos (<detallesAdicionales> del XML).
+      const adicionales = _detallesAdicionalesValidos(det.detallesAdicionales);
+      if (adicionales.length) {
+        const texto = adicionales.map((a) => `${a.nombre}: ${a.valor}`).join('\n');
+        doc.fontSize(6.5).font('Helvetica').fillColor(GRIS);
+        const alto = doc.heightOfString(texto, { width: 220 }) + 4;
+        doc.text(texto, 56, y, { width: 220 });
+        y += alto;
+      }
     });
 
     y += 10;

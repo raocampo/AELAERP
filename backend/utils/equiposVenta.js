@@ -369,6 +369,108 @@ async function revertirVentaSeries(tx, { empresaId, detalles, documentoTipo, doc
   return revertidas;
 }
 
+// ─── Nota de crédito: devolución parcial de equipos ──────────────────────────
+
+const CLAVES_NC_SERVIDOR = ['equiposVendidos', 'equiposDevueltos', 'detallesAdicionales', 'devolverEquipos', 'series'];
+
+/**
+ * Antes de emitir la NC: cada línea puede traer `devolverEquipos: [equipoId…]`
+ * (las unidades que el cliente devuelve). Se valida que se vendieron en esa
+ * factura y que siguen vendidas, y se arma el <detAdicional> con sus IMEI.
+ * Lo que mande el cliente en equiposDevueltos/detallesAdicionales se descarta.
+ * Sin devoluciones, las líneas quedan igual (el XML no cambia).
+ */
+async function prepararDevolucionNC(db, { empresaId, factura, detalles }) {
+  const lista = Array.isArray(detalles) ? detalles : [];
+  const pedidas = lista.map((d) => (Array.isArray(d?.devolverEquipos)
+    ? [...new Set(d.devolverEquipos.map((x) => parseInt(x, 10)).filter((x) => x > 0))]
+    : []));
+  const traeClaves = lista.some((d) => d && typeof d === 'object' && CLAVES_NC_SERVIDOR.some((k) => k in d));
+  const limpio = traeClaves
+    ? lista.map((d) => {
+      if (!d || typeof d !== 'object') return d;
+      const copia = { ...d };
+      CLAVES_NC_SERVIDOR.forEach((k) => { delete copia[k]; });
+      return copia;
+    })
+    : lista;
+  const ids = pedidas.flat();
+  if (!ids.length) return { detalles: limpio, unidades: [] };
+  if (new Set(ids).size !== ids.length) throw new ErrorEquipos('Un mismo equipo está repetido en la nota de crédito');
+
+  const vendidosEnFactura = new Set(equiposDeDetalles(factura?.detalles).map((u) => Number(u.id)));
+  const equipos = await db.equipos.findMany({
+    where: { empresaId, id: { in: ids } },
+    include: { idents: { select: { tipo: true, valor: true } } },
+  });
+  const porId = new Map(equipos.map((e) => [e.id, e]));
+  const unidades = [];
+  const salida = limpio.map((d, i) => {
+    const idsLinea = pedidas[i];
+    if (!idsLinea.length) return d;
+    const cantidad = Number(d?.cantidad);
+    if (!Number.isInteger(cantidad) || cantidad !== idsLinea.length) {
+      throw new ErrorEquipos(`"${d?.descripcion || 'Línea'}": la cantidad (${d?.cantidad}) debe ser igual al número de equipos devueltos (${idsLinea.length})`);
+    }
+    const textos = [];
+    let todosImei = true;
+    let algunImei = false;
+    const devueltos = idsLinea.map((id) => {
+      const e = porId.get(id);
+      if (!e || !vendidosEnFactura.has(id)) throw new ErrorEquipos('Uno de los equipos no se vendió en esta factura', 409);
+      if (e.estado !== 'VENDIDO') {
+        throw new ErrorEquipos(`El equipo ${e.identificadorPrincipal} ya no figura como vendido (estado: ${e.estado}); quizá ya se devolvió`, 409);
+      }
+      const ident = identificadoresUnidad(e);
+      textos.push(ident.texto);
+      if (ident.esImei) algunImei = true; else todosImei = false;
+      unidades.push(e);
+      return { id: e.id, identificador: e.identificadorPrincipal };
+    });
+    const valor = textos.join(', ');
+    if (valor.length > LIMITE_SRI) {
+      throw new ErrorEquipos(`"${d?.descripcion || 'Línea'}": los IMEI/series no caben en la nota de crédito (máx. ${LIMITE_SRI} caracteres por línea). Divida las unidades en varias líneas.`);
+    }
+    const etiqueta = todosImei ? 'IMEI devuelto' : (algunImei ? 'IMEI/Serie devuelto' : 'Serie devuelta');
+    return { ...d, equiposDevueltos: devueltos, detallesAdicionales: [{ nombre: etiqueta, valor }] };
+  });
+  return { detalles: salida, unidades };
+}
+
+/**
+ * Dentro de la transacción de la NC: las unidades devueltas vuelven a stock
+ * (sin cliente ni garantía) y su producto suma esas unidades al inventario.
+ */
+async function aplicarDevolucionNC(tx, { empresaId, unidades, notaCreditoId, numero, usuarioId = null, motivo = null }) {
+  if (!unidades?.length) return 0;
+  const { aplicarMovimientoInventario } = require('./inventario');
+  const porProducto = new Map();
+  for (const u of unidades) {
+    const r = await tx.equipos.updateMany({
+      where: { id: u.id, empresaId, estado: 'VENDIDO' },
+      data: { estado: 'EN_STOCK', clienteId: null, fechaVenta: null, garantiaHasta: null },
+    });
+    if (r.count !== 1) throw new ErrorEquipos(`El equipo ${u.identificadorPrincipal} cambió de estado mientras tanto; revise y vuelva a intentar`, 409);
+    await registrarEvento(tx, {
+      empresaId, equipoId: u.id, tipo: 'DEVOLUCION', usuarioId,
+      documentoTipo: 'NOTA_CREDITO', documentoId: notaCreditoId,
+      detalle: { numero: numero || null, motivo: motivo || null, clienteAnteriorId: u.clienteId || null },
+    });
+    if (u.productoId) porProducto.set(u.productoId, (porProducto.get(u.productoId) || 0) + 1);
+  }
+  for (const [productoId, cantidad] of porProducto) {
+    await aplicarMovimientoInventario({
+      tx, empresaId, productoId, usuarioId,
+      tipo: 'DEVOLUCION_NC',
+      deltaCantidad: cantidad,
+      referencia: numero ? `NC ${numero}` : null,
+      observacion: 'Equipos devueltos por el cliente (nota de crédito)',
+      metadata: { notaCreditoId },
+    });
+  }
+  return unidades.length;
+}
+
 // ─── Compras: registrar los IMEI/series de una línea ─────────────────────────
 
 // "351234567890123 / 351234567890131" → { imei1, imei2 } según el tipo.
@@ -489,6 +591,8 @@ module.exports = {
   equiposDeDetalles,
   aplicarVentaSeries,
   revertirVentaSeries,
+  prepararDevolucionNC,
+  aplicarDevolucionNC,
   identificadoresDesdeTexto,
   registrarSeriesCompra,
   verificarAnulacionCompra,

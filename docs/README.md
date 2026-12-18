@@ -4,6 +4,9 @@ Este directorio concentra la documentacion funcional y tecnica principal del pro
 
 ## Indice
 
+- `pendientes-2026-12-18-taller-ordenes-servicio.md`
+  - nueva orden de servicio con los campos de la orden en papel: cliente desde clientes/catastro SRI (sin "cliente nuevo"), equipo por serie con marca, modelo y P/N, fecha y hora de recibido, entrega con atajos, fallas comunes por tipo, fotos (PC y celular por QR)
+  - repuestos entregados por bodega al técnico (sin doble descuento al cobrar), WhatsApp de la empresa con historial, consulta e informe de garantía, IMEI del stock desde Productos, devolución parcial con nota de crédito
 - `pendientes-2026-12-18-fase1-imei-compras-ventas.md`
   - fase 1 del módulo Equipos: IMEI/serie en compras, factura, nota de venta y POS (RCVRCD Art. 19/21); `<detallesAdicionales>` con IMEI, garantía y condición; texto de garantía en la Información Adicional (LODC Art. 11/12); anulación devuelve a stock
   - sin "rubro principal": se crean los tipos base (celulares, computadoras, electrodomésticos, otros) y cada producto indica su tipo

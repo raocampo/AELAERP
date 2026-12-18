@@ -1,5 +1,7 @@
 // Equipos registrados por IMEI/serie: buscador (también con lector o
-// cámara), filtros, registro de unidades del stock y cuadre con inventario.
+// cámara), filtros y cuadre con inventario. Las unidades del stock no se
+// registran aquí: entran desde Compras o desde Productos (botón IMEI); los
+// equipos de clientes, al crear la orden de servicio.
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -7,7 +9,6 @@ import api from '../../services/api';
 import { useAuth } from '../../context/useAuth';
 import { tienePermiso } from '../../utils/roles';
 import BotonEscaner from '../shared/BotonEscaner';
-import FormEquipo from './FormEquipo';
 import Badge from './Badge';
 import { ESTADOS_EQUIPO, CONDICIONES, descripcionEquipo, fecha } from './equiposUtils';
 import './Equipos.css';
@@ -40,47 +41,6 @@ function ModalCuadre({ onCerrar }) {
           </table>
         )}
         <div className="eqp-modal-pie"><button type="button" className="btn-secondary" onClick={onCerrar}>Cerrar</button></div>
-      </div>
-    </div>
-  );
-}
-
-function ModalRegistrar({ tipos, tipoInicial, onCerrar, onCreado }) {
-  const [valor, setValor] = useState({ equipoTipoId: tipoInicial || '', condicion: 'NUEVO', origen: 'INGRESO_MANUAL' });
-  const [guardando, setGuardando] = useState(false);
-  const [seguir, setSeguir] = useState(false);
-  const guardar = async () => {
-    setGuardando(true);
-    try {
-      const { producto: _p, ...datos } = valor;
-      const r = await api.post('/equipos', { ...datos, propietario: 'EMPRESA' });
-      toast.success(`Equipo registrado: ${r.data.data.identificadorPrincipal}`);
-      onCreado(r.data.data);
-      if (seguir) {
-        // Mismo modelo y características: solo cambia el IMEI/serie.
-        setValor({ ...valor, identificadores: {} });
-      } else {
-        onCerrar();
-      }
-    } catch (e) {
-      toast.error(e.response?.data?.mensaje || 'No se pudo registrar el equipo');
-    } finally {
-      setGuardando(false);
-    }
-  };
-  return (
-    <div className="eqp-modal-fondo" onClick={onCerrar}>
-      <div className="eqp-modal" style={{ maxWidth: 760 }} onClick={(e) => e.stopPropagation()}>
-        <h2>Registrar equipo del stock</h2>
-        <FormEquipo tipos={tipos} valor={valor} onChange={setValor} modo="stock" />
-        <label className="eqp-fila" style={{ marginTop: 12, fontSize: 14 }}>
-          <input type="checkbox" checked={seguir} onChange={(e) => setSeguir(e.target.checked)} />
-          Registrar otra unidad igual a continuación (solo cambia el IMEI/serie)
-        </label>
-        <div className="eqp-modal-pie">
-          <button type="button" className="btn-secondary" onClick={onCerrar}>Cancelar</button>
-          <button type="button" className="btn-primary" disabled={guardando} onClick={guardar}>{guardando ? 'Guardando…' : 'Registrar'}</button>
-        </div>
       </div>
     </div>
   );
@@ -127,9 +87,6 @@ export default function ListaEquipos() {
     }
   };
 
-  // Sin tipo por defecto: el negocio puede tener varios (celulares,
-  // computadoras, electrodomésticos…); se elige o se toma del producto.
-  const tipoInicial = '';
   const paginas = Math.max(1, Math.ceil(total / 30));
 
   return (
@@ -142,9 +99,15 @@ export default function ListaEquipos() {
         <div className="eqp-acciones">
           <BotonEscaner texto="Buscar por cámara" continuo={false} titulo="Leer IMEI o serie" onCodigo={buscarExacto} />
           <button type="button" className="btn-secondary" onClick={() => setModal('cuadre')}>Cuadre con inventario</button>
-          {puedeGestionar && <button type="button" className="btn-primary" onClick={() => setModal('registrar')}>+ Registrar equipo</button>}
         </div>
       </div>
+
+      {puedeGestionar && (
+        <div className="eqp-aviso info">
+          Las unidades del stock se registran con su IMEI o serie desde <b>Compras</b> (botón «IMEI» en el detalle de la compra) o desde <b>Productos</b> (botón «IMEI» del producto, para el stock que ya tiene).
+          Los equipos de los clientes se registran al crear la orden de servicio.
+        </div>
+      )}
 
       {tipos.length === 0 && (
         <div className="eqp-aviso info">
@@ -207,9 +170,6 @@ export default function ListaEquipos() {
         </div>
       )}
 
-      {modal === 'registrar' && (
-        <ModalRegistrar tipos={tipos} tipoInicial={tipoInicial} onCerrar={() => setModal(null)} onCreado={cargar} />
-      )}
       {modal === 'cuadre' && <ModalCuadre onCerrar={() => setModal(null)} />}
     </div>
   );

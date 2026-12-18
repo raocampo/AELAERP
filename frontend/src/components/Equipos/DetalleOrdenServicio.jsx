@@ -1,6 +1,7 @@
 // Detalle de una orden de servicio: diagnóstico, presupuesto y aprobación,
-// repuestos y mano de obra, cambios de estado, aviso por WhatsApp,
-// comprobante de recepción y entrega (cobro en el POS o sin cobro).
+// servicio (mano de obra) y repuestos —entregados por bodega al técnico—,
+// fotos, avisos por WhatsApp con su historial, informe de garantía para el
+// proveedor, orden impresa y entrega (cobro en el POS o sin cobro).
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -8,9 +9,11 @@ import api from '../../services/api';
 import { useAuth } from '../../context/useAuth';
 import { tienePermiso } from '../../utils/roles';
 import Badge from './Badge';
+import FotosOrden from './FotosOrden';
+import { urlFoto } from './fotosApi';
 import {
-  ESTADOS_ORDEN, TIPOS_ORDEN, descripcionEquipo, identificadoresTexto, fecha, dinero,
-  imprimirComprobanteRecepcion, enlaceWhatsApp,
+  ESTADOS_ORDEN, TIPOS_ORDEN, TIPOS_EVENTO, MOTIVOS_WHATSAPP, descripcionEquipo, identificadoresTexto, fecha, dinero,
+  imprimirComprobanteRecepcion, imprimirInformeGarantia, mensajeWhatsApp, enlaceWhatsAppTexto,
 } from './equiposUtils';
 import './Equipos.css';
 
@@ -24,13 +27,22 @@ const ETIQUETA_TRANSICION = {
   RECIBIDO: 'Volver a recibido',
 };
 
-function ItemsEditor({ items, onChange, deshabilitado }) {
+// ISO → valor de <input type="datetime-local"> en hora local.
+function aLocal(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const p = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+function ItemsEditor({ items, guardados, onChange, deshabilitado, puedeBodega, cerrada, onBodega }) {
   const [busq, setBusq] = useState({ i: null, res: [] });
   const t = useRef(null);
   useEffect(() => () => clearTimeout(t.current), []);
   const set = (i, campo, val) => onChange(items.map((it, j) => (j === i ? { ...it, [campo]: val } : it)));
   const buscar = (i, texto) => {
-    set(i, 'descripcion', texto);
+    onChange(items.map((it, j) => (j === i ? { ...it, descripcion: texto, ...(it.bodega ? {} : { productoId: null }) } : it)));
     clearTimeout(t.current);
     if (texto.trim().length < 2) { setBusq({ i: null, res: [] }); return; }
     t.current = setTimeout(() => {
@@ -43,6 +55,7 @@ function ItemsEditor({ items, onChange, deshabilitado }) {
     onChange(items.map((it, j) => (j === i ? {
       ...it,
       tipo: p.tipo === 'SERVICIO' || p.inventariable === false ? it.tipo : 'REPUESTO',
+      productoId: p.id,
       codigoPrincipal: p.codigoPrincipal,
       descripcion: p.nombre,
       precioUnitario: Number(p.precioUnitario) || 0,
@@ -50,58 +63,74 @@ function ItemsEditor({ items, onChange, deshabilitado }) {
     } : it)));
     setBusq({ i: null, res: [] });
   };
-  const subtotal = items.reduce((s, it) => s + (Number(it.cantidad) || 0) * (Number(it.precioUnitario) || 0), 0);
-  const iva = items.reduce((s, it) => s + (Number(it.cantidad) || 0) * (Number(it.precioUnitario) || 0) * ((Number(it.ivaPorcentaje) || 0) / 100), 0);
+  const base = (it) => (Number(it.cantidad) || 0) * (Number(it.precioUnitario) || 0);
+  const manoObra = items.filter((it) => it.tipo !== 'REPUESTO').reduce((s, it) => s + base(it), 0);
+  const repuestos = items.filter((it) => it.tipo === 'REPUESTO').reduce((s, it) => s + base(it), 0);
+  const iva = items.reduce((s, it) => s + base(it) * ((Number(it.ivaPorcentaje) || 0) / 100), 0);
+  const guardado = (it) => guardados.find((g) => g.uid && g.uid === it.uid);
 
   return (
     <>
       <div style={{ overflowX: 'auto' }}>
         <table className="eqp-tabla eqp-items">
-          <thead><tr><th style={{ width: 130 }}>Tipo</th><th>Descripción (busque en el catálogo)</th><th style={{ width: 80 }}>Cant.</th><th style={{ width: 100 }}>Precio</th><th style={{ width: 80 }}>IVA %</th><th style={{ width: 90 }}>Total</th><th /></tr></thead>
+          <thead><tr><th style={{ width: 130 }}>Tipo</th><th>Descripción (busque en productos / bodega)</th><th style={{ width: 80 }}>Cant.</th><th style={{ width: 100 }}>Precio</th><th style={{ width: 80 }}>IVA %</th><th style={{ width: 90 }}>Total</th><th /></tr></thead>
           <tbody>
-            {items.map((it, i) => (
-              <tr key={i}>
-                <td>
-                  <select disabled={deshabilitado} value={it.tipo} onChange={(e) => set(i, 'tipo', e.target.value)} style={{ width: '100%', padding: 6 }}>
-                    <option value="REPUESTO">Repuesto</option>
-                    <option value="MANO_OBRA">Mano de obra</option>
-                  </select>
-                </td>
-                <td style={{ position: 'relative' }}>
-                  <input disabled={deshabilitado} value={it.descripcion} onChange={(e) => buscar(i, e.target.value)} />
-                  {it.codigoPrincipal && <small className="eqp-muted">Código {it.codigoPrincipal}</small>}
-                  {busq.i === i && busq.res.length > 0 && (
-                    <div className="eqp-sugerencias">
-                      {busq.res.map((p) => (
-                        <button type="button" key={p.id} onClick={() => elegir(i, p)}>
-                          <b>{p.codigoPrincipal}</b> — {p.nombre} · {dinero(p.precioUnitario)}{p.inventariable ? ` · stock ${Number(p.stockActual)}` : ''}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </td>
-                <td><input disabled={deshabilitado} type="number" min="0" step="1" value={it.cantidad} onChange={(e) => set(i, 'cantidad', e.target.value)} /></td>
-                <td><input disabled={deshabilitado} type="number" min="0" step="0.01" value={it.precioUnitario} onChange={(e) => set(i, 'precioUnitario', e.target.value)} /></td>
-                <td>
-                  <select disabled={deshabilitado} value={it.ivaPorcentaje} onChange={(e) => set(i, 'ivaPorcentaje', Number(e.target.value))} style={{ width: '100%', padding: 6 }}>
-                    {[0, 5, 15].map((p) => <option key={p} value={p}>{p}%</option>)}
-                  </select>
-                </td>
-                <td>{dinero((Number(it.cantidad) || 0) * (Number(it.precioUnitario) || 0))}</td>
-                <td>{!deshabilitado && <button type="button" className="btn-secondary" onClick={() => onChange(items.filter((_, j) => j !== i))}>✕</button>}</td>
-              </tr>
-            ))}
+            {items.map((it, i) => {
+              const entregado = Boolean(it.bodega);
+              const g = guardado(it);
+              return (
+                <tr key={it.uid || `n${i}`}>
+                  <td>
+                    <select disabled={deshabilitado || entregado} value={it.tipo} onChange={(e) => set(i, 'tipo', e.target.value)} style={{ width: '100%', padding: 6 }}>
+                      <option value="REPUESTO">Repuesto</option>
+                      <option value="MANO_OBRA">Servicio / mano de obra</option>
+                    </select>
+                  </td>
+                  <td style={{ position: 'relative' }}>
+                    <input disabled={deshabilitado || entregado} value={it.descripcion} onChange={(e) => buscar(i, e.target.value)} />
+                    {it.codigoPrincipal && <small className="eqp-muted">Código {it.codigoPrincipal}</small>}
+                    {entregado && (
+                      <div className="eqp-bodega">
+                        ✅ Entregado por bodega{it.bodega.tecnicoNombre ? ` a ${it.bodega.tecnicoNombre}` : ''} el {fecha(it.bodega.fecha, true)} (ya descontado del inventario)
+                        {puedeBodega && !cerrada && <> · <button type="button" className="btn-secondary" style={{ padding: '0 6px' }} onClick={() => onBodega('devolver', it)}>Devolver a bodega</button></>}
+                      </div>
+                    )}
+                    {!entregado && it.tipo === 'REPUESTO' && it.codigoPrincipal && puedeBodega && !cerrada && g && (
+                      <div><button type="button" className="btn-secondary" style={{ padding: '2px 8px', marginTop: 4, fontSize: 12 }} onClick={() => onBodega('entregar', it)}>📦 Entregar desde bodega al técnico</button></div>
+                    )}
+                    {busq.i === i && busq.res.length > 0 && (
+                      <div className="eqp-sugerencias">
+                        {busq.res.map((p) => (
+                          <button type="button" key={p.id} onClick={() => elegir(i, p)}>
+                            <b>{p.codigoPrincipal}</b> — {p.nombre} · {dinero(p.precioUnitario)}{p.inventariable ? ` · stock ${Number(p.stockActual)}` : ''}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </td>
+                  <td><input disabled={deshabilitado || entregado} type="number" min="0" step="1" value={it.cantidad} onChange={(e) => set(i, 'cantidad', e.target.value)} /></td>
+                  <td><input disabled={deshabilitado} type="number" min="0" step="0.01" value={it.precioUnitario} onChange={(e) => set(i, 'precioUnitario', e.target.value)} /></td>
+                  <td>
+                    <select disabled={deshabilitado} value={it.ivaPorcentaje} onChange={(e) => set(i, 'ivaPorcentaje', Number(e.target.value))} style={{ width: '100%', padding: 6 }}>
+                      {[0, 5, 15].map((p) => <option key={p} value={p}>{p}%</option>)}
+                    </select>
+                  </td>
+                  <td>{dinero(base(it))}</td>
+                  <td>{!deshabilitado && !entregado && <button type="button" className="btn-secondary" onClick={() => onChange(items.filter((_, j) => j !== i))}>✕</button>}</td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
       {!deshabilitado && (
         <div className="eqp-fila" style={{ marginTop: 8 }}>
+          <button type="button" className="btn-secondary" onClick={() => onChange([...items, { tipo: 'MANO_OBRA', descripcion: 'Servicio técnico', cantidad: 1, precioUnitario: 0, ivaPorcentaje: 15 }])}>+ Servicio</button>
           <button type="button" className="btn-secondary" onClick={() => onChange([...items, { tipo: 'REPUESTO', descripcion: '', cantidad: 1, precioUnitario: 0, ivaPorcentaje: 15 }])}>+ Repuesto</button>
-          <button type="button" className="btn-secondary" onClick={() => onChange([...items, { tipo: 'MANO_OBRA', descripcion: 'Mano de obra', cantidad: 1, precioUnitario: 0, ivaPorcentaje: 15 }])}>+ Mano de obra</button>
         </div>
       )}
       <div className="eqp-totales">
-        Subtotal {dinero(subtotal)} · IVA {dinero(iva)} · <b>Total {dinero(subtotal + iva)}</b>
+        Servicio {dinero(manoObra)} · Repuestos {dinero(repuestos)} · IVA {dinero(iva)} · <b>Total {dinero(manoObra + repuestos + iva)}</b>
       </div>
     </>
   );
@@ -115,11 +144,25 @@ function Modal({ titulo, children, onCerrar, onAceptar, aceptar = 'Aceptar', des
         {children}
         <div className="eqp-modal-pie">
           <button type="button" className="btn-secondary" onClick={onCerrar}>Cancelar</button>
-          <button type="button" className="btn-primary" disabled={deshabilitado} onClick={onAceptar}>{aceptar}</button>
+          {onAceptar && <button type="button" className="btn-primary" disabled={deshabilitado} onClick={onAceptar}>{aceptar}</button>}
         </div>
       </div>
     </div>
   );
+}
+
+function motivoSugerido(estado) {
+  if (estado === 'LISTO') return 'listo';
+  if (estado === 'ESPERA_APROBACION') return 'presupuesto';
+  if (estado === 'ESPERA_REPUESTO') return 'repuesto';
+  if (['EN_DIAGNOSTICO', 'EN_REPARACION'].includes(estado)) return 'hallazgo';
+  return 'recibido';
+}
+
+async function blobADataUrl(url) {
+  const r = await fetch(url);
+  const b = await r.blob();
+  return new Promise((ok) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.readAsDataURL(b); });
 }
 
 export default function DetalleOrdenServicio() {
@@ -135,26 +178,35 @@ export default function DetalleOrdenServicio() {
   const [modal, setModal] = useState(null);
   const [datosModal, setDatosModal] = useState({});
   const [clave, setClave] = useState(null);
+  const [historial, setHistorial] = useState([]);
+  const [fotos, setFotos] = useState([]);
+
+  const formDesde = (o) => ({
+    diagnostico: o.diagnostico || '',
+    presupuesto: o.presupuesto ?? '',
+    tecnicoId: o.tecnicoId || '',
+    prioridad: o.prioridad,
+    fechaPromesa: aLocal(o.fechaPromesa),
+    observaciones: o.observaciones || '',
+    garantiaServicioDias: o.garantiaServicioDias ?? '',
+    items: (o.items || []).map((it) => ({ ...it })),
+  });
 
   const aplicar = useCallback((o) => {
     setOrden(o);
-    setForm({
-      diagnostico: o.diagnostico || '',
-      presupuesto: o.presupuesto ?? '',
-      tecnicoId: o.tecnicoId || '',
-      prioridad: o.prioridad,
-      fechaPromesa: o.fechaPromesa ? String(o.fechaPromesa).slice(0, 10) : '',
-      observaciones: o.observaciones || '',
-      garantiaServicioDias: o.garantiaServicioDias ?? '',
-      items: (o.items || []).map((it) => ({ ...it })),
-    });
+    setForm(formDesde(o));
   }, []);
 
+  const cargarHistorial = useCallback(() => {
+    api.get(`/servicio-tecnico/ordenes/${id}/historial`).then((r) => setHistorial(r.data.data || [])).catch(() => {});
+  }, [id]);
+
   const cargar = useCallback(() => {
+    cargarHistorial();
     return api.get(`/servicio-tecnico/ordenes/${id}`)
       .then((r) => { aplicar(r.data.data); return r.data.data; })
       .catch((e) => { toast.error(e.response?.data?.mensaje || 'Orden no encontrada'); navigate('/servicio-tecnico'); });
-  }, [id, navigate, aplicar]);
+  }, [id, navigate, aplicar, cargarHistorial]);
 
   useEffect(() => {
     cargar().then((o) => {
@@ -172,18 +224,16 @@ export default function DetalleOrdenServicio() {
   const cerrada = ['ENTREGADO', 'ANULADA'].includes(orden.estado);
   const puedeEditar = !cerrada && (puede('servicio.tecnico') || puede('servicio.recepcion'));
   const puedeEntregar = puede('servicio.entregar');
-  const cambios = JSON.stringify({
-    diagnostico: orden.diagnostico || '', presupuesto: orden.presupuesto ?? '', tecnicoId: orden.tecnicoId || '',
-    prioridad: orden.prioridad, fechaPromesa: orden.fechaPromesa ? String(orden.fechaPromesa).slice(0, 10) : '',
-    observaciones: orden.observaciones || '', garantiaServicioDias: orden.garantiaServicioDias ?? '', items: orden.items || [],
-  }) !== JSON.stringify(form);
+  const puedeBodega = puede('inventario.gestionar') || puede('equipos.gestionar');
+  const cambios = JSON.stringify(formDesde(orden)) !== JSON.stringify(form);
+  const hayEnBodega = (orden.items || []).some((it) => it.bodega);
 
   const guardar = async () => {
     setGuardando(true);
     try {
       const r = await api.put(`/servicio-tecnico/ordenes/${id}`, {
         ...form,
-        fechaPromesa: form.fechaPromesa ? `${form.fechaPromesa}T12:00:00` : null,
+        fechaPromesa: form.fechaPromesa ? new Date(form.fechaPromesa).toISOString() : null,
         tecnicoId: form.tecnicoId || null,
       });
       toast.success('Orden guardada');
@@ -205,6 +255,22 @@ export default function DetalleOrdenServicio() {
       cargar();
     } catch (e) {
       toast.error(e.response?.data?.mensaje || 'No se pudo cambiar el estado');
+    }
+  };
+
+  const bodega = async (accion, it) => {
+    if (cambios) { toast.error('Guarde los cambios de la orden primero'); return; }
+    if (accion === 'entregar' && !orden.tecnicoId) { toast.error('Asigne el técnico de la orden: el repuesto se entrega a su nombre'); return; }
+    const texto = accion === 'entregar'
+      ? `¿Entregar "${it.descripcion}" (${it.cantidad}) al técnico? Se descuenta del inventario ahora, ligado a esta orden y al cliente.`
+      : `¿Devolver "${it.descripcion}" a bodega? Vuelve a sumar al inventario.`;
+    if (!window.confirm(texto)) return;
+    try {
+      const r = await api.post(`/servicio-tecnico/ordenes/${id}/bodega/${accion}`, { uid: it.uid });
+      toast.success(r.data.mensaje);
+      cargar();
+    } catch (e) {
+      toast.error(e.response?.data?.mensaje || 'No se pudo completar');
     }
   };
 
@@ -245,22 +311,11 @@ export default function DetalleOrdenServicio() {
       toast.error('El POS está desactivado: emita la factura y luego use "Entregar sin cobro" indicando el número de factura.');
       return;
     }
-    const items = (orden.items || []).filter((it) => Number(it.cantidad) > 0);
+    const items = orden.itemsCobro || [];
     if (!items.length) return toast.error('La orden no tiene ítems por cobrar');
     navigate('/pos', {
       state: {
-        ordenServicioParaCobrar: {
-          id: orden.id,
-          numero: orden.numero,
-          cliente: orden.cliente,
-          items: items.map((it) => ({
-            codigoPrincipal: it.codigoPrincipal || (it.tipo === 'MANO_OBRA' ? 'SERV-TEC' : 'REP-TEC'),
-            descripcion: it.descripcion,
-            cantidad: it.cantidad,
-            precioUnitario: it.precioUnitario,
-            ivaPorcentaje: it.ivaPorcentaje,
-          })),
-        },
+        ordenServicioParaCobrar: { id: orden.id, numero: orden.numero, cliente: orden.cliente, items },
       },
     });
   };
@@ -274,31 +329,64 @@ export default function DetalleOrdenServicio() {
     }
   };
 
-  const wa = (tipo) => enlaceWhatsApp(orden, tipo);
+  const abrirWhatsApp = (motivo = motivoSugerido(orden.estado)) => {
+    setDatosModal({ motivo, extra: '', texto: mensajeWhatsApp(orden, motivo, '') });
+    setModal('whatsapp');
+  };
+  const enviarWhatsApp = async () => {
+    const enlace = enlaceWhatsAppTexto(orden.cliente?.telefono, datosModal.texto);
+    if (!enlace) { toast.error('El cliente no tiene teléfono registrado'); return; }
+    window.open(enlace, '_blank', 'noopener');
+    try {
+      await api.post(`/servicio-tecnico/ordenes/${id}/whatsapp`, { motivo: datosModal.motivo, mensaje: datosModal.texto });
+      cargarHistorial();
+    } catch { /* el aviso igual se abrió */ }
+    setModal(null);
+  };
+
   const imprimir = () => { if (!imprimirComprobanteRecepcion(orden)) toast.error('El navegador bloqueó la ventana de impresión'); };
+
+  const informeGarantia = async () => {
+    const t = toast.loading('Preparando el informe con las fotos…');
+    try {
+      const lista = await Promise.all(fotos.slice(0, 12).map(async (f) => {
+        const u = await urlFoto(f.id);
+        const src = await blobADataUrl(u);
+        URL.revokeObjectURL(u);
+        return { src, etapa: f.etapa, descripcion: f.descripcion };
+      }));
+      if (!imprimirInformeGarantia(orden, lista)) toast.error('El navegador bloqueó la ventana de impresión');
+    } catch {
+      toast.error('No se pudieron cargar las fotos');
+    } finally {
+      toast.dismiss(t);
+    }
+  };
+
   const listaParaEntregar = ['LISTO', 'NO_REPARADO'].includes(orden.estado);
+  const g = orden.garantiaEquipo;
 
   return (
     <div className="eqp-page">
       <div className="eqp-header">
         <div>
-          <button type="button" className="btn-secondary" onClick={() => navigate('/servicio-tecnico')} style={{ marginBottom: 8 }}>← Taller</button>
+          <button type="button" className="btn-secondary" onClick={() => navigate('/servicio-tecnico')} style={{ marginBottom: 8 }}>← Órdenes de servicio</button>
           <h1>Orden N.° {orden.numero} <Badge mapa={ESTADOS_ORDEN} valor={orden.estado} /></h1>
-          <p>{TIPOS_ORDEN[orden.tipo]} · Recibido {fecha(orden.createdAt, true)}{orden.recibidoPorNombre ? ` por ${orden.recibidoPorNombre}` : ''} · Código {orden.codigoConsulta}</p>
+          <p>{TIPOS_ORDEN[orden.tipo]} · Recibido {fecha(orden.recibidoEn || orden.createdAt, true)}{orden.recibidoPorNombre ? ` por ${orden.recibidoPorNombre}` : ''} · Código {orden.codigoConsulta}</p>
         </div>
         <div className="eqp-acciones">
-          <button type="button" className="btn-secondary" onClick={imprimir}>🖨️ Comprobante de recepción</button>
-          {wa(orden.estado === 'LISTO' ? 'listo' : orden.estado === 'ESPERA_APROBACION' ? 'presupuesto' : 'recibido') && (
-            <a className="btn-secondary" style={{ textDecoration: 'none' }} target="_blank" rel="noreferrer"
-              href={wa(orden.estado === 'LISTO' ? 'listo' : orden.estado === 'ESPERA_APROBACION' ? 'presupuesto' : 'recibido')}>
-              💬 Avisar por WhatsApp
-            </a>
-          )}
+          <button type="button" className="btn-secondary" onClick={imprimir}>🖨️ Imprimir orden</button>
+          <button type="button" className="btn-secondary" onClick={() => abrirWhatsApp()}>💬 WhatsApp al cliente</button>
+          {orden.tipo === 'GARANTIA' && <button type="button" className="btn-secondary" onClick={informeGarantia}>📄 Informe de garantía (proveedor)</button>}
         </div>
       </div>
 
-      {orden.tipo === 'GARANTIA' && orden.garantiaEquipo && (
-        <div className={`eqp-aviso ${orden.garantiaEquipo.vigente ? 'ok' : ''}`}>Garantía del equipo: {orden.garantiaEquipo.texto}</div>
+      {orden.equipo?.propietario === 'EMPRESA' && g && (
+        <div className={`eqp-aviso ${g.vigente ? 'ok' : ''}`}>
+          <b>Garantía del equipo:</b> {g.texto}
+          {orden.ventaEquipo?.numero && <> · Vendido con {orden.ventaEquipo.documentoTipo === 'NOTA_VENTA' ? 'nota de venta' : 'factura'} {orden.ventaEquipo.numero} el {fecha(orden.ventaEquipo.fecha)}</>}
+          {orden.compraEquipo && <> · Proveedor: {orden.compraEquipo.proveedor} (factura {orden.compraEquipo.numero})</>}
+        </div>
       )}
       {orden.estado === 'ENTREGADO' && (
         <div className="eqp-aviso ok">
@@ -309,13 +397,16 @@ export default function DetalleOrdenServicio() {
         </div>
       )}
       {orden.estado === 'ANULADA' && <div className="eqp-aviso">Anulada: {orden.motivoAnulacion}</div>}
+      {!orden.cliente?.telefono && !cerrada && (
+        <div className="eqp-aviso">El cliente no tiene teléfono: regístrelo en Clientes para poder avisarle por WhatsApp.</div>
+      )}
 
       <div className="eqp-card">
         <div className="eqp-grid">
           <div className="eqp-dato"><b>Cliente</b>{orden.cliente?.razonSocial}<div className="eqp-muted">{orden.cliente?.identificacion}{orden.cliente?.telefono ? ` · ${orden.cliente.telefono}` : ''}</div></div>
           <div className="eqp-dato"><b>Equipo</b>
-            <a href={`/equipos/${orden.equipoId}`} onClick={(e) => { e.preventDefault(); navigate(`/equipos/${orden.equipoId}`); }}>{descripcionEquipo(orden.equipo)}</a>
-            <div className="eqp-muted eqp-mono">{identificadoresTexto(orden.equipo)}</div>
+            <a href={`/equipos/${orden.equipoId}`} onClick={(e) => { e.preventDefault(); navigate(`/equipos/${orden.equipoId}`); }}>{[orden.equipo?.tipo?.nombre, descripcionEquipo(orden.equipo)].filter(Boolean).join(' — ')}</a>
+            <div className="eqp-muted eqp-mono">{identificadoresTexto(orden.equipo)}{orden.equipo?.atributos?.pn ? ` · P/N ${orden.equipo.atributos.pn}` : ''}</div>
           </div>
           <div className="eqp-dato"><b>Falla reportada</b>{orden.fallaReportada}</div>
           <div className="eqp-dato"><b>Accesorios</b>{orden.accesoriosRecibidos || '—'}</div>
@@ -347,8 +438,8 @@ export default function DetalleOrdenServicio() {
               <option value="BAJA">Baja</option><option value="NORMAL">Normal</option><option value="ALTA">Alta</option><option value="URGENTE">Urgente</option>
             </select>
           </label>
-          <label className="eqp-campo"><span>Fecha estimada</span>
-            <input disabled={!puedeEditar} type="date" value={form.fechaPromesa} onChange={(e) => setForm({ ...form, fechaPromesa: e.target.value })} />
+          <label className="eqp-campo"><span>Entrega estimada</span>
+            <input disabled={!puedeEditar} type="datetime-local" value={form.fechaPromesa} onChange={(e) => setForm({ ...form, fechaPromesa: e.target.value })} />
           </label>
           <label className="eqp-campo"><span>Presupuesto ($)</span>
             <input disabled={!puedeEditar} type="number" min="0" step="0.01" value={form.presupuesto} placeholder={orden.totales?.total ? String(orden.totales.total) : ''} onChange={(e) => setForm({ ...form, presupuesto: e.target.value })} />
@@ -366,9 +457,20 @@ export default function DetalleOrdenServicio() {
       </div>
 
       <div className="eqp-card">
-        <h2>Repuestos y mano de obra</h2>
-        <p className="eqp-muted" style={{ marginTop: 0 }}>Busque los repuestos en el catálogo: al cobrar en el POS se descuentan del inventario como cualquier venta.</p>
-        <ItemsEditor items={form.items} onChange={(items) => setForm({ ...form, items })} deshabilitado={!puedeEditar} />
+        <h2>Servicio y repuestos</h2>
+        <p className="eqp-muted" style={{ marginTop: 0 }}>
+          Busque los repuestos en productos. Cuando bodega se los entrega al técnico («Entregar desde bodega») salen del inventario en ese momento,
+          ligados a esta orden, al cliente y al técnico; al cobrar no se descuentan otra vez. Los que no pasan por bodega se descuentan al cobrar en el POS.
+        </p>
+        <ItemsEditor
+          items={form.items}
+          guardados={orden.items || []}
+          onChange={(items) => setForm({ ...form, items })}
+          deshabilitado={!puedeEditar}
+          puedeBodega={puedeBodega}
+          cerrada={cerrada}
+          onBodega={bodega}
+        />
       </div>
 
       {puedeEditar && (
@@ -391,6 +493,11 @@ export default function DetalleOrdenServicio() {
         </div>
       )}
 
+      <div className="eqp-card">
+        <h2>Fotos del equipo</h2>
+        <FotosOrden ordenId={orden.id} puedeBorrar={puedeEditar} onCambio={setFotos} />
+      </div>
+
       {!cerrada && puedeEntregar && (
         <div className="eqp-card">
           <h2>Entrega</h2>
@@ -405,6 +512,25 @@ export default function DetalleOrdenServicio() {
             <button type="button" className="btn-secondary" onClick={() => { setDatosModal({ motivo: '' }); setModal('anular'); }}>Anular orden</button>
           </div>
           {cambios && <small className="eqp-muted">Guarde los cambios antes de entregar.</small>}
+        </div>
+      )}
+
+      {historial.length > 0 && (
+        <div className="eqp-card">
+          <h2>Historial de la orden</h2>
+          <ul className="eqp-timeline">
+            {historial.map((e) => (
+              <li key={e.id}>
+                <b>{TIPOS_EVENTO[e.tipo] || e.tipo}</b>{e.tipo === 'WHATSAPP' && e.detalle?.motivo ? ` — ${MOTIVOS_WHATSAPP[e.detalle.motivo] || e.detalle.motivo}` : ''}
+                <span className="eqp-muted"> · {fecha(e.fecha, true)}{e.usuarioNombre ? ` · ${e.usuarioNombre}` : ''}</span>
+                {e.tipo === 'WHATSAPP' && e.detalle?.mensaje && <div className="eqp-muted">«{e.detalle.mensaje}»</div>}
+                {['REPUESTO_ENTREGADO', 'REPUESTO_DEVUELTO'].includes(e.tipo) && e.detalle?.repuesto && (
+                  <div className="eqp-muted">{e.detalle.cantidad} × {e.detalle.repuesto}{e.detalle.tecnico ? ` → ${e.detalle.tecnico}` : ''}</div>
+                )}
+                {e.detalle?.hacia && <div className="eqp-muted">{ESTADOS_ORDEN[e.detalle.desde]?.label || e.detalle.desde} → {ESTADOS_ORDEN[e.detalle.hacia]?.label || e.detalle.hacia}</div>}
+              </li>
+            ))}
+          </ul>
         </div>
       )}
 
@@ -426,9 +552,35 @@ export default function DetalleOrdenServicio() {
       )}
 
       {modal === 'imprimir' && (
-        <Modal titulo={`Orden N.° ${orden.numero} registrada`} aceptar="🖨️ Imprimir comprobante" onCerrar={() => setModal(null)} onAceptar={() => { imprimir(); setModal(null); }}>
-          <p>Imprima el comprobante de recepción (dos copias: cliente y taller) para que el cliente lo firme.</p>
-          {wa('recibido') && <a href={wa('recibido')} target="_blank" rel="noreferrer">💬 Enviar confirmación por WhatsApp</a>}
+        <Modal titulo={`Orden N.° ${orden.numero} registrada`} aceptar="🖨️ Imprimir orden" onCerrar={() => setModal(null)} onAceptar={() => { imprimir(); setModal(null); }}>
+          <p>Imprima la orden (dos copias: cliente y taller) para que el cliente la firme.</p>
+          <p className="eqp-muted">Puede agregar fotos del equipo desde el celular en la sección «Fotos del equipo».</p>
+          {orden.cliente?.telefono && (
+            <button type="button" className="btn-secondary" onClick={() => abrirWhatsApp('recibido')}>💬 Enviar confirmación por WhatsApp</button>
+          )}
+        </Modal>
+      )}
+      {modal === 'whatsapp' && (
+        <Modal titulo="Aviso por WhatsApp" aceptar="💬 Abrir WhatsApp" onCerrar={() => setModal(null)} onAceptar={enviarWhatsApp} deshabilitado={!datosModal.texto?.trim() || !orden.cliente?.telefono}>
+          {!orden.cliente?.telefono && <div className="eqp-aviso">El cliente no tiene teléfono registrado.</div>}
+          <label className="eqp-campo"><span>Motivo</span>
+            <select value={datosModal.motivo} onChange={(e) => setDatosModal({ ...datosModal, motivo: e.target.value, texto: mensajeWhatsApp(orden, e.target.value, datosModal.extra) })}>
+              {Object.entries(MOTIVOS_WHATSAPP).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+            </select>
+          </label>
+          {['hallazgo', 'repuesto', 'libre'].includes(datosModal.motivo) && (
+            <label className="eqp-campo" style={{ marginTop: 10 }}>
+              <span>{datosModal.motivo === 'hallazgo' ? '¿Qué se encontró al revisar?' : datosModal.motivo === 'repuesto' ? 'Repuesto que se espera' : 'Mensaje'}</span>
+              <input value={datosModal.extra} onChange={(e) => setDatosModal({ ...datosModal, extra: e.target.value, texto: mensajeWhatsApp(orden, datosModal.motivo, e.target.value) })}
+                placeholder={datosModal.motivo === 'hallazgo' ? 'Ej. el equipo tiene humedad en la placa, que el cliente no mencionó' : ''} />
+            </label>
+          )}
+          <label className="eqp-campo" style={{ marginTop: 10 }}><span>Texto que se enviará (puede editarlo)</span>
+            <textarea rows={5} value={datosModal.texto} onChange={(e) => setDatosModal({ ...datosModal, texto: e.target.value })} />
+          </label>
+          <small className="eqp-muted">
+            Se abre WhatsApp (Web o la aplicación) con el número del cliente y este texto; usted lo envía desde el WhatsApp de la empresa. Queda registrado en el historial de la orden.
+          </small>
         </Modal>
       )}
       {modal === 'aprobacion' && (
@@ -453,6 +605,7 @@ export default function DetalleOrdenServicio() {
       {modal === 'anular' && (
         <Modal titulo={`Anular orden N.° ${orden.numero}`} onCerrar={() => setModal(null)} onAceptar={anular} aceptar="Anular" deshabilitado={!datosModal.motivo?.trim()}>
           <p className="eqp-muted">El equipo se registra como devuelto al cliente.</p>
+          {hayEnBodega && <div className="eqp-aviso">Hay repuestos entregados por bodega: si no se usaron, devuélvalos a bodega antes de anular (si no, quedan como consumidos).</div>}
           <label className="eqp-campo"><span>Motivo *</span>
             <input value={datosModal.motivo} onChange={(e) => setDatosModal({ ...datosModal, motivo: e.target.value })} />
           </label>

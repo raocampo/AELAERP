@@ -38,7 +38,7 @@ const { condicionComprasDeducibles } = require('../utils/comprasFiscal');
 const { requiereNCAutomaticaPorVentana, fechaLimiteAnulacionSri, MODOS_ANULACION } = require('../utils/anulacionFactura');
 const { validarIvaFactura } = require('../utils/ivaFactura');
 const { normalizarTelefonoContacto } = require('../utils/telefonoContacto');
-const { prepararSeriesVenta, aplicarVentaSeries, revertirVentaSeries } = require('../utils/equiposVenta');
+const { prepararSeriesVenta, aplicarVentaSeries, revertirVentaSeries, prepararDevolucionNC, aplicarDevolucionNC } = require('../utils/equiposVenta');
 
 // Aplicar autenticación JWT a todas las rutas
 router.use(proteger);
@@ -2095,12 +2095,12 @@ router.post('/notas-credito', permitirEmitirFacturacion, async (req, res) => {
     const {
       facturaId,
       motivoModificacion,
-      detalles,
+      detalles: detallesBody,
       establecimiento: establecimientoBody,
       puntoEmision: puntoEmisionBody,
     } = req.body;
 
-    if (!facturaId || !motivoModificacion || !detalles?.length) {
+    if (!facturaId || !motivoModificacion || !detallesBody?.length) {
       return res.status(400).json({ ok: false, error: 'Faltan datos para la Nota de Crédito' });
     }
 
@@ -2119,6 +2119,19 @@ router.post('/notas-credito', permitirEmitirFacturacion, async (req, res) => {
         ok: false,
         error: 'No se puede emitir Nota de Crédito sobre una factura a "Consumidor Final" ya autorizada por el SRI (Resolución NAC-DGERCGC25-00000014, Art. 3, vigente desde 2026-01-01).',
       });
+    }
+
+    // Devolución de equipos con IMEI/serie (módulo Equipos): se valida antes de
+    // reservar el secuencial. Sin devoluciones los detalles quedan iguales.
+    let detalles;
+    let unidadesDevueltas;
+    try {
+      ({ detalles, unidades: unidadesDevueltas } = await prepararDevolucionNC(prisma, {
+        empresaId: req.empresa.id, factura, detalles: detallesBody,
+      }));
+    } catch (e) {
+      if (e?.status) return res.status(e.status).json({ ok: false, error: e.message });
+      throw e;
     }
 
     // Punto de venta: el elegido explícitamente, o por defecto el mismo de la
@@ -2162,7 +2175,8 @@ router.post('/notas-credito', permitirEmitirFacturacion, async (req, res) => {
       detalles,
     }, config);
 
-    const nc = await prisma.notas_credito.create({
+    const nc = await prisma.$transaction(async (tx) => {
+      const creada = await tx.notas_credito.create({
       data: {
         empresaId: req.empresa.id,
         claveAcceso, numeroNC, secuencial,
@@ -2183,12 +2197,23 @@ router.post('/notas-credito', permitirEmitirFacturacion, async (req, res) => {
         xmlGenerado:                 xml,
         emisorId:                    req.usuario.id,
       },
-    });
+      });
+      // Los equipos devueltos vuelven a stock y suman al inventario.
+      await aplicarDevolucionNC(tx, {
+        empresaId: req.empresa.id,
+        unidades: unidadesDevueltas,
+        notaCreditoId: creada.id,
+        numero: numeroNC,
+        usuarioId: req.usuario.id,
+        motivo: motivoModificacion,
+      });
+      return creada;
+    }, { maxWait: 10000, timeout: 30000 });
 
     await registrarAuditoria({
       usuarioId: req.usuario.id, accion: 'CREATE',
       tabla: 'notas_credito', registroId: nc.id,
-      datosNuevos: { numeroNC, facturaId },
+      datosNuevos: { numeroNC, facturaId, ...(unidadesDevueltas.length ? { equiposDevueltos: unidadesDevueltas.map((u) => u.identificadorPrincipal) } : {}) },
       req,
     });
 
@@ -2207,6 +2232,7 @@ router.post('/notas-credito', permitirEmitirFacturacion, async (req, res) => {
     // Firmar y enviar la NC al SRI de forma asíncrona
     setImmediate(() => procesarNCEnSRI(nc.id, xml, config));
   } catch (err) {
+    if (Number.isInteger(err?.status) && err.status >= 400 && err.status < 500) return res.status(err.status).json({ ok: false, error: err.message });
     console.error('Error al crear NC:', err);
     res.status(500).json({ ok: false, error: err.message });
   }

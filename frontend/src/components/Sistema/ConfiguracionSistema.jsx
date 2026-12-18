@@ -80,6 +80,7 @@ const FORM_INICIAL = {
     diasAbandono: 90,
     terminosRecepcion: '',
     textoGarantiaFactura: '',
+    whatsappEmpresa: '',
   },
 };
 
@@ -514,6 +515,12 @@ export default function ConfiguracionSistema() {
                   <span>Equipo abandonado después de (días)</span>
                   <input type="number" min="1" max="3650" value={opcEquipos.diasAbandono}
                     onChange={(e) => actualizarEquipos('diasAbandono', parseInt(e.target.value, 10) || 1)} />
+                </label>
+                <label className="syscfg-field" style={{ maxWidth: 260 }}>
+                  <span>WhatsApp de la empresa</span>
+                  <input inputMode="tel" value={opcEquipos.whatsappEmpresa || ''} placeholder="0991091622"
+                    onChange={(e) => actualizarEquipos('whatsappEmpresa', e.target.value.replace(/\D/g, '').slice(0, 15))} />
+                  <small>Sale en la orden impresa. Los avisos al cliente se envían desde el WhatsApp abierto en este equipo (WhatsApp Web o la aplicación).</small>
                 </label>
               </div>
               <label className="syscfg-field">

@@ -109,6 +109,7 @@ app.use('/api/herramientas', require('./routes/herramientasPublicas'));
 // Formulario "Solicita tu demo" de la página web (sin sesión, con límite por IP).
 app.use('/api/contacto', require('./routes/contactoPublico'));
 app.use('/api/lector-remoto', require('./routes/lectorRemoto')); // celular como lector de códigos
+app.use('/api/taller-celular', require('./routes/tallerCelular')); // fotos del taller desde el celular
 app.use('/api/mcp', require('./routes/mcp')); // asistentes de IA (MCP, solo lectura)
 app.use('/api/auth', authRoutes);
 app.use('/api/usuarios', usuariosRoutes);

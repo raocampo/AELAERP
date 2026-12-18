@@ -115,8 +115,9 @@ vez; cada producto, según su categoría, activa lo que le corresponde.
 - Prueba nueva (tipos base una sola vez); backend 374/374.
 
 ## 5. Pendiente (no incluido en esta fase)
-- **Devolución con nota de crédito parcial**: hoy la NC no toca las unidades. Si se anula la factura completa, las unidades sí vuelven a stock. Para una devolución parcial, mientras tanto, usar en la ficha del equipo *Cambiar estado → Devolución*.
+- ~~**Devolución con nota de crédito parcial**~~ — hecho el mismo día: ver `pendientes-2026-12-18-taller-ordenes-servicio.md` §6.
 - Registrar IMEI desde las **compras pendientes del buzón** (hoy se registran en el detalle de la compra ya creada).
 - **Bajas de inventario** de productos con serie: elegir qué unidades salen (hoy la unidad se marca de baja en su ficha).
 - **Cuadre**: si se vende un producto con serie sin el módulo, o se registra stock sin IMEI, el cuadre de Equipos mostrará la diferencia.
+  - Para el stock que ya existía sin IMEI: botón 📱 en Productos (ver `pendientes-2026-12-18-taller-ordenes-servicio.md` §1).
 - Fases 4 (trade-in, requiere al contador) y 5 siguen sin autorizar.
