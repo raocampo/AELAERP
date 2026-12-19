@@ -1,12 +1,14 @@
 # Estado del Proyecto AELA
 
-Fecha de referencia: `2026-12-15`
+Fecha de referencia: `2026-12-19`
 
 Actualizaciones recientes:
 
 - 3 y 4 de diciembre de 2026: Activos Fijos completo, novedades SRI, bajas de inventario y lint sin advertencias ([cierre de sesión](pendientes-2026-12-04-cierre-sesion.md)).
 - 10 de diciembre de 2026: [Precisión y conciliación de compras](pendientes-2026-12-10-precision-compras.md).
 - 15 de diciembre de 2026: SBU 2027 (USD 500), tabla de impuesto a la renta por año y esta revisión de pendientes.
+- 16 y 17 de diciembre de 2026: herramientas SRI en la web, lector de códigos con cámara y celular, asistente IA (MCP, proformas y cobros), portada empresarial, cámara en la app móvil y Agente de impresión.
+- 18 y 19 de diciembre de 2026: módulo **Equipos y Servicio Técnico** completo (fases 0 a 5), importar ventas emitidas en el sistema del SRI (XML o claves de acceso), paginación de facturas y vista previa del enlace de la orden en WhatsApp ([cierre de sesión con pendientes vigentes](pendientes-2026-12-19-cierre-sesion.md)).
 
 ## Resumen general
 
@@ -46,6 +48,9 @@ AELA ya cuenta con una base funcional operativa para:
 - **Novedades SRI 2026**: Anexo 24 (gran contribuyente), Anexo 23 (materiales de construcción, tarifa 5 %), pago a cuenta de utilidades no distribuidas, liquidaciones de compra en el ATS
 - **Nómina**: SBU oficial por año (2027: USD 500) e impuesto a la renta calculado con la tabla del año fiscal y la rebaja por gastos personales
 - **Compras desde XML** con cuatro decimales y "Conciliar con XML" (diciembre 2026)
+- **Equipos y Servicio Técnico** (activable por empresa, diciembre 2026): IMEI y serie en compras, ventas y bajas; garantías; taller con órdenes de servicio (orden impresa con QR de consulta pública, etiqueta adhesiva con código de barras, fotos, bodega, WhatsApp, informe de garantía); trade-in y reacondicionamiento; mantenimiento preventivo; reportes en Excel y PDF
+- **Importar ventas emitidas fuera de AELA** (sistema del SRI) de cualquier fecha: XML sueltos o ZIP, o claves de acceso que AELA descarga del SRI; solo facturas autorizadas del RUC de la empresa
+- **Listado de facturas paginado** (25 a 200 por página) con totales de todo el filtro
 - **Config. asientos automáticos** (Plan de Cuentas) y pantallas hermanas (Nueva cuenta, Config. cuentas, Importar Excel): más espaciosas — ya no se ven apretadas con texto truncado.
 
 

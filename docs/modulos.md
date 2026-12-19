@@ -81,6 +81,16 @@ Items bloqueados por plan o modulo desactivado muestran un candado visual. El gr
 - integracion con configuracion SRI
 - asientos automaticos al autorizar
 - **anulación** (Res. NAC-DGERCGC25-00000014/17): una factura autorizada se anula en el portal del SRI hasta el día 7 del mes siguiente (el lunes si cae en fin de semana) o con nota de crédito; después solo con nota de crédito; consumidor final, ninguna de las dos. La nota de crédito **no anula** la factura ante el SRI: la factura se sigue declarando como venta y la NC se resta en su mes. La anulación en el portal se confirma en AELA ("Confirmar anulación en el SRI"); mientras no se confirme, cuenta como venta vigente. Modo guardado en `facturas.anulacionModo` (NO_AUTORIZADA, NOTA_CREDITO, SRI_PENDIENTE, SRI)
+- listado paginado (`GET /api/facturas?page=&limit=`, 10 a 200, 50 por defecto); el resumen suma todo lo filtrado
+- **importar históricas**: Excel, XML del SRI (sueltos o ZIP, con o sin el sobre de autorización) y claves de acceso / `.txt` del SRI (AELA descarga cada XML). Sin límite de fecha, para negocios que facturan en el portal del SRI; solo facturas autorizadas con el RUC de la empresa, sin duplicados, con cliente y asiento
+
+## Equipos y Servicio Técnico
+
+- módulo activable por empresa; detalle en `plan-2026-12-17-modulo-equipos-servicio-tecnico.md` y los documentos `pendientes-2026-12-18-*` y `pendientes-2026-12-19-*`
+- equipos por IMEI o serie (o código interno `SS-…` si no tienen), historial y garantías
+- IMEI en compras (incluido el buzón del SRI), factura, nota de venta, POS y bajas de inventario por unidad
+- taller: órdenes de servicio, orden impresa (A4 en dos medias hojas o A5 por copia) con QR a la página pública `/estado-orden/...`, etiqueta adhesiva Code 128, fotos, repuestos por bodega, WhatsApp con vista previa, informe de garantía, cobro en el POS
+- trade-in y reacondicionamiento; mantenimiento preventivo; reportes (`/api/equipos-reportes`)
 
 ## Notas de venta
 

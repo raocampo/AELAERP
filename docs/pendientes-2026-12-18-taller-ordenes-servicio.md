@@ -88,4 +88,4 @@ el proveedor, tiempo de garantía por serie y la devolución parcial con nota de
 - Si la NC queda rechazada por el SRI, las unidades devueltas ya volvieron a stock (igual que hoy con la anulación).
 - Patrón de desbloqueo dibujado (hoy se escribe, p. ej. 1-5-9-6).
 - WhatsApp Business API (envío automático) si el cliente lo pide.
-- Fases 4 (trade-in) y 5 siguen sin autorizar.
+- ~~Fases 4 (trade-in) y 5 siguen sin autorizar.~~ Implementadas el 2026-12-18 y el 2026-12-19 (ver `pendientes-2026-12-19-cierre-sesion.md`).

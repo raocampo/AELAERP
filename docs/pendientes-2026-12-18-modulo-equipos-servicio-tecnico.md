@@ -148,7 +148,7 @@ usuario autorizó implementarlo con dos condiciones:
 
 ## Pendiente / próximos pasos
 
-1. **Fase 1: series en compras y ventas.**
+1. ~~**Fase 1: series en compras y ventas.**~~ Hecho el 2026-12-18 (`pendientes-2026-12-18-fase1-imei-compras-ventas.md`).
    - Pedir el IMEI en la línea de compra, factura, nota de venta y POS para
      productos con `controlSerie`.
    - Imprimir el IMEI en `detallesAdicionales` del XML y en el RIDE.
@@ -161,10 +161,9 @@ usuario autorizó implementarlo con dos condiciones:
    validar con el contador el IVA, la forma de pago y el asiento.
 3. **Otros pendientes del taller:**
    - anticipo del cliente al recibir;
-   - fotos del equipo al recibir y al entregar;
-   - página pública de consulta con `codigoConsulta` (el código ya se genera
-     y se imprime).
-4. **Reportes:**
+   - ~~fotos del equipo al recibir y al entregar~~ (hecho, taller 2026-12-18);
+   - ~~página pública de consulta con `codigoConsulta`~~ (hecho, fase 5).
+4. **Reportes:** hechos en la fase 5, salvo los tiempos por técnico.
    - antigüedad del stock;
    - margen por unidad;
    - garantías por vencer;

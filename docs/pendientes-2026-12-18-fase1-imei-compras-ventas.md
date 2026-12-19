@@ -120,4 +120,4 @@ vez; cada producto, según su categoría, activa lo que le corresponde.
 - ~~**Bajas de inventario** de productos con serie: elegir qué unidades salen~~ — hecho: ver `pendientes-2026-12-18-imei-buzon-bajas-unidad.md` §2.
 - **Cuadre**: si se vende un producto con serie sin el módulo, o se registra stock sin IMEI, el cuadre de Equipos mostrará la diferencia.
   - Para el stock que ya existía sin IMEI: botón 📱 en Productos (ver `pendientes-2026-12-18-taller-ordenes-servicio.md` §1).
-- Fases 4 (trade-in, requiere al contador) y 5 siguen sin autorizar.
+- ~~Fases 4 (trade-in, requiere al contador) y 5 siguen sin autorizar.~~ Implementadas el 2026-12-18 y el 2026-12-19; los supuestos del trade-in siguen por validar con el contador (ver `pendientes-2026-12-19-cierre-sesion.md`).

@@ -98,4 +98,4 @@ aparecía, y `registrarSeriesCompra` creaba la unidad sin producto, de modo que 
 - Si parte del stock de un producto con IMEI nunca se registró, el cuadre de Equipos lo sigue
   mostrando. Se registra con el botón 📱 de Productos.
 - Las bajas anteriores a este cambio no tienen IMEI (columna vacía).
-- Fases 4 (trade-in) y 5 siguen sin autorizar.
+- ~~Fases 4 (trade-in) y 5 siguen sin autorizar.~~ Implementadas el 2026-12-18 y el 2026-12-19 (ver `pendientes-2026-12-19-cierre-sesion.md`).

@@ -65,6 +65,6 @@ preventivo), más los pedidos del usuario para el taller.
 
 ## 5. Pendientes / ideas
 
-- Etiqueta adhesiva con el código interno, para pegarla en el equipo sin serie.
+- ~~Etiqueta adhesiva con el código interno, para pegarla en el equipo sin serie.~~ Hecho: ver `pendientes-2026-12-19-etiqueta-importar-xml-paginacion.md`.
 - Aviso automático, sin que el usuario lo envíe, cuando la orden pasa a «listo». Requiere la API de WhatsApp Business.
 - El margen por unidad no prorratea el descuento general de la factura.
