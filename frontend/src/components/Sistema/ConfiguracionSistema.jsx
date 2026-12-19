@@ -85,6 +85,7 @@ const FORM_INICIAL = {
     whatsappEmpresa: '',
     consultaPublicaHabilitada: true,
     mesesMantenimientoPreventivo: 6,
+    formatoOrdenImpresa: 'A4_MEDIA',
   },
 };
 
@@ -533,6 +534,14 @@ export default function ConfiguracionSistema() {
                   <input type="number" min="0" max="60" value={opcEquipos.mesesMantenimientoPreventivo ?? 6}
                     onChange={(e) => actualizarEquipos('mesesMantenimientoPreventivo', Math.max(0, parseInt(e.target.value, 10) || 0))} />
                   <small>Al entregar una orden de Mantenimiento se agenda el siguiente. 0 = no agendar.</small>
+                </label>
+                <label className="syscfg-field" style={{ maxWidth: 340 }}>
+                  <span>Formato de la orden impresa</span>
+                  <select value={opcEquipos.formatoOrdenImpresa || 'A4_MEDIA'} onChange={(e) => actualizarEquipos('formatoOrdenImpresa', e.target.value)}>
+                    <option value="A4_MEDIA">A4: las dos copias en una hoja (media hoja cada una)</option>
+                    <option value="A5">A5: cada copia en su propia hoja A5</option>
+                  </select>
+                  <small>Copia del cliente y copia del taller, cada una del tamaño de media hoja A4 (A5).</small>
                 </label>
                 <label className="syscfg-field" style={{ maxWidth: 260 }}>
                   <span>WhatsApp de la empresa</span>

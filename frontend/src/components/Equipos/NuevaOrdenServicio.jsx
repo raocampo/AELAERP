@@ -198,7 +198,6 @@ export default function NuevaOrdenServicio() {
     if (!equipo && !nuevoEquipo) return toast.error('Busque el equipo por su serie o IMEI');
     if (nuevoEquipo) {
       if (!nuevoEquipo.marca?.trim()) return toast.error('Indique la marca del equipo');
-      if (!nuevoEquipo.modelo?.trim()) return toast.error('Indique el modelo del equipo');
       const faltante = !nuevoEquipo.sinSerie && identsNuevo.find((d) => d.obligatorio && !String(nuevoEquipo.identificadores?.[d.clave] || '').trim());
       if (faltante) return toast.error(`Ingrese ${faltante.etiqueta}, o marque «No tiene número de serie»`);
     }
@@ -337,8 +336,8 @@ export default function NuevaOrdenServicio() {
                     <input list="eqp-marcas" value={nuevoEquipo.marca} onChange={(e) => setNuevoEquipo({ ...nuevoEquipo, marca: e.target.value })} placeholder="Elija o escriba" />
                     <datalist id="eqp-marcas">{marcas.map((m) => <option key={m} value={m} />)}</datalist>
                   </label>
-                  <label className="eqp-campo"><span>Modelo *</span>
-                    <input list="eqp-modelos" value={nuevoEquipo.modelo} onChange={(e) => setNuevoEquipo({ ...nuevoEquipo, modelo: e.target.value })} placeholder="Galaxy A15, Pavilion 15…" />
+                  <label className="eqp-campo"><span>Modelo</span>
+                    <input list="eqp-modelos" value={nuevoEquipo.modelo} onChange={(e) => setNuevoEquipo({ ...nuevoEquipo, modelo: e.target.value })} placeholder="Opcional: Galaxy A15, Pavilion 15…" />
                     <datalist id="eqp-modelos">{modelos.map((m) => <option key={m} value={m} />)}</datalist>
                   </label>
                   <label className="eqp-campo"><span>P/N (número de parte)</span>

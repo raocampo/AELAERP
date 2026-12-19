@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   fallasComunes, componerTexto, numeroWhatsApp, mensajeWhatsApp, enlaceWhatsAppTexto, combinarFechaHora, sumarDiasISO,
-  urlConsultaOrden, identificadoresTexto, mensajeMantenimiento,
+  urlConsultaOrden, identificadoresTexto, mensajeMantenimiento, htmlEtiquetaEquipo, MARCAS_BASE,
 } from './equiposUtils';
 
 describe('recepción del taller', () => {
@@ -74,5 +74,30 @@ describe('fase 5: orden por WhatsApp, consulta pública y mantenimiento', () => 
   });
   it('equipo sin serie muestra el código interno', () => {
     expect(identificadoresTexto({ identificadores: { interno: 'SS-ZZ' } })).toBe('Código interno (sin serie): SS-ZZ');
+  });
+});
+
+describe('etiqueta adhesiva, marca Clon y equipo sin el tipo (2026-12-19)', () => {
+  it('la etiqueta lleva el código, su código de barras y el tamaño de página', () => {
+    const html = htmlEtiquetaEquipo({ codigo: 'SS-ABCD2345', empresa: 'Taller X', lineas: ['Orden N.° 3', 'JUAN'] }, { tamano: '50x25', copias: 2 });
+    expect(html).toContain('size: 50mm 25mm');
+    expect(html.match(/class="et"/g)).toHaveLength(2);
+    expect(html).toContain('<svg');
+    expect(html).toContain('SS-ABCD2345');
+    // En 50 × 25 mm solo cabe una línea de detalle.
+    expect(html).toContain('Orden N.° 3');
+    expect(html).not.toContain('>JUAN<');
+  });
+  it('la marca Clon está en la lista', () => {
+    expect(MARCAS_BASE.some((m) => m.startsWith('Clon'))).toBe(true);
+  });
+  it('el WhatsApp de la orden muestra solo marca y modelo', () => {
+    const orden = {
+      numero: 2, codigoConsulta: 'X', fallaReportada: 'x', cliente: { razonSocial: 'ANA' }, empresa: {},
+      equipo: { marca: 'Dell', modelo: '1234', identificadores: { serie: '123' }, tipo: { nombre: 'Computadoras y laptops' } },
+    };
+    const t = mensajeWhatsApp(orden, 'recibido');
+    expect(t).toContain('• Equipo: Dell 1234');
+    expect(t).not.toContain('Computadoras y laptops');
   });
 });

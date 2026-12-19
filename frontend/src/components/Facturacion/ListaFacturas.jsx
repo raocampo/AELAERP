@@ -65,6 +65,11 @@ const TabFacturas = ({ navigate, onIrNC }) => {
   const [imprimiendoPdf,  setImprimiendoPdf]  = useState(false);
   const [modalAsiento,    setModalAsiento]    = useState(null);
   const [regenerandoId,   setRegenerandoId]   = useState(null);
+  // Paginación (2026-12-19): antes se traían todas las facturas de una vez.
+  const [pagina,  setPagina]  = useState(1);
+  const [porPagina, setPorPagina] = useState(50);
+  const [total,   setTotal]   = useState(0);
+  const [paginas, setPaginas] = useState(1);
 
   const buildParams = useCallback(() => {
     const p = {};
@@ -78,20 +83,40 @@ const TabFacturas = ({ navigate, onIrNC }) => {
   const cargar = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await api.get('/facturas', { params: buildParams() });
+      const res = await api.get('/facturas', { params: { ...buildParams(), page: pagina, limit: porPagina } });
       setFacturas(res.data.data || []);
       setResumen(res.data.resumen || null);
+      setTotal(res.data.total ?? (res.data.data || []).length);
+      setPaginas(res.data.pages || 1);
     } catch {
       toast.error('Error al cargar facturas');
     } finally {
       setLoading(false);
     }
-  }, [buildParams]);
+  }, [buildParams, pagina, porPagina]);
+
+  // Al cambiar un filtro se vuelve a la primera página.
+  useEffect(() => { setPagina(1); }, [busqueda, filtroEstado, fechaDesde, fechaHasta, porPagina]);
 
   useEffect(() => {
     const timer = setTimeout(() => { cargar(); }, busqueda ? 350 : 0);
     return () => clearTimeout(timer);
   }, [cargar, busqueda]);
+
+  const paginador = (abajo = false) => (
+    <div className={`fact-paginador${abajo ? ' abajo' : ''}`}>
+      <button type="button" className="btn-secondary" disabled={pagina <= 1 || loading} onClick={() => setPagina(1)} title="Primera página">«</button>
+      <button type="button" className="btn-secondary" disabled={pagina <= 1 || loading} onClick={() => setPagina((p) => p - 1)}>← Anterior</button>
+      <span>Página <strong>{pagina}</strong> de <strong>{paginas}</strong> · {total} factura{total === 1 ? '' : 's'}</span>
+      <button type="button" className="btn-secondary" disabled={pagina >= paginas || loading} onClick={() => setPagina((p) => p + 1)}>Siguiente →</button>
+      <button type="button" className="btn-secondary" disabled={pagina >= paginas || loading} onClick={() => setPagina(paginas)} title="Última página">»</button>
+      {!abajo && (
+        <select className="fact-select" value={porPagina} onChange={(e) => setPorPagina(Number(e.target.value))} title="Facturas por página">
+          {[25, 50, 100, 200].map((n) => <option key={n} value={n}>{n} por página</option>)}
+        </select>
+      )}
+    </div>
+  );
 
   const descargarPDF = async (factura) => {
     try {
@@ -297,12 +322,14 @@ const TabFacturas = ({ navigate, onIrNC }) => {
         <div className="loading">Cargando facturas...</div>
       ) : facturas.length === 0 ? (
         <div className="fact-vacio">
-          <p>No hay facturas registradas.</p>
+          <p>{busqueda || filtroEstado || fechaDesde || fechaHasta ? 'No hay facturas con esos filtros.' : 'No hay facturas registradas.'}</p>
           <button className="btn-primary" onClick={() => navigate('/facturas/nueva')}>
             + Emitir primera factura
           </button>
         </div>
       ) : (
+        <>
+        {paginador()}
         <div className="fact-table-wrap">
           <table className="fact-table">
             <thead>
@@ -405,6 +432,8 @@ const TabFacturas = ({ navigate, onIrNC }) => {
             </tbody>
           </table>
         </div>
+        {paginas > 1 && paginador(true)}
+        </>
       )}
 
       {/* Modal anular */}

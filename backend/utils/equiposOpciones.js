@@ -40,6 +40,9 @@ const OPCIONES_DEFAULT = Object.freeze({
   // Fase 5: al entregar una orden de MANTENIMIENTO se agenda el siguiente
   // dentro de N meses (0 = no agendar).
   mesesMantenimientoPreventivo: 6,
+  // 2026-12-19: 'A4_MEDIA' = las dos copias en una hoja A4 (media hoja cada
+  // una, tamaño A5); 'A5' = cada copia en su propia hoja A5 horizontal.
+  formatoOrdenImpresa: 'A4_MEDIA',
 });
 
 function entero(valor, fallback, min, max) {
@@ -79,6 +82,7 @@ function normalizarOpcionesEquipos(valor) {
     whatsappEmpresa: String(o.whatsappEmpresa ?? '').replace(/\D/g, '').slice(0, 15),
     consultaPublicaHabilitada: booleano(o.consultaPublicaHabilitada, d.consultaPublicaHabilitada),
     mesesMantenimientoPreventivo: entero(o.mesesMantenimientoPreventivo, d.mesesMantenimientoPreventivo, 0, 60),
+    formatoOrdenImpresa: o.formatoOrdenImpresa === 'A5' ? 'A5' : d.formatoOrdenImpresa,
   };
 }
 

@@ -14,6 +14,7 @@ import { urlFoto } from './fotosApi';
 import {
   ESTADOS_ORDEN, TIPOS_ORDEN, TIPOS_EVENTO, MOTIVOS_WHATSAPP, descripcionEquipo, identificadoresTexto, fecha, dinero,
   imprimirComprobanteRecepcion, imprimirInformeGarantia, mensajeWhatsApp, enlaceWhatsAppTexto, urlConsultaOrden,
+  imprimirEtiquetaEquipo, TAMANOS_ETIQUETA,
 } from './equiposUtils';
 import './Equipos.css';
 
@@ -358,6 +359,27 @@ export default function DetalleOrdenServicio() {
   };
 
   const imprimir = () => { if (!imprimirComprobanteRecepcion(orden, qrConsulta)) toast.error('El navegador bloqueó la ventana de impresión'); };
+  // Etiqueta adhesiva para pegar en el equipo (2026-12-19): el código interno
+  // si no tiene serie; si no, su IMEI/serie principal.
+  const codigoEtiqueta = orden.equipo?.identificadores?.interno || orden.equipo?.identificadorPrincipal || '';
+  const abrirEtiqueta = () => {
+    setDatosModal({ tamano: localStorage.getItem('aela_etiqueta_equipo') || '50x25', copias: 1 });
+    setModal('etiqueta');
+  };
+  const imprimirEtiqueta = () => {
+    localStorage.setItem('aela_etiqueta_equipo', datosModal.tamano);
+    const ok = imprimirEtiquetaEquipo({
+      codigo: codigoEtiqueta,
+      empresa: orden.empresa?.nombreComercial || orden.empresa?.razonSocial || '',
+      lineas: [
+        `Orden N.° ${orden.numero} · ${fecha(orden.recibidoEn || orden.createdAt)}`,
+        orden.cliente?.razonSocial || '',
+        descripcionEquipo(orden.equipo),
+      ],
+    }, { tamano: datosModal.tamano, copias: datosModal.copias });
+    if (!ok) toast.error('El navegador bloqueó la ventana de impresión');
+    setModal(null);
+  };
   const copiarEnlace = async () => {
     try {
       await navigator.clipboard.writeText(ordenWa.urlConsulta);
@@ -397,6 +419,7 @@ export default function DetalleOrdenServicio() {
         </div>
         <div className="eqp-acciones">
           <button type="button" className="btn-secondary" onClick={imprimir}>🖨️ Imprimir orden</button>
+          {codigoEtiqueta && <button type="button" className="btn-secondary" onClick={abrirEtiqueta} title="Etiqueta adhesiva con el código y su código de barras">🏷️ Etiqueta</button>}
           <button type="button" className="btn-secondary" onClick={() => abrirWhatsApp()}>💬 WhatsApp al cliente</button>
           {ordenWa.urlConsulta && (
             <>
@@ -583,13 +606,31 @@ export default function DetalleOrdenServicio() {
           <p>Imprima la orden (dos copias: cliente y taller) para que el cliente la firme.{qrConsulta ? ' La copia del cliente lleva un QR para que consulte el estado de su reparación.' : ''}</p>
           {orden.equipo?.identificadores?.interno && (
             <div className="eqp-aviso info">
-              Equipo sin número de serie: su código interno es <strong className="eqp-mono">{orden.equipo.identificadores.interno}</strong>. Anótelo en el equipo (o pegue una etiqueta) para encontrarlo la próxima vez.
+              Equipo sin número de serie: su código interno es <strong className="eqp-mono">{orden.equipo.identificadores.interno}</strong>.
+              Pegue la etiqueta en el equipo para encontrarlo la próxima vez.
+              <div style={{ marginTop: 6 }}><button type="button" className="btn-secondary" onClick={abrirEtiqueta}>🏷️ Imprimir etiqueta</button></div>
             </div>
           )}
           <p className="eqp-muted">Puede agregar fotos del equipo desde el celular en la sección «Fotos del equipo».</p>
           {orden.cliente?.telefono && (
             <button type="button" className="btn-secondary" onClick={() => abrirWhatsApp('recibido')}>💬 Enviar la orden por WhatsApp</button>
           )}
+        </Modal>
+      )}
+      {modal === 'etiqueta' && (
+        <Modal titulo="Etiqueta adhesiva del equipo" aceptar="🖨️ Imprimir etiqueta" onCerrar={() => setModal(null)} onAceptar={imprimirEtiqueta}>
+          <p>Código: <strong className="eqp-mono">{codigoEtiqueta}</strong>, con su código de barras, el número de orden y el cliente.</p>
+          <div className="eqp-grid">
+            <label className="eqp-campo"><span>Tamaño de la etiqueta</span>
+              <select value={datosModal.tamano} onChange={(e) => setDatosModal({ ...datosModal, tamano: e.target.value })}>
+                {Object.entries(TAMANOS_ETIQUETA).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+              </select>
+            </label>
+            <label className="eqp-campo"><span>Copias</span>
+              <input type="number" min="1" max="50" value={datosModal.copias} onChange={(e) => setDatosModal({ ...datosModal, copias: e.target.value })} />
+            </label>
+          </div>
+          <p className="eqp-muted">En el diálogo de impresión elija la impresora de etiquetas y «Márgenes: ninguno». El código de barras se puede leer con el lector o con «Leer código» al buscar el equipo.</p>
         </Modal>
       )}
       {modal === 'whatsapp' && (

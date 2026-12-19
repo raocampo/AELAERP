@@ -109,7 +109,8 @@ export default function EstadoOrdenPublica() {
   const { empresa, orden, cliente, equipo, pasos, terminos } = datos;
   const wa = numeroWa(empresa.whatsapp);
   const textoWa = encodeURIComponent(`Hola, consulto por mi orden de servicio N.° ${orden.numero} (código ${orden.codigoConsulta}).`);
-  const equipoTxt = [equipo.tipo, [equipo.marca, equipo.modelo].filter(Boolean).join(' ')].filter(Boolean).join(' — ');
+  // Solo marca y modelo (sin el tipo); si no hay ninguno, el tipo.
+  const equipoTxt = [equipo.marca, equipo.modelo].filter(Boolean).join(' ') || equipo.tipo;
 
   return (
     <div className="eop-pagina">

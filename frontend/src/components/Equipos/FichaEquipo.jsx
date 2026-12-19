@@ -11,7 +11,7 @@ import BuscadorCliente from './BuscadorCliente';
 import Badge from './Badge';
 import {
   ESTADOS_EQUIPO, ESTADOS_ORDEN, TIPOS_ORDEN, TIPOS_EVENTO, CONDICIONES,
-  descripcionEquipo, fecha, dinero,
+  descripcionEquipo, fecha, dinero, imprimirEtiquetaEquipo,
 } from './equiposUtils';
 import './Equipos.css';
 
@@ -433,6 +433,18 @@ export default function FichaEquipo() {
         </div>
         <div className="eqp-acciones">
           {puedeEditar && <button type="button" className="btn-secondary" onClick={() => setModal('editar')}>Editar</button>}
+          <button
+            type="button"
+            className="btn-secondary"
+            title="Etiqueta adhesiva con el código y su código de barras (tamaño: el último usado en la orden)"
+            onClick={() => {
+              const ok = imprimirEtiquetaEquipo(
+                { codigo: eq.identificadores?.interno || eq.identificadorPrincipal, lineas: [eq.cliente?.razonSocial || '', descripcionEquipo(eq)] },
+                { tamano: localStorage.getItem('aela_etiqueta_equipo') || '50x25' },
+              );
+              if (!ok) toast.error('El navegador bloqueó la ventana de impresión');
+            }}
+          >🏷️ Etiqueta</button>
           {propio && puede('equipos.gestionar') && !['EN_TALLER', 'EN_REACONDICIONAMIENTO'].includes(eq.estado) && <button type="button" className="btn-secondary" onClick={() => setModal('estado')}>Cambiar estado</button>}
           {propio && puede('equipos.gestionar') && eq.estado === 'EN_STOCK' && <button type="button" className="btn-secondary" onClick={iniciarReacond}>Reacondicionar</button>}
           {ordenAbierta && <button type="button" className="btn-primary" onClick={() => navigate(`/servicio-tecnico/${ordenAbierta.id}`)}>Ver orden abierta N.° {ordenAbierta.numero}</button>}

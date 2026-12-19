@@ -42,16 +42,58 @@ function inferirTarifa(baseImponible, valor) {
   return [0, 5, 12, 14, 15].reduce((mejor, cand) => Math.abs(cand - pct) < Math.abs(mejor - pct) ? cand : mejor, 15);
 }
 
+// El portal del SRI entrega el XML dentro del sobre de autorización:
+// <autorizacion><estado/><numeroAutorizacion/><fechaAutorizacion/>
+//   <comprobante><![CDATA[<factura>…</factura>]]></comprobante></autorizacion>
+// (2026-12-19) Se acepta tanto el sobre como el <factura> solo. Devuelve el
+// XML del comprobante y los datos de autorización del sobre (si los hay).
+function desenvolverAutorizacion(xmlString) {
+  const xml = String(xmlString || '').replace(/^\uFEFF/, '').trim();
+  if (!/<(?:\w+:)?autorizacion[\s>]/i.test(xml)) return { xml, numeroAutorizacion: null, fechaAutorizacion: null, estado: null };
+  const tag = (nombre) => {
+    const m = xml.match(new RegExp(`<(?:\\w+:)?${nombre}>([^<]*)</(?:\\w+:)?${nombre}>`, 'i'));
+    return m ? m[1].trim() : null;
+  };
+  let interno = null;
+  const cdata = xml.match(/<(?:\w+:)?comprobante[^>]*>\s*<!\[CDATA\[([\s\S]*?)\]\]>\s*<\/(?:\w+:)?comprobante>/i);
+  if (cdata) {
+    interno = cdata[1].trim();
+  } else {
+    const escapado = xml.match(/<(?:\w+:)?comprobante[^>]*>([\s\S]*?)<\/(?:\w+:)?comprobante>/i);
+    if (escapado) {
+      interno = escapado[1].replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&').trim();
+    }
+  }
+  const fechaTxt = tag('fechaAutorizacion');
+  const fecha = fechaTxt ? new Date(fechaTxt) : null;
+  return {
+    xml: interno || xml,
+    numeroAutorizacion: tag('numeroAutorizacion'),
+    fechaAutorizacion: fecha && !Number.isNaN(fecha.getTime()) ? fecha : null,
+    estado: tag('estado'),
+  };
+}
+
 /**
  * Parsea un <factura> XML autorizado y devuelve los datos necesarios para
  * crear el registro en `facturas` (mismo shape que usa el importador
  * histórico por Excel — ver routes/facturas.js "/importar/ejecutar").
  */
 function parsearFacturaXML(xmlString) {
+  const sobre = desenvolverAutorizacion(xmlString);
+  if (sobre.estado && sobre.estado.toUpperCase() !== 'AUTORIZADO') {
+    throw new Error(`El comprobante no está autorizado (estado: ${sobre.estado})`);
+  }
   const parser = new XMLParser(XML_OPTIONS);
-  const parsed = parser.parse(xmlString);
+  const parsed = parser.parse(sobre.xml);
   const doc = parsed?.factura;
-  if (!doc) throw new Error('No es un XML de <factura> válido');
+  if (!doc) {
+    const raiz = Object.keys(parsed || {}).find((k) => k !== '?xml');
+    if (['notaCredito', 'comprobanteRetencion', 'notaDebito', 'guiaRemision', 'liquidacionCompra'].includes(raiz)) {
+      throw new Error(`Es un comprobante de otro tipo (${raiz}), no una factura de venta`);
+    }
+    throw new Error('No es un XML de <factura> válido');
+  }
 
   const infoTrib = doc.infoTributaria || {};
   const infoFac  = doc.infoFactura || {};
@@ -121,10 +163,11 @@ function parsearFacturaXML(xmlString) {
     importeTotal: round2(toNum(infoFac.importeTotal)),
     detalles,
     pagos: ensureArray(infoFac?.pagos?.pago).map((p) => ({ formaPago: limpiar(p.formaPago), total: toNum(p.total) })),
-    numeroAutorizacion: claveAcceso,
+    numeroAutorizacion: sobre.numeroAutorizacion || claveAcceso,
+    fechaAutorizacion: sobre.fechaAutorizacion,
   };
 }
 
 function round2(n) { return Math.round((Number(n) || 0) * 100) / 100; }
 
-module.exports = { parsearFacturaXML };
+module.exports = { parsearFacturaXML, desenvolverAutorizacion };

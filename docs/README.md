@@ -4,6 +4,9 @@ Este directorio concentra la documentacion funcional y tecnica principal del pro
 
 ## Indice
 
+- `pendientes-2026-12-19-etiqueta-importar-xml-paginacion.md`
+  - importar ventas emitidas fuera de AELA (sistema del SRI) de cualquier fecha: XML sueltos o ZIP con el sobre de autorización, validación del RUC emisor, modo por claves de acceso o .txt del SRI que descarga los XML
+  - paginación del listado de facturas; etiqueta adhesiva con código de barras del código interno del equipo; marca Clon (armado), modelo opcional, "Equipo" = marca + modelo; orden impresa A4 en dos medias hojas A5 o A5 por copia
 - `pendientes-2026-12-19-equipos-fase5-qr-reportes.md`
   - fase 5 del módulo Equipos: QR en la orden impresa con página pública del estado de la reparación (imprimible), orden de ingreso por WhatsApp con enlace, equipos de servicio sin número de serie (código interno SS-…)
   - mantenimiento preventivo agendado al entregar con recordatorio por WhatsApp; reportes (stock, antigüedad, cuadre, margen, garantías, órdenes, trade-in) en Excel y PDF

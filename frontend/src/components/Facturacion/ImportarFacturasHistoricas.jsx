@@ -24,9 +24,14 @@ function PasoIndicador({ paso }) {
 }
 
 export default function ImportarFacturasHistoricas() {
-  const [modo, setModo]         = useState('excel'); // 'excel' | 'xml'
+  const [modo, setModo]         = useState('excel'); // 'excel' | 'xml' | 'claves'
   const [paso, setPaso]         = useState(0);
   const [archivo, setArchivo]   = useState(null);
+  // Modo XML (2026-12-19): varios .xml sueltos y/o .zip a la vez.
+  const [archivosXml, setArchivosXml] = useState([]);
+  // Modo claves: texto con las claves de acceso (pegado o del .txt del SRI).
+  const [textoClaves, setTextoClaves] = useState('');
+  const txtRef = useRef();
   const [preview, setPreview]   = useState(null);
   const [resultado, setResultado] = useState(null);
   const [cargando, setCargando] = useState(false);
@@ -66,20 +71,47 @@ export default function ImportarFacturasHistoricas() {
     }
   };
 
+  const agregarXml = (lista) => {
+    const nuevos = Array.from(lista || []).filter((f) => /\.(xml|zip)$/i.test(f.name));
+    if (!nuevos.length) { setError('Solo se aceptan archivos .xml o .zip'); return; }
+    setArchivosXml((prev) => {
+      const ya = new Set(prev.map((f) => `${f.name}|${f.size}`));
+      return [...prev, ...nuevos.filter((f) => !ya.has(`${f.name}|${f.size}`))];
+    });
+    setError('');
+  };
+
   const seleccionarArchivo = (e) => {
+    if (modo === 'xml') { agregarXml(e.target.files); e.target.value = ''; return; }
     const f = e.target.files?.[0];
     if (f) { setArchivo(f); setError(''); }
   };
 
+  const leerTxtClaves = async (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const texto = await f.text();
+    setTextoClaves((prev) => (prev ? `${prev}\n${texto}` : texto));
+    e.target.value = '';
+  };
+
+  const hayEntrada = modo === 'xml' ? archivosXml.length > 0 : modo === 'claves' ? /\d{49}/.test(textoClaves) : Boolean(archivo);
+
+  const formDatos = () => {
+    const fd = new FormData();
+    if (modo === 'xml') archivosXml.forEach((f) => fd.append('archivos', f));
+    else fd.append('archivo', archivo);
+    return fd;
+  };
+
   const cargarPreview = async () => {
-    if (!archivo) { setError('Seleccione un archivo primero'); return; }
+    if (!hayEntrada) { setError(modo === 'claves' ? 'Pegue al menos una clave de acceso (49 dígitos)' : 'Seleccione un archivo primero'); return; }
     setCargando(true);
     setError('');
     try {
-      const fd = new FormData();
-      fd.append('archivo', archivo);
-      const endpoint = modo === 'xml' ? '/facturas/importar/xml-preview' : '/facturas/importar/preview';
-      const { data } = await api.post(endpoint, fd);
+      const { data } = modo === 'claves'
+        ? await api.post('/facturas/importar/claves-preview', { texto: textoClaves })
+        : await api.post(modo === 'xml' ? '/facturas/importar/xml-preview' : '/facturas/importar/preview', formDatos());
       setPreview(data);
       setPaso(2);
     } catch (err) {
@@ -90,16 +122,18 @@ export default function ImportarFacturasHistoricas() {
   };
 
   const ejecutarImportacion = async () => {
-    if (!archivo) return;
-    if (!window.confirm(`¿Confirmar la importación de ${preview?.validas || 0} facturas válidas? Esta acción no se puede deshacer.`)) return;
+    if (!hayEntrada) return;
+    const aviso = modo === 'claves'
+      ? `AELA descargará del SRI los XML de ${preview?.validas || 0} facturas y las importará. Puede tardar unos minutos. ¿Continuar?`
+      : `¿Confirmar la importación de ${preview?.validas || 0} facturas válidas? Esta acción no se puede deshacer.`;
+    if (!window.confirm(aviso)) return;
 
     setCargando(true);
     setError('');
     try {
-      const fd = new FormData();
-      fd.append('archivo', archivo);
-      const endpoint = modo === 'xml' ? '/facturas/importar/xml-ejecutar' : '/facturas/importar/ejecutar';
-      const { data } = await api.post(endpoint, fd);
+      const { data } = modo === 'claves'
+        ? await api.post('/facturas/importar/claves-ejecutar', { texto: textoClaves }, { timeout: 10 * 60 * 1000 })
+        : await api.post(modo === 'xml' ? '/facturas/importar/xml-ejecutar' : '/facturas/importar/ejecutar', formDatos());
       setResultado(data);
       setPaso(3);
     } catch (err) {
@@ -110,8 +144,10 @@ export default function ImportarFacturasHistoricas() {
   };
 
   const reiniciar = () => {
-    setPaso(0);
+    setPaso(modo === 'claves' ? 1 : 0);
     setArchivo(null);
+    setArchivosXml([]);
+    setTextoClaves('');
     setPreview(null);
     setResultado(null);
     setError('');
@@ -123,7 +159,8 @@ export default function ImportarFacturasHistoricas() {
       <div className="ifh-header">
         <h1 className="ifh-titulo">Importar Facturas Históricas</h1>
         <p className="ifh-subtitulo">
-          Carga facturas de ventas emitidas en años anteriores desde Excel para llevar la contabilidad completa en AELA.
+          Carga facturas de venta emitidas fuera de AELA (años anteriores o el facturador del SRI, incluso las de hoy) desde Excel,
+          desde sus XML o con sus claves de acceso, para llevar la contabilidad completa en AELA.
         </p>
       </div>
 
@@ -133,15 +170,21 @@ export default function ImportarFacturasHistoricas() {
         <div className="ifh-modo-toggle" style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
           <button
             className={modo === 'excel' ? 'btn-primary' : 'btn-secondary'}
-            onClick={() => setModo('excel')}
+            onClick={() => { setModo('excel'); setPaso(0); }}
           >
             📊 Desde Excel (plantilla)
           </button>
           <button
             className={modo === 'xml' ? 'btn-primary' : 'btn-secondary'}
-            onClick={() => setModo('xml')}
+            onClick={() => { setModo('xml'); setPaso(0); }}
           >
-            🗂 Desde XML autorizados (.zip)
+            🗂 Desde XML autorizados (.xml o .zip)
+          </button>
+          <button
+            className={modo === 'claves' ? 'btn-primary' : 'btn-secondary'}
+            onClick={() => { setModo('claves'); setPaso(1); }}
+          >
+            🔑 Con claves de acceso (descarga del SRI)
           </button>
         </div>
       )}
@@ -220,14 +263,14 @@ export default function ImportarFacturasHistoricas() {
             <div className="ifh-info-item">
               <span className="ifh-info-num">1</span>
               <div>
-                <strong>Junta tus XML en un .zip</strong>
-                <p>Los archivos autorizados que descargaste de srienlinea.sri.gob.ec — no hace falta editarlos ni llenar ninguna plantilla.</p>
+                <strong>Descarga los XML del SRI</strong>
+                <p>En srienlinea.sri.gob.ec → Facturación electrónica → Comprobantes emitidos. Súbelos tal cual (sueltos o en un .zip): no hace falta editarlos ni llenar ninguna plantilla. Sirven también las facturas de hoy.</p>
               </div>
             </div>
             <div className="ifh-info-item">
               <span className="ifh-info-num">2</span>
               <div>
-                <strong>Sube el .zip</strong>
+                <strong>Sube los archivos</strong>
                 <p>AELA lee cada XML: clave de acceso, cliente, ítems y totales — todo viene del comprobante autorizado.</p>
               </div>
             </div>
@@ -295,13 +338,45 @@ export default function ImportarFacturasHistoricas() {
         </div>
       )}
 
+      {/* ── PASO 1 (modo claves): pegar las claves de acceso ── */}
+      {paso === 1 && modo === 'claves' && (
+        <div className="ifh-card">
+          <h2 className="ifh-card-titulo">Claves de acceso</h2>
+          <p className="ifh-card-desc">
+            Pegue las claves de acceso (49 dígitos) de las facturas emitidas, una por línea o como vengan, o cargue el
+            archivo <strong>.txt</strong> del reporte de comprobantes del SRI. AELA descarga cada XML autorizado del servicio
+            del SRI y la registra. Solo se importan facturas emitidas con el RUC de esta empresa. Máximo 200 por vez.
+          </p>
+          <textarea
+            className="ifh-claves"
+            rows={8}
+            value={textoClaves}
+            onChange={(e) => setTextoClaves(e.target.value)}
+            placeholder="1912202601110381708400110010010000001231234567811"
+          />
+          <div className="ifh-acciones" style={{ justifyContent: 'space-between' }}>
+            <span className="ifh-card-desc" style={{ margin: 0 }}>{(textoClaves.match(/(?<!\d)\d{49}(?!\d)/g) || []).length} clave(s) encontradas</span>
+            <span>
+              <button className="btn-secondary" onClick={() => txtRef.current?.click()}>Cargar .txt del SRI</button>
+              <input ref={txtRef} type="file" accept=".txt,.csv" style={{ display: 'none' }} onChange={leerTxtClaves} />
+            </span>
+          </div>
+          <div className="ifh-acciones">
+            <button className="btn-secondary" onClick={() => setModo('xml')}>← Usar archivos XML</button>
+            <button className="btn-primary" onClick={cargarPreview} disabled={!hayEntrada || cargando}>
+              {cargando ? 'Revisando...' : 'Revisar claves →'}
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* ── PASO 1: Cargar archivo ── */}
-      {paso === 1 && (
+      {paso === 1 && modo !== 'claves' && (
         <div className="ifh-card">
           <h2 className="ifh-card-titulo">Seleccionar archivo</h2>
           <p className="ifh-card-desc">
             {modo === 'xml'
-              ? <>Formato aceptado: <strong>.zip</strong> (con los XML autorizados adentro) — Máximo 1000 archivos por importación.</>
+              ? <>Formatos aceptados: <strong>.xml</strong> (puede elegir varios a la vez) y <strong>.zip</strong> con los XML adentro, con o sin el sobre de autorización del SRI — máximo 1000 facturas por importación.</>
               : <>Formatos aceptados: <strong>.xlsx, .xls</strong> — Máximo 1000 filas por importación.</>
             }
           </p>
@@ -312,11 +387,18 @@ export default function ImportarFacturasHistoricas() {
             onDragOver={e => e.preventDefault()}
             onDrop={e => {
               e.preventDefault();
+              if (modo === 'xml') { agregarXml(e.dataTransfer.files); return; }
               const f = e.dataTransfer.files?.[0];
               if (f) { setArchivo(f); setError(''); }
             }}
           >
-            {archivo ? (
+            {modo === 'xml' && archivosXml.length > 0 ? (
+              <>
+                <span className="ifh-dropzone-icon">✓</span>
+                <span className="ifh-dropzone-nombre">{archivosXml.length} archivo(s): {archivosXml.slice(0, 3).map((f) => f.name).join(', ')}{archivosXml.length > 3 ? '…' : ''}</span>
+                <span className="ifh-dropzone-size">Haga clic para agregar más</span>
+              </>
+            ) : archivo && modo !== 'xml' ? (
               <>
                 <span className="ifh-dropzone-icon">✓</span>
                 <span className="ifh-dropzone-nombre">{archivo.name}</span>
@@ -332,7 +414,8 @@ export default function ImportarFacturasHistoricas() {
           <input
             ref={inputRef}
             type="file"
-            accept={modo === 'xml' ? '.zip' : '.xlsx,.xls'}
+            accept={modo === 'xml' ? '.xml,.zip' : '.xlsx,.xls'}
+            multiple={modo === 'xml'}
             style={{ display: 'none' }}
             onChange={seleccionarArchivo}
           />
@@ -340,15 +423,55 @@ export default function ImportarFacturasHistoricas() {
           <div className="ifh-acciones">
             <button className="btn-secondary" onClick={() => setPaso(0)}>← Volver</button>
             {modo === 'excel' && <button className="btn-secondary" onClick={descargarPlantilla}>Descargar plantilla</button>}
-            <button className="btn-primary" onClick={cargarPreview} disabled={!archivo || cargando}>
+            {modo === 'xml' && archivosXml.length > 0 && <button className="btn-secondary" onClick={() => setArchivosXml([])}>Quitar archivos</button>}
+            <button className="btn-primary" onClick={cargarPreview} disabled={!hayEntrada || cargando}>
               {cargando ? 'Procesando...' : 'Validar archivo →'}
             </button>
           </div>
         </div>
       )}
 
+      {/* ── PASO 2 (modo claves): claves revisadas ── */}
+      {paso === 2 && preview && modo === 'claves' && (
+        <div className="ifh-card">
+          <div className="ifh-preview-header">
+            <h2 className="ifh-card-titulo">Claves revisadas</h2>
+            <div className="ifh-preview-stats">
+              <span className="ifh-stat ifh-stat-ok">{preview.validas} por descargar</span>
+              {preview.invalidas > 0 && <span className="ifh-stat ifh-stat-err">{preview.invalidas} se omiten</span>}
+              <span className="ifh-stat">{preview.total} total</span>
+            </div>
+          </div>
+          <div className="ifh-tabla-wrap">
+            <table className="ifh-tabla">
+              <thead><tr><th>#</th><th>Fecha</th><th>N° Factura</th><th>Clave de acceso</th><th>Estado</th></tr></thead>
+              <tbody>
+                {preview.claves.map((c) => (
+                  <tr key={c.clave} className={c.error ? 'ifh-fila-error' : ''}>
+                    <td>{c.fila}</td>
+                    <td>{c.fecha.split('-').reverse().join('/')}</td>
+                    <td>{c.numero}</td>
+                    <td style={{ fontFamily: 'monospace', fontSize: 11 }}>{c.clave}</td>
+                    <td>{c.error ? <span className="ifh-errores-celda">{c.error}</span> : <span className="ifh-badge ifh-badge-ok">OK</span>}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="ifh-nota">Los montos, el cliente y los ítems se toman del XML autorizado que entrega el SRI al importar.</div>
+          <div className="ifh-acciones">
+            <button className="btn-secondary" onClick={() => setPaso(1)}>← Cambiar claves</button>
+            {preview.validas > 0 && (
+              <button className="btn-primary" onClick={ejecutarImportacion} disabled={cargando}>
+                {cargando ? 'Descargando del SRI e importando…' : `Descargar e importar ${preview.validas} facturas →`}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* ── PASO 2: Vista previa ── */}
-      {paso === 2 && preview && (
+      {paso === 2 && preview && modo !== 'claves' && (
         <div className="ifh-card">
           <div className="ifh-preview-header">
             <h2 className="ifh-card-titulo">Vista previa</h2>
@@ -516,7 +639,7 @@ export default function ImportarFacturasHistoricas() {
 
           <div className="ifh-acciones">
             <button className="btn-secondary" onClick={reiniciar}>Nueva importación</button>
-            <a href="/facturas?estado=HISTORICO" className="btn-primary">Ver facturas históricas →</a>
+            <a href={modo === 'excel' ? '/facturas?estado=HISTORICO' : '/facturas'} className="btn-primary">{modo === 'excel' ? 'Ver facturas históricas →' : 'Ver facturas →'}</a>
           </div>
         </div>
       )}

@@ -1045,25 +1045,52 @@ router.get('/', permitirVerFacturacion, async (req, res) => {
       ];
     }
 
+    const SELECT_LISTA = {
+      id: true, numeroFactura: true, fechaEmision: true,
+      razonSocialComprador: true, identificacionComprador: true,
+      tipoIdentificacionComprador: true,
+      importeTotal: true, estadoSri: true, anulada: true, anulacionModo: true, motivoAnulacion: true,
+      numeroAutorizacion: true, pdfUrl: true, clienteId: true,
+      createdAt: true,
+    };
+    // Solo para el resumen (no se devuelven en `data`).
+    const SELECT_RESUMEN = {
+      importeTotal: true, estadoSri: true, anulada: true, fechaEmision: true,
+      subtotal0: true, subtotal5: true, subtotal12: true, subtotal15: true,
+      subtotalNoObjetoIva: true, totalIva: true, pagos: true,
+    };
+
+    // Paginación (2026-12-19): con ?page= devuelve una página y el total; el
+    // resumen sigue siendo de TODO el filtro. Sin page, la lista completa
+    // (otras pantallas y exportaciones la usan así).
+    const page = parseInt(req.query.page, 10);
+    if (Number.isInteger(page) && page > 0) {
+      const limit = Math.min(200, Math.max(10, parseInt(req.query.limit, 10) || 50));
+      const [total, datosPagina, paraResumen] = await Promise.all([
+        prisma.facturas.count({ where }),
+        prisma.facturas.findMany({ where, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], skip: (page - 1) * limit, take: limit, select: SELECT_LISTA }),
+        prisma.facturas.findMany({ where, select: SELECT_RESUMEN }),
+      ]);
+      return res.json({
+        ok: true,
+        data: datosPagina,
+        resumen: resumenVentas(paraResumen),
+        total,
+        page,
+        limit,
+        pages: Math.max(1, Math.ceil(total / limit)),
+      });
+    }
+
     const facturas = await prisma.facturas.findMany({
       where,
       orderBy: { createdAt: 'desc' },
-      select: {
-        id: true, numeroFactura: true, fechaEmision: true,
-        razonSocialComprador: true, identificacionComprador: true,
-        tipoIdentificacionComprador: true,
-        importeTotal: true, estadoSri: true, anulada: true, anulacionModo: true, motivoAnulacion: true,
-        numeroAutorizacion: true, pdfUrl: true, clienteId: true,
-        createdAt: true,
-        // Solo para el resumen (no se devuelven en `data`)
-        subtotal0: true, subtotal5: true, subtotal12: true, subtotal15: true,
-        subtotalNoObjetoIva: true, totalIva: true, pagos: true,
-      },
+      select: { ...SELECT_LISTA, ...SELECT_RESUMEN },
     });
 
     const resumen = resumenVentas(facturas);
     const data = facturas.map(({ subtotal0, subtotal5, subtotal12, subtotal15, subtotalNoObjetoIva, totalIva, pagos, ...f }) => f);
-    res.json({ ok: true, data, resumen });
+    res.json({ ok: true, data, resumen, total: data.length });
   } catch (err) {
     res.status(500).json({ ok: false, error: err.message });
   }
@@ -2557,7 +2584,6 @@ const {
   generarPlantilla,
 } = require('../utils/importarFacturasHistoricas');
 const { parsearFacturaXML } = require('../utils/importarFacturasVentaXML');
-const AdmZip = require('adm-zip');
 const { crearAsientoFacturaAutorizada: _crearAsientoXml } = require('../utils/contabilidad');
 
 const uploadImportacion = multer({
@@ -2580,20 +2606,26 @@ function multerImportacion(req, res, next) {
   });
 }
 
-// Importación de ventas históricas desde XML autorizados (.zip) — para
-// clientes que ya tienen a mano los XML descargados de srienlinea.sri.gob.ec,
-// en vez de tener que re-teclear cada factura en la plantilla Excel.
-const uploadImportacionZip = multer({
+// Importación de ventas desde XML autorizados (2026-12-19): para los
+// contadores cuyos clientes facturan fuera de AELA (p. ej. en el facturador
+// gratuito del SRI). Sin límite de fecha: sirven también las facturas de hoy.
+// Acepta XML sueltos y/o .zip (campo "archivos", o "archivo" por
+// compatibilidad), con o sin el sobre <autorizacion> del portal del SRI, y
+// también las claves de acceso (AELA descarga el XML del SRI). Solo entran
+// facturas cuyo RUC emisor es el de la empresa. Ver utils/importarVentasXmlLote.js.
+const lote = require('../utils/importarVentasXmlLote');
+const uploadImportacionXml = multer({
   storage: multer.memoryStorage(),
-  limits:  { fileSize: 20 * 1024 * 1024 },
+  limits:  { fileSize: 20 * 1024 * 1024, files: lote.MAX_ARCHIVOS },
   fileFilter: (_req, file, cb) => {
-    if (/\.zip$/i.test(file.originalname)) cb(null, true);
-    else cb(new Error('Solo se acepta un archivo .zip con los XML'));
+    if (/\.(zip|xml)$/i.test(file.originalname)) cb(null, true);
+    else cb(new Error(`"${file.originalname}": solo se aceptan archivos .xml o .zip`));
   },
 });
-function multerImportacionZip(req, res, next) {
-  uploadImportacionZip.single('archivo')(req, res, (err) => {
+function multerImportacionXml(req, res, next) {
+  uploadImportacionXml.fields([{ name: 'archivos', maxCount: lote.MAX_ARCHIVOS }, { name: 'archivo', maxCount: 1 }])(req, res, (err) => {
     if (err) return res.status(400).json({ ok: false, error: err.message });
+    req.archivosXml = [...(req.files?.archivos || []), ...(req.files?.archivo || [])];
     next();
   });
 }
@@ -2618,144 +2650,178 @@ function adaptarDatosXmlAPreview(d) {
 }
 function round2XmlImport(n) { return Math.round((Number(n) || 0) * 100) / 100; }
 
-function leerXmlsDeZip(buffer) {
-  const zip = new AdmZip(buffer);
-  return zip.getEntries()
-    .filter((e) => !e.isDirectory && /\.xml$/i.test(e.entryName))
-    .map((e) => ({ nombre: e.entryName, contenido: e.getData().toString('utf8') }));
+// Valida cada XML (lectura, emisor y si ya existe) — común al preview y al
+// importar. Devuelve [{ fila, archivo, d?, error? , duplicada? }].
+async function revisarXmls(db, empresaId, rucs, archivos) {
+  const claves = [];
+  const filas = archivos.map((a, idx) => {
+    try {
+      const d = parsearFacturaXML(a.contenido);
+      const errEmisor = lote.validarEmisor(d, rucs);
+      if (errEmisor) return { fila: idx + 1, archivo: a.nombre, error: errEmisor };
+      claves.push(d.claveAcceso);
+      return { fila: idx + 1, archivo: a.nombre, d };
+    } catch (err) {
+      return { fila: idx + 1, archivo: a.nombre, error: err.message };
+    }
+  });
+  const existentes = claves.length
+    ? new Set((await db.facturas.findMany({ where: { claveAcceso: { in: claves } }, select: { claveAcceso: true } })).map((f) => f.claveAcceso))
+    : new Set();
+  const vistas = new Set();
+  for (const f of filas) {
+    if (!f.d) continue;
+    if (existentes.has(f.d.claveAcceso)) { f.error = 'Ya está registrada en AELA (misma clave de acceso)'; f.duplicada = true; }
+    else if (vistas.has(f.d.claveAcceso)) { f.error = 'Repetida en esta carga'; f.duplicada = true; }
+    vistas.add(f.d.claveAcceso);
+  }
+  return filas;
 }
 
-// GET /api/facturas/importar/xml-plantilla — no hay plantilla que llenar;
-// esto solo documenta el requisito para que el botón "Descargar" del wizard
-// tenga a dónde apuntar en modo XML (devuelve las instrucciones como texto).
+function filasPreview(filas) {
+  const salida = filas.map((f) => (f.error
+    ? { fila: f.fila, archivo: f.archivo, valida: false, errores: [`${f.archivo ? `${f.archivo}: ` : ''}${f.error}`] }
+    : { fila: f.fila, archivo: f.archivo, valida: true, errores: [], datos: adaptarDatosXmlAPreview(f.d) }));
+  const validas = salida.filter((f) => f.valida).length;
+  return { ok: true, total: salida.length, validas, invalidas: salida.length - validas, filas: salida };
+}
+
+async function importarFilas(db, req, filas, etiquetaAuditoria) {
+  const empresaId = req.empresa.id;
+  const importadas = [];
+  const errores = [];
+  for (const f of filas) {
+    if (f.error) { errores.push({ fila: f.fila, errores: [`${f.archivo ? `${f.archivo}: ` : ''}${f.error}`] }); continue; }
+    try {
+      const r = await lote.importarFactura(db, {
+        empresaId,
+        d: f.d,
+        crearAsiento: ({ facturaId, fecha }) => _crearAsientoXml({ facturaId, usuarioId: req.usuario.id, fecha, db }),
+      });
+      importadas.push({ fila: f.fila, ...r });
+    } catch (err) {
+      const msg = err.code === 'P2002' ? 'Ya existe una factura con esa clave de acceso o número' : err.message;
+      if (!err.duplicada && err.code !== 'P2002') console.error(`[Importar ventas XML] fila ${f.fila} (${f.archivo}):`, err.message);
+      errores.push({ fila: f.fila, errores: [`${f.archivo ? `${f.archivo}: ` : ''}${msg}`] });
+    }
+  }
+  await registrarAuditoria({
+    db, usuarioId: req.usuario.id, empresaId,
+    accion: etiquetaAuditoria, tabla: 'facturas',
+    descripcion: `Importadas ${importadas.length} facturas de venta. Errores: ${errores.length}`,
+  });
+  return { ok: true, importadas: importadas.length, errores: errores.length, detalle: { importadas, errores } };
+}
+
+// GET /api/facturas/importar/xml-instrucciones
 router.get('/importar/xml-instrucciones', (_req, res) => {
   res.json({
     ok: true,
-    texto: 'Comprime en un .zip los XML autorizados de tus facturas de venta '
-      + '(descargados de srienlinea.sri.gob.ec). Cada archivo debe ser el '
-      + '<factura> autorizado tal cual — no hace falta llenar ninguna plantilla.',
+    texto: 'Sube los XML autorizados de tus facturas de venta (descargados de srienlinea.sri.gob.ec, '
+      + 'sueltos o en un .zip), o pega sus claves de acceso. Sirven también las facturas de hoy.',
   });
 });
 
-// POST /api/facturas/importar/xml-preview — valida el .zip sin importar
-router.post('/importar/xml-preview', multerImportacionZip, async (req, res) => {
+// POST /api/facturas/importar/xml-preview — valida los XML sin importar
+router.post('/importar/xml-preview', multerImportacionXml, async (req, res) => {
   try {
-    if (!req.file) return res.status(400).json({ ok: false, error: 'No se recibió archivo' });
-
-    const archivos = leerXmlsDeZip(req.file.buffer);
-    if (archivos.length === 0) return res.status(400).json({ ok: false, error: 'El .zip no contiene archivos .xml' });
-    if (archivos.length > 1000) return res.status(400).json({ ok: false, error: 'Máximo 1000 archivos por importación' });
-
-    const resultado = archivos.map((a, idx) => {
-      try {
-        const datos = parsearFacturaXML(a.contenido);
-        return { fila: idx + 1, archivo: a.nombre, valida: true, errores: [], datos: adaptarDatosXmlAPreview(datos) };
-      } catch (err) {
-        return { fila: idx + 1, archivo: a.nombre, valida: false, errores: [err.message], datos: null };
-      }
-    });
-
-    const validas = resultado.filter((r) => r.valida).length;
-    res.json({ ok: true, filas: resultado, validas, invalidas: resultado.length - validas, total: archivos.length });
+    if (!req.archivosXml.length) return res.status(400).json({ ok: false, error: 'No se recibió ningún archivo' });
+    const db = req.prisma || prisma;
+    const archivos = lote.leerXmlsDeArchivos(req.archivosXml);
+    if (archivos.length === 0) return res.status(400).json({ ok: false, error: 'No hay archivos .xml (ni dentro de los .zip)' });
+    if (archivos.length > lote.MAX_ARCHIVOS) return res.status(400).json({ ok: false, error: `Máximo ${lote.MAX_ARCHIVOS} archivos por importación` });
+    const rucs = await lote.rucsDeEmpresa(db, req.empresa);
+    res.json(filasPreview(await revisarXmls(db, req.empresa.id, rucs, archivos)));
   } catch (error) {
     console.error('POST /facturas/importar/xml-preview:', error);
-    res.status(500).json({ ok: false, error: `Error al procesar el .zip: ${error.message}` });
+    res.status(500).json({ ok: false, error: `Error al procesar los archivos: ${error.message}` });
   }
 });
 
-// POST /api/facturas/importar/xml-ejecutar — importa las facturas válidas del .zip
-router.post('/importar/xml-ejecutar', multerImportacionZip, async (req, res) => {
+// POST /api/facturas/importar/xml-ejecutar — importa las facturas válidas
+router.post('/importar/xml-ejecutar', multerImportacionXml, async (req, res) => {
   try {
-    if (!req.file) return res.status(400).json({ ok: false, error: 'No se recibió archivo' });
-
+    if (!req.archivosXml.length) return res.status(400).json({ ok: false, error: 'No se recibió ningún archivo' });
     const db = req.prisma || prisma;
-    const empresaId = req.empresa.id;
-
-    const archivos = leerXmlsDeZip(req.file.buffer);
-    if (archivos.length === 0) return res.status(400).json({ ok: false, error: 'El .zip no contiene archivos .xml' });
-    if (archivos.length > 1000) return res.status(400).json({ ok: false, error: 'Máximo 1000 archivos por importación' });
-
-    const importadas = [];
-    const errores = [];
-
-    for (const [idx, a] of archivos.entries()) {
-      const filaNum = idx + 1;
-      let d;
-      try {
-        d = parsearFacturaXML(a.contenido);
-      } catch (err) {
-        errores.push({ fila: filaNum, errores: [`${a.nombre}: ${err.message}`] });
-        continue;
-      }
-
-      try {
-        const existente = await db.facturas.findUnique({ where: { claveAcceso: d.claveAcceso }, select: { id: true } });
-        if (existente) {
-          errores.push({ fila: filaNum, errores: [`Ya existe una factura con esta clave de acceso (${a.nombre})`] });
-          continue;
-        }
-
-        let cliente = null;
-        try {
-          cliente = await db.clientes.upsert({
-            where: { empresaId_identificacion: { identificacion: d.identificacionComprador, empresaId } },
-            update: {},
-            create: {
-              empresaId, identificacion: d.identificacionComprador, razonSocial: d.razonSocialComprador,
-              tipoIdentificacion: d.tipoIdentificacionComprador,
-            },
-          });
-        } catch { /* identificación no apta para clientes (consumidor final genérico) — sin vincular */ }
-
-        const creada = await db.facturas.create({
-          data: {
-            empresaId, claveAcceso: d.claveAcceso, numeroFactura: d.numeroFactura, secuencial: d.secuencial,
-            rucEmisor: d.rucEmisor, razonSocialEmisor: d.razonSocialEmisor,
-            tipoIdentificacionComprador: d.tipoIdentificacionComprador,
-            identificacionComprador: d.identificacionComprador, razonSocialComprador: d.razonSocialComprador,
-            emailComprador: d.emailComprador, clienteId: cliente?.id || null,
-            fechaEmision: d.fechaEmision,
-            subtotal0: d.subtotal0, subtotal5: d.subtotal5, subtotal15: d.subtotal15,
-            subtotalNoObjetoIva: d.subtotalNoObjetoIva, totalDescuento: d.totalDescuento,
-            totalIva: d.totalIva, propina: d.propina, importeTotal: d.importeTotal,
-            detalles: d.detalles, pagos: d.pagos,
-            estadoSri: 'AUTORIZADO', numeroAutorizacion: d.numeroAutorizacion,
-            origenRegistro: 'IMPORTACION',
-          },
-          select: { id: true, numeroFactura: true, importeTotal: true, estadoSri: true },
-        });
-
-        let asientoOk = false;
-        try {
-          const rAsiento = await _crearAsientoXml({ facturaId: creada.id, usuarioId: req.usuario.id, fecha: d.fechaEmision, db });
-          asientoOk = !!rAsiento.asiento;
-        } catch (contErr) {
-          console.error(`[Importar XML] Asiento contable fila ${filaNum} (factura ${creada.id}):`, contErr.message);
-        }
-
-        importadas.push({
-          fila: filaNum, id: creada.id, numeroFactura: creada.numeroFactura,
-          total: parseFloat(creada.importeTotal), estadoSri: creada.estadoSri, asientoOk,
-        });
-      } catch (err) {
-        if (err.code === 'P2002') {
-          errores.push({ fila: filaNum, errores: [`Ya existe una factura con esa clave de acceso o número (${a.nombre})`] });
-        } else {
-          console.error(`[Importar XML] fila ${filaNum} (${a.nombre}):`, err.message);
-          errores.push({ fila: filaNum, errores: [err.message] });
-        }
-      }
-    }
-
-    await registrarAuditoria({
-      db, usuarioId: req.usuario.id, empresaId,
-      accion: 'IMPORTAR_FACTURAS_HISTORICAS_XML', tabla: 'facturas',
-      descripcion: `Importadas ${importadas.length} facturas desde XML. Errores: ${errores.length}`,
-    });
-
-    res.json({ ok: true, importadas: importadas.length, errores: errores.length, detalle: { importadas, errores } });
+    const archivos = lote.leerXmlsDeArchivos(req.archivosXml);
+    if (archivos.length === 0) return res.status(400).json({ ok: false, error: 'No hay archivos .xml (ni dentro de los .zip)' });
+    if (archivos.length > lote.MAX_ARCHIVOS) return res.status(400).json({ ok: false, error: `Máximo ${lote.MAX_ARCHIVOS} archivos por importación` });
+    const rucs = await lote.rucsDeEmpresa(db, req.empresa);
+    const filas = await revisarXmls(db, req.empresa.id, rucs, archivos);
+    res.json(await importarFilas(db, req, filas, 'IMPORTAR_FACTURAS_HISTORICAS_XML'));
   } catch (error) {
     console.error('POST /facturas/importar/xml-ejecutar:', error);
+    res.status(500).json({ ok: false, error: `Error en importación: ${error.message}` });
+  }
+});
+
+// Claves de acceso: valida localmente (tipo factura, RUC de la empresa, que
+// no exista) sin consultar al SRI.
+async function revisarClaves(db, req) {
+  const claves = lote.extraerClavesAcceso(req.body?.texto);
+  if (!claves.length) {
+    const e = new Error('No se encontró ninguna clave de acceso (49 dígitos) en el texto');
+    e.status = 400;
+    throw e;
+  }
+  if (claves.length > lote.MAX_CLAVES) {
+    const e = new Error(`Máximo ${lote.MAX_CLAVES} claves por importación (se encontraron ${claves.length}). Divida la carga.`);
+    e.status = 400;
+    throw e;
+  }
+  const rucs = await lote.rucsDeEmpresa(db, req.empresa);
+  const existentes = new Set((await db.facturas.findMany({ where: { claveAcceso: { in: claves } }, select: { claveAcceso: true } })).map((f) => f.claveAcceso));
+  return claves.map((clave, i) => {
+    const p = lote.partesClave(clave);
+    const error = lote.validarClave(clave, rucs) || (existentes.has(clave) ? 'Ya está registrada en AELA' : null);
+    return { fila: i + 1, clave, numero: p.numero, fecha: p.fecha, error };
+  });
+}
+
+// POST /api/facturas/importar/claves-preview { texto }
+router.post('/importar/claves-preview', async (req, res) => {
+  try {
+    const db = req.prisma || prisma;
+    const filas = await revisarClaves(db, req);
+    const validas = filas.filter((f) => !f.error).length;
+    res.json({ ok: true, total: filas.length, validas, invalidas: filas.length - validas, claves: filas });
+  } catch (error) {
+    if (error.status) return res.status(error.status).json({ ok: false, error: error.message });
+    console.error('POST /facturas/importar/claves-preview:', error);
+    res.status(500).json({ ok: false, error: error.message });
+  }
+});
+
+// POST /api/facturas/importar/claves-ejecutar { texto } — descarga del SRI el
+// XML autorizado de cada clave válida y la importa.
+router.post('/importar/claves-ejecutar', async (req, res) => {
+  try {
+    const db = req.prisma || prisma;
+    const revisadas = await revisarClaves(db, req);
+    const aDescargar = revisadas.filter((f) => !f.error).map((f) => f.clave);
+    const descargas = await lote.descargarDelSri(aDescargar, sri.autorizarComprobanteSRI);
+    const porClave = new Map(descargas.map((x) => [x.clave, x]));
+    const rucs = await lote.rucsDeEmpresa(db, req.empresa);
+    const filas = revisadas.map((f) => {
+      const base = { fila: f.fila, archivo: f.numero };
+      if (f.error) return { ...base, error: f.error };
+      const dl = porClave.get(f.clave);
+      if (!dl || dl.error) return { ...base, error: dl?.error || 'Sin respuesta del SRI' };
+      try {
+        const d = parsearFacturaXML(dl.xml);
+        const errEmisor = lote.validarEmisor(d, rucs);
+        if (errEmisor) return { ...base, error: errEmisor };
+        if (dl.numeroAutorizacion) d.numeroAutorizacion = dl.numeroAutorizacion;
+        if (dl.fechaAutorizacion) d.fechaAutorizacion = dl.fechaAutorizacion;
+        return { ...base, d };
+      } catch (err) {
+        return { ...base, error: err.message };
+      }
+    });
+    res.json(await importarFilas(db, req, filas, 'IMPORTAR_FACTURAS_CLAVES_SRI'));
+  } catch (error) {
+    if (error.status) return res.status(error.status).json({ ok: false, error: error.message });
+    console.error('POST /facturas/importar/claves-ejecutar:', error);
     res.status(500).json({ ok: false, error: `Error en importación: ${error.message}` });
   }
 });

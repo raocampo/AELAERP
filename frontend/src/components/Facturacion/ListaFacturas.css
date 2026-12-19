@@ -484,3 +484,10 @@
 @media (max-width: 480px) {
   .vent-summary { grid-template-columns: repeat(2, 1fr); }
 }
+
+/* Paginación de la lista de facturas (2026-12-19) */
+.fact-paginador { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 10px; font-size: 14px; color: #475569; }
+.fact-paginador.abajo { margin: 10px 0 0; }
+.fact-paginador span { margin: 0 4px; }
+.fact-paginador .btn-secondary { padding: 6px 10px; }
+.fact-paginador select { margin-left: auto; }

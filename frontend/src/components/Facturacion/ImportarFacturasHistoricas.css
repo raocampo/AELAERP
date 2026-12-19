@@ -446,3 +446,6 @@
   .ifh-paso-linea { display: none; }
   .ifh-paso      { flex: none; }
 }
+
+/* Importar con claves de acceso (2026-12-19) */
+.ifh-claves { width: 100%; box-sizing: border-box; font-family: ui-monospace, monospace; font-size: 12px; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; resize: vertical; }

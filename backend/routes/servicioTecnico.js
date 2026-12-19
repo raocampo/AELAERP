@@ -256,6 +256,7 @@ router.get('/ordenes/:id', autorizarPermiso(P_VER), async (req, res) => {
         terminosRecepcion: req.configuracionSistema?.equiposOpciones?.terminosRecepcion || '',
         consultaPublica: opciones.consultaPublicaHabilitada !== false,
         mesesMantenimiento: opciones.mesesMantenimientoPreventivo ?? 6,
+        formatoOrdenImpresa: opciones.formatoOrdenImpresa === 'A5' ? 'A5' : 'A4_MEDIA',
         transiciones: eq.TRANSICIONES_ORDEN[orden.estado] || [],
       },
     });

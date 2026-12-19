@@ -1,4 +1,5 @@
 // Utilidades compartidas del módulo Equipos y Servicio Técnico.
+import { svgCode128 } from '../../utils/code128';
 
 export const ESTADOS_EQUIPO = {
   EN_STOCK: { label: 'En stock', color: 'verde' },
@@ -109,7 +110,7 @@ function esc(s) {
 export const MARCAS_BASE = [
   'Apple', 'Samsung', 'Xiaomi', 'Redmi', 'Poco', 'Motorola', 'Huawei', 'Honor', 'Oppo', 'Realme', 'Vivo',
   'Tecno', 'Infinix', 'ZTE', 'Nokia', 'Alcatel', 'Google', 'OnePlus',
-  'HP', 'Dell', 'Lenovo', 'Asus', 'Acer', 'MSI', 'Toshiba', 'Sony', 'Microsoft', 'Gigabyte',
+  'Clon (armado)', 'HP', 'Dell', 'Lenovo', 'Asus', 'Acer', 'MSI', 'Toshiba', 'Sony', 'Microsoft', 'Gigabyte',
   'Epson', 'Canon', 'Brother', 'Xerox', 'Kyocera',
   'LG', 'TCL', 'Hisense', 'Panasonic', 'Philips', 'JBL',
   'Indurama', 'Mabe', 'Whirlpool', 'Electrolux', 'Oster', 'Black+Decker', 'Umco', 'Durex', 'Haceb', 'Midea', 'Teka',
@@ -208,7 +209,7 @@ export const MOTIVOS_WHATSAPP = {
 // Orden de ingreso completa, para enviarla por WhatsApp al recibir el equipo.
 function resumenOrdenIngreso(orden) {
   const eq = orden.equipo || {};
-  const equipoTxt = [eq.tipo?.nombre, descripcionEquipo(eq)].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).join(' — ');
+  const equipoTxt = descripcionEquipo(eq);
   return [
     `*Orden de servicio N.° ${String(orden.numero).padStart(9, '0')}*`,
     `• Recibido: ${fecha(orden.recibidoEn || orden.createdAt, true)}`,
@@ -324,13 +325,55 @@ function encabezadoEmpresa(emp, whatsapp) {
 // teléfono, equipo, serie, motivo, técnico, costo del servicio y del hardware.
 // `qr` (fase 5): { qr: dataURL, url } de la página pública del estado; va a
 // la derecha de los datos en la copia del cliente.
+// Formato (2026-12-19), opción equiposOpciones.formatoOrdenImpresa:
+//   'A4_MEDIA' (por defecto): una hoja A4 con las dos copias, cada una en
+//              media hoja (tamaño A5) con línea de corte;
+//   'A5':      cada copia en su propia hoja A5 horizontal.
+export const FORMATOS_ORDEN = {
+  A4_MEDIA: 'A4: las dos copias en una hoja (media hoja cada una)',
+  A5: 'A5: cada copia en su propia hoja A5',
+};
+
+const ESTILO_ORDEN = `
+    * { box-sizing: border-box; }
+    body { font-family: Arial, sans-serif; font-size: 11.5px; color: #111; margin: 0; }
+    .copia { height: 148.5mm; width: 210mm; padding: 6mm 9mm 5mm; overflow: hidden; display: flex; flex-direction: column; position: relative; }
+    .a4 .copia + .copia { border-top: 1px dashed #888; }
+    .a4 .copia + .copia::before { content: '✂'; position: absolute; top: -8px; left: 4mm; font-size: 12px; color: #888; background: #fff; }
+    .a5 .copia { height: 147.5mm; page-break-after: always; } /* A5 horizontal = 210 x 148 mm */
+    .a5 .copia:last-child { page-break-after: auto; }
+    header { display: flex; justify-content: space-between; gap: 10px; border-bottom: 2px solid #1e3a8a; padding-bottom: 4px; }
+    h1 { font-size: 16px; margin: 0 0 2px; color: #1e3a8a; }
+    header div { line-height: 1.3; }
+    .num { text-align: right; white-space: nowrap; } .num strong { font-size: 17px; display: block; color: #b91c1c; } .cod { font-family: monospace; }
+    .titulo-copia { font-weight: bold; text-transform: uppercase; font-size: 10px; color: #555; margin: 5px 0 3px; }
+    .cuerpo { display: flex; gap: 8px; align-items: stretch; }
+    .cuerpo table { flex: 1; }
+    table { width: 100%; border-collapse: collapse; }
+    th { text-align: left; width: 104px; background: #eef2ff; font-size: 11px; } th, td { border: 1px solid #c7d2fe; padding: 3px 6px; vertical-align: top; }
+    td { word-break: break-word; }
+    .qr { width: 112px; flex: none; border: 1px solid #c7d2fe; padding: 4px; text-align: center; font-size: 8px; color: #1e3a8a; display: flex; flex-direction: column; justify-content: center; }
+    .qr img { width: 98px; height: 98px; display: block; margin: 0 auto 3px; }
+    .qr .cod { font-size: 9.5px; color: #111; margin-top: 2px; word-break: break-all; }
+    .nota { margin-top: 5px; padding: 3px 6px; border: 1px solid #1e3a8a; font-size: 9.5px; }
+    .terminos { font-size: 9px; color: #333; margin: 4px 0 0; padding-left: 15px; line-height: 1.3; }
+    .firmas { display: flex; justify-content: space-between; margin-top: auto; padding-top: 14px; gap: 24px; }
+    .firmas div { flex: 1; border-top: 1px solid #333; padding-top: 3px; text-align: center; }
+    @media screen { body { background: #e5e7eb; } .hoja { background: #fff; width: 210mm; margin: 10px auto; box-shadow: 0 1px 4px rgba(0,0,0,.2); } }`;
+
+// Texto de la fila "Equipo": solo marca y modelo (sin el tipo); si no hay
+// ninguno de los dos, el tipo.
+export function equipoMarcaModelo(eq) {
+  return descripcionEquipo(eq);
+}
+
 export function imprimirComprobanteRecepcion(orden, qr = null) {
   const emp = orden.empresa || {};
   const cli = orden.cliente || {};
   const eq = orden.equipo || {};
   const t = orden.totales || {};
+  const formato = orden.formatoOrdenImpresa === 'A5' ? 'A5' : 'A4_MEDIA';
   const terminos = String(orden.terminosRecepcion || '').split('\n').filter((l) => l.trim());
-  const equipoTxt = [eq.tipo?.nombre, descripcionEquipo(eq)].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).join(' — ');
   const valor = (n) => (Number(n) > 0 ? dinero(n) : '');
   const bloqueQr = qr?.qr ? `
         <aside class="qr">
@@ -354,7 +397,7 @@ export function imprimirComprobanteRecepcion(orden, qr = null) {
         <tr><th>Fecha y hora</th><td>${esc(fecha(orden.recibidoEn || orden.createdAt, true))}</td><th>Entrega estimada</th><td>${esc(orden.fechaPromesa ? fecha(orden.fechaPromesa, true) : '')}</td></tr>
         <tr><th>Nombre</th><td colspan="3">${esc(cli.razonSocial)}</td></tr>
         <tr><th>Cédula / RUC</th><td>${esc(cli.identificacion)}</td><th>Teléfono</th><td>${esc(cli.telefono || '')}</td></tr>
-        <tr><th>Equipo</th><td colspan="3">${esc(equipoTxt)}</td></tr>
+        <tr><th>Equipo</th><td colspan="3">${esc(equipoMarcaModelo(eq))}</td></tr>
         <tr><th>Serie / IMEI</th><td colspan="3">${esc(identificadoresTexto(eq))}</td></tr>
         <tr><th>Motivo</th><td colspan="3">${esc(orden.fallaReportada)}</td></tr>
         <tr><th>Accesorios</th><td colspan="3">${esc(orden.accesoriosRecibidos || 'Ninguno')}</td></tr>
@@ -368,10 +411,56 @@ export function imprimirComprobanteRecepcion(orden, qr = null) {
       ${terminos.length ? `<ol class="terminos">${terminos.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}
       <div class="firmas"><div>Firma del cliente</div><div>Recibido por: ${esc(orden.recibidoPorNombre || '')}</div></div>
     </section>`;
+  const pagina = formato === 'A5' ? '@page { size: A5 landscape; margin: 0; }' : '@page { size: A4 portrait; margin: 0; }';
   const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Orden ${esc(orden.numero)}</title>
-  <style>${ESTILO_IMPRESION}</style></head><body>${copia('Copia del cliente', true)}${copia('Copia del taller')}
+  <style>${pagina}${ESTILO_ORDEN}</style></head><body><div class="hoja ${formato === 'A5' ? 'a5' : 'a4'}">${copia('Copia del cliente', true)}${copia('Copia del taller')}</div>
   <script>window.onload = () => { window.print(); };</script></body></html>`;
   return abrirImpresion(html);
+}
+
+// ─── Etiqueta adhesiva del equipo (2026-12-19) ──────────────────────────────
+// Para pegar en el equipo (sobre todo los que no tienen serie): código grande,
+// código de barras Code 128 (lo lee el lector o la cámara en «Buscar») y el
+// número de orden y el cliente. Tamaños comunes de rollos de etiquetas.
+export const TAMANOS_ETIQUETA = {
+  '50x25': { ancho: 50, alto: 25, label: '50 × 25 mm' },
+  '60x40': { ancho: 60, alto: 40, label: '60 × 40 mm' },
+  '80x50': { ancho: 80, alto: 50, label: '80 × 50 mm' },
+  '100x50': { ancho: 100, alto: 50, label: '100 × 50 mm' },
+};
+
+export function htmlEtiquetaEquipo({ codigo, empresa = '', lineas = [] }, { tamano = '50x25', copias = 1 } = {}) {
+  const t = TAMANOS_ETIQUETA[tamano] || TAMANOS_ETIQUETA['50x25'];
+  const pequena = t.alto <= 25;
+  let barras = '';
+  try { barras = svgCode128(codigo); } catch { barras = ''; }
+  const n = Math.min(50, Math.max(1, parseInt(copias, 10) || 1));
+  const una = `
+    <section class="et">
+      ${empresa ? `<div class="emp">${esc(empresa)}</div>` : ''}
+      ${barras ? `<div class="barras">${barras}</div>` : ''}
+      <div class="cod">${esc(codigo)}</div>
+      ${lineas.filter(Boolean).slice(0, pequena ? 1 : 3).map((l) => `<div class="lin">${esc(l)}</div>`).join('')}
+    </section>`;
+  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Etiqueta ${esc(codigo)}</title>
+  <style>
+    @page { size: ${t.ancho}mm ${t.alto}mm; margin: 0; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Arial, sans-serif; color: #000; }
+    .et { width: ${t.ancho}mm; height: ${t.alto}mm; padding: ${pequena ? '1.2mm 2mm' : '2mm 3mm'}; overflow: hidden; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; page-break-after: always; }
+    .et:last-child { page-break-after: auto; }
+    .emp { font-size: ${pequena ? 5.5 : 7}pt; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+    .barras { width: 100%; height: ${pequena ? 8 : Math.round(t.alto * 0.32)}mm; margin: 0.6mm 0; }
+    .barras svg { width: 100%; height: 100%; fill: #000; }
+    .cod { font-family: 'Courier New', monospace; font-weight: bold; font-size: ${pequena ? 9 : 12}pt; letter-spacing: 0.5px; line-height: 1.1; }
+    .lin { font-size: ${pequena ? 5.5 : 7}pt; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+    @media screen { body { background: #e5e7eb; padding: 10px; } .et { background: #fff; margin: 0 auto 8px; outline: 1px dashed #999; } }
+  </style></head><body>${una.repeat(n)}
+  <script>window.onload = () => { window.print(); };</script></body></html>`;
+}
+
+export function imprimirEtiquetaEquipo(datos, opciones) {
+  return abrirImpresion(htmlEtiquetaEquipo(datos, opciones));
 }
 
 // Informe técnico de garantía para el importador o distribuidor: datos de la
@@ -400,7 +489,7 @@ export function imprimirInformeGarantia(orden, fotos = []) {
     </table>
     <h2>Equipo</h2>
     <table>
-      <tr><th>Equipo</th><td>${esc([eq.tipo?.nombre, descripcionEquipo(eq)].filter(Boolean).join(' — '))}</td></tr>
+      <tr><th>Equipo</th><td>${esc(descripcionEquipo(eq))}</td></tr>
       <tr><th>Serie / IMEI</th><td>${esc(identificadoresTexto(eq))}</td></tr>
       <tr><th>Vendido al cliente</th><td>${esc(cli.razonSocial || '')}${venta?.numero ? ` — ${esc(venta.documentoTipo === 'NOTA_VENTA' ? 'Nota de venta' : 'Factura')} ${esc(venta.numero)}` : ''}${venta?.fecha ? ` del ${esc(fecha(venta.fecha))}` : ''}</td></tr>
       <tr><th>Garantía</th><td>${esc(orden.garantiaEquipo?.texto || '')}</td></tr>
