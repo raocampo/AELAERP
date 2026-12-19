@@ -4,6 +4,8 @@ Este directorio concentra la documentacion funcional y tecnica principal del pro
 
 ## Indice
 
+- `pendientes-2026-12-19-vista-previa-whatsapp-orden.md`
+  - imagen y textos de vista previa (og:image) del enlace de consulta de la orden de servicio que se envía por WhatsApp: estado-orden.html generado en el build, reglas de Vercel; imagen general del sistema
 - `pendientes-2026-12-19-etiqueta-importar-xml-paginacion.md`
   - importar ventas emitidas fuera de AELA (sistema del SRI) de cualquier fecha: XML sueltos o ZIP con el sobre de autorización, validación del RUC emisor, modo por claves de acceso o .txt del SRI que descarga los XML
   - paginación del listado de facturas; etiqueta adhesiva con código de barras del código interno del equipo; marca Clon (armado), modelo opcional, "Equipo" = marca + modelo; orden impresa A4 en dos medias hojas A5 o A5 por copia

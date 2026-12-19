@@ -3,12 +3,28 @@
   "redirects": [
     {
       "source": "/(.*)",
-      "has": [{ "type": "host", "value": "aelaerp.*\\.vercel\\.app" }],
+      "has": [
+        {
+          "type": "host",
+          "value": "aelaerp.*\\.vercel\\.app"
+        }
+      ],
       "destination": "https://aela.corpsimtelec.com/$1",
       "permanent": true
     }
   ],
   "rewrites": [
-    { "source": "/(.*)", "destination": "/index.html" }
+    {
+      "source": "/estado-orden",
+      "destination": "/estado-orden.html"
+    },
+    {
+      "source": "/estado-orden/(.*)",
+      "destination": "/estado-orden.html"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
   ]
 }
