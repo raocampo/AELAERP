@@ -487,6 +487,9 @@ model equipos {
   compraLinea            Int?
   // Fase 4: repuestos y servicios del reacondicionamiento (ya sumados en costo).
   costoReparaciones      Decimal   @default(0) @db.Decimal(12, 2)
+  // Fase 5: próximo mantenimiento preventivo (equipos de clientes) y último aviso.
+  proximoMantenimiento   DateTime?
+  mantenimientoAvisadoEn DateTime?
   notas                  String?
   createdAt              DateTime  @default(now())
   updatedAt              DateTime  @default(now()) @updatedAt
@@ -501,6 +504,7 @@ model equipos {
   @@index([empresaId, estado])
   @@index([clienteId])
   @@index([empresaId, compraId])
+  @@index([empresaId, proximoMantenimiento])
   @@map("equipos")
 }
 

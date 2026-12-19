@@ -87,6 +87,25 @@ function publicarOrden(orden) {
   };
 }
 
+// Próximo mantenimiento al entregar (fase 5). undefined = no se toca.
+// body.proximoMantenimiento: fecha (aaaa-mm-dd), '' / null = no agendar;
+// si no viene, en órdenes de MANTENIMIENTO se usa la opción de meses.
+function proximoMantenimientoAlEntregar(orden, body = {}, opciones = {}, ahora = new Date()) {
+  if (orden.equipo?.propietario !== 'CLIENTE') return undefined;
+  if (Object.prototype.hasOwnProperty.call(body, 'proximoMantenimiento')) {
+    const v = body.proximoMantenimiento;
+    if (v === null || v === '') return null;
+    const f = new Date(v);
+    if (Number.isNaN(f.getTime())) throw new eq.ErrorEquipos('Fecha del próximo mantenimiento no válida');
+    if (f.getTime() < ahora.getTime() - 86400000) throw new eq.ErrorEquipos('El próximo mantenimiento no puede ser una fecha pasada');
+    return f;
+  }
+  if (orden.tipo !== 'MANTENIMIENTO' || orden.estado === 'NO_REPARADO') return undefined;
+  const meses = Number(opciones?.mesesMantenimientoPreventivo ?? 6);
+  if (!(meses > 0)) return undefined;
+  return eq.sumarMeses(ahora, meses);
+}
+
 // Estado al que vuelve el equipo cuando sale del taller.
 function estadoEquipoAlSalir(equipo) {
   if (equipo.propietario === 'CLIENTE') return 'ENTREGADO';
@@ -100,6 +119,7 @@ const INCLUDE_ORDEN = {
     select: {
       id: true, identificadorPrincipal: true, identificadores: true, atributos: true, marca: true, modelo: true,
       propietario: true, condicion: true, estado: true, garantiaHasta: true, fechaVenta: true, compraId: true, productoId: true,
+      proximoMantenimiento: true,
       tipo: { select: { id: true, nombre: true, identificadores: true, plantilla: true } },
     },
   },
@@ -234,6 +254,8 @@ router.get('/ordenes/:id', autorizarPermiso(P_VER), async (req, res) => {
         factura,
         notaVenta,
         terminosRecepcion: req.configuracionSistema?.equiposOpciones?.terminosRecepcion || '',
+        consultaPublica: opciones.consultaPublicaHabilitada !== false,
+        mesesMantenimiento: opciones.mesesMantenimientoPreventivo ?? 6,
         transiciones: eq.TRANSICIONES_ORDEN[orden.estado] || [],
       },
     });
@@ -540,8 +562,17 @@ router.post('/ordenes/:id/entregar', autorizarPermiso(P_ENTREGAR), async (req, r
         detalle.sinCobro = true;
         detalle.motivo = motivo;
       }
+      // Mantenimiento preventivo (fase 5): una orden de MANTENIMIENTO deja
+      // agendado el siguiente. El usuario puede cambiar la fecha o no agendar.
+      const datosEquipo = { estado: estadoEquipoAlSalir(actual.equipo) };
+      const proximo = proximoMantenimientoAlEntregar(actual, body, req.configuracionSistema?.equiposOpciones);
+      if (proximo !== undefined) {
+        datosEquipo.proximoMantenimiento = proximo;
+        datosEquipo.mantenimientoAvisadoEn = null;
+        if (proximo) detalle.proximoMantenimiento = proximo.toISOString();
+      }
       const o = await tx.ordenes_servicio.update({ where: { id }, data, include: INCLUDE_ORDEN });
-      await tx.equipos.update({ where: { id: actual.equipoId }, data: { estado: estadoEquipoAlSalir(actual.equipo) } });
+      await tx.equipos.update({ where: { id: actual.equipoId }, data: datosEquipo });
       await eq.registrarEvento(tx, {
         empresaId, equipoId: actual.equipoId, tipo: 'ENTREGA', usuarioId: req.usuario.id,
         documentoTipo: data.facturaId ? 'FACTURA' : (data.notaVentaId ? 'NOTA_VENTA' : 'ORDEN_SERVICIO'),
@@ -757,5 +788,110 @@ router.post('/ordenes/:id/fotos/celular', autorizarPermiso(P_VER), async (req, r
   }
 });
 
+// POST /api/servicio-tecnico/ordenes/:id/qr-consulta { url } — QR de la
+// página pública del estado de la orden (va impreso en la orden). La URL la
+// arma el frontend (origen + slug del tenant) y debe terminar en el código de
+// consulta de ESTA orden.
+router.post('/ordenes/:id/qr-consulta', autorizarPermiso(P_VER), async (req, res) => {
+  try {
+    const id = idParam(req);
+    const empresaId = req.empresa.id;
+    if (req.configuracionSistema?.equiposOpciones?.consultaPublicaHabilitada === false) {
+      throw new eq.ErrorEquipos('La consulta pública del estado de la orden está desactivada', 403);
+    }
+    const orden = await prisma.ordenes_servicio.findFirst({ where: { id, empresaId }, select: { codigoConsulta: true } });
+    if (!orden) throw new eq.ErrorEquipos('Orden no encontrada', 404);
+    let url;
+    try { url = new URL(String(req.body?.url || '')); } catch { throw new eq.ErrorEquipos('Enlace no válido'); }
+    if (!['https:', 'http:'].includes(url.protocol) || !url.pathname.endsWith(`/${orden.codigoConsulta}`)) {
+      throw new eq.ErrorEquipos('Enlace no válido');
+    }
+    const qr = await QRCode.toDataURL(url.toString(), { margin: 1, width: 240, errorCorrectionLevel: 'M' });
+    res.json({ success: true, data: { url: url.toString(), qr } });
+  } catch (error) {
+    responderError(res, error, 'POST /servicio-tecnico/ordenes/:id/qr-consulta:');
+  }
+});
+
+// ─── Mantenimiento preventivo (fase 5) ───────────────────────────────────────
+
+// GET /api/servicio-tecnico/mantenimientos?dias=30 — equipos de clientes con
+// mantenimiento vencido o dentro de los próximos N días.
+router.get('/mantenimientos', autorizarPermiso(P_VER), async (req, res) => {
+  try {
+    const empresaId = req.empresa.id;
+    const dias = Math.min(365, Math.max(0, parseInt(req.query.dias, 10) || 30));
+    const hasta = new Date(Date.now() + dias * 86400000);
+    const equipos = await prisma.equipos.findMany({
+      where: { empresaId, propietario: 'CLIENTE', proximoMantenimiento: { not: null, lte: hasta } },
+      select: {
+        id: true, identificadorPrincipal: true, identificadores: true, marca: true, modelo: true, estado: true,
+        proximoMantenimiento: true, mantenimientoAvisadoEn: true,
+        tipo: { select: { nombre: true, identificadores: true } },
+        cliente: { select: { id: true, razonSocial: true, identificacion: true, telefono: true } },
+      },
+      orderBy: { proximoMantenimiento: 'asc' },
+      take: 500,
+    });
+    const hoy = new Date();
+    res.json({
+      success: true,
+      data: equipos.map((e) => ({
+        ...e,
+        vencido: new Date(e.proximoMantenimiento) < hoy,
+        diasRestantes: Math.ceil((new Date(e.proximoMantenimiento) - hoy) / 86400000),
+      })),
+    });
+  } catch (error) {
+    responderError(res, error, 'GET /servicio-tecnico/mantenimientos:');
+  }
+});
+
+// POST /api/servicio-tecnico/equipos/:id/mantenimiento { fecha } — agenda o
+// quita (fecha vacía) el próximo mantenimiento de un equipo de cliente.
+router.post('/equipos/:id/mantenimiento', autorizarPermiso(P_EDITAR), async (req, res) => {
+  try {
+    const id = idParam(req);
+    const empresaId = req.empresa.id;
+    const equipo = await prisma.equipos.findFirst({ where: { id, empresaId }, select: { id: true, propietario: true, proximoMantenimiento: true } });
+    if (!equipo) throw new eq.ErrorEquipos('Equipo no encontrado', 404);
+    if (equipo.propietario !== 'CLIENTE') throw new eq.ErrorEquipos('El mantenimiento preventivo se agenda solo en equipos de clientes');
+    const fecha = fechaOpcional(req.body?.fecha ?? null, 'Fecha del mantenimiento');
+    await prisma.$transaction(async (tx) => {
+      await tx.equipos.update({ where: { id }, data: { proximoMantenimiento: fecha, mantenimientoAvisadoEn: null } });
+      await eq.registrarEvento(tx, {
+        empresaId, equipoId: id, tipo: 'MANTENIMIENTO_AGENDADO', usuarioId: req.usuario.id,
+        detalle: { fecha: fecha ? fecha.toISOString() : null, anterior: equipo.proximoMantenimiento },
+      });
+    });
+    res.json({ success: true, mensaje: fecha ? 'Mantenimiento agendado' : 'Mantenimiento quitado' });
+  } catch (error) {
+    responderError(res, error, 'POST /servicio-tecnico/equipos/:id/mantenimiento:');
+  }
+});
+
+// POST /api/servicio-tecnico/equipos/:id/mantenimiento/aviso { mensaje } —
+// registra el recordatorio enviado por WhatsApp (lo envía el usuario).
+router.post('/equipos/:id/mantenimiento/aviso', autorizarPermiso(P_VER), async (req, res) => {
+  try {
+    const id = idParam(req);
+    const empresaId = req.empresa.id;
+    const mensaje = texto(req.body?.mensaje, 2000);
+    if (!mensaje) throw new eq.ErrorEquipos('Escriba el mensaje');
+    const equipo = await prisma.equipos.findFirst({ where: { id, empresaId, propietario: 'CLIENTE' }, select: { id: true } });
+    if (!equipo) throw new eq.ErrorEquipos('Equipo no encontrado', 404);
+    await prisma.$transaction(async (tx) => {
+      await tx.equipos.update({ where: { id }, data: { mantenimientoAvisadoEn: new Date() } });
+      await eq.registrarEvento(tx, {
+        empresaId, equipoId: id, tipo: 'WHATSAPP', usuarioId: req.usuario.id,
+        detalle: { motivo: 'mantenimiento', mensaje },
+      });
+    });
+    res.status(201).json({ success: true, mensaje: 'Recordatorio registrado' });
+  } catch (error) {
+    responderError(res, error, 'POST /servicio-tecnico/equipos/:id/mantenimiento/aviso:');
+  }
+});
+
 module.exports = router;
-module.exports._interno = { publicarOrden, estadoEquipoAlSalir };
+module.exports._interno = { publicarOrden, estadoEquipoAlSalir, proximoMantenimientoAlEntregar };

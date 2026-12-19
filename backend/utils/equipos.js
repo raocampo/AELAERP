@@ -111,14 +111,17 @@ function definicionIdentificadores(tipo) {
 
 // Valida los identificadores recibidos contra la definición del tipo.
 // Devuelve { principal, lista: [{tipo, valor}], valores: {clave: valor} }.
-function validarIdentificadores(tipo, recibidos = {}) {
+// `codigoInterno` (fase 5): equipo de cliente sin número de serie legible
+// (se borró la etiqueta o nunca tuvo). Ningún identificador es obligatorio, se
+// validan los que sí se escribieron y el código interno va al final.
+function validarIdentificadores(tipo, recibidos = {}, { codigoInterno = null } = {}) {
   const defs = definicionIdentificadores(tipo);
   const valores = {};
   const lista = [];
   for (const def of defs) {
     const valor = normalizarIdentificador(recibidos?.[def.clave], def.validacion);
     if (!valor) {
-      if (def.obligatorio) throw new ErrorEquipos(`Falta ${def.etiqueta}`);
+      if (def.obligatorio && !codigoInterno) throw new ErrorEquipos(`Falta ${def.etiqueta}`);
       continue;
     }
     if (valor.length > 60) throw new ErrorEquipos(`${def.etiqueta} es demasiado largo`);
@@ -130,6 +133,10 @@ function validarIdentificadores(tipo, recibidos = {}) {
     }
     valores[def.clave] = valor;
     lista.push({ tipo: def.clave, valor });
+  }
+  if (codigoInterno) {
+    valores[CLAVE_CODIGO_INTERNO] = codigoInterno;
+    lista.push({ tipo: CLAVE_CODIGO_INTERNO, valor: codigoInterno });
   }
   if (!lista.length) throw new ErrorEquipos('Ingrese al menos un identificador (IMEI o serie)');
   const repetidos = lista.map((x) => x.valor).filter((v, i, arr) => arr.indexOf(v) !== i);
@@ -253,6 +260,18 @@ function calcularTotalesItems(items = []) {
   return { subtotal, iva, total: redondear(subtotal + iva) };
 }
 
+// Equipos de clientes sin serie: código interno único "SS-XXXXXXXX" que se
+// imprime en la orden (y en una etiqueta para pegar en el equipo).
+const CLAVE_CODIGO_INTERNO = 'interno';
+async function generarCodigoInterno(tx, empresaId) {
+  for (let i = 0; i < 6; i++) {
+    const codigo = `SS-${generarCodigoConsulta(8)}`;
+    const existe = await tx.equipos_identificadores.findFirst({ where: { empresaId, valor: codigo }, select: { id: true } });
+    if (!existe) return codigo;
+  }
+  throw new ErrorEquipos('No se pudo generar el código interno: intente de nuevo', 409);
+}
+
 // Código corto para que el cliente consulte su orden (sin letras confusas).
 const ALFABETO = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 function generarCodigoConsulta(largo = 10) {
@@ -298,10 +317,15 @@ async function crearEquipo(tx, empresaId, datos, usuarioId) {
     tipo = await tx.equipos_tipos.findFirst({ where: { id: Number(datos.equipoTipoId), empresaId } });
     if (!tipo) throw new ErrorEquipos('Tipo de equipo no encontrado', 404);
   }
-  const { principal, lista, valores } = validarIdentificadores(tipo, datos.identificadores);
+  const propietario = datos.propietario === 'CLIENTE' ? 'CLIENTE' : 'EMPRESA';
+  // Solo los equipos de clientes (taller) pueden ingresar sin serie: el stock
+  // propio siempre necesita su IMEI/serie real para venderse.
+  const codigoInterno = propietario === 'CLIENTE' && datos.sinSerie ? await generarCodigoInterno(tx, empresaId) : null;
+  // Si además se escribió un IMEI (celular con la etiqueta borrada), ese queda
+  // como principal; si no, el código interno.
+  const { principal, lista, valores } = validarIdentificadores(tipo, datos.identificadores, { codigoInterno });
   await verificarIdentificadoresLibres(tx, empresaId, lista);
 
-  const propietario = datos.propietario === 'CLIENTE' ? 'CLIENTE' : 'EMPRESA';
   const clienteId = datos.clienteId ? Number(datos.clienteId) : null;
   if (propietario === 'CLIENTE' && !clienteId) throw new ErrorEquipos('Indique el cliente dueño del equipo');
   if (clienteId) {
@@ -420,6 +444,8 @@ module.exports = {
   normalizarItems,
   calcularTotalesItems,
   generarCodigoConsulta,
+  CLAVE_CODIGO_INTERNO,
+  generarCodigoInterno,
   registrarEvento,
   verificarIdentificadoresLibres,
   crearEquipo,

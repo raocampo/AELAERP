@@ -52,6 +52,8 @@ function detalleEvento(ev) {
     partes.push(`${CONDICIONES[d.condicion] || d.condicion || ''}${d.grado ? ` grado ${d.grado}` : ''}`);
     if (d.costoReparaciones) partes.push(`Costo acumulado: ${dinero(d.costoReparaciones)}`);
   }
+  if (ev.tipo === 'MANTENIMIENTO_AGENDADO') partes.push(d.fecha ? `Para el ${fecha(d.fecha)}` : 'Se quitó el mantenimiento agendado');
+  if (ev.tipo === 'ENTREGA' && d.proximoMantenimiento) partes.push(`Próximo mantenimiento: ${fecha(d.proximoMantenimiento)}`);
   return partes.filter(Boolean).join(' · ');
 }
 
@@ -338,6 +340,40 @@ function ModalEditar({ equipo, onCerrar, onListo }) {
   );
 }
 
+// Mantenimiento preventivo de un equipo de cliente (fase 5).
+function MantenimientoEquipo({ equipo, puedeEditar, onListo }) {
+  const [valor, setValor] = useState(equipo.proximoMantenimiento ? String(equipo.proximoMantenimiento).slice(0, 10) : '');
+  const [guardando, setGuardando] = useState(false);
+  const guardar = async (fechaTxt) => {
+    setGuardando(true);
+    try {
+      const r = await api.post(`/servicio-tecnico/equipos/${equipo.id}/mantenimiento`, { fecha: fechaTxt ? `${fechaTxt}T12:00:00` : null });
+      toast.success(r.data.mensaje);
+      onListo();
+    } catch (e) {
+      toast.error(e.response?.data?.mensaje || 'No se pudo guardar');
+    } finally {
+      setGuardando(false);
+    }
+  };
+  return (
+    <div className="eqp-card">
+      <h2>Mantenimiento preventivo</h2>
+      <p className="eqp-muted" style={{ marginTop: 0 }}>
+        {equipo.proximoMantenimiento ? <>Próximo mantenimiento: <b>{fecha(equipo.proximoMantenimiento)}</b>. </> : 'Sin mantenimiento agendado. '}
+        Aparece en <em>Mantenimientos preventivos</em> para enviarle el recordatorio por WhatsApp.
+      </p>
+      {puedeEditar && (
+        <div className="eqp-fila">
+          <input type="date" value={valor} onChange={(e) => setValor(e.target.value)} />
+          <button type="button" className="btn-secondary" disabled={guardando || !valor} onClick={() => guardar(valor)}>Agendar</button>
+          {equipo.proximoMantenimiento && <button type="button" className="btn-secondary" disabled={guardando} onClick={() => { setValor(''); guardar(null); }}>Quitar</button>}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function FichaEquipo() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -412,7 +448,7 @@ export default function FichaEquipo() {
         <div className="eqp-grid">
           <div className="eqp-dato"><b>Tipo</b>{eq.tipo?.nombre || 'Otro'}</div>
           {Object.entries(eq.identificadores || {}).map(([k, v]) => (
-            <div className="eqp-dato" key={k}><b>{idents.find((d) => d.clave === k)?.etiqueta || k.toUpperCase()}</b><span className="eqp-mono">{v}</span></div>
+            <div className="eqp-dato" key={k}><b>{k === 'interno' ? 'Código interno (sin serie)' : idents.find((d) => d.clave === k)?.etiqueta || k.toUpperCase()}</b><span className="eqp-mono">{v}</span></div>
           ))}
           {Object.entries(eq.atributos || {}).map(([k, v]) => (
             <div className="eqp-dato" key={k}><b>{attrDefs.find((d) => d.clave === k)?.etiqueta || k}</b>{v}</div>
@@ -438,6 +474,15 @@ export default function FichaEquipo() {
           </p>
         )}
       </div>
+
+      {!propio && tallerActivo && (
+        <MantenimientoEquipo
+          key={String(eq.proximoMantenimiento || '')}
+          equipo={eq}
+          puedeEditar={puede('servicio.recepcion') || puede('servicio.tecnico')}
+          onListo={cargar}
+        />
+      )}
 
       {propio && eq.estado === 'EN_REACONDICIONAMIENTO' && (
         <div className="eqp-card">

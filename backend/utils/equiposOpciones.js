@@ -35,6 +35,11 @@ const OPCIONES_DEFAULT = Object.freeze({
   // WhatsApp de la empresa (solo dígitos): aparece en el comprobante del
   // taller y en los avisos al cliente.
   whatsappEmpresa: '',
+  // Fase 5: página pública con el estado de la orden (QR en la orden impresa).
+  consultaPublicaHabilitada: true,
+  // Fase 5: al entregar una orden de MANTENIMIENTO se agenda el siguiente
+  // dentro de N meses (0 = no agendar).
+  mesesMantenimientoPreventivo: 6,
 });
 
 function entero(valor, fallback, min, max) {
@@ -72,6 +77,8 @@ function normalizarOpcionesEquipos(valor) {
       ? o.textoGarantiaFactura.trim().slice(0, 300)
       : d.textoGarantiaFactura,
     whatsappEmpresa: String(o.whatsappEmpresa ?? '').replace(/\D/g, '').slice(0, 15),
+    consultaPublicaHabilitada: booleano(o.consultaPublicaHabilitada, d.consultaPublicaHabilitada),
+    mesesMantenimientoPreventivo: entero(o.mesesMantenimientoPreventivo, d.mesesMantenimientoPreventivo, 0, 60),
   };
 }
 

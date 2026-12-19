@@ -1,0 +1,219 @@
+// ====================================
+// routes/consultaOrden.js — AELA
+// Página pública del estado de una orden de servicio (módulo Equipos, fase 5).
+// /api/consulta-orden
+// ====================================
+// El cliente escanea el QR de su orden impresa (o abre el enlace que le llegó
+// por WhatsApp) y ve en qué va la reparación, si ya puede retirar el equipo y
+// cuánto debe pagar. SIN iniciar sesión: la credencial es el código de
+// consulta (10 caracteres aleatorios, ~50 bits), único en toda la instalación.
+// El tenant se resuelve por X-Tenant-Slug (resolverTenant, global en app.js),
+// igual que comprobantesPublicos.js.
+//
+// No se exponen datos sensibles: la cédula y el IMEI/serie salen enmascarados,
+// nunca la clave de desbloqueo, el teléfono ni el correo del cliente.
+//   GET /:codigo   datos de la orden para mostrar e imprimir
+const express = require('express');
+const prisma = require('../config/prisma');
+const taller = require('../utils/taller');
+const { normalizarOpcionesEquipos } = require('../utils/equiposOpciones');
+
+const router = express.Router();
+
+// Límite por IP: el código es largo, pero se frena cualquier intento de
+// adivinarlo por fuerza bruta.
+const intentos = new Map();
+const LIMITE = 40;
+const VENTANA_MS = 10 * 60 * 1000;
+function limite(req, res, next) {
+  const ip = req.ip || req.socket?.remoteAddress || 'desconocida';
+  const t = Date.now();
+  const r = intentos.get(ip);
+  if (!r || t > r.hasta) {
+    intentos.set(ip, { n: 1, hasta: t + VENTANA_MS });
+    if (intentos.size > 5000) for (const [k, v] of intentos) if (t > v.hasta) intentos.delete(k);
+    return next();
+  }
+  r.n += 1;
+  if (r.n > LIMITE) return res.status(429).json({ success: false, mensaje: 'Demasiadas consultas seguidas. Espere unos minutos.' });
+  return next();
+}
+
+const CODIGO_VALIDO = /^[A-Z0-9]{6,20}$/;
+
+function enmascarar(valor, visibles = 4) {
+  const s = String(valor || '');
+  if (s.length <= visibles) return s;
+  return `${'•'.repeat(Math.min(6, s.length - visibles))}${s.slice(-visibles)}`;
+}
+
+// Mensaje para el cliente según el estado (sin la jerga interna del taller).
+const ESTADO_CLIENTE = {
+  RECIBIDO: { titulo: 'Equipo recibido', texto: 'Su equipo está en el taller, en espera de revisión.' },
+  EN_DIAGNOSTICO: { titulo: 'En revisión', texto: 'El técnico está revisando su equipo para dar el diagnóstico.' },
+  ESPERA_APROBACION: { titulo: 'Esperando su aprobación', texto: 'Ya tenemos el diagnóstico y el presupuesto. Comuníquese con nosotros para aprobar la reparación.' },
+  EN_REPARACION: { titulo: 'En reparación', texto: 'Su equipo está siendo reparado.' },
+  ESPERA_REPUESTO: { titulo: 'Esperando repuesto', texto: 'Estamos esperando un repuesto para continuar con la reparación.' },
+  LISTO: { titulo: '¡Listo para retirar!', texto: 'Su equipo está listo. Puede pasar a retirarlo con esta orden.' },
+  NO_REPARADO: { titulo: 'Listo para retirar (sin reparar)', texto: 'No fue posible reparar su equipo. Puede pasar a retirarlo con esta orden.' },
+  ENTREGADO: { titulo: 'Entregado', texto: 'El equipo ya fue entregado. ¡Gracias por su confianza!' },
+  ANULADA: { titulo: 'Orden anulada', texto: 'Esta orden fue anulada. Comuníquese con nosotros si tiene dudas.' },
+};
+
+// Pasos de la línea de tiempo y el orden en que avanza una reparación.
+const PASOS = [
+  { clave: 'RECIBIDO', label: 'Recibido' },
+  { clave: 'EN_DIAGNOSTICO', label: 'Revisión' },
+  { clave: 'EN_REPARACION', label: 'Reparación' },
+  { clave: 'LISTO', label: 'Listo para retirar' },
+  { clave: 'ENTREGADO', label: 'Entregado' },
+];
+const NIVEL = {
+  RECIBIDO: 0, EN_DIAGNOSTICO: 1, ESPERA_APROBACION: 1, EN_REPARACION: 2, ESPERA_REPUESTO: 2,
+  LISTO: 3, NO_REPARADO: 3, ENTREGADO: 4,
+};
+
+function lineaDeTiempo(orden, eventos) {
+  const nivel = NIVEL[orden.estado] ?? 0;
+  // Primera vez que la orden llegó a cada paso, según el historial.
+  const fechas = { RECIBIDO: orden.recibidoEn || orden.createdAt };
+  for (const ev of eventos) {
+    const hacia = ev.detalle?.hacia || (ev.tipo === 'ENTREGA' ? 'ENTREGADO' : null);
+    const paso = hacia === 'ESPERA_APROBACION' ? 'EN_DIAGNOSTICO'
+      : hacia === 'ESPERA_REPUESTO' ? 'EN_REPARACION'
+        : hacia === 'NO_REPARADO' ? 'LISTO' : hacia;
+    if (paso && !fechas[paso]) fechas[paso] = ev.createdAt;
+  }
+  if (orden.listoEn && !fechas.LISTO) fechas.LISTO = orden.listoEn;
+  if (orden.entregadoEn) fechas.ENTREGADO = orden.entregadoEn;
+  return PASOS.map((p, i) => ({
+    clave: p.clave,
+    label: p.clave === 'LISTO' && orden.estado === 'NO_REPARADO' ? 'Listo (sin reparar)' : p.label,
+    hecho: orden.estado !== 'ANULADA' && i <= nivel,
+    actual: orden.estado !== 'ANULADA' && i === nivel,
+    fecha: i <= nivel ? (fechas[p.clave] || null) : null,
+  }));
+}
+
+router.get('/:codigo', limite, async (req, res) => {
+  try {
+    const codigo = String(req.params.codigo || '').trim().toUpperCase();
+    if (!CODIGO_VALIDO.test(codigo)) return res.status(404).json({ success: false, mensaje: 'No encontramos una orden con ese código.' });
+    const db = req.prisma || prisma;
+    const orden = await db.ordenes_servicio.findUnique({
+      where: { codigoConsulta: codigo },
+      select: {
+        id: true, empresaId: true, equipoId: true, numero: true, tipo: true, estado: true, fallaReportada: true, diagnostico: true,
+        accesoriosRecibidos: true, estadoFisico: true, presupuesto: true, aprobado: true, items: true,
+        recibidoEn: true, createdAt: true, fechaPromesa: true, listoEn: true, entregadoEn: true, garantiaServicioDias: true,
+        tecnicoId: true, recibidoPorId: true,
+        cliente: { select: { razonSocial: true, identificacion: true } },
+        equipo: {
+          select: {
+            marca: true, modelo: true, identificadorPrincipal: true, identificadores: true,
+            tipo: { select: { nombre: true } },
+          },
+        },
+      },
+    });
+    if (!orden) return res.status(404).json({ success: false, mensaje: 'No encontramos una orden con ese código.' });
+
+    const [config, empresa, cfgSri, eventos, usuarios] = await Promise.all([
+      db.configuracion_sistema.findFirst({ where: { empresaId: orden.empresaId }, select: { equiposHabilitado: true, equiposOpciones: true } }),
+      db.empresas.findUnique({
+        where: { id: orden.empresaId },
+        select: { ruc: true, razonSocial: true, nombreComercial: true, direccion: true, telefono: true, email: true },
+      }),
+      db.configuracion_sri.findFirst({ where: { empresaId: orden.empresaId }, select: { nombreComercial: true, logoUrl: true } }),
+      db.equipos_eventos.findMany({
+        where: {
+          empresaId: orden.empresaId,
+          equipoId: orden.equipoId,
+          createdAt: { gte: orden.createdAt },
+          tipo: { in: ['REPARACION', 'REPARACION_LISTA', 'CAMBIO_ESTADO_TALLER', 'NO_REPARADO', 'ENTREGA'] },
+        },
+        select: { tipo: true, detalle: true, createdAt: true, documentoTipo: true, documentoId: true },
+        orderBy: { createdAt: 'asc' },
+        take: 200,
+      }),
+      db.usuarios.findMany({ where: { id: { in: [orden.tecnicoId, orden.recibidoPorId].filter(Boolean) } }, select: { id: true, nombre: true } }),
+    ]);
+    const opciones = normalizarOpcionesEquipos(config?.equiposOpciones);
+    if (!config?.equiposHabilitado || opciones.consultaPublicaHabilitada === false) {
+      return res.status(404).json({ success: false, mensaje: 'La consulta en línea no está disponible para este negocio.' });
+    }
+
+    // Solo los eventos de ESTA orden (el equipo pudo tener otras antes).
+    const propios = eventos.filter((ev) => (ev.documentoTipo === 'ORDEN_SERVICIO' ? ev.documentoId === orden.id : ev.detalle?.numero === orden.numero));
+    const items = Array.isArray(orden.items) ? orden.items : [];
+    const totales = taller.totalesOrden(items);
+    const nombre = Object.fromEntries(usuarios.map((u) => [u.id, u.nombre]));
+    const diagnosticoVisible = (NIVEL[orden.estado] ?? 0) >= 1 && orden.estado !== 'ANULADA';
+    const puedeRetirar = ['LISTO', 'NO_REPARADO'].includes(orden.estado);
+    const garantiaHasta = orden.entregadoEn && orden.garantiaServicioDias
+      ? new Date(new Date(orden.entregadoEn).getTime() + orden.garantiaServicioDias * 86400000)
+      : null;
+
+    res.json({
+      success: true,
+      data: {
+        empresa: {
+          nombre: cfgSri?.nombreComercial || empresa?.nombreComercial || empresa?.razonSocial || '',
+          razonSocial: empresa?.razonSocial || '',
+          ruc: empresa?.ruc || '',
+          direccion: empresa?.direccion || '',
+          telefono: empresa?.telefono || '',
+          whatsapp: opciones.whatsappEmpresa || '',
+          logoUrl: cfgSri?.logoUrl || null,
+        },
+        orden: {
+          numero: orden.numero,
+          codigoConsulta: codigo,
+          tipo: orden.tipo,
+          estado: orden.estado,
+          ...(ESTADO_CLIENTE[orden.estado] || { titulo: orden.estado, texto: '' }),
+          recibidoEn: orden.recibidoEn || orden.createdAt,
+          fechaPromesa: orden.fechaPromesa,
+          listoEn: orden.listoEn,
+          entregadoEn: orden.entregadoEn,
+          fallaReportada: orden.fallaReportada,
+          diagnostico: diagnosticoVisible ? (orden.diagnostico || null) : null,
+          accesoriosRecibidos: orden.accesoriosRecibidos,
+          estadoFisico: orden.estadoFisico,
+          presupuesto: orden.presupuesto !== null ? Number(orden.presupuesto) : null,
+          aprobado: orden.aprobado,
+          // El valor a pagar solo cuando ya está listo (antes puede cambiar).
+          total: puedeRetirar || orden.estado === 'ENTREGADO' ? totales.total : null,
+          puedeRetirar,
+          diasAbandono: opciones.diasAbandono,
+          retirarAntesDe: puedeRetirar && orden.listoEn
+            ? new Date(new Date(orden.listoEn).getTime() + opciones.diasAbandono * 86400000)
+            : null,
+          garantiaServicioDias: orden.garantiaServicioDias,
+          garantiaHasta,
+          tecnicoNombre: nombre[orden.tecnicoId] || null,
+          recibidoPorNombre: nombre[orden.recibidoPorId] || null,
+        },
+        cliente: {
+          nombre: orden.cliente?.razonSocial || '',
+          identificacion: enmascarar(orden.cliente?.identificacion),
+        },
+        equipo: {
+          tipo: orden.equipo?.tipo?.nombre || '',
+          marca: orden.equipo?.marca || '',
+          modelo: orden.equipo?.modelo || '',
+          identificador: enmascarar(orden.equipo?.identificadorPrincipal),
+          sinSerie: Boolean(orden.equipo?.identificadores?.interno && Object.keys(orden.equipo.identificadores).length === 1),
+        },
+        pasos: lineaDeTiempo(orden, propios),
+        terminos: String(opciones.terminosRecepcion || '').split('\n').map((l) => l.trim()).filter(Boolean),
+      },
+    });
+  } catch (error) {
+    console.error('GET /consulta-orden/:codigo:', error);
+    res.status(500).json({ success: false, mensaje: 'No se pudo consultar la orden. Intente más tarde.' });
+  }
+});
+
+module.exports = router;
+module.exports._interno = { enmascarar, lineaDeTiempo, ESTADO_CLIENTE };

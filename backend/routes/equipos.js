@@ -628,7 +628,10 @@ router.put('/:id', autorizarPermiso(P_REG_CLIENTE), async (req, res) => {
       const data = {};
       const cambios = {};
       if (body.identificadores !== undefined) {
-        const { principal, lista, valores } = eq.validarIdentificadores(actual.tipo, body.identificadores);
+        // Equipo de cliente sin serie (fase 5): se conserva su código interno
+        // (con él se lo busca) y la serie pasa a ser opcional.
+        const codigoInterno = actual.identificadores?.[eq.CLAVE_CODIGO_INTERNO] || null;
+        const { principal, lista, valores } = eq.validarIdentificadores(actual.tipo, body.identificadores, { codigoInterno });
         await eq.verificarIdentificadoresLibres(tx, empresaId, lista, id);
         await tx.equipos_identificadores.deleteMany({ where: { equipoId: id } });
         await tx.equipos_identificadores.createMany({

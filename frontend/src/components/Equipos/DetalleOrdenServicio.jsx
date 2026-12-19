@@ -13,7 +13,7 @@ import FotosOrden from './FotosOrden';
 import { urlFoto } from './fotosApi';
 import {
   ESTADOS_ORDEN, TIPOS_ORDEN, TIPOS_EVENTO, MOTIVOS_WHATSAPP, descripcionEquipo, identificadoresTexto, fecha, dinero,
-  imprimirComprobanteRecepcion, imprimirInformeGarantia, mensajeWhatsApp, enlaceWhatsAppTexto,
+  imprimirComprobanteRecepcion, imprimirInformeGarantia, mensajeWhatsApp, enlaceWhatsAppTexto, urlConsultaOrden,
 } from './equiposUtils';
 import './Equipos.css';
 
@@ -180,6 +180,17 @@ export default function DetalleOrdenServicio() {
   const [clave, setClave] = useState(null);
   const [historial, setHistorial] = useState([]);
   const [fotos, setFotos] = useState([]);
+  // QR de la página pública del estado (fase 5): se pide al cargar para que
+  // «Imprimir» abra la ventana sin esperar (si no, el navegador la bloquea).
+  const [qrConsulta, setQrConsulta] = useState(null);
+  const codigoConsulta = orden?.consultaPublica ? orden.codigoConsulta : null;
+  useEffect(() => {
+    if (!codigoConsulta) { setQrConsulta(null); return; }
+    const url = urlConsultaOrden(codigoConsulta);
+    api.post(`/servicio-tecnico/ordenes/${id}/qr-consulta`, { url })
+      .then((r) => setQrConsulta(r.data.data))
+      .catch(() => setQrConsulta(null));
+  }, [id, codigoConsulta]);
 
   const formDesde = (o) => ({
     diagnostico: o.diagnostico || '',
@@ -329,8 +340,10 @@ export default function DetalleOrdenServicio() {
     }
   };
 
+  // Los mensajes llevan el enlace a la página pública del estado.
+  const ordenWa = { ...orden, urlConsulta: codigoConsulta ? urlConsultaOrden(codigoConsulta) : '' };
   const abrirWhatsApp = (motivo = motivoSugerido(orden.estado)) => {
-    setDatosModal({ motivo, extra: '', texto: mensajeWhatsApp(orden, motivo, '') });
+    setDatosModal({ motivo, extra: '', texto: mensajeWhatsApp(ordenWa, motivo, '') });
     setModal('whatsapp');
   };
   const enviarWhatsApp = async () => {
@@ -344,7 +357,15 @@ export default function DetalleOrdenServicio() {
     setModal(null);
   };
 
-  const imprimir = () => { if (!imprimirComprobanteRecepcion(orden)) toast.error('El navegador bloqueó la ventana de impresión'); };
+  const imprimir = () => { if (!imprimirComprobanteRecepcion(orden, qrConsulta)) toast.error('El navegador bloqueó la ventana de impresión'); };
+  const copiarEnlace = async () => {
+    try {
+      await navigator.clipboard.writeText(ordenWa.urlConsulta);
+      toast.success('Enlace copiado');
+    } catch {
+      toast.error('No se pudo copiar el enlace');
+    }
+  };
 
   const informeGarantia = async () => {
     const t = toast.loading('Preparando el informe con las fotos…');
@@ -377,6 +398,12 @@ export default function DetalleOrdenServicio() {
         <div className="eqp-acciones">
           <button type="button" className="btn-secondary" onClick={imprimir}>🖨️ Imprimir orden</button>
           <button type="button" className="btn-secondary" onClick={() => abrirWhatsApp()}>💬 WhatsApp al cliente</button>
+          {ordenWa.urlConsulta && (
+            <>
+              <a className="btn-secondary" href={ordenWa.urlConsulta} target="_blank" rel="noopener noreferrer" title="La página que ve el cliente al escanear el QR">🔗 Página del cliente</a>
+              <button type="button" className="btn-secondary" onClick={copiarEnlace} title="Copiar el enlace de consulta">📋</button>
+            </>
+          )}
           {orden.tipo === 'GARANTIA' && <button type="button" className="btn-secondary" onClick={informeGarantia}>📄 Informe de garantía (proveedor)</button>}
         </div>
       </div>
@@ -553,10 +580,15 @@ export default function DetalleOrdenServicio() {
 
       {modal === 'imprimir' && (
         <Modal titulo={`Orden N.° ${orden.numero} registrada`} aceptar="🖨️ Imprimir orden" onCerrar={() => setModal(null)} onAceptar={() => { imprimir(); setModal(null); }}>
-          <p>Imprima la orden (dos copias: cliente y taller) para que el cliente la firme.</p>
+          <p>Imprima la orden (dos copias: cliente y taller) para que el cliente la firme.{qrConsulta ? ' La copia del cliente lleva un QR para que consulte el estado de su reparación.' : ''}</p>
+          {orden.equipo?.identificadores?.interno && (
+            <div className="eqp-aviso info">
+              Equipo sin número de serie: su código interno es <strong className="eqp-mono">{orden.equipo.identificadores.interno}</strong>. Anótelo en el equipo (o pegue una etiqueta) para encontrarlo la próxima vez.
+            </div>
+          )}
           <p className="eqp-muted">Puede agregar fotos del equipo desde el celular en la sección «Fotos del equipo».</p>
           {orden.cliente?.telefono && (
-            <button type="button" className="btn-secondary" onClick={() => abrirWhatsApp('recibido')}>💬 Enviar confirmación por WhatsApp</button>
+            <button type="button" className="btn-secondary" onClick={() => abrirWhatsApp('recibido')}>💬 Enviar la orden por WhatsApp</button>
           )}
         </Modal>
       )}
@@ -564,14 +596,14 @@ export default function DetalleOrdenServicio() {
         <Modal titulo="Aviso por WhatsApp" aceptar="💬 Abrir WhatsApp" onCerrar={() => setModal(null)} onAceptar={enviarWhatsApp} deshabilitado={!datosModal.texto?.trim() || !orden.cliente?.telefono}>
           {!orden.cliente?.telefono && <div className="eqp-aviso">El cliente no tiene teléfono registrado.</div>}
           <label className="eqp-campo"><span>Motivo</span>
-            <select value={datosModal.motivo} onChange={(e) => setDatosModal({ ...datosModal, motivo: e.target.value, texto: mensajeWhatsApp(orden, e.target.value, datosModal.extra) })}>
+            <select value={datosModal.motivo} onChange={(e) => setDatosModal({ ...datosModal, motivo: e.target.value, texto: mensajeWhatsApp(ordenWa, e.target.value, datosModal.extra) })}>
               {Object.entries(MOTIVOS_WHATSAPP).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
             </select>
           </label>
           {['hallazgo', 'repuesto', 'libre'].includes(datosModal.motivo) && (
             <label className="eqp-campo" style={{ marginTop: 10 }}>
               <span>{datosModal.motivo === 'hallazgo' ? '¿Qué se encontró al revisar?' : datosModal.motivo === 'repuesto' ? 'Repuesto que se espera' : 'Mensaje'}</span>
-              <input value={datosModal.extra} onChange={(e) => setDatosModal({ ...datosModal, extra: e.target.value, texto: mensajeWhatsApp(orden, datosModal.motivo, e.target.value) })}
+              <input value={datosModal.extra} onChange={(e) => setDatosModal({ ...datosModal, extra: e.target.value, texto: mensajeWhatsApp(ordenWa, datosModal.motivo, e.target.value) })}
                 placeholder={datosModal.motivo === 'hallazgo' ? 'Ej. el equipo tiene humedad en la placa, que el cliente no mencionó' : ''} />
             </label>
           )}

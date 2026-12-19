@@ -1,0 +1,66 @@
+/* Página pública del estado de la orden de servicio (fase 5) — pensada para el celular */
+.eop-pagina { max-width: 720px; margin: 0 auto; padding: 16px; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #0f172a; background: #f8fafc; min-height: 100vh; box-sizing: border-box; }
+.eop-tarjeta { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; margin-bottom: 14px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); }
+.eop-centro { text-align: center; margin-top: 15vh; }
+.eop-tarjeta h1 { font-size: 20px; margin: 0 0 8px; }
+.eop-tarjeta h3 { font-size: 15px; margin: 0 0 10px; color: #1e3a8a; }
+.eop-pagina button, .eop-pagina a.sec, .eop-acciones a { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: none; border-radius: 8px; padding: 10px 14px; font-size: 14px; font-weight: 600; cursor: pointer; background: #1e3a8a; color: #fff; text-decoration: none; }
+.eop-pagina .sec { background: #e2e8f0; color: #0f172a; }
+.eop-pagina button:disabled { opacity: 0.6; cursor: default; }
+
+.eop-buscar { margin-top: 12vh; display: grid; gap: 10px; }
+.eop-buscar input { font-size: 18px; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; text-transform: uppercase; font-family: ui-monospace, monospace; letter-spacing: 1px; }
+
+.eop-empresa { display: flex; gap: 12px; align-items: center; margin-bottom: 14px; }
+.eop-empresa h1 { font-size: 19px; margin: 0; color: #1e3a8a; }
+.eop-logo { max-width: 72px; max-height: 56px; object-fit: contain; }
+.eop-sub { font-size: 12px; color: #475569; }
+
+.eop-estado { border-left: 6px solid #2563eb; }
+.eop-estado.listo { border-left-color: #16a34a; background: #f0fdf4; }
+.eop-estado.entregado { border-left-color: #64748b; }
+.eop-estado.anulada { border-left-color: #dc2626; background: #fef2f2; }
+.eop-estado.espera { border-left-color: #d97706; background: #fffbeb; }
+.eop-estado h2 { font-size: 24px; margin: 4px 0 6px; }
+.eop-estado p { margin: 0; color: #334155; }
+.eop-num { font-size: 12px; color: #64748b; font-weight: 600; text-transform: uppercase; letter-spacing: 0.3px; }
+.eop-retiro { margin-top: 10px; font-size: 15px; display: grid; gap: 2px; }
+
+.eop-pasos { list-style: none; padding: 0; margin: 0 0 14px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.eop-pasos li { display: flex; flex-direction: column; align-items: center; text-align: center; position: relative; font-size: 12px; color: #94a3b8; }
+.eop-pasos li::before { content: ''; position: absolute; top: 13px; left: -50%; width: 100%; height: 3px; background: #e2e8f0; z-index: 0; }
+.eop-pasos li:first-child::before { display: none; }
+.eop-pasos li.hecho::before { background: #16a34a; }
+.eop-punto { width: 28px; height: 28px; border-radius: 50%; background: #e2e8f0; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; z-index: 1; }
+.eop-pasos li.hecho .eop-punto { background: #16a34a; }
+.eop-pasos li.actual .eop-punto { box-shadow: 0 0 0 4px #bbf7d0; }
+.eop-pasos li.hecho { color: #0f172a; }
+.eop-paso-txt { display: flex; flex-direction: column; margin-top: 4px; }
+.eop-paso-txt small { font-size: 10.5px; color: #64748b; }
+
+.eop-acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+
+.eop-datos { width: 100%; border-collapse: collapse; font-size: 14px; }
+.eop-datos th { text-align: left; width: 38%; color: #475569; font-weight: 600; padding: 6px 8px 6px 0; vertical-align: top; }
+.eop-datos td { padding: 6px 0; border-bottom: 1px solid #f1f5f9; }
+.eop-mono { font-family: ui-monospace, monospace; letter-spacing: 1px; }
+.eop-nota { font-size: 12px; border: 1px solid #1e3a8a; padding: 6px 8px; border-radius: 6px; margin: 12px 0 0; }
+.eop-terminos { font-size: 11.5px; color: #334155; padding-left: 18px; margin: 10px 0 0; }
+.eop-pie { text-align: center; font-size: 11px; color: #94a3b8; padding: 8px 0 20px; }
+
+.solo-impresion { display: none; }
+.eop-firmas { justify-content: space-between; gap: 24px; margin-top: 40px; }
+.eop-firmas div { flex: 1; border-top: 1px solid #333; padding-top: 4px; text-align: center; font-size: 12px; }
+
+@media (max-width: 480px) {
+  .eop-estado h2 { font-size: 21px; }
+  .eop-pasos li { font-size: 10.5px; }
+  .eop-acciones > * { flex: 1 1 100%; }
+}
+
+@media print {
+  .eop-pagina { background: #fff; padding: 0; max-width: none; }
+  .eop-acciones, .eop-pie { display: none; }
+  .eop-tarjeta { box-shadow: none; border-color: #cbd5e1; break-inside: avoid; }
+  .solo-impresion { display: flex; }
+}

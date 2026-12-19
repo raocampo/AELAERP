@@ -4,6 +4,9 @@ Este directorio concentra la documentacion funcional y tecnica principal del pro
 
 ## Indice
 
+- `pendientes-2026-12-19-equipos-fase5-qr-reportes.md`
+  - fase 5 del módulo Equipos: QR en la orden impresa con página pública del estado de la reparación (imprimible), orden de ingreso por WhatsApp con enlace, equipos de servicio sin número de serie (código interno SS-…)
+  - mantenimiento preventivo agendado al entregar con recordatorio por WhatsApp; reportes (stock, antigüedad, cuadre, margen, garantías, órdenes, trade-in) en Excel y PDF
 - `pendientes-2026-12-18-tradein-reacondicionamiento.md`
   - fase 4 del módulo Equipos: trade-in (revisión, verificación de robo, declaración, acta PDF, equipo usado al stock, saldo a favor aplicado en la factura como forma de pago 15, liquidación de compra si no tiene RUC)
   - reacondicionamiento con costo acumulado (repuestos del inventario y servicios); supuestos tributarios a validar con el contador
@@ -24,7 +27,7 @@ Este directorio concentra la documentacion funcional y tecnica principal del pro
   - Agente de impresión: impresora de red (IP privada) desde cualquier equipo web o app; impresión directa desde la app (módulo nativo aela-impresora-red)
 - `plan-2026-12-17-app-movil-terminales.md` (PLAN, sin implementar)
   - app móvil en terminales Sunmi V2s/V3, Zebra TC22/TC27 y PAX A920Pro: capa de terminal (impresora interna, Bluetooth, red directa, PDF), lectores (Sunmi, DataWedge, cámara), configuración por equipo
-- `plan-2026-12-17-modulo-equipos-servicio-tecnico.md` (PLAN; fases 0 a 4 implementadas el 2026-12-18)
+- `plan-2026-12-17-modulo-equipos-servicio-tecnico.md` (PLAN; fases 0 a 4 implementadas el 2026-12-18 y fase 5 el 2026-12-19)
   - módulo genérico por serie/IMEI activable por cliente: tipos de equipo, compras/ventas con serie, taller (mantenimiento y reparación), garantías, trade-in, reacondicionamiento, trazabilidad
 - `pendientes-2026-12-17-contacto-correo-precios.md`
   - POST /api/contacto: el formulario "Solicita tu demo" llega por correo a ventas (Responder a = visitante), con campo trampa y límites

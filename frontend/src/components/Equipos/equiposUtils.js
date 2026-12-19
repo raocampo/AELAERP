@@ -61,6 +61,7 @@ export const TIPOS_EVENTO = {
   REPUESTO_ENTREGADO: 'Repuesto entregado por bodega',
   REPUESTO_DEVUELTO: 'Repuesto devuelto a bodega',
   TRADE_IN: 'Recibido en parte de pago (trade-in)',
+  MANTENIMIENTO_AGENDADO: 'Mantenimiento preventivo agendado',
   TRADE_IN_ANULADO: 'Trade-in anulado (sale del stock)',
   REACOND_INICIO: 'Pasa a reacondicionamiento',
   REACOND_COSTO: 'Costo de reacondicionamiento',
@@ -84,10 +85,16 @@ export function descripcionEquipo(eq) {
   return partes || eq.tipo?.nombre || 'Equipo';
 }
 
+// Equipo de cliente sin número de serie (fase 5): código interno SS-… generado
+// por AELA al recibirlo.
+export const CLAVE_CODIGO_INTERNO = 'interno';
+
 export function identificadoresTexto(eq) {
   const ids = eq?.identificadores && typeof eq.identificadores === 'object' ? eq.identificadores : {};
   const defs = Array.isArray(eq?.tipo?.identificadores) ? eq.tipo.identificadores : [];
-  const etiqueta = (clave) => defs.find((d) => d.clave === clave)?.etiqueta || clave.toUpperCase();
+  const etiqueta = (clave) => (clave === CLAVE_CODIGO_INTERNO
+    ? 'Código interno (sin serie)'
+    : defs.find((d) => d.clave === clave)?.etiqueta || clave.toUpperCase());
   const lista = Object.entries(ids).map(([k, v]) => `${etiqueta(k)}: ${v}`);
   return lista.length ? lista.join(' · ') : (eq?.identificadorPrincipal || '');
 }
@@ -166,6 +173,17 @@ export function combinarFechaHora(fechaTxt, horaTxt) {
   return Number.isNaN(d.getTime()) ? null : d.toISOString();
 }
 
+// ─── Consulta pública del estado de la orden (fase 5) ───────────────────────
+
+// Enlace que va en el QR de la orden impresa y en el WhatsApp. Lleva el slug
+// del tenant si la instalación es multiempresa (igual que el menú y los
+// comprobantes públicos).
+export function urlConsultaOrden(codigo, origen = typeof window !== 'undefined' ? window.location.origin : '', slug = null) {
+  if (!codigo) return '';
+  const s = slug ?? (typeof localStorage !== 'undefined' ? localStorage.getItem('aela_tenant_slug') : null);
+  return `${origen}/estado-orden/${s ? `${encodeURIComponent(s)}/` : ''}${encodeURIComponent(codigo)}`;
+}
+
 // ─── WhatsApp ────────────────────────────────────────────────────────────────
 
 // Número para wa.me: 0991234567 → 593991234567.
@@ -179,7 +197,7 @@ export function numeroWhatsApp(telefono) {
 }
 
 export const MOTIVOS_WHATSAPP = {
-  recibido: 'Equipo recibido',
+  recibido: 'Orden de ingreso (equipo recibido)',
   hallazgo: 'Hallazgo en la revisión',
   presupuesto: 'Presupuesto',
   repuesto: 'Espera de repuesto',
@@ -187,7 +205,34 @@ export const MOTIVOS_WHATSAPP = {
   libre: 'Mensaje libre',
 };
 
+// Orden de ingreso completa, para enviarla por WhatsApp al recibir el equipo.
+function resumenOrdenIngreso(orden) {
+  const eq = orden.equipo || {};
+  const equipoTxt = [eq.tipo?.nombre, descripcionEquipo(eq)].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).join(' — ');
+  return [
+    `*Orden de servicio N.° ${String(orden.numero).padStart(9, '0')}*`,
+    `• Recibido: ${fecha(orden.recibidoEn || orden.createdAt, true)}`,
+    `• Equipo: ${equipoTxt}`,
+    `• ${identificadoresTexto(eq) || 'Sin serie'}`,
+    `• Motivo: ${orden.fallaReportada || '—'}`,
+    `• Accesorios: ${orden.accesoriosRecibidos || 'Ninguno'}`,
+    orden.estadoFisico ? `• Estado físico: ${orden.estadoFisico}` : null,
+    orden.fechaPromesa ? `• Entrega estimada: ${fecha(orden.fechaPromesa, true)}` : null,
+    orden.presupuesto ? `• Valor estimado: ${dinero(orden.presupuesto)}` : null,
+    `• Código de consulta: ${orden.codigoConsulta || '—'}`,
+  ].filter(Boolean).join('\n');
+}
+
+// `orden.urlConsulta`: enlace a la página pública del estado (si está activa).
 export function mensajeWhatsApp(orden, motivo, extra = '') {
+  const texto = mensajeWhatsAppBase(orden, motivo, extra);
+  if (!orden.urlConsulta || motivo === 'libre') return texto;
+  return motivo === 'recibido'
+    ? `${texto}\n\nVea el estado de su reparación y su orden (para imprimir) aquí:\n${orden.urlConsulta}`
+    : `${texto}\n\nEstado de su orden: ${orden.urlConsulta}`;
+}
+
+function mensajeWhatsAppBase(orden, motivo, extra = '') {
   const nombre = (orden.cliente?.razonSocial || '').split(' ')[0] || '';
   const equipo = descripcionEquipo(orden.equipo);
   const negocio = orden.empresa?.nombreComercial || orden.empresa?.razonSocial || '';
@@ -206,8 +251,15 @@ export function mensajeWhatsApp(orden, motivo, extra = '') {
     case 'libre':
       return detalle ? `${saludo} ${detalle}` : saludo;
     default:
-      return `${saludo} Recibimos ${ref}. Código de consulta: ${orden.codigoConsulta || '—'}. Le avisaremos cuando tengamos el diagnóstico.`;
+      return `${saludo} Recibimos su equipo. Le avisaremos cuando tengamos el diagnóstico.\n\n${resumenOrdenIngreso(orden)}`;
   }
+}
+
+// Recordatorio de mantenimiento preventivo (fase 5).
+export function mensajeMantenimiento(equipo, negocio) {
+  const nombre = (equipo.cliente?.razonSocial || '').split(' ')[0] || '';
+  const cuando = new Date(equipo.proximoMantenimiento) < new Date() ? 'ya le corresponde' : `le corresponde el ${fecha(equipo.proximoMantenimiento)}`;
+  return `Hola ${nombre}, le saluda ${negocio}. Le recordamos que a su ${descripcionEquipo(equipo)} ${cuando} el mantenimiento preventivo. ¿Desea agendar una cita? Quedamos atentos.`;
 }
 
 export function enlaceWhatsAppTexto(telefono, texto) {
@@ -245,6 +297,11 @@ const ESTILO_IMPRESION = `
     .terminos { font-size: 10px; color: #333; margin: 8px 0 0; padding-left: 16px; }
     .firmas { display: flex; justify-content: space-between; margin-top: 36px; gap: 24px; }
     .firmas div { flex: 1; border-top: 1px solid #333; padding-top: 4px; text-align: center; }
+    .cuerpo { display: flex; gap: 10px; align-items: stretch; }
+    .cuerpo table { flex: 1; }
+    .qr { width: 128px; flex: none; margin-top: 6px; border: 1px solid #c7d2fe; padding: 6px; text-align: center; font-size: 9.5px; color: #1e3a8a; display: flex; flex-direction: column; justify-content: center; }
+    .qr img { width: 112px; height: 112px; display: block; margin: 0 auto 4px; }
+    .qr .cod { font-size: 10px; color: #111; margin-top: 3px; word-break: break-all; }
     .fotos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
     .fotos figure { margin: 0; border: 1px solid #ccc; padding: 4px; page-break-inside: avoid; }
     .fotos img { width: 100%; height: 180px; object-fit: contain; background: #f8f8f8; }
@@ -265,7 +322,9 @@ function encabezadoEmpresa(emp, whatsapp) {
 // el diálogo de impresión del navegador). Dos copias: cliente y taller.
 // Mismos datos que la orden de mantenimiento en papel: fecha, nombre, cédula,
 // teléfono, equipo, serie, motivo, técnico, costo del servicio y del hardware.
-export function imprimirComprobanteRecepcion(orden) {
+// `qr` (fase 5): { qr: dataURL, url } de la página pública del estado; va a
+// la derecha de los datos en la copia del cliente.
+export function imprimirComprobanteRecepcion(orden, qr = null) {
   const emp = orden.empresa || {};
   const cli = orden.cliente || {};
   const eq = orden.equipo || {};
@@ -273,7 +332,13 @@ export function imprimirComprobanteRecepcion(orden) {
   const terminos = String(orden.terminosRecepcion || '').split('\n').filter((l) => l.trim());
   const equipoTxt = [eq.tipo?.nombre, descripcionEquipo(eq)].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).join(' — ');
   const valor = (n) => (Number(n) > 0 ? dinero(n) : '');
-  const copia = (titulo) => `
+  const bloqueQr = qr?.qr ? `
+        <aside class="qr">
+          <img src="${esc(qr.qr)}" alt="QR">
+          <div><b>Escanee para ver el estado de su reparación</b></div>
+          <div class="cod">${esc(orden.codigoConsulta || '')}</div>
+        </aside>` : '';
+  const copia = (titulo, conQr = false) => `
     <section class="copia">
       <header>
         ${encabezadoEmpresa(emp, orden.whatsappEmpresa)}
@@ -284,6 +349,7 @@ export function imprimirComprobanteRecepcion(orden) {
         </div>
       </header>
       <p class="titulo-copia">${esc(titulo)} · ${esc(TIPOS_ORDEN[orden.tipo] || orden.tipo)}</p>
+      <div class="cuerpo">
       <table>
         <tr><th>Fecha y hora</th><td>${esc(fecha(orden.recibidoEn || orden.createdAt, true))}</td><th>Entrega estimada</th><td>${esc(orden.fechaPromesa ? fecha(orden.fechaPromesa, true) : '')}</td></tr>
         <tr><th>Nombre</th><td colspan="3">${esc(cli.razonSocial)}</td></tr>
@@ -296,13 +362,14 @@ export function imprimirComprobanteRecepcion(orden) {
         <tr><th>Técnico</th><td colspan="3">${esc(orden.tecnicoNombre || '')}</td></tr>
         <tr><th>Costo servicio</th><td>${esc(valor(t.manoObra))}</td><th>Costo hardware</th><td>${esc(valor(t.repuestos))}</td></tr>
         ${orden.presupuesto ? `<tr><th>Valor estimado</th><td colspan="3">${esc(dinero(orden.presupuesto))}</td></tr>` : ''}
-      </table>
+      </table>${conQr ? bloqueQr : ''}
+      </div>
       ${orden.diasAbandono ? `<div class="nota"><b>NOTA:</b> Pasados ${esc(orden.diasAbandono)} días de permanencia del equipo en el departamento técnico después del aviso de "listo", la empresa no se responsabiliza.</div>` : ''}
       ${terminos.length ? `<ol class="terminos">${terminos.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}
       <div class="firmas"><div>Firma del cliente</div><div>Recibido por: ${esc(orden.recibidoPorNombre || '')}</div></div>
     </section>`;
   const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Orden ${esc(orden.numero)}</title>
-  <style>${ESTILO_IMPRESION}</style></head><body>${copia('Copia del cliente')}${copia('Copia del taller')}
+  <style>${ESTILO_IMPRESION}</style></head><body>${copia('Copia del cliente', true)}${copia('Copia del taller')}
   <script>window.onload = () => { window.print(); };</script></body></html>`;
   return abrirImpresion(html);
 }

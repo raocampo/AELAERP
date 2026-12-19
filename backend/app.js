@@ -110,6 +110,7 @@ app.use('/api/herramientas', require('./routes/herramientasPublicas'));
 app.use('/api/contacto', require('./routes/contactoPublico'));
 app.use('/api/lector-remoto', require('./routes/lectorRemoto')); // celular como lector de códigos
 app.use('/api/taller-celular', require('./routes/tallerCelular')); // fotos del taller desde el celular
+app.use('/api/consulta-orden', require('./routes/consultaOrden')); // estado público de la orden de servicio (QR)
 app.use('/api/mcp', require('./routes/mcp')); // asistentes de IA (MCP, solo lectura)
 app.use('/api/auth', authRoutes);
 app.use('/api/usuarios', usuariosRoutes);
@@ -133,6 +134,7 @@ app.use('/api/mesas', mesasRoutes);
 app.use('/api/equipos', equiposRoutes);                    // Equipos y Servicio Técnico (opcional)
 app.use('/api/servicio-tecnico', servicioTecnicoRoutes);
 app.use('/api/trade-in', require('./routes/equiposTradeIn'));  // Equipos fase 4: trade-in
+app.use('/api/equipos-reportes', require('./routes/equiposReportes'));  // Equipos fase 5: reportes
 app.use('/api/menu-publico', menuPublicoRoutes);
 app.use('/api/comprobantes-publicos', comprobantesPublicosRoutes);
 app.use('/api/retenciones', soloPro, retencionesRoutes);

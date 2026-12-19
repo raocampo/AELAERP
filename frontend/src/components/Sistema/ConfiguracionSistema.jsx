@@ -83,6 +83,8 @@ const FORM_INICIAL = {
     terminosRecepcion: '',
     textoGarantiaFactura: '',
     whatsappEmpresa: '',
+    consultaPublicaHabilitada: true,
+    mesesMantenimientoPreventivo: 6,
   },
 };
 
@@ -511,6 +513,10 @@ export default function ConfiguracionSistema() {
                 <input type="checkbox" checked={opcEquipos.pedirClaveDesbloqueo} onChange={(e) => actualizarEquipos('pedirClaveDesbloqueo', e.target.checked)} />
                 <span>Pedir la clave o patrón de desbloqueo al recibir (se guarda cifrada y se borra al entregar)</span>
               </label>
+              <label className="syscfg-check">
+                <input type="checkbox" checked={opcEquipos.consultaPublicaHabilitada !== false} onChange={(e) => actualizarEquipos('consultaPublicaHabilitada', e.target.checked)} />
+                <span>Consulta en línea: la orden impresa lleva un QR (y el WhatsApp un enlace) para que el cliente vea el estado de su reparación sin llamar</span>
+              </label>
               <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
                 <label className="syscfg-field" style={{ maxWidth: 220 }}>
                   <span>Garantía del servicio (días)</span>
@@ -521,6 +527,12 @@ export default function ConfiguracionSistema() {
                   <span>Equipo abandonado después de (días)</span>
                   <input type="number" min="1" max="3650" value={opcEquipos.diasAbandono}
                     onChange={(e) => actualizarEquipos('diasAbandono', parseInt(e.target.value, 10) || 1)} />
+                </label>
+                <label className="syscfg-field" style={{ maxWidth: 260 }}>
+                  <span>Próximo mantenimiento preventivo (meses)</span>
+                  <input type="number" min="0" max="60" value={opcEquipos.mesesMantenimientoPreventivo ?? 6}
+                    onChange={(e) => actualizarEquipos('mesesMantenimientoPreventivo', Math.max(0, parseInt(e.target.value, 10) || 0))} />
+                  <small>Al entregar una orden de Mantenimiento se agenda el siguiente. 0 = no agendar.</small>
                 </label>
                 <label className="syscfg-field" style={{ maxWidth: 260 }}>
                   <span>WhatsApp de la empresa</span>

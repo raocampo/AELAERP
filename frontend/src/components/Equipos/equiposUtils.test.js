@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   fallasComunes, componerTexto, numeroWhatsApp, mensajeWhatsApp, enlaceWhatsAppTexto, combinarFechaHora, sumarDiasISO,
+  urlConsultaOrden, identificadoresTexto, mensajeMantenimiento,
 } from './equiposUtils';
 
 describe('recepción del taller', () => {
@@ -42,5 +43,36 @@ describe('WhatsApp', () => {
     expect(t).toContain('Hola JUAN, le saluda Sisconet.');
     expect(t).toContain('humedad en la placa');
     expect(enlaceWhatsAppTexto(orden.cliente.telefono, t)).toMatch(/^https:\/\/wa\.me\/593991091622\?text=/);
+  });
+});
+
+describe('fase 5: orden por WhatsApp, consulta pública y mantenimiento', () => {
+  const orden = {
+    numero: 1, codigoConsulta: 'SJSYGQ9DGE', fallaReportada: 'No enciende', presupuesto: 17, recibidoEn: '2026-12-18T23:06:00Z',
+    cliente: { razonSocial: 'JHON ELIZALDE' }, empresa: { nombreComercial: 'Taller X' },
+    equipo: { marca: 'Dell', modelo: '1234', identificadores: { interno: 'SS-ABCD2345' }, tipo: { nombre: 'Computadoras' } },
+    urlConsulta: 'https://app.aela.ec/estado-orden/SJSYGQ9DGE',
+  };
+  it('orden de ingreso completa con el enlace de consulta', () => {
+    const t = mensajeWhatsApp(orden, 'recibido');
+    expect(t).toContain('Orden de servicio N.° 000000001');
+    expect(t).toContain('Código interno (sin serie): SS-ABCD2345');
+    expect(t).toContain('Valor estimado: $17.00');
+    expect(t).toContain('https://app.aela.ec/estado-orden/SJSYGQ9DGE');
+    expect(mensajeWhatsApp(orden, 'listo')).toContain('Estado de su orden: https://app.aela.ec/estado-orden/SJSYGQ9DGE');
+    expect(mensajeWhatsApp({ ...orden, urlConsulta: '' }, 'listo')).not.toContain('estado-orden');
+  });
+  it('recordatorio de mantenimiento preventivo', () => {
+    const t = mensajeMantenimiento({ cliente: { razonSocial: 'ANA LOPEZ' }, marca: 'HP', modelo: 'Pavilion', proximoMantenimiento: '2020-01-01T12:00:00Z' }, 'Taller X');
+    expect(t).toContain('Hola ANA, le saluda Taller X.');
+    expect(t).toContain('ya le corresponde');
+  });
+  it('enlace de consulta con y sin slug del tenant', () => {
+    expect(urlConsultaOrden('ABC123', 'https://x.ec', '')).toBe('https://x.ec/estado-orden/ABC123');
+    expect(urlConsultaOrden('ABC123', 'https://x.ec', 'mi-taller')).toBe('https://x.ec/estado-orden/mi-taller/ABC123');
+    expect(urlConsultaOrden('', 'https://x.ec', '')).toBe('');
+  });
+  it('equipo sin serie muestra el código interno', () => {
+    expect(identificadoresTexto({ identificadores: { interno: 'SS-ZZ' } })).toBe('Código interno (sin serie): SS-ZZ');
   });
 });

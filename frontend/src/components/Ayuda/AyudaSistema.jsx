@@ -709,8 +709,11 @@ const SECCIONES = [
         <h4>4. Taller: órdenes de servicio</h4>
         <ol>
           <li><strong>Nueva orden de servicio — cliente:</strong> búscalo por nombre, cédula o RUC; busca en tus clientes y en el catastro del SRI, para relacionarlo y no duplicarlo. Solo si no existe se abre la ventana para registrarlo (con su celular, para WhatsApp). Si luego se factura a otro nombre, eso se elige al cobrar.</li>
+          <li><strong>Equipo sin número de serie:</strong> si la etiqueta se borró o el equipo nunca la tuvo, usa «El equipo no tiene número de serie» (o marca la casilla al registrarlo). AELA genera un <strong>código interno</strong> (SS-…) que sale en la orden; anótalo o pégalo en el equipo y la próxima vez se encuentra buscando ese código.</li>
           <li><strong>Equipo:</strong> busca por número de serie o IMEI (también con «Leer código», que usa la cámara para leer el código de barras de la etiqueta). Si ya vino antes o se lo vendimos, aparece con su historial y el <strong>tiempo de garantía que le queda</strong>; si no, se activan los campos: tipo, marca (lista), modelo y P/N (si ese P/N ya se registró, completa el modelo).</li>
           <li><strong>Trabajo:</strong> fecha y hora de recibido (ahora, editable), entrega estimada (hoy, 1, 2, 3 días, una semana u otra fecha, con hora), fallas comunes según el tipo (en <em>Mantenimiento</em>: preventivo o correctivo) más observaciones, accesorios, estado físico con <strong>fotos</strong>, clave o patrón y valor estimado. Imprime la <strong>orden</strong> (dos copias) para que el cliente firme: lleva los mismos datos que la orden de papel, con costo del servicio y del hardware y la nota de días de permanencia.</li>
+          <li><strong>QR de consulta:</strong> la copia del cliente lleva un QR. Al escanearlo, el cliente ve en su celular, sin instalar nada ni iniciar sesión, en qué va su reparación (recibido, revisión, reparación, listo, entregado), el valor a pagar cuando está listo y hasta cuándo retirarlo, y puede imprimir o guardar en PDF su orden. La cédula y la serie salen ocultas en parte. Se activa o desactiva en <em>Configuración del sistema → Equipos</em> («Consulta en línea»).</li>
+          <li><strong>Orden por WhatsApp:</strong> al registrar la orden, «Enviar la orden por WhatsApp» arma el mensaje con todos los datos de la orden y el enlace de consulta. Los demás avisos también llevan el enlace.</li>
           <li><strong>Fotos:</strong> desde el computador o con el celular: «Tomar fotos con el celular» muestra un QR; el celular abre una página para tomar las fotos (sin iniciar sesión, vale 2 horas) y aparecen solas en la orden.</li>
           <li><strong>Diagnóstico y presupuesto:</strong> el técnico registra el diagnóstico, el servicio (mano de obra) y los repuestos (de productos). <strong>Bodega</strong> entrega cada repuesto al técnico con «Entregar desde bodega»: sale del inventario en ese momento, ligado a la orden, al cliente y al técnico; si no se usa, «Devolver a bodega».</li>
           <li><strong>WhatsApp:</strong> «WhatsApp al cliente» arma el mensaje (recibido, hallazgo en la revisión, presupuesto, espera de repuesto, listo o libre) y lo abre en el WhatsApp de la empresa (WhatsApp Web o la aplicación). Cada aviso queda en el historial de la orden. El número de la empresa se configura en <em>Configuración del sistema → Equipos</em> y sale en la orden impresa.</li>
@@ -737,6 +740,12 @@ const SECCIONES = [
         <div className="ayuda-nota">
           ⚠️ El tratamiento tributario del trade-in (forma de pago 15, IVA 0 % en la liquidación de compra, cuentas contables) conviene revisarlo con tu contador antes de usarlo.
         </div>
+
+        <h4>7. Mantenimiento preventivo</h4>
+        <p>Al entregar una orden de tipo <strong>Mantenimiento</strong>, AELA agenda el siguiente dentro de los meses configurados (6 por defecto; 0 = no agendar). También se agenda o se quita en la ficha del equipo del cliente. En <em>Equipos y Servicio Técnico → Mantenimientos preventivos</em> están los vencidos y los próximos: «Recordar» abre WhatsApp con el recordatorio y queda registrado.</p>
+
+        <h4>8. Reportes de equipos</h4>
+        <p>En <em>Equipos y Servicio Técnico → Reportes de equipos</em>: unidades en stock por producto, condición y grado; antigüedad del stock; cuadre entre el stock del inventario y las unidades con IMEI/serie; margen por unidad vendida (precio de venta sin IVA menos el costo, que ya incluye el reacondicionamiento); garantías vigentes y por vencer; órdenes de servicio por estado y técnico con el tiempo promedio hasta «listo» y los equipos abandonados; y trade-ins del período. Todos se exportan a Excel y PDF.</p>
 
         <h4>Roles</h4>
         <table className="ayuda-tabla">

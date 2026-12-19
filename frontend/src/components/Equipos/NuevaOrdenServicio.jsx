@@ -127,10 +127,10 @@ export default function NuevaOrdenServicio() {
 
   const cambiarTipoTrabajo = (tipo) => { set('tipo', tipo); setFallasSel([]); };
 
-  const empezarRegistro = (valor) => {
+  const empezarRegistro = (valor, sinSerie = false) => {
     const v = String(valor || '').trim().toUpperCase();
     setEquipo(null);
-    setNuevoEquipo({ equipoTipoId: '', marca: '', modelo: '', pn: '', identificadores: v ? { serie: v } : {}, _buscado: v });
+    setNuevoEquipo({ equipoTipoId: '', marca: '', modelo: '', pn: '', identificadores: v ? { serie: v } : {}, _buscado: v, sinSerie });
   };
 
   const buscarEquipo = async (valor) => {
@@ -199,8 +199,8 @@ export default function NuevaOrdenServicio() {
     if (nuevoEquipo) {
       if (!nuevoEquipo.marca?.trim()) return toast.error('Indique la marca del equipo');
       if (!nuevoEquipo.modelo?.trim()) return toast.error('Indique el modelo del equipo');
-      const faltante = identsNuevo.find((d) => d.obligatorio && !String(nuevoEquipo.identificadores?.[d.clave] || '').trim());
-      if (faltante) return toast.error(`Ingrese ${faltante.etiqueta}`);
+      const faltante = !nuevoEquipo.sinSerie && identsNuevo.find((d) => d.obligatorio && !String(nuevoEquipo.identificadores?.[d.clave] || '').trim());
+      if (faltante) return toast.error(`Ingrese ${faltante.etiqueta}, o marque «No tiene número de serie»`);
     }
     if (!fallaTexto.trim()) return toast.error('Indique la falla o el trabajo solicitado');
     setGuardando(true);
@@ -210,6 +210,7 @@ export default function NuevaOrdenServicio() {
         marca: nuevoEquipo.marca.trim(),
         modelo: nuevoEquipo.modelo.trim(),
         identificadores: nuevoEquipo.identificadores,
+        sinSerie: Boolean(nuevoEquipo.sinSerie),
         atributos: { ...(nuevoEquipo.atributos || {}), ...(nuevoEquipo.pn?.trim() ? { pn: nuevoEquipo.pn.trim().toUpperCase() } : {}) },
       } : null;
       const body = {
@@ -306,6 +307,11 @@ export default function NuevaOrdenServicio() {
                   Si el equipo ya vino antes (o se lo vendimos), aparece con su historial y garantía. Si no, se activan los campos para registrarlo.
                   «Leer código» usa la cámara para leer el código de barras de la etiqueta (caja o equipo).
                 </small>
+                <div>
+                  <button type="button" className="btn-secondary" onClick={() => empezarRegistro('', true)}>
+                    🏷️ El equipo no tiene número de serie
+                  </button>
+                </div>
               </>
             )}
             {nuevoEquipo && (
@@ -313,6 +319,13 @@ export default function NuevaOrdenServicio() {
                 <div className="eqp-aviso info" style={{ marginBottom: 0 }}>
                   Equipo nuevo en el sistema{nuevoEquipo._buscado ? ` (${nuevoEquipo._buscado})` : ''}: complete sus datos; se guardan con la orden y la próxima vez se encuentra por su serie.
                 </div>
+                <label className="eqp-check-linea">
+                  <input type="checkbox" checked={Boolean(nuevoEquipo.sinSerie)} onChange={(e) => setNuevoEquipo({ ...nuevoEquipo, sinSerie: e.target.checked })} />
+                  <span>
+                    <strong>No tiene número de serie</strong> (se borró la etiqueta o nunca tuvo). AELA genera un <strong>código interno</strong> (SS-…) que sale en la orden
+                    y sirve para encontrarlo la próxima vez. Si conoce el IMEI u otro dato, escríbalo igual.
+                  </span>
+                </label>
                 <div className="eqp-grid">
                   <label className="eqp-campo"><span>Tipo de equipo</span>
                     <select value={nuevoEquipo.equipoTipoId || ''} onChange={(e) => elegirTipoNuevo(e.target.value)}>
@@ -338,7 +351,7 @@ export default function NuevaOrdenServicio() {
                     const val = nuevoEquipo.identificadores?.[d.clave] || '';
                     const malo = d.validacion === 'imei' && val && !imeiValido(val);
                     return (
-                      <label className="eqp-campo" key={d.clave}><span>{d.etiqueta}{d.obligatorio ? ' *' : ''}</span>
+                      <label className="eqp-campo" key={d.clave}><span>{d.etiqueta}{d.obligatorio && !nuevoEquipo.sinSerie ? ' *' : ''}</span>
                         <input className="eqp-mono" value={val} inputMode={d.validacion === 'imei' ? 'numeric' : 'text'}
                           onChange={(e) => setNuevoEquipo({ ...nuevoEquipo, identificadores: { ...nuevoEquipo.identificadores, [d.clave]: e.target.value } })}
                           placeholder={d.validacion === 'imei' ? '15 dígitos (*#06#)' : ''} />
