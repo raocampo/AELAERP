@@ -16,6 +16,7 @@ const ETIQUETAS = {
   APP: 'App móvil',
   CHEQUE: 'Cheque',
   OTRO_FINANCIERO: 'Otros con sistema financiero',
+  COMPENSACION: 'Compensación (equipo recibido)',
   SIN_DETALLE: 'Sin forma de pago registrada',
 };
 const ORDEN = Object.keys(ETIQUETAS);

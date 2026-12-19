@@ -1,10 +1,11 @@
 # Plan: Módulo "Equipos y Servicio Técnico"
 
-> **Estado (2026-12-18): fases 0, 1, 2 y 3 implementadas**, activables por empresa
+> **Estado (2026-12-18): fases 0, 1, 2, 3 y 4 implementadas**, activables por empresa
 > como el módulo Restaurante. Ver `pendientes-2026-12-18-modulo-equipos-servicio-tecnico.md`
 > y `pendientes-2026-12-18-fase1-imei-compras-ventas.md` (fase 1: IMEI en compras y
 > ventas, garantía en la factura; quedan la NC parcial y el buzón).
-> Pendientes: fase 4 y fase 5.
+> Fase 4 (trade-in y reacondicionamiento): `pendientes-2026-12-18-tradein-reacondicionamiento.md`.
+> Pendiente: fase 5.
 
 ## 1. Origen y objetivo
 

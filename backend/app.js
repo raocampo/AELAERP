@@ -132,6 +132,7 @@ app.use('/api/estadisticas', estadisticasRoutes);
 app.use('/api/mesas', mesasRoutes);
 app.use('/api/equipos', equiposRoutes);                    // Equipos y Servicio Técnico (opcional)
 app.use('/api/servicio-tecnico', servicioTecnicoRoutes);
+app.use('/api/trade-in', require('./routes/equiposTradeIn'));  // Equipos fase 4: trade-in
 app.use('/api/menu-publico', menuPublicoRoutes);
 app.use('/api/comprobantes-publicos', comprobantesPublicosRoutes);
 app.use('/api/retenciones', soloPro, retencionesRoutes);

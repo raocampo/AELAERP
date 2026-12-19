@@ -117,6 +117,16 @@
   gap: 6px;
 }
 
+/* Equipo recibido en trade-in (forma de pago SRI 15) */
+.pos-pago-tradein {
+  padding: 8px 10px;
+  border: 1px solid #86efac;
+  background: #f0fdf4;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
 .pos-pago-linea select {
   width: 100%;
   min-width: 0;

@@ -11,15 +11,15 @@ import BuscadorCliente from './BuscadorCliente';
 import Badge from './Badge';
 import {
   ESTADOS_EQUIPO, ESTADOS_ORDEN, TIPOS_ORDEN, TIPOS_EVENTO, CONDICIONES,
-  descripcionEquipo, fecha,
+  descripcionEquipo, fecha, dinero,
 } from './equiposUtils';
 import './Equipos.css';
 
+// El reacondicionamiento tiene su propio flujo (tarjeta "Reacondicionamiento").
 const ESTADOS_MANUALES = {
   EN_STOCK: 'En stock (devolución / disponible)',
   RESERVADO: 'Reservado',
   VENDIDO: 'Vendido',
-  EN_REACONDICIONAMIENTO: 'En reacondicionamiento',
   DEVUELTO_PROVEEDOR: 'Devuelto al proveedor',
   BAJA: 'Dar de baja',
 };
@@ -27,7 +27,8 @@ const ESTADOS_MANUALES = {
 function detalleEvento(ev) {
   const d = ev.detalle || {};
   const partes = [];
-  if (d.numero) partes.push(ev.documentoTipo === 'BAJA_INVENTARIO' ? `Baja de inventario ${d.numero}` : `Orden N.° ${d.numero}`);
+  if (d.numero && ev.documentoTipo !== 'TRADE_IN') partes.push(ev.documentoTipo === 'BAJA_INVENTARIO' ? `Baja de inventario ${d.numero}` : `Orden N.° ${d.numero}`);
+  if (ev.tipo === 'TRADE_IN_ANULADO') partes.push(`Trade-in N.° ${d.numero}`);
   if (ev.documentoTipo === 'BAJA_INVENTARIO' && d.causa) partes.push(`Causa: ${d.causa}`);
   if (d.desde && d.hacia) partes.push(`${ESTADOS_EQUIPO[d.desde]?.label || ESTADOS_ORDEN[d.desde]?.label || d.desde} → ${ESTADOS_EQUIPO[d.hacia]?.label || ESTADOS_ORDEN[d.hacia]?.label || d.hacia}`);
   if (d.falla) partes.push(`Falla: ${d.falla}`);
@@ -42,7 +43,16 @@ function detalleEvento(ev) {
   if (d.nota) partes.push(d.nota);
   if (d.texto) partes.push(d.texto);
   if (d.garantia) partes.push(`Garantía: ${d.garantia}`);
-  return partes.join(' · ');
+  if (ev.tipo === 'TRADE_IN') partes.push(`Trade-in N.° ${d.numero ?? ''} · ${d.cliente || ''} · Valor ${dinero(d.valor)}`);
+  if (ev.tipo === 'REACOND_COSTO') {
+    partes.push(d.tipo === 'REPUESTO' ? `Repuesto: ${d.cantidad} × ${d.descripcion}` : `Servicio: ${d.descripcion}`);
+    if (ev.costo) partes.push(`Costo: ${dinero(ev.costo)}`);
+  }
+  if (ev.tipo === 'REACOND_FIN') {
+    partes.push(`${CONDICIONES[d.condicion] || d.condicion || ''}${d.grado ? ` grado ${d.grado}` : ''}`);
+    if (d.costoReparaciones) partes.push(`Costo acumulado: ${dinero(d.costoReparaciones)}`);
+  }
+  return partes.filter(Boolean).join(' · ');
 }
 
 function ModalEstado({ equipo, onCerrar, onListo }) {
@@ -107,6 +117,137 @@ function ModalEstado({ equipo, onCerrar, onListo }) {
         <div className="eqp-modal-pie">
           <button type="button" className="btn-secondary" onClick={onCerrar}>Cancelar</button>
           <button type="button" className="btn-primary" disabled={guardando || (estado === 'VENDIDO' && !cliente)} onClick={guardar}>Guardar</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Reacondicionamiento (fase 4) ────────────────────────────────────────────
+function ModalCostoReacond({ equipo, onCerrar, onListo }) {
+  const [tipo, setTipo] = useState('REPUESTO');
+  const [q, setQ] = useState('');
+  const [opciones, setOpciones] = useState([]);
+  const [repuesto, setRepuesto] = useState(null);
+  const [cantidad, setCantidad] = useState('1');
+  const [descripcion, setDescripcion] = useState('');
+  const [monto, setMonto] = useState('');
+  const [guardando, setGuardando] = useState(false);
+  useEffect(() => {
+    if (tipo !== 'REPUESTO' || q.trim().length < 2) { setOpciones([]); return undefined; }
+    const t = setTimeout(() => {
+      api.get(`/equipos/${equipo.id}/repuestos`, { params: { q } }).then((r) => setOpciones(r.data.data || [])).catch(() => setOpciones([]));
+    }, 300);
+    return () => clearTimeout(t);
+  }, [q, tipo, equipo.id]);
+  const guardar = async () => {
+    setGuardando(true);
+    try {
+      await api.post(`/equipos/${equipo.id}/reacondicionamiento/costo`, tipo === 'REPUESTO'
+        ? { tipo, productoId: repuesto?.id, cantidad }
+        : { tipo, descripcion, monto });
+      toast.success('Costo agregado');
+      onListo();
+    } catch (e) {
+      toast.error(e.response?.data?.mensaje || 'No se pudo agregar');
+    } finally {
+      setGuardando(false);
+    }
+  };
+  return (
+    <div className="eqp-modal-fondo" onClick={onCerrar}>
+      <div className="eqp-modal" onClick={(e) => e.stopPropagation()}>
+        <h2>Agregar costo de reacondicionamiento</h2>
+        <label className="eqp-campo"><span>Tipo</span>
+          <select value={tipo} onChange={(e) => setTipo(e.target.value)}>
+            <option value="REPUESTO">Repuesto del inventario (se descuenta del stock)</option>
+            <option value="SERVICIO">Mano de obra o servicio externo</option>
+          </select>
+        </label>
+        {tipo === 'REPUESTO' ? (
+          <>
+            <label className="eqp-campo" style={{ marginTop: 10 }}><span>Repuesto</span>
+              <input value={repuesto ? `${repuesto.codigoPrincipal} — ${repuesto.nombre}` : q} placeholder="Buscar por nombre o código"
+                onChange={(e) => { setRepuesto(null); setQ(e.target.value); }} />
+            </label>
+            {!repuesto && opciones.length > 0 && (
+              <div className="eqp-sugerencias">
+                {opciones.map((o) => (
+                  <button type="button" key={o.id} onClick={() => setRepuesto(o)}>
+                    {o.codigoPrincipal} — {o.nombre} · stock {Number(o.stockActual)} · costo ${Number(o.costoUnitario || 0).toFixed(2)}
+                  </button>
+                ))}
+              </div>
+            )}
+            <label className="eqp-campo" style={{ marginTop: 10 }}><span>Cantidad</span>
+              <input type="number" min="1" step="1" value={cantidad} onChange={(e) => setCantidad(e.target.value)} />
+            </label>
+            {repuesto && <small className="eqp-muted">Costo: ${(Number(cantidad || 0) * Number(repuesto.costoUnitario || 0)).toFixed(2)} (al costo del inventario)</small>}
+          </>
+        ) : (
+          <div className="eqp-grid" style={{ marginTop: 10 }}>
+            <label className="eqp-campo"><span>Descripción</span>
+              <input value={descripcion} onChange={(e) => setDescripcion(e.target.value)} placeholder="Mano de obra, cambio de batería externo…" />
+            </label>
+            <label className="eqp-campo"><span>Costo ($)</span>
+              <input type="number" min="0" step="0.01" value={monto} onChange={(e) => setMonto(e.target.value)} />
+            </label>
+          </div>
+        )}
+        <div className="eqp-modal-pie">
+          <button type="button" className="btn-secondary" onClick={onCerrar}>Cancelar</button>
+          <button type="button" className="btn-primary" disabled={guardando || (tipo === 'REPUESTO' && !repuesto)} onClick={guardar}>Agregar</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ModalTerminarReacond({ equipo, onCerrar, onListo }) {
+  const [reacondicionado, setReacondicionado] = useState(true);
+  const [grado, setGrado] = useState(equipo.grado || '');
+  const [precio, setPrecio] = useState(equipo.precioSugerido ?? '');
+  const [nota, setNota] = useState('');
+  const [guardando, setGuardando] = useState(false);
+  const guardar = async () => {
+    setGuardando(true);
+    try {
+      await api.post(`/equipos/${equipo.id}/reacondicionamiento/terminar`, { reacondicionado, grado, precioSugerido: precio, nota });
+      toast.success('El equipo volvió al stock');
+      onListo();
+    } catch (e) {
+      toast.error(e.response?.data?.mensaje || 'No se pudo terminar');
+    } finally {
+      setGuardando(false);
+    }
+  };
+  return (
+    <div className="eqp-modal-fondo" onClick={onCerrar}>
+      <div className="eqp-modal" onClick={(e) => e.stopPropagation()}>
+        <h2>Terminar reacondicionamiento</h2>
+        <p className="eqp-muted">Costo acumulado del equipo: <b>{dinero(equipo.costo)}</b>{Number(equipo.costoReparaciones) > 0 ? ` (incluye ${dinero(equipo.costoReparaciones)} de reacondicionamiento)` : ''}.</p>
+        <label style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 10 }}>
+          <input type="checkbox" checked={reacondicionado} onChange={(e) => setReacondicionado(e.target.checked)} />
+          Queda como <b>reacondicionado</b> (si no, conserva su condición actual)
+        </label>
+        <div className="eqp-grid">
+          {reacondicionado && (
+            <label className="eqp-campo"><span>Grado</span>
+              <select value={grado} onChange={(e) => setGrado(e.target.value)}>
+                <option value="">—</option><option value="A">A — como nuevo</option><option value="B">B — detalles leves</option><option value="C">C — desgaste visible</option>
+              </select>
+            </label>
+          )}
+          <label className="eqp-campo"><span>Precio sugerido ($)</span>
+            <input type="number" min="0" step="0.01" value={precio} onChange={(e) => setPrecio(e.target.value)} />
+          </label>
+        </div>
+        <label className="eqp-campo" style={{ marginTop: 10 }}><span>Nota</span>
+          <input value={nota} onChange={(e) => setNota(e.target.value)} />
+        </label>
+        <div className="eqp-modal-pie">
+          <button type="button" className="btn-secondary" onClick={onCerrar}>Cancelar</button>
+          <button type="button" className="btn-primary" disabled={guardando || (reacondicionado && !grado)} onClick={guardar}>Terminar</button>
         </div>
       </div>
     </div>
@@ -213,6 +354,17 @@ export default function FichaEquipo() {
   }, [id, navigate]);
   useEffect(() => { cargar(); }, [cargar]);
 
+  const iniciarReacond = async () => {
+    if (!window.confirm('El equipo pasa a reacondicionamiento y no se podrá vender hasta terminar. ¿Continuar?')) return;
+    try {
+      await api.post(`/equipos/${id}/reacondicionamiento/iniciar`);
+      toast.success('El equipo pasó a reacondicionamiento');
+      cargar();
+    } catch (e) {
+      toast.error(e.response?.data?.mensaje || 'No se pudo iniciar');
+    }
+  };
+
   const agregarNota = async () => {
     if (!nota.trim()) return;
     try {
@@ -245,7 +397,8 @@ export default function FichaEquipo() {
         </div>
         <div className="eqp-acciones">
           {puedeEditar && <button type="button" className="btn-secondary" onClick={() => setModal('editar')}>Editar</button>}
-          {propio && puede('equipos.gestionar') && eq.estado !== 'EN_TALLER' && <button type="button" className="btn-secondary" onClick={() => setModal('estado')}>Cambiar estado</button>}
+          {propio && puede('equipos.gestionar') && !['EN_TALLER', 'EN_REACONDICIONAMIENTO'].includes(eq.estado) && <button type="button" className="btn-secondary" onClick={() => setModal('estado')}>Cambiar estado</button>}
+          {propio && puede('equipos.gestionar') && eq.estado === 'EN_STOCK' && <button type="button" className="btn-secondary" onClick={iniciarReacond}>Reacondicionar</button>}
           {ordenAbierta && <button type="button" className="btn-primary" onClick={() => navigate(`/servicio-tecnico/${ordenAbierta.id}`)}>Ver orden abierta N.° {ordenAbierta.numero}</button>}
           {puedeAbrirOrden && (
             <button type="button" className="btn-primary" onClick={() => navigate(`/servicio-tecnico/nueva?equipoId=${eq.id}`)}>
@@ -279,7 +432,28 @@ export default function FichaEquipo() {
           )}
         </div>
         {eq.notas && <p className="eqp-muted" style={{ marginBottom: 0 }}>{eq.notas}</p>}
+        {eq.tradeInOrigen && (
+          <p style={{ marginBottom: 0 }}>
+            Recibido en parte de pago: <a href={`/equipos/trade-in/${eq.tradeInOrigen.id}`} onClick={(e) => { e.preventDefault(); navigate(`/equipos/trade-in/${eq.tradeInOrigen.id}`); }}>trade-in N.° {eq.tradeInOrigen.numero}</a>
+          </p>
+        )}
       </div>
+
+      {propio && eq.estado === 'EN_REACONDICIONAMIENTO' && (
+        <div className="eqp-card">
+          <h2>Reacondicionamiento</h2>
+          <p className="eqp-muted" style={{ marginTop: 0 }}>
+            No se puede vender hasta terminar. Los repuestos salen del inventario y su costo, igual que la mano de obra, se suma al costo de este equipo.
+            Costo acumulado: <b>${Number(eq.costoReparaciones || 0).toFixed(2)}</b> · costo total: <b>${Number(eq.costo || 0).toFixed(2)}</b>.
+          </p>
+          {puede('equipos.gestionar') && (
+            <div className="eqp-fila">
+              <button type="button" className="btn-secondary" onClick={() => setModal('costoReacond')}>+ Repuesto o servicio</button>
+              <button type="button" className="btn-primary" onClick={() => setModal('terminarReacond')}>Terminar reacondicionamiento</button>
+            </div>
+          )}
+        </div>
+      )}
 
       {(eq.ordenes || []).length > 0 && (
         <div className="eqp-card">
@@ -316,6 +490,8 @@ export default function FichaEquipo() {
 
       {modal === 'estado' && <ModalEstado equipo={eq} onCerrar={() => setModal(null)} onListo={() => { setModal(null); cargar(); }} />}
       {modal === 'editar' && <ModalEditar equipo={eq} onCerrar={() => setModal(null)} onListo={() => { setModal(null); cargar(); }} />}
+      {modal === 'costoReacond' && <ModalCostoReacond equipo={eq} onCerrar={() => setModal(null)} onListo={() => { setModal(null); cargar(); }} />}
+      {modal === 'terminarReacond' && <ModalTerminarReacond equipo={eq} onCerrar={() => setModal(null)} onListo={() => { setModal(null); cargar(); }} />}
     </div>
   );
 }

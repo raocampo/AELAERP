@@ -18,9 +18,15 @@ const TERMINOS_RECEPCION_DEFAULT = [
 // {empresa} y {direccion} se reemplazan al emitir.
 const TEXTO_GARANTIA_FACTURA_DEFAULT = 'Otorgada por {empresa} por defectos de fábrica, en el plazo indicado en cada equipo. No cubre golpes, humedad, pantalla rota, manipulación de terceros ni daños eléctricos. Válida en {direccion} con esta factura.';
 
+// Declaración de procedencia lícita que firma quien entrega un equipo en
+// trade-in (fase 4). Se guarda copiada en cada trade-in y sale en el acta.
+const TEXTO_DECLARACION_TRADEIN_DEFAULT = 'Declaro que el equipo descrito es de mi propiedad, que lo adquirí de forma lícita, que no está reportado como robado, perdido ni bloqueado, y que lo entrego libre de deudas y de cuentas de usuario. Autorizo a la empresa a verificar su procedencia y asumo la responsabilidad civil y penal si esta declaración no fuera verdadera.';
+
 const OPCIONES_DEFAULT = Object.freeze({
   tallerHabilitado: true,
   garantiasHabilitado: true,
+  tradeInHabilitado: true,
+  textoDeclaracionTradeIn: TEXTO_DECLARACION_TRADEIN_DEFAULT,
   pedirClaveDesbloqueo: true,
   garantiaServicioDias: 30,
   diasAbandono: 90,
@@ -54,6 +60,10 @@ function normalizarOpcionesEquipos(valor) {
   return {
     tallerHabilitado: booleano(o.tallerHabilitado, d.tallerHabilitado),
     garantiasHabilitado: booleano(o.garantiasHabilitado, d.garantiasHabilitado),
+    tradeInHabilitado: booleano(o.tradeInHabilitado, d.tradeInHabilitado),
+    textoDeclaracionTradeIn: typeof o.textoDeclaracionTradeIn === 'string' && o.textoDeclaracionTradeIn.trim()
+      ? o.textoDeclaracionTradeIn.trim().slice(0, 1500)
+      : d.textoDeclaracionTradeIn,
     pedirClaveDesbloqueo: booleano(o.pedirClaveDesbloqueo, d.pedirClaveDesbloqueo),
     garantiaServicioDias: entero(o.garantiaServicioDias, d.garantiaServicioDias, 0, 730),
     diasAbandono: entero(o.diasAbandono, d.diasAbandono, 1, 3650),
@@ -69,5 +79,6 @@ module.exports = {
   OPCIONES_DEFAULT,
   TERMINOS_RECEPCION_DEFAULT,
   TEXTO_GARANTIA_FACTURA_DEFAULT,
+  TEXTO_DECLARACION_TRADEIN_DEFAULT,
   normalizarOpcionesEquipos,
 };

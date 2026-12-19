@@ -60,6 +60,11 @@ export const TIPOS_EVENTO = {
   WHATSAPP: 'Aviso por WhatsApp',
   REPUESTO_ENTREGADO: 'Repuesto entregado por bodega',
   REPUESTO_DEVUELTO: 'Repuesto devuelto a bodega',
+  TRADE_IN: 'Recibido en parte de pago (trade-in)',
+  TRADE_IN_ANULADO: 'Trade-in anulado (sale del stock)',
+  REACOND_INICIO: 'Pasa a reacondicionamiento',
+  REACOND_COSTO: 'Costo de reacondicionamiento',
+  REACOND_FIN: 'Reacondicionamiento terminado',
 };
 
 export const dinero = (n) => `$${(Number(n) || 0).toFixed(2)}`;

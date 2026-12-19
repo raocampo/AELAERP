@@ -109,6 +109,7 @@ const PERMISSIONS = {
   'servicio.recepcion':  ['admin', 'supervisor', 'facturador', 'secretaria', 'operador', 'cajero'],
   'servicio.tecnico':    ['admin', 'supervisor', 'tecnico'],
   'servicio.entregar':   ['admin', 'supervisor', 'facturador', 'secretaria', 'cajero'],
+  'tradein.aprobar':     ['admin', 'supervisor', 'facturador', 'secretaria'],
 };
 
 export const normalizarRol = (rol) => {
@@ -146,7 +147,7 @@ export const PERMISOS_POR_MODULO = [
   { modulo: 'Agente Vendedor',  permisos: ['vendedor.ver', 'vendedor.pedidos', 'vendedor.cobros', 'vendedor.asignar'] },
   { modulo: 'Ventas / Caja',   permisos: ['notasVenta.gestionar', 'caja.ver', 'caja.gestionar', 'pos.usar', 'estadisticas.ver'] },
   { modulo: 'Mesas y Comandas', permisos: ['mesas.gestionar', 'mesas.tomarPedido', 'mesas.cobrar', 'mesas.cocina', 'mesas.administrar'] },
-  { modulo: 'Equipos y Servicio Técnico', permisos: ['equipos.ver', 'equipos.gestionar', 'equipos.administrar', 'servicio.recepcion', 'servicio.tecnico', 'servicio.entregar'] },
+  { modulo: 'Equipos y Servicio Técnico', permisos: ['equipos.ver', 'equipos.gestionar', 'equipos.administrar', 'servicio.recepcion', 'servicio.tecnico', 'servicio.entregar', 'tradein.aprobar'] },
   { modulo: 'Inventario',      permisos: ['inventario.ver', 'inventario.gestionar', 'inventario.bajas'] },
   { modulo: 'RRHH / Nómina',   permisos: ['rrhh.ver', 'rrhh.gestionar', 'rrhh.nomina'] },
 ];
@@ -205,4 +206,5 @@ export const PERMISO_LABELS = {
   'servicio.recepcion':    'Recibir equipos en el taller',
   'servicio.tecnico':      'Diagnosticar y reparar (técnico)',
   'servicio.entregar':     'Entregar equipos y anular órdenes',
+  'tradein.aprobar':       'Recibir equipos usados en parte de pago (trade-in)',
 };

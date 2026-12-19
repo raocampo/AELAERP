@@ -1,4 +1,4 @@
-const { requiereBanco, esEfectivo } = require('./formasPago');
+const { requiereBanco, esEfectivo, categoriaFormaPago } = require('./formasPago');
 const { registrarMovimientoBancarioLigado } = require('./contabilidad');
 
 // Validación real (no solo de UI): rechaza pagos con transferencia/tarjeta/
@@ -60,6 +60,8 @@ function desglosarEfectivoBanco(fila) {
   let banco = 0;
   for (const p of lineas) {
     const monto = Number(p.total || 0);
+    // Compensación (equipo recibido en trade-in): no es dinero que entró.
+    if (categoriaFormaPago(p) === 'COMPENSACION') continue;
     if (esEfectivo(p)) efectivo += monto; else banco += monto;
   }
   return { efectivo, banco };

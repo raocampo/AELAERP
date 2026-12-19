@@ -720,6 +720,24 @@ const SECCIONES = [
           <li><strong>Entrega:</strong> "Cobrar en el POS" lleva los ítems y el cliente al POS; al emitir la factura o nota de venta, la orden queda entregada y enlazada al documento. Los repuestos que no pasaron por bodega se descuentan del inventario como cualquier venta; los que entregó bodega ya se descontaron y no se descuentan otra vez. Las garantías, cortesías o equipos no reparados se entregan "sin cobro" con su motivo.</li>
         </ol>
 
+        <h4>5. Trade-in: recibir un equipo usado como parte de pago</h4>
+        <ol>
+          <li>En <em>Equipos y Servicio Técnico → Trade-in (equipos usados)</em>, <strong>Nuevo trade-in</strong>: el cliente (con cédula o RUC, no consumidor final), el producto (debe venderse con IMEI / serie) y el IMEI o la serie del equipo.</li>
+          <li><strong>Revisión:</strong> enciende, pantalla, batería, cámaras, biometría, audio, carga, botones, conectividad y <strong>cuenta liberada</strong> (iCloud / Google). Con la cuenta sin liberar no se puede recibir.</li>
+          <li><strong>Verificación de robo:</strong> consulta el IMEI en la lista de equipos reportados (ARCOTEL / operadoras) y registra el resultado y la fuente. Un equipo <em>reportado</em> no se recibe.</li>
+          <li><strong>Declaración de procedencia:</strong> el cliente declara que el equipo es suyo y de origen lícito. El texto se edita en <em>Configuración del sistema → Equipos</em> y sale en el <strong>acta PDF</strong> que firma el cliente, con fotos del equipo.</li>
+          <li><strong>Valor acordado:</strong> el equipo entra al stock como <em>Usado</em> (o pasa a reacondicionamiento) con ese valor como costo, y el cliente queda con un <strong>saldo a favor</strong> por el mismo valor (anticipo de cliente).</li>
+          <li><strong>Al facturar</strong> (POS o Facturación) al mismo cliente aparece «Equipo recibido en trade-in»: aplica el saldo como forma de pago <em>Compensación de deudas</em> (código 15 del SRI) y el resto se cobra normal. No suma al efectivo de la caja. Si se anula la factura, el saldo vuelve al cliente.</li>
+          <li><strong>Liquidación de compra:</strong> si el vendedor no tiene RUC, desde el trade-in se emite la liquidación de compra electrónica (plan Medium o Pro, con liquidaciones activas).</li>
+          <li><strong>Anular un trade-in</strong> solo se puede si el saldo no se ha usado, no tiene liquidación vigente y el equipo sigue en stock sin costos de reacondicionamiento.</li>
+        </ol>
+
+        <h4>6. Reacondicionamiento</h4>
+        <p>Desde la ficha de un equipo en stock, <strong>Reacondicionar</strong> lo pasa a <em>En reacondicionamiento</em> (no se puede vender). Agrega <strong>repuestos</strong> (salen del inventario a su costo) o <strong>servicios</strong> (mano de obra externa); todo suma al costo del equipo. Al terminar, elige el grado (A, B o C) y el equipo vuelve a stock como <em>Reacondicionado</em>.</p>
+        <div className="ayuda-nota">
+          ⚠️ El tratamiento tributario del trade-in (forma de pago 15, IVA 0 % en la liquidación de compra, cuentas contables) conviene revisarlo con tu contador antes de usarlo.
+        </div>
+
         <h4>Roles</h4>
         <table className="ayuda-tabla">
           <thead><tr><th>Permiso</th><th>Quién lo tiene por defecto</th></tr></thead>
@@ -727,6 +745,7 @@ const SECCIONES = [
             <tr><td>Recibir equipos</td><td>Administrador, supervisor, facturador, secretaria, operador, cajero</td></tr>
             <tr><td>Diagnosticar y reparar (ver la clave)</td><td>Administrador, supervisor y el nuevo rol <strong>Técnico</strong></td></tr>
             <tr><td>Entregar y anular órdenes</td><td>Administrador, supervisor, facturador, secretaria, cajero</td></tr>
+            <tr><td>Recibir equipos en trade-in</td><td>Administrador, supervisor, facturador, secretaria</td></tr>
             <tr><td>Registrar stock y configurar tipos</td><td>Administrador y supervisor (stock también facturador y secretaria)</td></tr>
           </tbody>
         </table>

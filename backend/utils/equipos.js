@@ -320,7 +320,7 @@ async function crearEquipo(tx, empresaId, datos, usuarioId) {
   const estado = propietario === 'CLIENTE'
     ? (datos.estado === 'EN_TALLER' ? 'EN_TALLER' : 'ENTREGADO')
     : 'EN_STOCK';
-  const origen = propietario === 'CLIENTE' ? 'TALLER' : (['INVENTARIO_INICIAL', 'COMPRA'].includes(datos.origen) ? datos.origen : 'INGRESO_MANUAL');
+  const origen = propietario === 'CLIENTE' ? 'TALLER' : (['INVENTARIO_INICIAL', 'COMPRA', 'TRADE_IN'].includes(datos.origen) ? datos.origen : 'INGRESO_MANUAL');
 
   const equipo = await tx.equipos.create({
     data: {

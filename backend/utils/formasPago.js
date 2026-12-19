@@ -7,6 +7,9 @@ function categoriaFormaPago({ uid, formaPago } = {}) {
   if (['16', '19', 'tarjeta débito', 'tarjeta crédito', 'tarjeta'].includes(clave)) return 'TARJETA';
   if (['app', 'app móvil', 'aplicaciones (ahorita/de una)', '17'].includes(clave)) return 'APP';
   if (['chq', 'cheque'].includes(clave)) return 'CHEQUE';
+  // Compensación de deudas (SRI 15) — p. ej. el valor de un equipo recibido
+  // en trade-in (uid 'TI', módulo Equipos). No entra dinero: ni caja ni banco.
+  if (['15', 'ti', 'compensación de deudas', 'compensacion'].includes(clave)) return 'COMPENSACION';
   // "Otros con utilización del sistema financiero" (código SRI 20 genérico):
   // NO es efectivo, pero es demasiado ambiguo para exigir una cuenta bancaria
   // concreta — puede ser cheque, transferencia o depósito directo. Se registra
@@ -43,7 +46,7 @@ const FORMA_PAGO_DESC = {
 const ETIQUETAS_CORTAS = {
   '01': 'Efectivo', '16': 'Tarjeta débito', '19': 'Tarjeta crédito',
   '17': 'App (Ahorita/De Una)', TRF: 'Transferencia / Depósito', CHQ: 'Cheque',
-  APP: 'App (Ahorita/De Una)',
+  APP: 'App (Ahorita/De Una)', '15': 'Compensación de deudas', TI: 'Equipo recibido (trade-in)',
 };
 
 function etiquetaPago(pago) {

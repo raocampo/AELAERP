@@ -8,7 +8,7 @@ import { ETAPAS_FOTO, fecha } from './equiposUtils';
 import { subirFotos, urlFoto } from './fotosApi';
 
 // Fotos elegidas antes de guardar la orden (se suben al registrarla).
-export function FotosPendientes({ archivos, onChange }) {
+export function FotosPendientes({ archivos, onChange, nota }) {
   const [vistas, setVistas] = useState([]);
   useEffect(() => {
     const urls = archivos.map((a) => URL.createObjectURL(a));
@@ -23,7 +23,7 @@ export function FotosPendientes({ archivos, onChange }) {
           <input type="file" accept="image/*" multiple capture="environment" style={{ display: 'none' }}
             onChange={(e) => { onChange([...archivos, ...Array.from(e.target.files || [])].slice(0, 20)); e.target.value = ''; }} />
         </label>
-        <small className="eqp-muted">Se suben al registrar la orden. Desde el celular podrá agregar más en la orden guardada.</small>
+        <small className="eqp-muted">{nota || 'Se suben al registrar la orden. Desde el celular podrá agregar más en la orden guardada.'}</small>
       </div>
       {vistas.length > 0 && (
         <div className="eqp-fotos">

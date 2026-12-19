@@ -4,6 +4,9 @@ Este directorio concentra la documentacion funcional y tecnica principal del pro
 
 ## Indice
 
+- `pendientes-2026-12-18-tradein-reacondicionamiento.md`
+  - fase 4 del módulo Equipos: trade-in (revisión, verificación de robo, declaración, acta PDF, equipo usado al stock, saldo a favor aplicado en la factura como forma de pago 15, liquidación de compra si no tiene RUC)
+  - reacondicionamiento con costo acumulado (repuestos del inventario y servicios); supuestos tributarios a validar con el contador
 - `pendientes-2026-12-18-imei-buzon-bajas-unidad.md`
   - IMEI de las compras del buzón del SRI (líneas sin producto reconocidas por código o alias), lista de equipos de compras sin IMEI con avisos en Equipos y en el buzón, registro al asignar en Ítems por revisar
   - bajas de inventario por unidad: se marcan los IMEI que salen, pasan a BAJA, van en el acta y vuelven a stock si se anula la baja
@@ -21,7 +24,7 @@ Este directorio concentra la documentacion funcional y tecnica principal del pro
   - Agente de impresión: impresora de red (IP privada) desde cualquier equipo web o app; impresión directa desde la app (módulo nativo aela-impresora-red)
 - `plan-2026-12-17-app-movil-terminales.md` (PLAN, sin implementar)
   - app móvil en terminales Sunmi V2s/V3, Zebra TC22/TC27 y PAX A920Pro: capa de terminal (impresora interna, Bluetooth, red directa, PDF), lectores (Sunmi, DataWedge, cámara), configuración por equipo
-- `plan-2026-12-17-modulo-equipos-servicio-tecnico.md` (PLAN; fases 0, 1, 2 y 3 implementadas el 2026-12-18)
+- `plan-2026-12-17-modulo-equipos-servicio-tecnico.md` (PLAN; fases 0 a 4 implementadas el 2026-12-18)
   - módulo genérico por serie/IMEI activable por cliente: tipos de equipo, compras/ventas con serie, taller (mantenimiento y reparación), garantías, trade-in, reacondicionamiento, trazabilidad
 - `pendientes-2026-12-17-contacto-correo-precios.md`
   - POST /api/contacto: el formulario "Solicita tu demo" llega por correo a ventas (Responder a = visitante), con campo trampa y límites

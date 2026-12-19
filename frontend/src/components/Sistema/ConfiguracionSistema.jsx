@@ -75,6 +75,8 @@ const FORM_INICIAL = {
   equiposOpciones: {
     tallerHabilitado: true,
     garantiasHabilitado: true,
+    tradeInHabilitado: true,
+    textoDeclaracionTradeIn: '',
     pedirClaveDesbloqueo: true,
     garantiaServicioDias: 30,
     diasAbandono: 90,
@@ -502,6 +504,10 @@ export default function ConfiguracionSistema() {
                 <span>Garantías: fecha de garantía de cada equipo vendido y reclamos</span>
               </label>
               <label className="syscfg-check">
+                <input type="checkbox" checked={opcEquipos.tradeInHabilitado !== false} onChange={(e) => actualizarEquipos('tradeInHabilitado', e.target.checked)} />
+                <span>Trade-in: recibir equipos usados como parte de pago (entran al stock y el valor se descuenta al facturar)</span>
+              </label>
+              <label className="syscfg-check">
                 <input type="checkbox" checked={opcEquipos.pedirClaveDesbloqueo} onChange={(e) => actualizarEquipos('pedirClaveDesbloqueo', e.target.checked)} />
                 <span>Pedir la clave o patrón de desbloqueo al recibir (se guarda cifrada y se borra al entregar)</span>
               </label>
@@ -528,6 +534,13 @@ export default function ConfiguracionSistema() {
                 <textarea rows={5} value={opcEquipos.terminosRecepcion}
                   onChange={(e) => actualizarEquipos('terminosRecepcion', e.target.value)} />
               </label>
+              {opcEquipos.tradeInHabilitado !== false && (
+                <label className="syscfg-field">
+                  <span>Declaración de procedencia lícita del trade-in (sale en el acta que firma el cliente)</span>
+                  <textarea rows={4} maxLength={1500} value={opcEquipos.textoDeclaracionTradeIn || ''}
+                    onChange={(e) => actualizarEquipos('textoDeclaracionTradeIn', e.target.value)} />
+                </label>
+              )}
               {opcEquipos.garantiasHabilitado && (
                 <label className="syscfg-field">
                   <span>Garantía impresa en la factura / nota de venta de equipos (máx. 300 caracteres)</span>

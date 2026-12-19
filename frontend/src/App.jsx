@@ -85,6 +85,9 @@ const TiposEquipo = lazy(() => import('./components/Equipos/TiposEquipo'));
 const TableroServicio = lazy(() => import('./components/Equipos/TableroServicio'));
 const NuevaOrdenServicio = lazy(() => import('./components/Equipos/NuevaOrdenServicio'));
 const DetalleOrdenServicio = lazy(() => import('./components/Equipos/DetalleOrdenServicio'));
+const ListaTradeIn = lazy(() => import('./components/Equipos/ListaTradeIn'));
+const NuevoTradeIn = lazy(() => import('./components/Equipos/NuevoTradeIn'));
+const DetalleTradeIn = lazy(() => import('./components/Equipos/DetalleTradeIn'));
 const ComprobantePublico = lazy(() => import('./components/Facturacion/ComprobantePublico'));
 const LectorCelular = lazy(() => import('./components/Lector/LectorCelular'));
 const FotosTallerCelular = lazy(() => import('./components/Equipos/FotosTallerCelular'));
@@ -278,6 +281,9 @@ function App() {
                 <Route path="restaurante/reportes" element={<ModuleRoute moduleKey="restaurante"><PermissionRoute permission={['mesas.gestionar', 'mesas.cobrar']}><ReportesRestaurante /></PermissionRoute></ModuleRoute>} />
                 <Route path="equipos" element={<ModuleRoute moduleKey="equipos"><PermissionRoute permission={['equipos.ver', 'equipos.gestionar']}><ListaEquipos /></PermissionRoute></ModuleRoute>} />
                 <Route path="equipos/tipos" element={<ModuleRoute moduleKey="equipos"><PermissionRoute permission="equipos.administrar"><TiposEquipo /></PermissionRoute></ModuleRoute>} />
+                <Route path="equipos/trade-in" element={<ModuleRoute moduleKey="equipos"><PermissionRoute permission={['tradein.aprobar', 'equipos.ver', 'equipos.gestionar']}><ListaTradeIn /></PermissionRoute></ModuleRoute>} />
+                <Route path="equipos/trade-in/nuevo" element={<ModuleRoute moduleKey="equipos"><PermissionRoute permission="tradein.aprobar"><NuevoTradeIn /></PermissionRoute></ModuleRoute>} />
+                <Route path="equipos/trade-in/:id" element={<ModuleRoute moduleKey="equipos"><PermissionRoute permission={['tradein.aprobar', 'equipos.ver', 'equipos.gestionar']}><DetalleTradeIn /></PermissionRoute></ModuleRoute>} />
                 <Route path="equipos/:id" element={<ModuleRoute moduleKey="equipos"><PermissionRoute permission={['equipos.ver', 'equipos.gestionar', 'servicio.recepcion', 'servicio.tecnico', 'servicio.entregar']}><FichaEquipo /></PermissionRoute></ModuleRoute>} />
                 <Route path="servicio-tecnico" element={<ModuleRoute moduleKey="equipos"><PermissionRoute permission={['servicio.recepcion', 'servicio.tecnico', 'servicio.entregar']}><TableroServicio /></PermissionRoute></ModuleRoute>} />
                 <Route path="servicio-tecnico/nueva" element={<ModuleRoute moduleKey="equipos"><PermissionRoute permission="servicio.recepcion"><NuevaOrdenServicio /></PermissionRoute></ModuleRoute>} />

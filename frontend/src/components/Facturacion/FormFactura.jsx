@@ -23,6 +23,8 @@ import { useAuth } from '../../context/useAuth';
 import SelectorSeries from '../Equipos/SelectorSeries';
 import { errorSeriesCarrito, lineaConSerie, seriesParaEnviar } from '../Equipos/seriesVenta';
 import { useCodigosConSerie } from '../Equipos/useCodigosConSerie';
+import PagoTradeIn from '../Equipos/PagoTradeIn';
+import { etiquetaPagoTradeIn } from '../Equipos/tradeInUtils';
 import './FormFactura.css';
 
 // ─── Constantes ──────────────────────────────────────────────────────────────
@@ -603,6 +605,18 @@ const FormFactura = () => {
 
   const eliminarPago = (idx) => setPagos(prev => prev.filter((_, i) => i !== idx));
 
+  // Módulo Equipos (fase 4): valor de un equipo recibido en trade-in como
+  // forma de pago (SRI 15, compensación de deudas).
+  const totalPagado = pagos.reduce((s, p) => s + (parseFloat(p.valor) || 0), 0);
+  const aplicarTradeIn = (t) => setPagos(prev => [...prev, {
+    uid: 'TI', codigoFormaPago: '15', valor: t.monto.toFixed(2), plazo: '0', unidadTiempo: 'dias',
+    tradeInId: t.id, formaPago: etiquetaPagoTradeIn(t.numero),
+  }]);
+  // El saldo es de ese cliente: si cambia la identificación, se quita.
+  useEffect(() => {
+    setPagos(prev => (prev.some(p => p.tradeInId) ? prev.filter(p => !p.tradeInId) : prev));
+  }, [idComprador]);
+
   // ── Enviar ────────────────────────────────────────────────────────────────
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -653,6 +667,7 @@ const FormFactura = () => {
           ...(p.appNombre         && { appNombre:          p.appNombre         }),
           ...(p.codigoTransaccion && { codigoTransaccion:  p.codigoTransaccion }),
           ...(p.bancoId           && { bancoId:            p.bancoId           }),
+          ...(p.tradeInId         && { tradeInId:          p.tradeInId         }),
         })),
         observaciones: observaciones || undefined,
         fechaEmision,
@@ -998,6 +1013,13 @@ const FormFactura = () => {
                 </table>
               )}
             </div>
+
+            <PagoTradeIn
+              identificacion={idComprador}
+              aplicados={pagos.filter(p => p.tradeInId).map(p => p.tradeInId)}
+              restante={Number((totales.importeTotal - totalPagado).toFixed(2)) > 0 ? Number((totales.importeTotal - totalPagado).toFixed(2)) : null}
+              onAplicar={aplicarTradeIn}
+            />
 
             {/* Botones rápidos */}
             <div className="fact-pago-btns">

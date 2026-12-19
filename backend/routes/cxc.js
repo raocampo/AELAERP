@@ -40,7 +40,7 @@ function _resolverLogo(logoUrl) {
   return { logoData: existe ? logoPath : null, tienelogo: existe };
 }
 
-const METODO_LABEL = { efectivo: 'Efectivo', transferencia: 'Transferencia', cheque: 'Cheque', tarjeta: 'Tarjeta' };
+const METODO_LABEL = { efectivo: 'Efectivo', transferencia: 'Transferencia', cheque: 'Cheque', tarjeta: 'Tarjeta', compensacion: 'Compensación (equipo recibido)' };
 
 // ─── Genera el PDF del recibo de cobro (A4, una página) ───────────────────────
 function _generarReciboCobroPdf(cobro, saldoFactura, configSri, outputPath) {
@@ -664,6 +664,11 @@ router.patch('/cobros/:id/anular', autorizarPermiso('cxc.gestionar'), async (req
     const cobro = await db.cobros_cliente.findFirst({ where: { id, empresaId } });
     if (!cobro) return res.status(404).json({ success: false, mensaje: 'Cobro no encontrado' });
     if (cobro.anulado) return res.status(400).json({ success: false, mensaje: 'El cobro ya está anulado' });
+    // Pago con un equipo recibido en trade-in (módulo Equipos): va atado a la
+    // factura; se revierte al anular la factura, que devuelve el saldo.
+    if (cobro.metodoPago === 'compensacion') {
+      return res.status(400).json({ success: false, mensaje: 'Este cobro es el valor de un equipo recibido en parte de pago. Se revierte al anular la factura.' });
+    }
 
     await db.$transaction(async (tx) => {
       await crearAsientoReversoCobroCliente({ cobroId: id, usuarioId: req.usuario?.id, db: tx });

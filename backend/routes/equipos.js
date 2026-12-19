@@ -15,6 +15,7 @@ const { tienePermiso } = require('../utils/roles');
 const { registrarSeriesCompra, identificadoresDesdeTexto } = require('../utils/equiposVenta');
 const taller = require('../utils/taller');
 const eqInv = require('../utils/equiposInventario');
+const tradeIn = require('../utils/equiposTradeIn');
 
 router.use(proteger);
 router.use(requiereModulo('equiposHabilitado'));
@@ -577,11 +578,16 @@ router.get('/:id', autorizarPermiso(P_VER), async (req, res) => {
       ? await prisma.productos_servicios.findFirst({ where: { id: equipo.productoId, empresaId }, select: { id: true, codigoPrincipal: true, nombre: true } })
       : null;
     const nombres = await nombresUsuarios(equipo.eventos.map((e) => e.usuarioId));
+    // Fase 4: equipo recibido en trade-in → enlace a su documento.
+    const tradeInOrigen = equipo.origen === 'TRADE_IN'
+      ? await prisma.equipos_tradein.findFirst({ where: { empresaId, equipoId: equipo.id }, select: { id: true, numero: true, estado: true } })
+      : null;
     res.json({
       success: true,
       data: {
         ...equipo,
         producto,
+        tradeInOrigen,
         ...(await taller.infoGarantia(prisma, empresaId, equipo)),
         eventos: equipo.eventos.map((e) => ({ ...e, usuarioNombre: nombres[e.usuarioId] || null })),
       },
@@ -660,7 +666,9 @@ router.put('/:id', autorizarPermiso(P_REG_CLIENTE), async (req, res) => {
 // Cambios manuales de estado de una unidad PROPIA. La venta con factura
 // enlazada por IMEI llega en la fase 1; mientras tanto se registra aquí
 // "Vendido" con el cliente y la fecha, y se calcula la garantía.
-const ESTADOS_MANUALES = ['EN_STOCK', 'RESERVADO', 'VENDIDO', 'EN_REACONDICIONAMIENTO', 'DEVUELTO_PROVEEDOR', 'BAJA'];
+// EN_REACONDICIONAMIENTO tiene su propio flujo (fase 4, más abajo): suma el
+// costo de repuestos y servicios y deja la condición y el grado al terminar.
+const ESTADOS_MANUALES = ['EN_STOCK', 'RESERVADO', 'VENDIDO', 'DEVUELTO_PROVEEDOR', 'BAJA'];
 
 router.post('/:id/estado', autorizarPermiso(P_GESTIONAR), async (req, res) => {
   try {
@@ -675,6 +683,9 @@ router.post('/:id/estado', autorizarPermiso(P_GESTIONAR), async (req, res) => {
       if (actual.propietario !== 'EMPRESA') throw new eq.ErrorEquipos('Los equipos de clientes cambian de estado desde la orden de servicio');
       if (actual.estado === 'EN_TALLER') throw new eq.ErrorEquipos('El equipo tiene una orden de servicio abierta; ciérrela primero');
       if (actual.estado === nuevo) throw new eq.ErrorEquipos('El equipo ya está en ese estado');
+      if (actual.estado === 'EN_REACONDICIONAMIENTO') {
+        throw new eq.ErrorEquipos('El equipo está en reacondicionamiento: use "Terminar reacondicionamiento" en su ficha');
+      }
       const data = { estado: nuevo };
       const detalle = { desde: actual.estado, hacia: nuevo, motivo: String(body.motivo || '').trim().slice(0, 500) || null };
       let tipoEvento = 'CAMBIO_ESTADO';
@@ -725,6 +736,72 @@ router.post('/:id/estado', autorizarPermiso(P_GESTIONAR), async (req, res) => {
     res.json({ success: true, data: resultado, mensaje: 'Estado actualizado' });
   } catch (error) {
     responderError(res, error, 'POST /equipos/:id/estado:');
+  }
+});
+
+// ─── Reacondicionamiento (fase 4) ────────────────────────────────────────────
+// POST /api/equipos/:id/reacondicionamiento/iniciar { nota }
+router.post('/:id/reacondicionamiento/iniciar', autorizarPermiso(P_GESTIONAR), async (req, res) => {
+  try {
+    const id = idParam(req);
+    const data = await prisma.$transaction((tx) => tradeIn.iniciarReacondicionamiento(tx, {
+      empresaId: req.empresa.id, equipoId: id, usuarioId: req.usuario.id, nota: req.body?.nota,
+    }));
+    res.json({ success: true, data, mensaje: 'El equipo pasó a reacondicionamiento' });
+  } catch (error) {
+    responderError(res, error, 'POST /equipos/:id/reacondicionamiento/iniciar:');
+  }
+});
+
+// POST /api/equipos/:id/reacondicionamiento/costo
+// { tipo: 'REPUESTO', productoId, cantidad } | { tipo: 'SERVICIO', descripcion, monto }
+router.post('/:id/reacondicionamiento/costo', autorizarPermiso(P_GESTIONAR), async (req, res) => {
+  try {
+    const id = idParam(req);
+    const data = await prisma.$transaction((tx) => tradeIn.agregarCostoReacondicionamiento(tx, {
+      empresaId: req.empresa.id, equipoId: id, usuarioId: req.usuario.id, datos: req.body || {},
+    }));
+    res.json({ success: true, data, mensaje: 'Costo agregado al equipo' });
+  } catch (error) {
+    if (/Stock insuficiente/.test(error?.message || '')) {
+      return res.status(400).json({ success: false, mensaje: error.message });
+    }
+    responderError(res, error, 'POST /equipos/:id/reacondicionamiento/costo:');
+  }
+});
+
+// POST /api/equipos/:id/reacondicionamiento/terminar
+// { reacondicionado: true, grado: 'A'|'B'|'C', precioSugerido, nota }
+router.post('/:id/reacondicionamiento/terminar', autorizarPermiso(P_GESTIONAR), async (req, res) => {
+  try {
+    const id = idParam(req);
+    const data = await prisma.$transaction((tx) => tradeIn.terminarReacondicionamiento(tx, {
+      empresaId: req.empresa.id, equipoId: id, usuarioId: req.usuario.id, datos: req.body || {},
+    }));
+    res.json({ success: true, data, mensaje: 'Reacondicionamiento terminado: el equipo volvió al stock' });
+  } catch (error) {
+    responderError(res, error, 'POST /equipos/:id/reacondicionamiento/terminar:');
+  }
+});
+
+// GET /api/equipos/:id/repuestos?q= — productos con inventario para usar
+// como repuesto en el reacondicionamiento.
+router.get('/:id/repuestos', autorizarPermiso(P_GESTIONAR), async (req, res) => {
+  try {
+    const q = String(req.query.q || '').trim();
+    if (q.length < 2) return res.json({ success: true, data: [] });
+    const data = await prisma.productos_servicios.findMany({
+      where: {
+        empresaId: req.empresa.id, activo: true, inventariable: true, controlSerie: false,
+        OR: [{ nombre: { contains: q, mode: 'insensitive' } }, { codigoPrincipal: { contains: q, mode: 'insensitive' } }],
+      },
+      select: { id: true, codigoPrincipal: true, nombre: true, stockActual: true, costoUnitario: true },
+      orderBy: { nombre: 'asc' },
+      take: 20,
+    });
+    res.json({ success: true, data });
+  } catch (error) {
+    responderError(res, error, 'GET /equipos/:id/repuestos:');
   }
 });
 

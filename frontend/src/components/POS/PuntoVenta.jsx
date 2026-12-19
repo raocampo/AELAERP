@@ -20,6 +20,8 @@ import { errorIvaFactura } from '../../utils/ivaFactura';
 import SelectorSeries from '../Equipos/SelectorSeries';
 import { errorSeriesCarrito, lineaConSerie, seriesParaEnviar } from '../Equipos/seriesVenta';
 import { useCodigosConSerie } from '../Equipos/useCodigosConSerie';
+import PagoTradeIn from '../Equipos/PagoTradeIn';
+import { etiquetaPagoTradeIn } from '../Equipos/tradeInUtils';
 import './PuntoVenta.css';
 
 const TIPOS_ID = [
@@ -303,11 +305,34 @@ export default function PuntoVenta() {
   // comportamiento de siempre — el cajero no tiene que escribirlo). Con 2+
   // líneas no se toca nada: el cajero está repartiendo el total a mano.
   useEffect(() => {
-    if (pagos.length === 1) {
+    // Una línea "Equipo recibido" (trade-in) conserva su valor: no pasa del saldo.
+    if (pagos.length === 1 && pagos[0].formaPago !== 'TI') {
       setPagos((prev) => [{ ...prev[0], monto: total > 0 ? total.toFixed(2) : '' }]);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [total]);
+
+  // Módulo Equipos (fase 4): el saldo de un equipo recibido (trade-in) solo
+  // sirve para su dueño: si cambia el cliente, se quita esa forma de pago.
+  useEffect(() => {
+    setPagos((prev) => {
+      const sin = prev.filter((p) => p.formaPago !== 'TI');
+      if (sin.length === prev.length) return prev;
+      return sin.length ? sin : [{ formaPago: '01', monto: total > 0 ? total.toFixed(2) : '', referencia: '', bancoId: '' }];
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [identificacion]);
+
+  const aplicarTradeIn = (t) => {
+    setPagos((prev) => {
+      const linea = { formaPago: 'TI', tradeInId: t.id, tradeInNumero: t.numero, saldoTradeIn: t.saldo, monto: t.monto.toFixed(2), referencia: '', bancoId: '' };
+      if (prev.length === 1 && prev[0].formaPago !== 'TI') {
+        const resto = Number((total - t.monto).toFixed(2));
+        return resto > 0.009 ? [linea, { ...prev[0], monto: resto.toFixed(2) }] : [linea];
+      }
+      return [...prev, linea];
+    });
+  };
 
   const totalPagos = useMemo(
     () => pagos.reduce((acc, p) => acc + (parseFloat(p.monto) || 0), 0),
@@ -323,7 +348,12 @@ export default function PuntoVenta() {
     ]);
   };
   const quitarLineaPago = (index) => {
-    setPagos((prev) => (prev.length > 1 ? prev.filter((_, i) => i !== index) : prev));
+    setPagos((prev) => {
+      if (prev.length > 1) return prev.filter((_, i) => i !== index);
+      // La única línea era el equipo recibido: vuelve a efectivo por el total.
+      if (prev[index]?.formaPago === 'TI') return [{ formaPago: '01', monto: total > 0 ? total.toFixed(2) : '', referencia: '', bancoId: '' }];
+      return prev;
+    });
   };
   const actualizarLineaPago = (index, campo, valor) => {
     setPagos((prev) => prev.map((p, i) => (i === index ? { ...p, [campo]: valor } : p)));
@@ -641,6 +671,16 @@ export default function PuntoVenta() {
       toast.error(`El descuento general ($${Number(descuentoGeneral).toFixed(2)}) no puede ser mayor al subtotal ($${subtotalAntesDescGeneral.toFixed(2)})`);
       return;
     }
+    if (pagos.some((p) => p.formaPago === 'TI') && (tipoDocumento !== 'factura' || !estaOnline())) {
+      toast.error(tipoDocumento !== 'factura'
+        ? 'El equipo recibido (trade-in) solo se aplica en factura'
+        : 'Para aplicar el equipo recibido (trade-in) se necesita conexión a internet');
+      return;
+    }
+    if (pagos.some((p) => p.formaPago === 'TI' && Number(p.monto) > Number(p.saldoTradeIn) + 0.001)) {
+      toast.error('El valor del equipo recibido no puede pasar de su saldo');
+      return;
+    }
     if (pagos.some((p) => !(parseFloat(p.monto) > 0))) {
       toast.error('Cada forma de pago necesita un monto mayor a cero');
       return;
@@ -790,8 +830,9 @@ export default function PuntoVenta() {
               ...seriesParaEnviar(item),
             })),
             pagos: pagos.map((p) => ({
-              formaPago: FORMAS_FACTURA.find(f => f.value === p.formaPago)?.sriCodigo || p.formaPago,
+              formaPago: p.formaPago === 'TI' ? '15' : (FORMAS_FACTURA.find(f => f.value === p.formaPago)?.sriCodigo || p.formaPago),
               uid: p.formaPago,
+              ...(p.tradeInId && { tradeInId: p.tradeInId }),
               total: Number(p.monto) || 0,
               plazo: 0,
               unidadTiempo: 'dias',
@@ -935,9 +976,19 @@ export default function PuntoVenta() {
             <label className="full">
               <span>Forma(s) de pago</span>
               <div className="pos-pagos-lista">
+                {tipoDocumento === 'factura' && tipoId !== '07' && (
+                  <PagoTradeIn
+                    identificacion={identificacion}
+                    aplicados={pagos.filter((p) => p.tradeInId).map((p) => p.tradeInId)}
+                    restante={pagos.length === 1 && pagos[0].formaPago !== 'TI' ? total : restante}
+                    onAplicar={aplicarTradeIn}
+                  />
+                )}
                 {pagos.map((pago, index) => (
                   <div className="pos-pago-linea" key={index}>
-                    {tipoDocumento === 'factura' ? (
+                    {pago.formaPago === 'TI' ? (
+                      <div className="pos-pago-tradein" title="Forma de pago SRI 15 — compensación de deudas">🔁 {etiquetaPagoTradeIn(pago.tradeInNumero)}</div>
+                    ) : tipoDocumento === 'factura' ? (
                       <select value={pago.formaPago} onChange={(e) => actualizarLineaPago(index, 'formaPago', e.target.value)}>
                         {FORMAS_FACTURA.map((forma) => <option key={forma.value} value={forma.value}>{forma.label}</option>)}
                       </select>
@@ -954,7 +1005,7 @@ export default function PuntoVenta() {
                         placeholder="Monto"
                         className="pos-pago-monto"
                       />
-                      {pagos.length > 1 && (
+                      {(pagos.length > 1 || pago.formaPago === 'TI') && (
                         <button type="button" className="btn-link danger" onClick={() => quitarLineaPago(index)} title="Quitar esta forma de pago">✕</button>
                       )}
                     </div>

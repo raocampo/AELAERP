@@ -85,7 +85,9 @@ async function procesarLiquidacionEnSRI(liqId, xmlGenerado, config) {
         },
       });
 
-      try {
+      // Respaldo de un trade-in (módulo Equipos): sin asiento propio, el
+      // trade-in ya registró el ingreso del equipo y el saldo del cliente.
+      if (!liq.tradeInId) try {
         await crearAsientoLiquidacionCompraAutorizada({
           liquidacionId: liqId,
           usuarioId: liq.emisorId,
@@ -180,9 +182,15 @@ router.get('/:id', async (req, res) => {
 });
 
 // ─── POST / — Emitir nueva liquidación ───────────────────────────────────────
-router.post('/', async (req, res) => {
-  try {
-    const config = await getConfigSRI(req.empresa.id);
+// Emisión reutilizable: la usa POST / y el trade-in del módulo Equipos
+// (routes/equiposTradeIn.js), que pasa tradeInId para que la liquidación
+// no genere su propio asiento (el trade-in ya contabilizó la compra).
+function errorLiquidacion(mensaje, status = 400) {
+  return Object.assign(new Error(mensaje), { status });
+}
+
+async function emitirLiquidacionCompra({ empresaId, usuarioId, datos = {}, tradeInId = null }) {
+    const config = await getConfigSRI(empresaId);
     const {
       tipoIdentificacionProveedor,
       identificacionProveedor,
@@ -194,11 +202,11 @@ router.post('/', async (req, res) => {
       fechaEmision,
       establecimiento: establecimientoBody,
       puntoEmision: puntoEmisionBody,
-    } = req.body;
+    } = datos;
 
-    if (!identificacionProveedor?.trim()) return res.status(400).json({ error: 'Identificación del proveedor es requerida' });
-    if (!razonSocialProveedor?.trim())    return res.status(400).json({ error: 'Nombre del proveedor es requerido' });
-    if (!detalles || !detalles.length)   return res.status(400).json({ error: 'Debe agregar al menos un detalle' });
+    if (!identificacionProveedor?.trim()) throw errorLiquidacion('Identificación del proveedor es requerida');
+    if (!razonSocialProveedor?.trim())    throw errorLiquidacion('Nombre del proveedor es requerido');
+    if (!detalles || !detalles.length)   throw errorLiquidacion('Debe agregar al menos un detalle');
 
     const establecimiento = String(establecimientoBody || config.establecimiento || '001').padStart(3, '0');
     const puntoEmision = String(puntoEmisionBody || config.puntoEmision || '001').padStart(3, '0');
@@ -208,12 +216,12 @@ router.post('/', async (req, res) => {
     // puntos de venta.
     const maxSeq = await prisma.liquidaciones_compra.aggregate({
       _max: { secuencial: true },
-      where: { empresaId: req.empresa.id, rucEmisor: config.ruc, establecimiento, puntoEmision },
+      where: { empresaId: empresaId, rucEmisor: config.ruc, establecimiento, puntoEmision },
     });
     const maxEnBD_lc = maxSeq._max.secuencial || 0;
     const { siguienteSecuencial: nextSec_lc } = require('../utils/secuenciales');
     const secuencial = await nextSec_lc(
-      prisma, req.empresa.id, establecimiento, puntoEmision,
+      prisma, empresaId, establecimiento, puntoEmision,
       maxEnBD_lc, 'secInicialLiquidacion'
     );
 
@@ -249,7 +257,7 @@ router.post('/', async (req, res) => {
 
     const liq = await prisma.liquidaciones_compra.create({
       data: {
-        empresaId: req.empresa.id,
+        empresaId: empresaId,
         claveAcceso,
         numeroLiquidacion,
         secuencial,
@@ -271,7 +279,8 @@ router.post('/', async (req, res) => {
         pagos:                      JSON.parse(JSON.stringify(pagos || [])),
         fechaEmision:               fEmision,
         estadoSri:                  'PENDIENTE_FIRMA',
-        emisorId:                   req.usuario.id,
+        emisorId:                   usuarioId,
+        tradeInId:                  tradeInId || null,
         observaciones:              observaciones || null,
         xmlGenerado,
       },
@@ -280,8 +289,15 @@ router.post('/', async (req, res) => {
     // Procesar en SRI de forma asíncrona
     procesarLiquidacionEnSRI(liq.id, xmlGenerado, config).catch(console.error);
 
+    return liq;
+}
+
+router.post('/', async (req, res) => {
+  try {
+    const liq = await emitirLiquidacionCompra({ empresaId: req.empresa.id, usuarioId: req.usuario.id, datos: req.body || {} });
     res.status(201).json({ ok: true, data: liq });
   } catch (err) {
+    if (err.status && err.status < 500) return res.status(err.status).json({ error: err.message });
     console.error(err);
     res.status(500).json({ error: err.message });
   }
@@ -377,5 +393,7 @@ router.post('/:id/anular', async (req, res) => {
     res.status(500).json({ error: err.message });
   }
 });
+
+router.emitirLiquidacionCompra = emitirLiquidacionCompra;
 
 module.exports = router;

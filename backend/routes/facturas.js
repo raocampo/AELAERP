@@ -39,6 +39,7 @@ const { requiereNCAutomaticaPorVentana, fechaLimiteAnulacionSri, MODOS_ANULACION
 const { validarIvaFactura } = require('../utils/ivaFactura');
 const { normalizarTelefonoContacto } = require('../utils/telefonoContacto');
 const { prepararSeriesVenta, aplicarVentaSeries, revertirVentaSeries, prepararDevolucionNC, aplicarDevolucionNC } = require('../utils/equiposVenta');
+const { prepararCompensacionTradeIn, aplicarCompensacionTradeIn, revertirCompensacionTradeIn } = require('../utils/equiposTradeIn');
 
 // Aplicar autenticación JWT a todas las rutas
 router.use(proteger);
@@ -1268,6 +1269,12 @@ async function emitirFacturaVentaInterno({ empresaId, usuario, tenantSlug, req, 
     const seriesVenta = await prepararSeriesVenta(prisma, empresaId, detallesFinales, { config, fecha });
     detallesFinales = seriesVenta.detalles;
 
+    // Módulo Equipos (fase 4): pago con el valor de un equipo recibido en
+    // trade-in (forma de pago SRI 15, compensación de deudas). Sin líneas con
+    // tradeInId los pagos quedan exactamente iguales.
+    const compensacion = await prepararCompensacionTradeIn(prisma, empresaId, pagos, { identificacionComprador });
+    const pagosDocumento = compensacion.pagos;
+
     // Punto de venta que emite el documento — si no viene en el body (ej.
     // integraciones que no seleccionan punto de venta), cae al único
     // establecimiento/puntoEmision configurado en configuracion_sri.
@@ -1310,13 +1317,13 @@ async function emitirFacturaVentaInterno({ empresaId, usuario, tenantSlug, req, 
         claveAcceso, secuencial, fechaEmision: fecha,
         tipoIdentificacionComprador, identificacionComprador,
         razonSocialComprador, direccionComprador, emailComprador, telefonoComprador,
-        detalles: detallesFinales, pagos, propina, observaciones,
+        detalles: detallesFinales, pagos: pagosDocumento, propina, observaciones,
         vendedor: usuario.nombre || null,
         placaVehiculo: placaVehiculoNormalizada,
         camposAdicionales: seriesVenta.camposAdicionales,
       }, config));
 
-      pagosFinales = pagos || [{ formaPago: 'Efectivo', total: totales.importeTotal }];
+      pagosFinales = pagosDocumento || [{ formaPago: 'Efectivo', total: totales.importeTotal }];
 
       const creada = await tx.facturas.create({
         data: {
@@ -1369,6 +1376,12 @@ async function emitirFacturaVentaInterno({ empresaId, usuario, tenantSlug, req, 
           clienteId,
           comprador: { identificacion: identificacionComprador, razonSocial: razonSocialComprador },
           usuarioId: usuario.id,
+        });
+      }
+
+      if (compensacion.hay) {
+        await aplicarCompensacionTradeIn(tx, {
+          empresaId, factura: creada, compensaciones: compensacion.compensaciones, usuarioId: usuario.id,
         });
       }
 
@@ -1677,6 +1690,12 @@ router.post('/:id/anular', permitirAnularFacturacion, async (req, res) => {
         numero: factura.numeroFactura,
         usuarioId: req.usuario.id,
         motivo,
+      });
+
+      // Equipo recibido en trade-in usado como pago: el saldo vuelve al
+      // cliente y el cobro por compensación se anula (módulo Equipos).
+      await revertirCompensacionTradeIn(tx, {
+        empresaId: req.empresa.id, facturaId: factura.id, usuarioId: req.usuario.id, motivo,
       });
 
       // Revertir caja/bancos línea-por-línea, con el mismo desglose de pagos

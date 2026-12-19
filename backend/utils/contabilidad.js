@@ -1081,7 +1081,15 @@ async function crearAsientoCobroCliente({ cobroId, usuarioId, fecha = new Date()
     codigo: '1.1.03.001', nombre: 'Cuentas por Cobrar', tipo: 'ACTIVO', naturaleza: 'DEBITO',
   });
   let cuentaCobro = null;
-  if (metodo === 'efectivo') {
+  if (metodo === 'compensacion') {
+    // Módulo Equipos (fase 4): el cliente paga con el valor del equipo que
+    // entregó en trade-in, registrado antes como anticipo suyo — se cancela
+    // la obligación con él contra la cuenta por cobrar de la factura.
+    cuentaCobro = await ensureCuentaMovimiento({
+      empresaId: cobro.empresaId, tx: db,
+      codigo: '2.1.05.001', nombre: 'Anticipos de Clientes', tipo: 'PASIVO', naturaleza: 'CREDITO',
+    });
+  } else if (metodo === 'efectivo') {
     cuentaCobro = await ensureCuentaMovimiento({ empresaId: cobro.empresaId, tx: db, codigo: '1.1.01.001', nombre: 'Caja', tipo: 'ACTIVO', naturaleza: 'DEBITO' });
   } else if (cobro.banco?.cuentaContableId) {
     cuentaCobro = await db.plan_cuentas.findUnique({ where: { id: cobro.banco.cuentaContableId } });
@@ -1100,7 +1108,7 @@ async function crearAsientoCobroCliente({ cobroId, usuarioId, fecha = new Date()
     usuarioId,
     tx: db,
     detalles: [
-      { cuentaId: cuentaCobro.id, descripcion: 'Cobro recibido', debe: monto, haber: 0 },
+      { cuentaId: cuentaCobro.id, descripcion: metodo === 'compensacion' ? 'Compensación con anticipo (equipo recibido)' : 'Cobro recibido', debe: monto, haber: 0 },
       { cuentaId: cuentaCxC.id, descripcion: 'Abono cuenta por cobrar', debe: 0, haber: monto },
     ],
   });
@@ -1378,6 +1386,54 @@ async function crearAsientoAnticipoCliente({ anticipoId, usuarioId, fecha = new 
     ],
   });
 
+  await db.anticipos_cliente.update({ where: { id: anticipo.id }, data: { asientoId: asiento.id } });
+  return { asiento, creado: true };
+}
+
+// Módulo Equipos (fase 4): equipo usado recibido en trade-in. Entra al
+// inventario por el valor acordado y ese valor queda como obligación con el
+// cliente (anticipo), que se compensa al facturarle (crearAsientoCobroCliente
+// con metodoPago 'compensacion'). Mismo tipo y referencia que un anticipo
+// normal, así crearAsientoReversoAnticipoCliente lo reversa al anular.
+// ⚠️ Pendiente de validar con el contador (IVA de bienes usados y cuentas).
+async function crearAsientoTradeIn({ anticipoId, usuarioId, fecha = new Date(), db = prisma }) {
+  const anticipo = await db.anticipos_cliente.findUnique({ where: { id: toInt(anticipoId) } });
+  if (!anticipo) throw new Error('Anticipo no encontrado');
+
+  const referencia = `ANT-CLI-${anticipo.id}`;
+  const existente = await db.asientos_contables.findFirst({
+    where: { empresaId: anticipo.empresaId, tipo: 'ANTICIPO_CLIENTE', referencia },
+  });
+  if (existente) return { asiento: existente, creado: false };
+
+  const monto = round2(anticipo.monto);
+  const config = await obtenerConfiguracionContable(anticipo.empresaId, db);
+  const cuentaInventario = await _resolverCuenta({
+    empresaId: anticipo.empresaId,
+    codigoConfigurado: config?.codigoCuentaInventario,
+    codigoDefault: '1.1.04.001',
+    nombreDefault: 'Inventario Mercaderias',
+    tipoDefault: 'ACTIVO',
+    naturalezaDefault: 'DEBITO',
+    tx: db,
+  });
+  const cuentaAnticipo = await ensureCuentaMovimiento({
+    empresaId: anticipo.empresaId, tx: db,
+    codigo: '2.1.05.001', nombre: 'Anticipos de Clientes', tipo: 'PASIVO', naturaleza: 'CREDITO',
+  });
+  const asiento = await crearAsientoContable({
+    empresaId: anticipo.empresaId,
+    fecha,
+    descripcion: `Equipo recibido en parte de pago — ${anticipo.referencia || anticipo.numero} — ${anticipo.nombreCliente}`,
+    tipo: 'ANTICIPO_CLIENTE',
+    referencia,
+    usuarioId,
+    tx: db,
+    detalles: [
+      { cuentaId: cuentaInventario.id, descripcion: 'Ingreso de equipo usado (trade-in)', debe: monto, haber: 0 },
+      { cuentaId: cuentaAnticipo.id,   descripcion: 'Saldo a favor del cliente por el equipo', debe: 0, haber: monto },
+    ],
+  });
   await db.anticipos_cliente.update({ where: { id: anticipo.id }, data: { asientoId: asiento.id } });
   return { asiento, creado: true };
 }
@@ -2689,6 +2745,7 @@ module.exports = {
   crearAsientoReversoCobroCliente,
   crearAsientoReversoPagoProveedor,
   crearAsientoAnticipoCliente,
+  crearAsientoTradeIn,
   crearAsientoAnticipoProveedor,
   crearAsientoReversoAnticipoCliente,
   crearAsientoReversoAnticipoProveedor,

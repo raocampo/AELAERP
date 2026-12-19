@@ -86,7 +86,8 @@ router.post('/clientes', autorizarPermiso('cxc.gestionar'), async (req, res) => 
     const fechaDate = fecha ? new Date(fecha) : new Date();
 
     const numero = await siguienteNumeroGenerico({
-      modelo: db(req).anticipos_cliente,
+      // siguienteNumeroGenerico espera el NOMBRE de la tabla (tx[modelo]).
+      modelo: 'anticipos_cliente',
       prefijo: 'ANT-CLI',
       empresaId: empId,
       fecha: fechaDate,
@@ -128,6 +129,11 @@ router.patch('/clientes/:id/anular', autorizarPermiso('cxc.gestionar'), async (r
     const anticipo = await db(req).anticipos_cliente.findFirst({ where: { id, empresaId: empId } });
     if (!anticipo) return res.status(404).json({ success: false, mensaje: 'Anticipo no encontrado' });
     if (anticipo.anulado) return res.status(400).json({ success: false, mensaje: 'El anticipo ya está anulado' });
+    // El saldo de un equipo recibido en trade-in (módulo Equipos) va atado al
+    // equipo que entró al stock: se anula desde allí para revertir ambos.
+    if (anticipo.metodoPago === 'tradein') {
+      return res.status(400).json({ success: false, mensaje: `Este saldo es de un equipo recibido en parte de pago (${anticipo.referencia || 'trade-in'}). Anúlelo desde Equipos → Trade-in.` });
+    }
 
     await crearAsientoReversoAnticipoCliente({ anticipoId: id, usuarioId: usuarioId(req), db: db(req) });
 
@@ -200,7 +206,7 @@ router.post('/proveedores', autorizarPermiso('cxp.gestionar'), async (req, res) 
     const fechaDate = fecha ? new Date(fecha) : new Date();
 
     const numero = await siguienteNumeroGenerico({
-      modelo: db(req).anticipos_proveedor,
+      modelo: 'anticipos_proveedor',
       prefijo: 'ANT-PRV',
       empresaId: empId,
       fecha: fechaDate,

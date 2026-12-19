@@ -970,6 +970,8 @@ const FIXES = [
   fs.readFileSync(path.join(__dirname, '../prisma/migrations/20261220000000_taller_recepcion_fotos/migration.sql'), 'utf8'),
   // Bajas de inventario por unidad (2026-12-18): IMEI de cada línea.
   fs.readFileSync(path.join(__dirname, '../prisma/migrations/20261221000000_bajas_items_series/migration.sql'), 'utf8'),
+  // Equipos fase 4 (2026-12-18): trade-in y reacondicionamiento.
+  fs.readFileSync(path.join(__dirname, '../prisma/migrations/20261222000000_equipos_tradein/migration.sql'), 'utf8'),
 ];
 
 async function applyFixesToDb(connectionString, label) {

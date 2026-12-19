@@ -156,9 +156,9 @@ usuario autorizó implementarlo con dos condiciones:
      idéntico.
    - Hasta entonces, la venta se registra en la ficha (Cambiar estado →
      Vendido).
-2. **Fase 4: trade-in y reacondicionamiento.**
-   - Antes hay que validar con el contador el IVA, la forma de pago y el
-     asiento.
+2. **Fase 4: trade-in y reacondicionamiento.** Implementada el 2026-12-18
+   (ver `pendientes-2026-12-18-tradein-reacondicionamiento.md`). Falta
+   validar con el contador el IVA, la forma de pago y el asiento.
 3. **Otros pendientes del taller:**
    - anticipo del cliente al recibir;
    - fotos del equipo al recibir y al entregar;

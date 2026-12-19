@@ -168,12 +168,14 @@ const PERMISSIONS = {
   // servicio.recepcion  → recibir equipos en el taller (orden de servicio).
   // servicio.tecnico    → diagnosticar, presupuestar, reparar; ver la clave de desbloqueo.
   // servicio.entregar   → entregar el equipo (cobro en el POS) o anular la orden.
+  // tradein.aprobar     → recibir equipos usados como parte de pago (trade-in) y anularlos.
   'equipos.ver':          ['admin', 'supervisor', 'facturador', 'secretaria', 'operador', 'cajero', 'tecnico'],
   'equipos.gestionar':    ['admin', 'supervisor', 'facturador', 'secretaria'],
   'equipos.administrar':  ['admin', 'supervisor'],
   'servicio.recepcion':   ['admin', 'supervisor', 'facturador', 'secretaria', 'operador', 'cajero'],
   'servicio.tecnico':     ['admin', 'supervisor', 'tecnico'],
   'servicio.entregar':    ['admin', 'supervisor', 'facturador', 'secretaria', 'cajero'],
+  'tradein.aprobar':      ['admin', 'supervisor', 'facturador', 'secretaria'],
 };
 
 const DEFAULT_ROLE = 'operador';

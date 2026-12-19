@@ -485,6 +485,8 @@ model equipos {
   // Fase 1: unidad ingresada desde una compra (compras.id + índice de línea).
   compraId               Int?
   compraLinea            Int?
+  // Fase 4: repuestos y servicios del reacondicionamiento (ya sumados en costo).
+  costoReparaciones      Decimal   @default(0) @db.Decimal(12, 2)
   notas                  String?
   createdAt              DateTime  @default(now())
   updatedAt              DateTime  @default(now()) @updatedAt
@@ -594,6 +596,65 @@ model ordenes_servicio {
   @@index([empresaId, estado])
   @@index([equipoId])
   @@map("ordenes_servicio")
+}
+
+// Trade-in (fase 4): equipo usado que un cliente entrega como parte de pago.
+// Al registrarlo entra al stock (USADO, costo = valor acordado) y el valor
+// queda como anticipo del cliente (anticipos_cliente) que se compensa en la
+// factura (forma de pago SRI 15). Sin relaciones Prisma para no tocar otros
+// modelos; se resuelven con consultas propias (utils/equiposTradeIn.js).
+model equipos_tradein {
+  id              Int       @id @default(autoincrement())
+  empresaId       Int
+  numero          Int
+  clienteId       Int
+  equipoId        Int?
+  productoId      Int
+  fecha           DateTime  @default(now())
+  valorAcordado   Decimal   @db.Decimal(12, 2)
+  // {clave: 'OK' | 'FALLA' | 'NA'} — lista de revisión del equipo.
+  revision        Json      @default("{}")
+  // {resultado: 'LIMPIO' | 'NO_APLICA', fuente, referencia, fecha}
+  verificacion    Json      @default("{}")
+  // {aceptada, nombre, identificacion, texto, fecha}
+  declaracion     Json      @default("{}")
+  // STOCK | REACONDICIONAMIENTO
+  destino         String    @default("STOCK") @db.VarChar(20)
+  // REGISTRADO (con saldo) | APLICADO (saldo usado) | ANULADO
+  estado          String    @default("REGISTRADO") @db.VarChar(15)
+  anticipoId      Int?
+  liquidacionId   Int?
+  observaciones   String?
+  motivoAnulacion String?
+  usuarioId       Int?
+  anuladoPorId    Int?
+  anuladoEn       DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @default(now()) @updatedAt
+
+  fotos equipos_tradein_fotos[]
+
+  @@unique([empresaId, numero])
+  @@index([empresaId, estado])
+  @@index([clienteId])
+  @@map("equipos_tradein")
+}
+
+model equipos_tradein_fotos {
+  id        Int      @id @default(autoincrement())
+  empresaId Int
+  tradeInId Int
+  nombre    String   @db.VarChar(200)
+  mime      String   @db.VarChar(100)
+  tamano    Int
+  contenido Bytes
+  usuarioId Int?
+  createdAt DateTime @default(now())
+
+  tradeIn equipos_tradein @relation(fields: [tradeInId], references: [id], onDelete: Cascade)
+
+  @@index([tradeInId])
+  @@map("equipos_tradein_fotos")
 }
 
 // Fotos del equipo en el taller (desde el computador o desde el celular por
@@ -1236,6 +1297,9 @@ model cobros_cliente {
   // Id del pago en el sistema externo (API /api/ext/v1/pagos) — llave de
   // idempotencia: el mismo idExterno no crea un segundo cobro.
   idExterno          String?   @db.VarChar(100)
+  // Módulo Equipos (fase 4): cobro con el valor de un equipo recibido en
+  // trade-in (metodoPago 'compensacion', forma de pago SRI 15).
+  tradeInId          Int?
   anulado            Boolean   @default(false)
   motivoAnulacion    String?   @db.VarChar(500)
   fechaAnulacion     DateTime?
@@ -1446,6 +1510,9 @@ model liquidaciones_compra {
   motivoAnulacion             String?
   emisorId                    Int?
   observaciones               String?
+  // Módulo Equipos (fase 4): liquidación emitida como respaldo de un
+  // trade-in. Sin asiento propio: el trade-in ya contabilizó la compra.
+  tradeInId                   Int?
   createdAt                   DateTime  @default(now())
   updatedAt                   DateTime  @updatedAt
 

@@ -151,6 +151,7 @@ const GRUPOS_MENU = [
     items: [
       { to: '/servicio-tecnico', icon: '🛠️', label: 'Órdenes de servicio', permiso: ['servicio.recepcion', 'servicio.tecnico', 'servicio.entregar'], modulo: 'equiposHabilitado' },
       { to: '/equipos',          icon: '📱', label: 'Equipos (IMEI / serie)', permiso: ['equipos.ver', 'equipos.gestionar'], modulo: 'equiposHabilitado' },
+      { to: '/equipos/trade-in', icon: '🔁', label: 'Trade-in (equipos usados)', permiso: ['tradein.aprobar', 'equipos.ver', 'equipos.gestionar'], modulo: 'equiposHabilitado' },
       { to: '/equipos/tipos',    icon: '⚙️', label: 'Tipos de equipo', permiso: 'equipos.administrar', modulo: 'equiposHabilitado' },
     ],
   },
