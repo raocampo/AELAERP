@@ -3136,3 +3136,24 @@ model bajas_inventario_adjuntos {
   @@index([empresaId])
   @@map("bajas_inventario_adjuntos")
 }
+
+// Notificaciones dentro del sistema (2026-12-20): una fila por destinatario.
+// `clave` evita repetir el mismo aviso al mismo usuario.
+model notificaciones {
+  id        Int       @id @default(autoincrement())
+  empresaId Int
+  usuarioId Int
+  tipo      String    @db.VarChar(40)
+  titulo    String    @db.VarChar(200)
+  mensaje   String?
+  enlace    String?   @db.VarChar(300)
+  clave     String?   @db.VarChar(120)
+  leida     Boolean   @default(false)
+  leidaEn   DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([usuarioId, leida])
+  @@index([empresaId])
+  @@index([usuarioId, clave])
+  @@map("notificaciones")
+}

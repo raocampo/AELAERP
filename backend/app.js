@@ -111,6 +111,7 @@ app.use('/api/contacto', require('./routes/contactoPublico'));
 app.use('/api/lector-remoto', require('./routes/lectorRemoto')); // celular como lector de códigos
 app.use('/api/taller-celular', require('./routes/tallerCelular')); // fotos del taller desde el celular
 app.use('/api/consulta-orden', require('./routes/consultaOrden')); // estado público de la orden de servicio (QR)
+app.use('/api/notificaciones', require('./routes/notificaciones')); // campana de avisos del usuario (2026-12-20)
 app.use('/api/mcp', require('./routes/mcp')); // asistentes de IA (MCP, solo lectura)
 app.use('/api/auth', authRoutes);
 app.use('/api/usuarios', usuariosRoutes);

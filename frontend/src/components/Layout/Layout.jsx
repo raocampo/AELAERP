@@ -18,6 +18,7 @@ import UpgradeModal from '../Upgrade/UpgradeModal';
 import CambiarPassword from '../Auth/CambiarPassword';
 import QuickBar from './QuickBar';
 import EmpresaSwitcher from './EmpresaSwitcher';
+import NotificacionesCampana from './NotificacionesCampana';
 import VincularCelular from './VincularCelular';
 import LectorCodigoProvider from '../../context/LectorCodigoProvider';
 import api from '../../services/api';
@@ -616,6 +617,7 @@ export default function Layout() {
         <div className="layout-topbar">
           <QuickBar />
           <VincularCelular />
+          <NotificacionesCampana />
           <NavLink to="/ayuda" className="layout-help-btn" title="Ayuda del sistema">
             ❓ Ayuda
           </NavLink>

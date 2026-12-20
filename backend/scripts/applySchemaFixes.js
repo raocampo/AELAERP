@@ -976,6 +976,8 @@ const FIXES = [
   fs.readFileSync(path.join(__dirname, '../prisma/migrations/20261223000000_equipos_mantenimiento/migration.sql'), 'utf8'),
   // Equipos (2026-12-20): anticipo del cliente ligado a la orden de servicio.
   fs.readFileSync(path.join(__dirname, '../prisma/migrations/20261224000000_anticipos_orden_servicio/migration.sql'), 'utf8'),
+  // Notificaciones dentro del sistema (2026-12-20).
+  fs.readFileSync(path.join(__dirname, '../prisma/migrations/20261225000000_notificaciones/migration.sql'), 'utf8'),
 ];
 
 async function applyFixesToDb(connectionString, label) {
