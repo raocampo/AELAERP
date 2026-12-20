@@ -81,16 +81,32 @@ Pruebas al cierre: backend 429/429; integración 4/4; frontend 69/69; eslint y b
 
 ### Ideas siguientes
 
-- Aprobación del presupuesto por el cliente desde la página pública (botones Aprobar/Rechazar).
 - Avisos también por correo o WhatsApp a bodega, además de la campana.
-- Pantalla del superadmin para ver `/api/super-admin/errores` (hoy solo la API y el correo).
+
+## Parte 3 (mismo día, segunda ronda de pruebas del usuario)
+
+El usuario mostró que el presupuesto llegaba sin cantidades ni precios, y que en el enlace el cliente solo veía «Comuníquese con nosotros», sin botón para aprobar.
+
+**Causa:** las órdenes pasaban a «espera aprobación» sin servicio ni repuestos cargados. La orden 1 mostraba «Cobrar ($0.00)» y solo un valor estimado de $17. El presupuesto detallado se arma con esos ítems. Producción ya tenía la versión nueva (verificado en el JS publicado de Vercel).
+
+| Commit | Qué | Verificación |
+|---|---|---|
+| `4cafdf6` | No se puede pasar a «espera aprobación» sin ítems con precio o un valor; al hacerlo se abre el presupuesto para enviarlo. **El cliente aprueba o rechaza desde el enlace** (confirmación, motivo opcional; `POST /api/consulta-orden/:codigo/respuesta`, límite por IP), con aviso al técnico y a recepción. El WhatsApp lleva «apruébelo o recházelo aquí». Lógica común `taller.responderPresupuesto`. | Integración 5/5 y captura a ancho de celular. |
+| `adf4d1b` | Superadmin: sección **Errores del servidor**. | Lint y build. |
+| `36af647` | **Anticipo por transferencia, tarjeta o cheque con su cuenta bancaria**: cuenta contable del banco, movimiento en el Libro de Bancos y devolución con movimiento contrario. **CxC → Anticipos ahora liga el cliente** (antes solo se escribía el nombre y el anticipo nunca salía como saldo a favor). Selector de banco también en el taller. Migración `20261226000000_anticipos_banco`. | Integración 6/6; todos los asientos cuadran. |
+
+### Pruebas en producción (parte 3)
+
+1. Abrir la orden, cargar servicio y repuestos con precio, guardar y pulsar «Enviar presupuesto (espera aprobación)». Enviar el WhatsApp que se abre. Desde el celular del cliente, abrir el enlace y pulsar **Aprobar presupuesto**. La orden debe pasar a «En reparación» y llegar el aviso a la 🔔.
+2. Probar también «No deseo la reparación».
+3. Registrar un anticipo por transferencia eligiendo el banco y revisar el **Libro de Bancos**.
 
 ## Sugerencias para hacerlo más PRO (en orden de valor/esfuerzo)
 
 1. ~~Anticipos aplicables en la factura en todas las empresas~~ — **hecho** (`0f1b39c`).
 2. ~~Pruebas de integración contra PostgreSQL en el CI~~ — **hecho** (`914a932`). Ampliar con venta en POS, compras y cierre de caja.
 3. ~~Monitoreo de errores en producción~~ — **hecho** (`53e39cb`).
-4. Anticipo por transferencia con su **cuenta bancaria real** y movimiento en el Libro de Bancos.
+4. ~~Anticipo por transferencia con su cuenta bancaria real~~ — **hecho** (`36af647`).
 5. Pendientes de fondo ya listados en `estado-proyecto.md`:
    - Sucursales, fases 2 a 4;
    - modo sin conexión en Compras y Caja;

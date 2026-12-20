@@ -93,7 +93,7 @@ Items bloqueados por plan o modulo desactivado muestran un candado visual. El gr
 - clave de desbloqueo cifrada: PIN/contraseña o patrón dibujado en una cuadrícula 3×3 (`PATRON:1-5-9-6`)
 - anticipo del cliente al recibir el equipo o después: se aplica solo al cobrar la orden (forma de pago SRI 15, compensación) y se puede devolver desde la orden; ver `pendientes-2026-12-20-equipos-anticipo-a5-tecnicos.md`
 - servicio y repuestos: búsqueda en productos con stock, estado por repuesto (en bodega / sin stock / no registrado), «precio por confirmar», pedidos de bodega (solicitado → pedido → llegó), página `/servicio-tecnico/repuestos`; costo cotizado desde la recepción con «el cliente aceptó»
-- presupuesto detallado: WhatsApp, PDF con firma de aceptación y detalle en la página pública
+- presupuesto detallado: WhatsApp, PDF con firma de aceptación y detalle en la página pública, donde el cliente lo aprueba o rechaza; no se envía sin ítems ni valor
 - trade-in y reacondicionamiento; mantenimiento preventivo; reportes (`/api/equipos-reportes`), incluido el rendimiento por técnico
 
 ## Notificaciones
@@ -105,6 +105,7 @@ Items bloqueados por plan o modulo desactivado muestran un candado visual. El gr
 
 - se registran en Cuentas por Cobrar → Anticipos o al recibir un equipo en el taller
 - se aplican al facturar desde «saldo a favor» del POS y de la factura (forma de pago SRI 15, compensación), en cualquier empresa Medium/Pro
+- ligados al cliente; por transferencia, tarjeta o cheque, a su cuenta bancaria (asiento con la cuenta del banco y movimiento en el Libro de Bancos)
 
 ## Notas de venta
 
