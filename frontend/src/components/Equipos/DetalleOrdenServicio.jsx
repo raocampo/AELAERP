@@ -224,6 +224,7 @@ export default function DetalleOrdenServicio() {
     cargar().then((o) => {
       if (o && params.get('imprimir') === '1') {
         setParams({}, { replace: true });
+        setDatosModal({});
         setModal('imprimir');
       }
     });
@@ -360,17 +361,24 @@ export default function DetalleOrdenServicio() {
 
   // Formato de la orden impresa (2026-12-20): se elige al imprimir. Por
   // defecto el último usado en este computador; si no, el de Configuración.
-  const abrirImprimir = () => {
+  const formatoPreferido = () => {
     let ultimo = null;
     try { ultimo = localStorage.getItem('aela_formato_orden'); } catch { /* sin almacenamiento */ }
-    setDatosModal({ formato: formatoOrdenValido(ultimo || orden.formatoOrdenImpresa) });
-    setModal('imprimir');
+    return formatoOrdenValido(ultimo || orden.formatoOrdenImpresa);
   };
-  const imprimir = () => {
-    const formato = formatoOrdenValido(datosModal.formato);
-    try { localStorage.setItem('aela_formato_orden', formato); } catch { /* sin almacenamiento */ }
-    if (!imprimirComprobanteRecepcion(orden, qrConsulta, formato)) { toast.error('El navegador bloqueó la ventana de impresión'); return; }
-    setModal(null);
+  const abrirImprimir = () => {
+    setDatosModal({ formato: formatoPreferido() });
+    setModal('formatoImpresion');
+  };
+  // Sin formato: el último usado en este computador o el de Configuración
+  // (p. ej. desde el aviso "Orden registrada").
+  const imprimir = (formatoElegido = null) => {
+    const formato = formatoOrdenValido(formatoElegido || formatoPreferido());
+    if (formatoElegido) {
+      try { localStorage.setItem('aela_formato_orden', formato); } catch { /* sin almacenamiento */ }
+    }
+    if (!imprimirComprobanteRecepcion(orden, qrConsulta, formato)) { toast.error('El navegador bloqueó la ventana de impresión'); return false; }
+    return true;
   };
   // Etiqueta adhesiva para pegar en el equipo (2026-12-19): el código interno
   // si no tiene serie; si no, su IMEI/serie principal.
@@ -615,8 +623,13 @@ export default function DetalleOrdenServicio() {
       )}
 
       {modal === 'imprimir' && (
-        <Modal titulo={`Orden N.° ${orden.numero} registrada`} aceptar="🖨️ Imprimir orden" onCerrar={() => setModal(null)} onAceptar={() => { imprimir(); setModal(null); }}>
+        <Modal titulo={`Orden N.° ${orden.numero} registrada`} aceptar="🖨️ Imprimir orden" onCerrar={() => setModal(null)} onAceptar={() => { if (imprimir(datosModal.formato || formatoPreferido())) setModal(null); }}>
           <p>Imprima la orden (dos copias: cliente y taller) para que el cliente la firme.{qrConsulta ? ' La copia del cliente lleva un QR para que consulte el estado de su reparación.' : ''}</p>
+          <label className="eqp-campo"><span>Formato</span>
+            <select value={datosModal.formato || formatoPreferido()} onChange={(e) => setDatosModal({ ...datosModal, formato: e.target.value })}>
+              {Object.entries(FORMATOS_ORDEN).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
+            </select>
+          </label>
           {orden.equipo?.identificadores?.interno && (
             <div className="eqp-aviso info">
               Equipo sin número de serie: su código interno es <strong className="eqp-mono">{orden.equipo.identificadores.interno}</strong>.
@@ -630,8 +643,8 @@ export default function DetalleOrdenServicio() {
           )}
         </Modal>
       )}
-      {modal === 'imprimir' && (
-        <Modal titulo="Imprimir orden de servicio" aceptar="🖨️ Imprimir" onCerrar={() => setModal(null)} onAceptar={imprimir}>
+      {modal === 'formatoImpresion' && (
+        <Modal titulo="Imprimir orden de servicio" aceptar="🖨️ Imprimir" onCerrar={() => setModal(null)} onAceptar={() => { if (imprimir(datosModal.formato)) setModal(null); }}>
           <p>Salen dos copias: la del cliente (con el QR) y la del taller.</p>
           <div className="eqp-formatos-orden">
             {Object.entries(FORMATOS_ORDEN).map(([k, label]) => (
