@@ -299,10 +299,18 @@ async function aplicarVentaSeries(tx, {
     cliente = porIdent?.id || null;
   }
 
+  // Precio de venta de cada unidad, SIN IVA y NETO de descuentos (2026-12-20):
+  // el descuento de la línea, que ya incluye la parte prorrateada del
+  // descuento general de la venta (POS/FormFactura lo reparten por línea),
+  // se divide entre las unidades. Antes se guardaba el precio de lista y el
+  // margen por unidad salía inflado cuando había descuento.
   const precioPorEquipo = new Map();
   for (const d of detalles || []) {
+    const cantidad = parseFloat(d?.cantidad) || 0;
+    const lista = parseFloat(d?.precioUnitario) || 0;
+    const descuentoUnidad = cantidad > 0 ? (parseFloat(d?.descuento) || 0) / cantidad : 0;
     for (const u of d?.equiposVendidos || []) {
-      precioPorEquipo.set(u.id, redondear(parseFloat(d.precioUnitario) || 0));
+      precioPorEquipo.set(u.id, { neto: redondear(Math.max(0, lista - descuentoUnidad)), lista: redondear(lista), descuento: redondear(descuentoUnidad) });
     }
   }
 
@@ -331,8 +339,11 @@ async function aplicarVentaSeries(tx, {
         garantiaMeses: u.garantiaMeses || 0,
         garantiaHasta: u.garantiaHasta || null,
         ...(comprador ? { comprador: { identificacion: comprador.identificacion || null, razonSocial: comprador.razonSocial || null } } : {}),
+        ...(precioPorEquipo.get(u.id)?.descuento > 0 ? { precioLista: precioPorEquipo.get(u.id).lista, descuentoUnidad: precioPorEquipo.get(u.id).descuento } : {}),
       },
-      costo: precioPorEquipo.has(u.id) ? precioPorEquipo.get(u.id) : null,
+      // En el evento VENTA, `costo` guarda el precio de venta neto sin IVA
+      // (lo usa el reporte de margen).
+      costo: precioPorEquipo.has(u.id) ? precioPorEquipo.get(u.id).neto : null,
     });
   }
   return unidades.length;

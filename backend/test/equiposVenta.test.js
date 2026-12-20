@@ -369,3 +369,21 @@ test('una unidad de compra dada de baja del inventario sigue contando en la lín
   await eqInv.aplicarBajaSeries(db, { empresaId: 1, bajaId: 1, numero: 'BAJ-1', series: [{ equipoId: u.id, identificador: u.identificadorPrincipal }] });
   await assert.rejects(ev.registrarSeriesCompra(db, { empresaId: 1, compra, lineaIndex: 0, series: [imei('35693803564411')] }), /ya hay 1 registrada/);
 });
+
+test('margen: el precio de venta de la unidad es neto del descuento de la línea (incluye el general prorrateado)', async () => {
+  const { db, unidad } = await sembrar();
+  await db.clientes.create({ data: { empresaId: 1, identificacion: '1712345678' } });
+  const a = await unidad('35693803564380');
+  const b = await unidad('35693803564398');
+  // 2 unidades a $500 con $60 de descuento en la línea → $470 netos cada una.
+  const { detalles } = await ev.prepararSeriesVenta(db, 1, [linea({ cantidad: 2, precioUnitario: 500, descuento: 60, series: [a.imei, b.imei] })], { config: CONFIG, fecha: FECHA });
+  await ev.aplicarVentaSeries(db, { empresaId: 1, detalles, documentoTipo: 'FACTURA', documentoId: 60, numero: '001-001-000000060', fecha: FECHA,
+    comprador: { identificacion: '1712345678', razonSocial: 'JUAN' }, usuarioId: 1 });
+  const ventas = db.tablas.equipos_eventos.filter((e) => e.tipo === 'VENTA' && e.documentoId === 60);
+  assert.equal(ventas.length, 2);
+  for (const v of ventas) {
+    assert.equal(Number(v.costo), 470);
+    assert.equal(v.detalle.precioLista, 500);
+    assert.equal(v.detalle.descuentoUnidad, 30);
+  }
+});
