@@ -16,6 +16,8 @@ import {
   imprimirComprobanteRecepcion, imprimirInformeGarantia, mensajeWhatsApp, enlaceWhatsAppTexto, urlConsultaOrden,
   imprimirEtiquetaEquipo, TAMANOS_ETIQUETA, FORMATOS_ORDEN, formatoOrdenValido,
 } from './equiposUtils';
+import PatronDesbloqueo from './PatronDesbloqueo';
+import { claveLegible, patronDesdeTexto } from './patronUtils';
 import './Equipos.css';
 
 const ETIQUETA_TRANSICION = {
@@ -522,7 +524,9 @@ export default function DetalleOrdenServicio() {
           <div className="eqp-dato"><b>Estado físico</b>{orden.estadoFisico || '—'}</div>
           {orden.tieneClave && (
             <div className="eqp-dato"><b>Clave de desbloqueo</b>
-              {clave !== null ? <span className="eqp-mono">{clave}</span>
+              {clave !== null ? (patronDesdeTexto(clave)
+                ? <span><PatronDesbloqueo valor={patronDesdeTexto(clave)} soloLectura /><br /><span className="eqp-mono">{claveLegible(clave)}</span></span>
+                : <span className="eqp-mono">{clave}</span>)
                 : puede('servicio.tecnico') ? <button type="button" className="btn-secondary" onClick={verClave}>Ver clave</button>
                   : <span className="eqp-muted">Registrada (solo la ve el técnico)</span>}
             </div>

@@ -18,6 +18,8 @@ import {
   descripcionEquipo, fallasComunes, componerTexto, fechaLocalISO, horaLocal, sumarDiasISO,
   combinarFechaHora, imeiValido, fecha,
 } from './equiposUtils';
+import PatronDesbloqueo from './PatronDesbloqueo';
+import { patronDesdeTexto, textoDesdePatron } from './patronUtils';
 import './Equipos.css';
 
 const IDENT_GENERICO = [{ clave: 'serie', etiqueta: 'Serie', obligatorio: true, validacion: 'libre' }];
@@ -78,6 +80,7 @@ export default function NuevaOrdenServicio() {
   const [fotos, setFotos] = useState([]);
   const [guardando, setGuardando] = useState(false);
   const set = (campo, valor) => setF((prev) => ({ ...prev, [campo]: valor }));
+  const [tipoClave, setTipoClave] = useState('texto');
 
   useEffect(() => {
     api.get('/equipos/tipos').then((r) => setTipos(r.data.data || [])).catch(() => {});
@@ -453,10 +456,18 @@ export default function NuevaOrdenServicio() {
 
         <div className="eqp-grid" style={{ marginTop: 12 }}>
           {opciones.pedirClaveDesbloqueo !== false && (
-            <label className="eqp-campo"><span>Clave o patrón de desbloqueo</span>
-              <input value={f.claveDesbloqueo} autoComplete="off" onChange={(e) => set('claveDesbloqueo', e.target.value)} placeholder="Ej. 1234 o patrón 1-5-9-6" />
+            <div className="eqp-campo"><span>Clave o patrón de desbloqueo</span>
+              <div className="eqp-clave-tipo" role="group" aria-label="Tipo de clave">
+                <button type="button" className={tipoClave === 'texto' ? 'activo' : ''} onClick={() => { setTipoClave('texto'); set('claveDesbloqueo', ''); }}>PIN / contraseña</button>
+                <button type="button" className={tipoClave === 'patron' ? 'activo' : ''} onClick={() => { setTipoClave('patron'); set('claveDesbloqueo', ''); }}>Patrón</button>
+              </div>
+              {tipoClave === 'patron' ? (
+                <PatronDesbloqueo valor={patronDesdeTexto(f.claveDesbloqueo) || []} onChange={(p) => set('claveDesbloqueo', textoDesdePatron(p))} />
+              ) : (
+                <input value={f.claveDesbloqueo} autoComplete="off" onChange={(e) => set('claveDesbloqueo', e.target.value)} placeholder="Ej. 1234" />
+              )}
               <small>Se guarda cifrada, solo el técnico la ve y se borra al entregar.</small>
-            </label>
+            </div>
           )}
           <label className="eqp-campo"><span>Valor estimado ($)</span>
             <input type="number" min="0" step="0.01" value={f.presupuesto} onChange={(e) => set('presupuesto', e.target.value)} placeholder="Opcional" />
