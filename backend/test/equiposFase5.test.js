@@ -114,8 +114,8 @@ test('consulta pública: línea de tiempo según el estado y el historial', () =
   const recibido = new Date('2026-12-18T11:00:00Z');
   const orden = { estado: 'LISTO', recibidoEn: recibido, createdAt: recibido, listoEn: new Date('2026-12-19T10:00:00Z') };
   const eventos = [
-    { tipo: 'CAMBIO_ESTADO_TALLER', detalle: { hacia: 'EN_DIAGNOSTICO' }, createdAt: new Date('2026-12-18T12:00:00Z') },
-    { tipo: 'REPARACION', detalle: { hacia: 'EN_REPARACION' }, createdAt: new Date('2026-12-18T15:00:00Z') },
+    { tipo: 'CAMBIO_ESTADO_TALLER', detalle: { hacia: 'EN_DIAGNOSTICO' }, fecha: new Date('2026-12-18T12:00:00Z') },
+    { tipo: 'REPARACION', detalle: { hacia: 'EN_REPARACION' }, fecha: new Date('2026-12-18T15:00:00Z') },
   ];
   const pasos = lineaDeTiempo(orden, eventos);
   assert.deepEqual(pasos.map((p) => p.hecho), [true, true, true, true, false]);
@@ -183,4 +183,11 @@ test('reportes: margen por unidad toma la última venta y descarta las anuladas'
   assert.equal(r.filas[0].precio, 650);
   assert.equal(r.filas[0].margen, 200);
   assert.equal(r.filas[0].documento, 'FAC 001-001-000000009');
+});
+
+test('opciones: formato de la orden impresa admite A5_DOBLE (2026-12-20)', () => {
+  assert.equal(normalizarOpcionesEquipos({}).formatoOrdenImpresa, 'A4_MEDIA');
+  assert.equal(normalizarOpcionesEquipos({ formatoOrdenImpresa: 'A5' }).formatoOrdenImpresa, 'A5');
+  assert.equal(normalizarOpcionesEquipos({ formatoOrdenImpresa: 'A5_DOBLE' }).formatoOrdenImpresa, 'A5_DOBLE');
+  assert.equal(normalizarOpcionesEquipos({ formatoOrdenImpresa: 'CARTA' }).formatoOrdenImpresa, 'A4_MEDIA');
 });

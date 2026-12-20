@@ -204,9 +204,9 @@ async function reporteCuadre(db, empresaId) {
 // evento VENTA) menos el costo de la unidad (que ya incluye reparaciones).
 async function reporteMargen(db, empresaId, { desde, hasta }) {
   const ventas = await db.equipos_eventos.findMany({
-    where: { empresaId, tipo: 'VENTA', createdAt: { gte: desde, lte: hasta } },
-    select: { equipoId: true, documentoTipo: true, detalle: true, costo: true, createdAt: true },
-    orderBy: { createdAt: 'asc' },
+    where: { empresaId, tipo: 'VENTA', fecha: { gte: desde, lte: hasta } },
+    select: { equipoId: true, documentoTipo: true, detalle: true, costo: true, fecha: true },
+    orderBy: { fecha: 'asc' },
   });
   // La última venta de cada unidad (si se anuló y se volvió a vender).
   const porEquipo = new Map();
@@ -222,7 +222,7 @@ async function reporteMargen(db, empresaId, { desde, hasta }) {
     const costo = r2(e.costo);
     const margen = r2(precio - costo);
     return {
-      fecha: v.createdAt,
+      fecha: v.fecha,
       documento: `${v.documentoTipo === 'NOTA_VENTA' ? 'NV' : 'FAC'} ${v.detalle?.numero || ''}`.trim(),
       producto: productos[e.productoId]?.nombre || 'Sin producto',
       identificador: e.identificadorPrincipal,

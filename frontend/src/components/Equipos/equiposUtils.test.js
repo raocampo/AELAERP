@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   fallasComunes, componerTexto, numeroWhatsApp, mensajeWhatsApp, enlaceWhatsAppTexto, combinarFechaHora, sumarDiasISO,
-  urlConsultaOrden, identificadoresTexto, mensajeMantenimiento, htmlEtiquetaEquipo, MARCAS_BASE,
+  urlConsultaOrden, identificadoresTexto, mensajeMantenimiento, htmlEtiquetaEquipo, MARCAS_BASE, FORMATOS_ORDEN, formatoOrdenValido,
 } from './equiposUtils';
 
 describe('recepción del taller', () => {
@@ -99,5 +99,15 @@ describe('etiqueta adhesiva, marca Clon y equipo sin el tipo (2026-12-19)', () =
     const t = mensajeWhatsApp(orden, 'recibido');
     expect(t).toContain('• Equipo: Dell 1234');
     expect(t).not.toContain('Computadoras y laptops');
+  });
+});
+
+describe('formato de la orden impresa (2026-12-20)', () => {
+  it('acepta los tres formatos y cae en A4 con cualquier otro valor', () => {
+    expect(Object.keys(FORMATOS_ORDEN)).toEqual(['A4_MEDIA', 'A5', 'A5_DOBLE']);
+    expect(formatoOrdenValido('A5_DOBLE')).toBe('A5_DOBLE');
+    expect(formatoOrdenValido('A5')).toBe('A5');
+    expect(formatoOrdenValido(null)).toBe('A4_MEDIA');
+    expect(formatoOrdenValido('toString')).toBe('A4_MEDIA');
   });
 });

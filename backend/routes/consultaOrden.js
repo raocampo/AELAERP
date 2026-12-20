@@ -82,7 +82,7 @@ function lineaDeTiempo(orden, eventos) {
     const paso = hacia === 'ESPERA_APROBACION' ? 'EN_DIAGNOSTICO'
       : hacia === 'ESPERA_REPUESTO' ? 'EN_REPARACION'
         : hacia === 'NO_REPARADO' ? 'LISTO' : hacia;
-    if (paso && !fechas[paso]) fechas[paso] = ev.createdAt;
+    if (paso && !fechas[paso]) fechas[paso] = ev.fecha;
   }
   if (orden.listoEn && !fechas.LISTO) fechas.LISTO = orden.listoEn;
   if (orden.entregadoEn) fechas.ENTREGADO = orden.entregadoEn;
@@ -118,6 +118,10 @@ router.get('/:codigo', limite, async (req, res) => {
     });
     if (!orden) return res.status(404).json({ success: false, mensaje: 'No encontramos una orden con ese código.' });
 
+    // equipos_eventos guarda su fecha en `fecha` (ese modelo no tiene la de
+    // creación). Un minuto de margen: el evento de recepción puede grabarse
+    // antes que la orden en la misma transacción; `propios` filtra después.
+    const desdeEventos = new Date(new Date(orden.createdAt).getTime() - 60000);
     const [config, empresa, cfgSri, eventos, usuarios] = await Promise.all([
       db.configuracion_sistema.findFirst({ where: { empresaId: orden.empresaId }, select: { equiposHabilitado: true, equiposOpciones: true } }),
       db.empresas.findUnique({
@@ -129,11 +133,11 @@ router.get('/:codigo', limite, async (req, res) => {
         where: {
           empresaId: orden.empresaId,
           equipoId: orden.equipoId,
-          createdAt: { gte: orden.createdAt },
+          fecha: { gte: desdeEventos },
           tipo: { in: ['REPARACION', 'REPARACION_LISTA', 'CAMBIO_ESTADO_TALLER', 'NO_REPARADO', 'ENTREGA'] },
         },
-        select: { tipo: true, detalle: true, createdAt: true, documentoTipo: true, documentoId: true },
-        orderBy: { createdAt: 'asc' },
+        select: { tipo: true, detalle: true, fecha: true, documentoTipo: true, documentoId: true },
+        orderBy: { fecha: 'asc' },
         take: 200,
       }),
       db.usuarios.findMany({ where: { id: { in: [orden.tecnicoId, orden.recibidoPorId].filter(Boolean) } }, select: { id: true, nombre: true } }),

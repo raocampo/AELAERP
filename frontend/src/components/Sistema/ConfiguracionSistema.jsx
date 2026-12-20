@@ -540,8 +540,9 @@ export default function ConfiguracionSistema() {
                   <select value={opcEquipos.formatoOrdenImpresa || 'A4_MEDIA'} onChange={(e) => actualizarEquipos('formatoOrdenImpresa', e.target.value)}>
                     <option value="A4_MEDIA">A4: las dos copias en una hoja (media hoja cada una)</option>
                     <option value="A5">A5: cada copia en su propia hoja A5</option>
+                    <option value="A5_DOBLE">A5: las dos copias en una sola hoja A5 (compacta)</option>
                   </select>
-                  <small>Copia del cliente y copia del taller, cada una del tamaño de media hoja A4 (A5).</small>
+                  <small>Formato por defecto de la copia del cliente y la del taller. Se puede cambiar al imprimir cada orden.</small>
                 </label>
                 <label className="syscfg-field" style={{ maxWidth: 260 }}>
                   <span>WhatsApp de la empresa</span>

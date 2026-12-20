@@ -96,6 +96,7 @@
 /* Fase 5: casilla "sin número de serie" en la recepción */
 .eqp-check-linea { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; line-height: 1.4; cursor: pointer; }
 .eqp-check-linea input { margin-top: 3px; }
+.eqp-formatos-orden { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
 .eqp-error { color: #b91c1c; font-size: 12px; }
 .eqp-link { background: none; border: none; padding: 0; color: #1d4ed8; cursor: pointer; font: inherit; text-align: left; text-decoration: underline; }
 .eqp-resumen-rep { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }

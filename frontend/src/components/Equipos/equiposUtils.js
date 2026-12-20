@@ -328,10 +328,26 @@ function encabezadoEmpresa(emp, whatsapp) {
 // Formato (2026-12-19), opción equiposOpciones.formatoOrdenImpresa:
 //   'A4_MEDIA' (por defecto): una hoja A4 con las dos copias, cada una en
 //              media hoja (tamaño A5) con línea de corte;
-//   'A5':      cada copia en su propia hoja A5 horizontal.
+//   'A5':      cada copia en su propia hoja A5 horizontal;
+//   'A5_DOBLE' (2026-12-20): una hoja A5 vertical con las dos copias, cada
+//              una en media hoja A5 (tamaño A6) con letra compacta. Ahorra
+//              la mitad del papel.
+// El formato se puede cambiar al imprimir (segundo parámetro), sin tocar la
+// configuración.
 export const FORMATOS_ORDEN = {
   A4_MEDIA: 'A4: las dos copias en una hoja (media hoja cada una)',
   A5: 'A5: cada copia en su propia hoja A5',
+  A5_DOBLE: 'A5: las dos copias en una sola hoja A5 (compacta)',
+};
+
+export function formatoOrdenValido(formato) {
+  return Object.prototype.hasOwnProperty.call(FORMATOS_ORDEN, formato) ? formato : 'A4_MEDIA';
+}
+
+const PAGINA_ORDEN = {
+  A4_MEDIA: { clase: 'a4', page: '@page { size: A4 portrait; margin: 0; }' },
+  A5: { clase: 'a5', page: '@page { size: A5 landscape; margin: 0; }' },
+  A5_DOBLE: { clase: 'a5d', page: '@page { size: A5 portrait; margin: 0; }' },
 };
 
 const ESTILO_ORDEN = `
@@ -359,7 +375,24 @@ const ESTILO_ORDEN = `
     .terminos { font-size: 9px; color: #333; margin: 4px 0 0; padding-left: 15px; line-height: 1.3; }
     .firmas { display: flex; justify-content: space-between; margin-top: auto; padding-top: 14px; gap: 24px; }
     .firmas div { flex: 1; border-top: 1px solid #333; padding-top: 3px; text-align: center; }
-    @media screen { body { background: #e5e7eb; } .hoja { background: #fff; width: 210mm; margin: 10px auto; box-shadow: 0 1px 4px rgba(0,0,0,.2); } }`;
+    /* A5 vertical (148 x 210 mm) con dos copias de 148 x 105 mm (A6). */
+    .a5d .copia { width: 148mm; height: 104.5mm; padding: 3mm 4.5mm 2.5mm; font-size: 8.3px; }
+    .a5d .copia + .copia { border-top: 1px dashed #888; }
+    .a5d .copia + .copia::before { content: '✂'; position: absolute; top: -7px; left: 3mm; font-size: 10px; color: #888; background: #fff; }
+    .a5d header { gap: 6px; padding-bottom: 2px; border-bottom-width: 1.5px; }
+    .a5d header div { line-height: 1.2; }
+    .a5d h1 { font-size: 10.5px; margin: 0; }
+    .a5d .num strong { font-size: 11px; }
+    .a5d .titulo-copia { font-size: 7px; margin: 2px 0 1.5px; }
+    .a5d .cuerpo { gap: 4px; }
+    .a5d th { width: 60px; font-size: 7.8px; } .a5d th, .a5d td { padding: 0.6px 3px; }
+    .a5d .qr { width: 62px; padding: 2px; font-size: 5.8px; }
+    .a5d .qr img { width: 54px; height: 54px; margin-bottom: 1px; }
+    .a5d .qr .cod { font-size: 6.5px; }
+    .a5d .nota { margin-top: 2px; padding: 1.5px 4px; font-size: 7px; }
+    .a5d .terminos { font-size: 6.6px; margin: 2px 0 0; padding-left: 11px; line-height: 1.18; columns: 2; column-gap: 10px; }
+    .a5d .firmas { padding-top: 9px; gap: 14px; font-size: 7px; }
+    @media screen { body { background: #e5e7eb; } .hoja { background: #fff; width: 210mm; margin: 10px auto; box-shadow: 0 1px 4px rgba(0,0,0,.2); } .hoja.a5d { width: 148mm; } }`;
 
 // Texto de la fila "Equipo": solo marca y modelo (sin el tipo); si no hay
 // ninguno de los dos, el tipo.
@@ -367,12 +400,12 @@ export function equipoMarcaModelo(eq) {
   return descripcionEquipo(eq);
 }
 
-export function imprimirComprobanteRecepcion(orden, qr = null) {
+export function imprimirComprobanteRecepcion(orden, qr = null, formatoElegido = null) {
   const emp = orden.empresa || {};
   const cli = orden.cliente || {};
   const eq = orden.equipo || {};
   const t = orden.totales || {};
-  const formato = orden.formatoOrdenImpresa === 'A5' ? 'A5' : 'A4_MEDIA';
+  const formato = formatoOrdenValido(formatoElegido || orden.formatoOrdenImpresa);
   const terminos = String(orden.terminosRecepcion || '').split('\n').filter((l) => l.trim());
   const valor = (n) => (Number(n) > 0 ? dinero(n) : '');
   const bloqueQr = qr?.qr ? `
@@ -411,9 +444,9 @@ export function imprimirComprobanteRecepcion(orden, qr = null) {
       ${terminos.length ? `<ol class="terminos">${terminos.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}
       <div class="firmas"><div>Firma del cliente</div><div>Recibido por: ${esc(orden.recibidoPorNombre || '')}</div></div>
     </section>`;
-  const pagina = formato === 'A5' ? '@page { size: A5 landscape; margin: 0; }' : '@page { size: A4 portrait; margin: 0; }';
+  const { clase, page } = PAGINA_ORDEN[formato];
   const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Orden ${esc(orden.numero)}</title>
-  <style>${pagina}${ESTILO_ORDEN}</style></head><body><div class="hoja ${formato === 'A5' ? 'a5' : 'a4'}">${copia('Copia del cliente', true)}${copia('Copia del taller')}</div>
+  <style>${page}${ESTILO_ORDEN}</style></head><body><div class="hoja ${clase}">${copia('Copia del cliente', true)}${copia('Copia del taller')}</div>
   <script>window.onload = () => { window.print(); };</script></body></html>`;
   return abrirImpresion(html);
 }

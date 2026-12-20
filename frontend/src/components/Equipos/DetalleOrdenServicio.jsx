@@ -14,7 +14,7 @@ import { urlFoto } from './fotosApi';
 import {
   ESTADOS_ORDEN, TIPOS_ORDEN, TIPOS_EVENTO, MOTIVOS_WHATSAPP, descripcionEquipo, identificadoresTexto, fecha, dinero,
   imprimirComprobanteRecepcion, imprimirInformeGarantia, mensajeWhatsApp, enlaceWhatsAppTexto, urlConsultaOrden,
-  imprimirEtiquetaEquipo, TAMANOS_ETIQUETA,
+  imprimirEtiquetaEquipo, TAMANOS_ETIQUETA, FORMATOS_ORDEN, formatoOrdenValido,
 } from './equiposUtils';
 import './Equipos.css';
 
@@ -358,7 +358,20 @@ export default function DetalleOrdenServicio() {
     setModal(null);
   };
 
-  const imprimir = () => { if (!imprimirComprobanteRecepcion(orden, qrConsulta)) toast.error('El navegador bloqueó la ventana de impresión'); };
+  // Formato de la orden impresa (2026-12-20): se elige al imprimir. Por
+  // defecto el último usado en este computador; si no, el de Configuración.
+  const abrirImprimir = () => {
+    let ultimo = null;
+    try { ultimo = localStorage.getItem('aela_formato_orden'); } catch { /* sin almacenamiento */ }
+    setDatosModal({ formato: formatoOrdenValido(ultimo || orden.formatoOrdenImpresa) });
+    setModal('imprimir');
+  };
+  const imprimir = () => {
+    const formato = formatoOrdenValido(datosModal.formato);
+    try { localStorage.setItem('aela_formato_orden', formato); } catch { /* sin almacenamiento */ }
+    if (!imprimirComprobanteRecepcion(orden, qrConsulta, formato)) { toast.error('El navegador bloqueó la ventana de impresión'); return; }
+    setModal(null);
+  };
   // Etiqueta adhesiva para pegar en el equipo (2026-12-19): el código interno
   // si no tiene serie; si no, su IMEI/serie principal.
   const codigoEtiqueta = orden.equipo?.identificadores?.interno || orden.equipo?.identificadorPrincipal || '';
@@ -418,7 +431,7 @@ export default function DetalleOrdenServicio() {
           <p>{TIPOS_ORDEN[orden.tipo]} · Recibido {fecha(orden.recibidoEn || orden.createdAt, true)}{orden.recibidoPorNombre ? ` por ${orden.recibidoPorNombre}` : ''} · Código {orden.codigoConsulta}</p>
         </div>
         <div className="eqp-acciones">
-          <button type="button" className="btn-secondary" onClick={imprimir}>🖨️ Imprimir orden</button>
+          <button type="button" className="btn-secondary" onClick={abrirImprimir}>🖨️ Imprimir orden</button>
           {codigoEtiqueta && <button type="button" className="btn-secondary" onClick={abrirEtiqueta} title="Etiqueta adhesiva con el código y su código de barras">🏷️ Etiqueta</button>}
           <button type="button" className="btn-secondary" onClick={() => abrirWhatsApp()}>💬 WhatsApp al cliente</button>
           {ordenWa.urlConsulta && (
@@ -615,6 +628,20 @@ export default function DetalleOrdenServicio() {
           {orden.cliente?.telefono && (
             <button type="button" className="btn-secondary" onClick={() => abrirWhatsApp('recibido')}>💬 Enviar la orden por WhatsApp</button>
           )}
+        </Modal>
+      )}
+      {modal === 'imprimir' && (
+        <Modal titulo="Imprimir orden de servicio" aceptar="🖨️ Imprimir" onCerrar={() => setModal(null)} onAceptar={imprimir}>
+          <p>Salen dos copias: la del cliente (con el QR) y la del taller.</p>
+          <div className="eqp-formatos-orden">
+            {Object.entries(FORMATOS_ORDEN).map(([k, label]) => (
+              <label key={k} className="eqp-check-linea">
+                <input type="radio" name="formato-orden" value={k} checked={datosModal.formato === k} onChange={() => setDatosModal({ ...datosModal, formato: k })} />
+                <span>{label}</span>
+              </label>
+            ))}
+          </div>
+          <p className="eqp-muted">En el diálogo de impresión elija el mismo tamaño de papel{datosModal.formato === 'A4_MEDIA' ? ' (A4)' : ' (A5)'} y «Márgenes: ninguno». Este computador recordará el formato elegido; el formato por defecto está en Configuración del sistema → Equipos.</p>
         </Modal>
       )}
       {modal === 'etiqueta' && (
