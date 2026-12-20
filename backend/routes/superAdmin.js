@@ -53,6 +53,14 @@ router.post('/verificar', (req, res) => {
   res.json({ success: true });
 });
 
+// ─── Errores 500 recientes (2026-12-20) ───────────────────────────────────────
+// GET /api/super-admin/errores — agrupados por error, desde el último reinicio
+// del servidor (utils/monitorErrores.js). También llegan por correo a soporte.
+router.get('/errores', verificarSuperAdmin, (req, res) => {
+  const { resumen } = require('../utils/monitorErrores');
+  res.json({ success: true, data: resumen() });
+});
+
 // ─── Estadísticas globales ────────────────────────────────────────────────────
 // GET /api/super-admin/stats
 router.get('/stats', verificarSuperAdmin, async (req, res) => {

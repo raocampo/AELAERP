@@ -9,6 +9,11 @@ const cors = require('cors');
 const path = require('path');
 
 const app = express();
+
+// Monitoreo de errores 500 (2026-12-20): primero, para ver todos los requests.
+const monitorErrores = require('./utils/monitorErrores');
+app.use(monitorErrores.middlewareMonitor);
+monitorErrores.vigilarProceso();
 // En Railway las peticiones llegan a través de un proxy: confiar en el primer
 // salto para que req.ip sea la IP del visitante (límites por IP de las rutas
 // públicas: herramientas, contacto, registro, comprobantes, lector remoto).
