@@ -55,14 +55,41 @@ Todo quedó en `main`. Pruebas al cierre: backend 424/424; frontend 68/68; eslin
 
 ### Limitaciones conocidas
 
-- La aplicación de anticipos en la factura depende del módulo Equipos activo (el selector «saldo a favor» vive allí). Ver la sugerencia 1 de abajo.
 - Las ventas de equipos anteriores al 20-dic conservan el precio de lista en el reporte de margen.
+
+## Parte 2 (mismo día, tras las pruebas del usuario)
+
+El usuario probó la orden y pidió tres cosas: un presupuesto real (antes solo se enviaba un mensaje con el total), registrar el costo desde la recepción (muchas veces el cliente ya lo sabe), y buscar repuestos en el sistema para que bodega sepa qué entregar o qué pedir, con aviso. Sobre la búsqueda: funcionaba, pero no decía nada cuando no había coincidencias. En su prueba no existía un producto «memoria».
+
+| Commit | Qué | Verificación |
+|---|---|---|
+| `b506639` | **Notificaciones dentro del sistema**: campana en la barra superior, tabla `notificaciones` (una fila por destinatario, `clave` para no repetir), `/api/notificaciones`. Migración `20261225000000_notificaciones`. | Prueba de punta a punta. |
+| `66bc317` | **Presupuesto real**: WhatsApp detallado (ítems, IVA, total, anticipo, por confirmar); documento imprimible/PDF con validez de 15 días y firma de aceptación; la página pública muestra el detalle en «espera de aprobación» o ya aprobado. **Repuestos**: estado por línea (en bodega / sin stock / no registrado). Al guardar, los que hay que pedir quedan SOLICITADOS y **bodega recibe el aviso** de qué entregar y qué pedir; bodega marca «pedido» y «llegó»; al llegar se avisa al técnico y a recepción. Página **Repuestos pendientes**. **Precio por confirmar** por repuesto. **Recepción con servicio y repuestos cotizados** y «el cliente aceptó este valor». Aviso al técnico al asignarle una orden. | Prueba de punta a punta (20 comprobaciones) y PDF revisado. |
+| `0f1b39c` | **Anticipos aplicables en la factura en todas las empresas** Medium/Pro (antes solo con Equipos): `GET /anticipos/clientes/saldo` y el mismo selector «saldo a favor» del POS y de la factura. | Prueba de punta a punta con el módulo Equipos apagado. |
+| `914a932` | **Pruebas de integración contra PostgreSQL en el CI** (job `integracion`, `postgres:16`): base vacía, migraciones y `applySchemaFixes`, servidor real y flujos por HTTP. En local: `DATABASE_URL=…/aela_ci_local npm run test:integracion` (solo borra bases con ci/test/integracion en el nombre). | Detecta el error del enlace de la orden si se reintroduce; el CI en GitHub pasó (`quality` e `integracion`). |
+| `53e39cb` | **Monitoreo de errores 500**: cada error queda registrado (ruta, mensaje, stack, tenant, empresa, usuario); `GET /api/super-admin/errores`; correo a soporte (`SMTP_SOPORTE`) una vez por hora por error, máximo 20/hora, solo en producción (`ALERTAS_ERRORES=off` lo apaga). | Pruebas unitarias. |
+
+Pruebas al cierre: backend 429/429; integración 4/4; frontend 69/69; eslint y build correctos.
+
+### Pruebas en producción (parte 2)
+
+1. Crear un producto de repuesto con stock y otro sin stock. Registrar una orden con ambos y con uno «por confirmar». Revisar la campana del usuario de bodega y la página **Repuestos pendientes**: entregar, marcar pedido y marcar que llegó.
+2. **Presupuesto**: «📄 Presupuesto para el cliente» → imprimir/PDF y enviar por WhatsApp; abrir el enlace del cliente con la orden en «espera de aprobación».
+3. **Recepción con costo**: marcar «el cliente aceptó este valor» y comprobar que la orden queda con el presupuesto aprobado.
+4. En una empresa sin módulo Equipos, registrar un anticipo en Cuentas por Cobrar → Anticipos y aplicarlo en el POS.
+5. Confirmar que `SMTP_SOPORTE` en Railway apunta al correo donde deben llegar los avisos de error.
+
+### Ideas siguientes
+
+- Aprobación del presupuesto por el cliente desde la página pública (botones Aprobar/Rechazar).
+- Avisos también por correo o WhatsApp a bodega, además de la campana.
+- Pantalla del superadmin para ver `/api/super-admin/errores` (hoy solo la API y el correo).
 
 ## Sugerencias para hacerlo más PRO (en orden de valor/esfuerzo)
 
-1. **Anticipos aplicables en la factura en todas las empresas**, no solo con Equipos. El mecanismo ya existe y faltaría sacarlo del módulo. Hoy los anticipos del módulo Anticipos se registran pero no se pueden usar al facturar.
-2. **Pruebas de integración contra PostgreSQL en el CI** (un servicio `postgres` en GitHub Actions) para los flujos críticos: venta, anulación, anticipo, órdenes y reportes. Los dos errores de hoy pasaron 417 pruebas porque Prisma está simulado; la prueba de punta a punta de esta sesión puede servir de base.
-3. **Monitoreo de errores en producción** (p. ej. Sentry o un registro de errores 500 con aviso). La página pública de la orden falló sin que nadie lo supiera hasta que el cliente lo vio.
+1. ~~Anticipos aplicables en la factura en todas las empresas~~ — **hecho** (`0f1b39c`).
+2. ~~Pruebas de integración contra PostgreSQL en el CI~~ — **hecho** (`914a932`). Ampliar con venta en POS, compras y cierre de caja.
+3. ~~Monitoreo de errores en producción~~ — **hecho** (`53e39cb`).
 4. Anticipo por transferencia con su **cuenta bancaria real** y movimiento en el Libro de Bancos.
 5. Pendientes de fondo ya listados en `estado-proyecto.md`:
    - Sucursales, fases 2 a 4;

@@ -1038,9 +1038,10 @@ Se pueden dar por cerradas si el uso diario no mostró problemas.
 
 ### 3. Desarrollo pendiente (orden sugerido)
 
-1. **Anticipos aplicables en la factura en todas las empresas** (hoy solo
-   con el módulo Equipos) y **pruebas de integración contra PostgreSQL en
-   el CI**; ver `pendientes-2026-12-20-equipos-anticipo-a5-tecnicos.md`.
+1. **Taller**: aprobación del presupuesto por el cliente desde la página
+   pública, y avisos a bodega también por correo o WhatsApp. Anticipos en
+   factura, pruebas de integración en el CI y monitoreo de errores ya están
+   hechos (ver `pendientes-2026-12-20-equipos-anticipo-a5-tecnicos.md`).
 2. **Sucursales, fases 2 a 4**: caja diaria por caja, stock por sucursal y
    reportes por sucursal (`pendientes-2026-07-24.md`).
 3. **Modo sin conexión en Compras y Caja Diaria** (hoy solo en el POS).
