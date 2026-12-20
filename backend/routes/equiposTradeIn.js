@@ -156,9 +156,30 @@ router.get('/pendientes', autorizarPermiso(P_VENTA), async (req, res) => {
       select: { id: true, numero: true, fecha: true, clienteId: true, equipoId: true, productoId: true, anticipoId: true, valorAcordado: true, estado: true },
     });
     const data = (await completar(prisma, empresaId, lista)).filter((t) => t.saldo > 0.009).map((t) => ({
+      tipo: 'TRADEIN', clave: `TI-${t.id}`,
       id: t.id, numero: t.numero, fecha: t.fecha, saldo: t.saldo, valorAcordado: Number(t.valorAcordado),
       equipo: t.equipo ? `${t.equipo.modelo || t.producto?.nombre || 'Equipo'} — ${t.equipo.identificadorPrincipal}` : null,
     }));
+    // 2026-12-20: también los anticipos del cliente con saldo (p. ej. el que
+    // dejó al recibir su equipo en el taller). Se aplican igual: forma de
+    // pago SRI 15, compensación. Los de trade-in van arriba por su trade-in.
+    const anticiposCliente = await prisma.anticipos_cliente.findMany({
+      where: { empresaId, clienteId: { in: clientes.map((c) => c.id) }, anulado: false, saldoPendiente: { gt: 0 }, NOT: { metodoPago: 'tradein' } },
+      orderBy: { id: 'asc' },
+      select: { id: true, numero: true, fecha: true, saldoPendiente: true, monto: true, ordenServicioId: true },
+    });
+    const ordenes = await prisma.ordenes_servicio.findMany({
+      where: { empresaId, id: { in: anticiposCliente.map((a) => a.ordenServicioId).filter(Boolean) } },
+      select: { id: true, numero: true },
+    });
+    const numeroOrden = Object.fromEntries(ordenes.map((o) => [o.id, o.numero]));
+    for (const a of anticiposCliente) {
+      data.push({
+        tipo: 'ANTICIPO', clave: `ANT-${a.id}`, anticipoId: a.id, numero: a.numero, fecha: a.fecha,
+        saldo: Number(a.saldoPendiente), monto: Number(a.monto),
+        ordenServicioId: a.ordenServicioId || null, ordenNumero: numeroOrden[a.ordenServicioId] || null,
+      });
+    }
     res.json({ success: true, data });
   } catch (error) {
     responderError(res, error, 'GET /trade-in/pendientes:');

@@ -9,7 +9,7 @@ function categoriaFormaPago({ uid, formaPago } = {}) {
   if (['chq', 'cheque'].includes(clave)) return 'CHEQUE';
   // Compensación de deudas (SRI 15) — p. ej. el valor de un equipo recibido
   // en trade-in (uid 'TI', módulo Equipos). No entra dinero: ni caja ni banco.
-  if (['15', 'ti', 'compensación de deudas', 'compensacion'].includes(clave)) return 'COMPENSACION';
+  if (['15', 'ti', 'ant', 'compensación de deudas', 'compensacion'].includes(clave)) return 'COMPENSACION';
   // "Otros con utilización del sistema financiero" (código SRI 20 genérico):
   // NO es efectivo, pero es demasiado ambiguo para exigir una cuenta bancaria
   // concreta — puede ser cheque, transferencia o depósito directo. Se registra

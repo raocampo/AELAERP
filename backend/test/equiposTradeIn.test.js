@@ -367,3 +367,65 @@ test('costo promedio', () => {
   assert.equal(ti.costoPromedio(0, 0, 1, 250), 250);
   assert.equal(ti.costoPromedio(3, 100, 1, 300), 150);
 });
+
+// ─── Anticipo del cliente aplicado en la factura (2026-12-20) ────────────────
+const anticiposCliente = require('../utils/anticiposCliente');
+
+test('anticipo de orden: se aplica como SRI 15, baja el saldo, se revierte y solo se devuelve sin uso', async () => {
+  const ctx = await sembrar();
+  const anticipo = await anticiposCliente.crearAnticipoCliente(ctx.db, {
+    empresaId: 1, clienteId: ctx.cliente.id, nombreCliente: 'MARIA LOPEZ', monto: 30, metodoPago: 'efectivo', ordenServicioId: 9,
+  });
+  assert.equal(anticipo.ordenServicioId, 9);
+  assert.deepEqual(lineas(ctx.db, asientos(ctx.db, 'ANTICIPO_CLIENTE')[0]), [['1.1.01.001', 30, 0], ['2.1.05.001', 0, 30]]);
+
+  // Otro cliente, saldo insuficiente y duplicado.
+  await assert.rejects(ti.prepararCompensacionTradeIn(ctx.db, 1, [{ anticipoId: anticipo.id, total: 10 }], { identificacionComprador: '1100000001' }), /MARIA LOPEZ/);
+  await assert.rejects(ti.prepararCompensacionTradeIn(ctx.db, 1, [{ anticipoId: anticipo.id, total: 31 }], { identificacionComprador: '1104567890' }), /no alcanza/);
+  await assert.rejects(ti.prepararCompensacionTradeIn(ctx.db, 1, [{ anticipoId: anticipo.id, total: 5 }, { anticipoId: anticipo.id, total: 5 }], { identificacionComprador: '1104567890' }), /dos veces/);
+
+  const pagos = [{ formaPago: '01', uid: '01', total: 20 }, { uid: 'TI', formaPago: '15', anticipoId: anticipo.id, total: 25, bancoId: 3 }];
+  const prep = await ti.prepararCompensacionTradeIn(ctx.db, 1, pagos, { identificacionComprador: '1104567890' });
+  assert.equal(prep.hay, true);
+  assert.equal(prep.pagos[0], pagos[0]);
+  assert.equal(prep.pagos[1].formaPago, '15');
+  assert.equal(prep.pagos[1].uid, 'ANT');
+  assert.equal(prep.pagos[1].bancoId, undefined);
+
+  const factura = await ctx.db.facturas.create({ data: { empresaId: 1, numeroFactura: '001-001-000000020', importeTotal: 45, clienteId: ctx.cliente.id } });
+  const [cobro] = await ti.aplicarCompensacionTradeIn(ctx.db, { empresaId: 1, factura, compensaciones: prep.compensaciones });
+  assert.equal(cobro.anticipoId, anticipo.id);
+  assert.equal(cobro.tradeInId, null);
+  assert.equal(ctx.db.tablas.anticipos_cliente[0].saldoPendiente, 5);
+  assert.deepEqual(lineas(ctx.db, asientos(ctx.db, 'COBRO')[0]), [['2.1.05.001', 25, 0], ['1.1.03.001', 0, 25]]);
+
+  // Con una parte usada no se puede devolver (el reverso sería por el total).
+  await assert.rejects(anticiposCliente.anularAnticipoCliente(ctx.db, { empresaId: 1, anticipoId: anticipo.id, motivo: 'x' }), /ya se aplicaron \$25\.00/);
+
+  assert.equal(await ti.revertirCompensacionTradeIn(ctx.db, { empresaId: 1, facturaId: factura.id }), 1);
+  assert.equal(ctx.db.tablas.anticipos_cliente[0].saldoPendiente, 30);
+
+  await anticiposCliente.anularAnticipoCliente(ctx.db, { empresaId: 1, anticipoId: anticipo.id, motivo: 'retira sin reparar' });
+  assert.equal(ctx.db.tablas.anticipos_cliente[0].anulado, true);
+  assert.equal(ctx.db.tablas.anticipos_cliente[0].saldoPendiente, 0);
+  await assert.rejects(ti.prepararCompensacionTradeIn(ctx.db, 1, [{ anticipoId: anticipo.id, total: 1 }], { identificacionComprador: '1104567890' }), /anulado/);
+});
+
+test('el saldo de un trade-in no se aplica por su anticipo directamente', async () => {
+  const ctx = await sembrar();
+  const t = await ti.registrarTradeIn(ctx.db, { empresaId: 1, datos: datosTradeIn(ctx) });
+  await assert.rejects(
+    ti.prepararCompensacionTradeIn(ctx.db, 1, [{ anticipoId: t.anticipoId, total: 10 }], { identificacionComprador: '1104567890' }),
+    /aplíquelo como trade-in/,
+  );
+});
+
+test('resumen de anticipos: total y saldo sin los anulados', () => {
+  const r = anticiposCliente.resumenAnticipos([
+    { id: 1, numero: 'A1', monto: 20, saldoPendiente: 5, metodoPago: 'efectivo', anulado: false },
+    { id: 2, numero: 'A2', monto: 10, saldoPendiente: 0, metodoPago: 'efectivo', anulado: true },
+  ]);
+  assert.equal(r.total, 20);
+  assert.equal(r.saldo, 5);
+  assert.equal(r.lista.length, 2);
+});

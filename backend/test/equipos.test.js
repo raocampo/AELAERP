@@ -128,7 +128,7 @@ function modelo(nombre) {
 const prismaFalso = {};
 for (const t of ['clientes', 'equipos_tipos', 'equipos', 'equipos_identificadores', 'equipos_eventos',
   'ordenes_servicio', 'usuarios', 'empresas', 'facturas', 'notas_venta', 'productos_servicios',
-  'facturas_compra', 'ordenes_servicio_fotos', 'movimientos_inventario', 'configuracion_sistema']) {
+  'facturas_compra', 'ordenes_servicio_fotos', 'movimientos_inventario', 'configuracion_sistema', 'anticipos_cliente']) {
   prismaFalso[t] = modelo(t);
 }
 prismaFalso.$transaction = async (fn) => fn(prismaFalso);

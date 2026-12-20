@@ -152,6 +152,8 @@ function Modal({ titulo, children, onCerrar, onAceptar, aceptar = 'Aceptar', des
   );
 }
 
+const METODOS_ANTICIPO = [['efectivo', 'Efectivo'], ['transferencia', 'Transferencia'], ['tarjeta', 'Tarjeta'], ['cheque', 'Cheque']];
+
 function motivoSugerido(estado) {
   if (estado === 'LISTO') return 'listo';
   if (estado === 'ESPERA_APROBACION') return 'presupuesto';
@@ -319,6 +321,36 @@ export default function DetalleOrdenServicio() {
     }
   };
 
+  // Anticipo del cliente (2026-12-20): se cobra al recibir o después y se
+  // aplica solo al cobrar la orden en el POS.
+  const anticiposOrden = orden?.anticipos || { lista: [], total: 0, saldo: 0 };
+  const anticiposConSaldo = anticiposOrden.lista.filter((a) => !a.anulado && a.saldo > 0.009);
+  const puedeAnticipo = puede('servicio.recepcion') || puede('servicio.entregar');
+  const registrarAnticipo = async () => {
+    const monto = Number(datosModal.monto);
+    if (!(monto > 0)) { toast.error('Indique el monto del anticipo'); return; }
+    try {
+      const r = await api.post(`/servicio-tecnico/ordenes/${id}/anticipos`, { monto, metodoPago: datosModal.metodoPago, referencia: datosModal.referencia });
+      toast.success(r.data.mensaje || 'Anticipo registrado');
+      setModal(null);
+      cargar();
+      cargarHistorial();
+    } catch (e) {
+      toast.error(e.response?.data?.mensaje || 'No se pudo registrar el anticipo');
+    }
+  };
+  const devolverAnticipo = async () => {
+    try {
+      const r = await api.post(`/servicio-tecnico/ordenes/${id}/anticipos/${datosModal.aid}/anular`, { motivo: datosModal.motivo });
+      toast.success(r.data.mensaje || 'Anticipo devuelto');
+      setModal(null);
+      cargar();
+      cargarHistorial();
+    } catch (e) {
+      toast.error(e.response?.data?.mensaje || 'No se pudo devolver el anticipo');
+    }
+  };
+
   const cobrarEnPos = () => {
     if (!sistema?.posHabilitado) {
       toast.error('El POS está desactivado: emita la factura y luego use "Entregar sin cobro" indicando el número de factura.');
@@ -328,7 +360,13 @@ export default function DetalleOrdenServicio() {
     if (!items.length) return toast.error('La orden no tiene ítems por cobrar');
     navigate('/pos', {
       state: {
-        ordenServicioParaCobrar: { id: orden.id, numero: orden.numero, cliente: orden.cliente, items },
+        ordenServicioParaCobrar: {
+          id: orden.id, numero: orden.numero, cliente: orden.cliente, items,
+          // Se aplican solos en la factura (forma de pago SRI 15).
+          anticipos: anticiposConSaldo.map((a) => ({
+            tipo: 'ANTICIPO', clave: `ANT-${a.id}`, anticipoId: a.id, numero: a.numero, saldo: a.saldo, ordenNumero: orden.numero,
+          })),
+        },
       },
     });
   };
@@ -569,6 +607,41 @@ export default function DetalleOrdenServicio() {
         <FotosOrden ordenId={orden.id} puedeBorrar={puedeEditar} onCambio={setFotos} />
       </div>
 
+      {(anticiposOrden.lista.length > 0 || (!cerrada && puedeAnticipo)) && (
+        <div className="eqp-card">
+          <h2>Anticipo del cliente</h2>
+          {anticiposOrden.lista.length === 0 ? (
+            <p className="eqp-muted">Sin anticipo. Si el cliente deja un abono, regístrelo aquí: al cobrar la orden se descuenta solo en la factura.</p>
+          ) : (
+            <table className="eqp-tabla">
+              <thead><tr><th>N.°</th><th>Fecha</th><th>Forma</th><th>Monto</th><th>Saldo</th><th /></tr></thead>
+              <tbody>
+                {anticiposOrden.lista.map((a) => (
+                  <tr key={a.id} style={a.anulado ? { opacity: 0.55 } : undefined}>
+                    <td className="eqp-mono">{a.numero}</td>
+                    <td>{fecha(a.fecha, true)}</td>
+                    <td>{a.metodoPago}{a.referencia ? ` · ${a.referencia}` : ''}</td>
+                    <td>{dinero(a.monto)}</td>
+                    <td>{a.anulado ? 'Devuelto' : dinero(a.saldo)}</td>
+                    <td>
+                      {!a.anulado && puedeEntregar && Math.abs(a.saldo - a.monto) < 0.01 && (
+                        <button type="button" className="btn-link danger" onClick={() => { setDatosModal({ aid: a.id, numero: a.numero, monto: a.monto, metodoPago: a.metodoPago, motivo: '' }); setModal('devolverAnticipo'); }}>Devolver</button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          {anticiposOrden.total > 0 && (
+            <p className="eqp-muted">Recibido: <b>{dinero(anticiposOrden.total)}</b> · por aplicar: <b>{dinero(anticiposOrden.saldo)}</b>{orden.totales?.total > 0 ? ` · el cliente pagará ${dinero(Math.max(0, orden.totales.total - anticiposOrden.saldo))} al retirar` : ''}</p>
+          )}
+          {!cerrada && puedeAnticipo && (
+            <button type="button" className="btn-secondary" onClick={() => { setDatosModal({ monto: '', metodoPago: 'efectivo', referencia: '' }); setModal('anticipo'); }}>💵 Registrar anticipo</button>
+          )}
+        </div>
+      )}
+
       {!cerrada && puedeEntregar && (
         <div className="eqp-card">
           <h2>Entrega</h2>
@@ -707,9 +780,40 @@ export default function DetalleOrdenServicio() {
           </label>
         </Modal>
       )}
+      {modal === 'anticipo' && (
+        <Modal titulo={`Anticipo — orden N.° ${orden.numero}`} aceptar="Registrar anticipo" onCerrar={() => setModal(null)} onAceptar={registrarAnticipo} deshabilitado={!(Number(datosModal.monto) > 0)}>
+          <p className="eqp-muted">Queda como anticipo de {orden.cliente?.razonSocial || 'el cliente'} y se descuenta solo al cobrar la orden en el POS (forma de pago SRI 15, compensación). El efectivo entra a la caja del día.</p>
+          <div className="eqp-grid">
+            <label className="eqp-campo"><span>Monto *</span>
+              <input type="number" min="0.01" step="0.01" value={datosModal.monto} onChange={(e) => setDatosModal({ ...datosModal, monto: e.target.value })} autoFocus />
+            </label>
+            <label className="eqp-campo"><span>Forma de pago</span>
+              <select value={datosModal.metodoPago} onChange={(e) => setDatosModal({ ...datosModal, metodoPago: e.target.value })}>
+                {METODOS_ANTICIPO.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+              </select>
+            </label>
+            {datosModal.metodoPago !== 'efectivo' && (
+              <label className="eqp-campo"><span>Referencia</span>
+                <input value={datosModal.referencia} maxLength={100} onChange={(e) => setDatosModal({ ...datosModal, referencia: e.target.value })} placeholder="N.° de transferencia, voucher…" />
+              </label>
+            )}
+          </div>
+        </Modal>
+      )}
+      {modal === 'devolverAnticipo' && (
+        <Modal titulo={`Devolver anticipo ${datosModal.numero}`} aceptar="Devolver anticipo" onCerrar={() => setModal(null)} onAceptar={devolverAnticipo} deshabilitado={!datosModal.motivo?.trim()}>
+          <p>Se anula el anticipo de <b>{dinero(datosModal.monto)}</b> con su asiento contable{datosModal.metodoPago === 'efectivo' ? ' y el efectivo sale de la caja del día' : ''}. Entregue el dinero al cliente.</p>
+          <label className="eqp-campo"><span>Motivo *</span>
+            <input value={datosModal.motivo} onChange={(e) => setDatosModal({ ...datosModal, motivo: e.target.value })} autoFocus />
+          </label>
+        </Modal>
+      )}
       {modal === 'sinCobro' && (
         <Modal titulo="Entregar sin cobro" onCerrar={() => setModal(null)} onAceptar={entregarSinCobro} aceptar="Entregar">
           <p className="eqp-muted">Use esta opción para garantías, equipos no reparados, cortesías o cuando la venta se emitió aparte (indique el número de factura).</p>
+          {anticiposOrden.saldo > 0 && (
+            <div className="eqp-aviso">El cliente tiene {dinero(anticiposOrden.saldo)} de anticipo sin usar: queda como saldo a su favor para su próxima factura. Si corresponde, devuélvalo antes en «Anticipo del cliente».</div>
+          )}
           <label className="eqp-campo"><span>Motivo{orden.totales?.total > 0 && orden.tipo !== 'GARANTIA' && orden.estado !== 'NO_REPARADO' ? ' *' : ''}</span>
             <input value={datosModal.motivo} onChange={(e) => setDatosModal({ ...datosModal, motivo: e.target.value })} />
           </label>

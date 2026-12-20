@@ -8,13 +8,13 @@ const prisma  = require('../config/prisma');
 const { proteger, autorizarPermiso } = require('../middleware/auth');
 const { soloMediumOPro } = require('../middleware/edition');
 const {
-  crearAsientoAnticipoCliente,
   crearAsientoAnticipoProveedor,
-  crearAsientoReversoAnticipoCliente,
   crearAsientoReversoAnticipoProveedor,
   siguienteNumeroGenerico,
   round2,
 } = require('../utils/contabilidad');
+
+const { crearAnticipoCliente, anularAnticipoCliente } = require('../utils/anticiposCliente');
 
 const router = express.Router();
 
@@ -83,39 +83,23 @@ router.post('/clientes', autorizarPermiso('cxc.gestionar'), async (req, res) => 
     if (!(montoNum > 0)) return res.status(400).json({ success: false, mensaje: 'El monto debe ser mayor a cero' });
     if (!METODOS_VALIDOS.includes(metodoPago)) return res.status(400).json({ success: false, mensaje: 'Método de pago inválido' });
 
-    const fechaDate = fecha ? new Date(fecha) : new Date();
-
-    const numero = await siguienteNumeroGenerico({
-      // siguienteNumeroGenerico espera el NOMBRE de la tabla (tx[modelo]).
-      modelo: 'anticipos_cliente',
-      prefijo: 'ANT-CLI',
+    const anticipo = await crearAnticipoCliente(db(req), {
       empresaId: empId,
-      fecha: fechaDate,
-      tx: db(req),
+      clienteId,
+      nombreCliente,
+      monto: montoNum,
+      fecha: fecha || new Date(),
+      metodoPago,
+      referencia,
+      observaciones,
+      usuarioId: usuarioId(req),
     });
-
-    const anticipo = await db(req).anticipos_cliente.create({
-      data: {
-        empresaId: empId,
-        clienteId: clienteId ? Number(clienteId) : null,
-        nombreCliente: nombreCliente.trim(),
-        numero,
-        fecha: fechaDate,
-        monto: montoNum,
-        saldoPendiente: montoNum,
-        metodoPago,
-        referencia: referencia?.trim() || null,
-        observaciones: observaciones?.trim() || null,
-        usuarioId: usuarioId(req),
-      },
-    });
-
-    await crearAsientoAnticipoCliente({ anticipoId: anticipo.id, usuarioId: usuarioId(req), fecha: fechaDate, db: db(req) });
+    const { numero } = anticipo;
 
     res.status(201).json({ success: true, data: anticipo, mensaje: `Anticipo ${numero} registrado` });
   } catch (err) {
     console.error('POST /anticipos/clientes:', err);
-    res.status(500).json({ success: false, mensaje: err.message || 'No se pudo registrar el anticipo' });
+    res.status(err.status || 500).json({ success: false, mensaje: err.message || 'No se pudo registrar el anticipo' });
   }
 });
 
@@ -135,17 +119,20 @@ router.patch('/clientes/:id/anular', autorizarPermiso('cxc.gestionar'), async (r
       return res.status(400).json({ success: false, mensaje: `Este saldo es de un equipo recibido en parte de pago (${anticipo.referencia || 'trade-in'}). Anúlelo desde Equipos → Trade-in.` });
     }
 
-    await crearAsientoReversoAnticipoCliente({ anticipoId: id, usuarioId: usuarioId(req), db: db(req) });
+    // Anticipo cobrado al recibir un equipo en el taller: se anula desde la
+    // orden, que además devuelve el efectivo en la caja del día.
+    if (anticipo.ordenServicioId) {
+      return res.status(400).json({ success: false, mensaje: `Este anticipo es de una orden de servicio. Anúlelo desde Servicio técnico → la orden, para registrar la devolución.` });
+    }
 
-    await db(req).anticipos_cliente.update({
-      where: { id },
-      data: { anulado: true, saldoPendiente: 0, motivoAnulacion: motivo?.trim() || null },
-    });
+    // Bloquea si ya se aplicó una parte en una factura (el reverso es por el
+    // monto completo).
+    await anularAnticipoCliente(db(req), { empresaId: empId, anticipoId: id, motivo, usuarioId: usuarioId(req) });
 
     res.json({ success: true, mensaje: `Anticipo ${anticipo.numero} anulado` });
   } catch (err) {
     console.error('PATCH /anticipos/clientes/:id/anular:', err);
-    res.status(500).json({ success: false, mensaje: err.message || 'No se pudo anular el anticipo' });
+    res.status(err.status || 500).json({ success: false, mensaje: err.message || 'No se pudo anular el anticipo' });
   }
 });
 

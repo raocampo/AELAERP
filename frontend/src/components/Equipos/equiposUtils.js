@@ -55,6 +55,8 @@ export const TIPOS_EVENTO = {
   CAMBIO_ESTADO_TALLER: 'Cambio de estado en el taller',
   ENTREGA: 'Entregado al cliente',
   ORDEN_ANULADA: 'Orden anulada',
+  ANTICIPO: 'Anticipo recibido',
+  ANTICIPO_DEVUELTO: 'Anticipo devuelto al cliente',
   CLAVE_CONSULTADA: 'Clave de desbloqueo consultada',
   CAMBIO_PROPIETARIO: 'Cambio de propietario',
   ANULACION_VENTA: 'Venta anulada (vuelve a stock)',
@@ -438,6 +440,7 @@ export function imprimirComprobanteRecepcion(orden, qr = null, formatoElegido = 
         <tr><th>Técnico</th><td colspan="3">${esc(orden.tecnicoNombre || '')}</td></tr>
         <tr><th>Costo servicio</th><td>${esc(valor(t.manoObra))}</td><th>Costo hardware</th><td>${esc(valor(t.repuestos))}</td></tr>
         ${orden.presupuesto ? `<tr><th>Valor estimado</th><td colspan="3">${esc(dinero(orden.presupuesto))}</td></tr>` : ''}
+        ${orden.anticipos?.total > 0 ? `<tr><th>Anticipo recibido</th><td colspan="3">${esc(dinero(orden.anticipos.total))} (${esc(orden.anticipos.lista.filter((x) => !x.anulado).map((x) => x.numero).join(', '))}) — se descuenta al retirar</td></tr>` : ''}
       </table>${conQr ? bloqueQr : ''}
       </div>
       ${orden.diasAbandono ? `<div class="nota"><b>NOTA:</b> Pasados ${esc(orden.diasAbandono)} días de permanencia del equipo en el departamento técnico después del aviso de "listo", la empresa no se responsabiliza.</div>` : ''}

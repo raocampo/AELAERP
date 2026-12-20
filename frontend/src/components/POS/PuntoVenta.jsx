@@ -21,7 +21,7 @@ import SelectorSeries from '../Equipos/SelectorSeries';
 import { errorSeriesCarrito, lineaConSerie, seriesParaEnviar } from '../Equipos/seriesVenta';
 import { useCodigosConSerie } from '../Equipos/useCodigosConSerie';
 import PagoTradeIn from '../Equipos/PagoTradeIn';
-import { etiquetaPagoTradeIn } from '../Equipos/tradeInUtils';
+import { etiquetaPagoTradeIn, datosPagoSaldo } from '../Equipos/tradeInUtils';
 import './PuntoVenta.css';
 
 const TIPOS_ID = [
@@ -323,9 +323,13 @@ export default function PuntoVenta() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [identificacion]);
 
+  // Saldo a favor del cliente: equipo recibido (trade-in) o anticipo
+  // (2026-12-20). Las dos son líneas 'TI' (SRI 15, compensación) con su saldo.
   const aplicarTradeIn = (t) => {
     setPagos((prev) => {
-      const linea = { formaPago: 'TI', tradeInId: t.id, tradeInNumero: t.numero, saldoTradeIn: t.saldo, monto: t.monto.toFixed(2), referencia: '', bancoId: '' };
+      const datos = datosPagoSaldo(t);
+      if (prev.some((p) => p.saldoClave === datos.saldoClave)) return prev;
+      const linea = { formaPago: 'TI', ...datos, tradeInNumero: t.numero, saldoTradeIn: t.saldo, monto: t.monto.toFixed(2), referencia: '', bancoId: '' };
       if (prev.length === 1 && prev[0].formaPago !== 'TI') {
         const resto = Number((total - t.monto).toFixed(2));
         return resto > 0.009 ? [linea, { ...prev[0], monto: resto.toFixed(2) }] : [linea];
@@ -333,6 +337,24 @@ export default function PuntoVenta() {
       return [...prev, linea];
     });
   };
+
+  // Cobro de una orden de servicio con anticipo (2026-12-20): el anticipo se
+  // aplica solo, una vez, cuando ya están los ítems y el cliente de la orden.
+  const anticiposAplicados = useRef(false);
+  useEffect(() => {
+    const lista = ordenServicioOrigen?.anticipos || [];
+    if (anticiposAplicados.current || !lista.length || !(total > 0) || tipoDocumento !== 'factura') return;
+    if (String(identificacion).trim() !== String(clienteOrden?.identificacion || '').trim()) return;
+    anticiposAplicados.current = true;
+    let resto = total;
+    for (const a of lista) {
+      const monto = Number(Math.min(Number(a.saldo) || 0, resto).toFixed(2));
+      if (!(monto > 0)) break;
+      aplicarTradeIn({ ...a, monto });
+      resto = Number((resto - monto).toFixed(2));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [total, identificacion, tipoDocumento, ordenServicioOrigen]);
 
   const totalPagos = useMemo(
     () => pagos.reduce((acc, p) => acc + (parseFloat(p.monto) || 0), 0),
@@ -673,12 +695,12 @@ export default function PuntoVenta() {
     }
     if (pagos.some((p) => p.formaPago === 'TI') && (tipoDocumento !== 'factura' || !estaOnline())) {
       toast.error(tipoDocumento !== 'factura'
-        ? 'El equipo recibido (trade-in) solo se aplica en factura'
-        : 'Para aplicar el equipo recibido (trade-in) se necesita conexión a internet');
+        ? 'El saldo a favor del cliente (equipo recibido o anticipo) solo se aplica en factura'
+        : 'Para aplicar el saldo a favor del cliente se necesita conexión a internet');
       return;
     }
     if (pagos.some((p) => p.formaPago === 'TI' && Number(p.monto) > Number(p.saldoTradeIn) + 0.001)) {
-      toast.error('El valor del equipo recibido no puede pasar de su saldo');
+      toast.error('El valor aplicado no puede pasar del saldo a favor del cliente');
       return;
     }
     if (pagos.some((p) => !(parseFloat(p.monto) > 0))) {
@@ -833,6 +855,7 @@ export default function PuntoVenta() {
               formaPago: p.formaPago === 'TI' ? '15' : (FORMAS_FACTURA.find(f => f.value === p.formaPago)?.sriCodigo || p.formaPago),
               uid: p.formaPago,
               ...(p.tradeInId && { tradeInId: p.tradeInId }),
+              ...(p.anticipoId && { anticipoId: p.anticipoId }),
               total: Number(p.monto) || 0,
               plazo: 0,
               unidadTiempo: 'dias',
@@ -979,7 +1002,7 @@ export default function PuntoVenta() {
                 {tipoDocumento === 'factura' && tipoId !== '07' && (
                   <PagoTradeIn
                     identificacion={identificacion}
-                    aplicados={pagos.filter((p) => p.tradeInId).map((p) => p.tradeInId)}
+                    aplicados={pagos.filter((p) => p.saldoClave).map((p) => p.saldoClave)}
                     restante={pagos.length === 1 && pagos[0].formaPago !== 'TI' ? total : restante}
                     onAplicar={aplicarTradeIn}
                   />
@@ -987,7 +1010,7 @@ export default function PuntoVenta() {
                 {pagos.map((pago, index) => (
                   <div className="pos-pago-linea" key={index}>
                     {pago.formaPago === 'TI' ? (
-                      <div className="pos-pago-tradein" title="Forma de pago SRI 15 — compensación de deudas">🔁 {etiquetaPagoTradeIn(pago.tradeInNumero)}</div>
+                      <div className="pos-pago-tradein" title="Forma de pago SRI 15 — compensación de deudas">🔁 {pago.etiqueta || etiquetaPagoTradeIn(pago.tradeInNumero)}</div>
                     ) : tipoDocumento === 'factura' ? (
                       <select value={pago.formaPago} onChange={(e) => actualizarLineaPago(index, 'formaPago', e.target.value)}>
                         {FORMAS_FACTURA.map((forma) => <option key={forma.value} value={forma.value}>{forma.label}</option>)}

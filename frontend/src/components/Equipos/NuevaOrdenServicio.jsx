@@ -71,6 +71,7 @@ export default function NuevaOrdenServicio() {
     plazo: null, promesaFecha: '', promesaHora: '17:00',
     detalleFalla: '', accesoriosOtros: '', estadoFisico: '', claveDesbloqueo: '',
     presupuesto: '', observaciones: '',
+    anticipoMonto: '', anticipoMetodo: 'efectivo', anticipoReferencia: '',
   });
   const [fallasSel, setFallasSel] = useState([]);
   const [accesSel, setAccesSel] = useState([]);
@@ -225,6 +226,10 @@ export default function NuevaOrdenServicio() {
         claveDesbloqueo: f.claveDesbloqueo,
         presupuesto: f.presupuesto,
         observaciones: f.observaciones,
+        // Anticipo cobrado al recibir (2026-12-20): se descuenta al cobrar.
+        ...(Number(f.anticipoMonto) > 0 && {
+          anticipo: { monto: Number(f.anticipoMonto), metodoPago: f.anticipoMetodo, referencia: f.anticipoReferencia },
+        }),
         ...(equipo ? { equipoId: equipo.id } : { equipo: datosEquipo }),
       };
       const r = await api.post('/servicio-tecnico/ordenes', body);
@@ -457,6 +462,23 @@ export default function NuevaOrdenServicio() {
             <input type="number" min="0" step="0.01" value={f.presupuesto} onChange={(e) => set('presupuesto', e.target.value)} placeholder="Opcional" />
             <small>El detalle de servicio y repuestos se completa en la orden.</small>
           </label>
+          <label className="eqp-campo"><span>Anticipo que deja el cliente ($)</span>
+            <input type="number" min="0" step="0.01" value={f.anticipoMonto} onChange={(e) => set('anticipoMonto', e.target.value)} placeholder="Opcional" />
+            <small>Se descuenta solo al cobrar la orden en el POS.</small>
+          </label>
+          {Number(f.anticipoMonto) > 0 && (
+            <label className="eqp-campo"><span>Forma de pago del anticipo</span>
+              <select value={f.anticipoMetodo} onChange={(e) => set('anticipoMetodo', e.target.value)}>
+                <option value="efectivo">Efectivo</option>
+                <option value="transferencia">Transferencia</option>
+                <option value="tarjeta">Tarjeta</option>
+                <option value="cheque">Cheque</option>
+              </select>
+              {f.anticipoMetodo !== 'efectivo' && (
+                <input style={{ marginTop: 4 }} value={f.anticipoReferencia} maxLength={100} onChange={(e) => set('anticipoReferencia', e.target.value)} placeholder="Referencia (opcional)" />
+              )}
+            </label>
+          )}
         </div>
         <label className="eqp-campo" style={{ marginTop: 12 }}><span>Observaciones internas</span>
           <input value={f.observaciones} onChange={(e) => set('observaciones', e.target.value)} placeholder="Solo para el taller (no sale en la orden impresa)" />

@@ -24,7 +24,7 @@ import SelectorSeries from '../Equipos/SelectorSeries';
 import { errorSeriesCarrito, lineaConSerie, seriesParaEnviar } from '../Equipos/seriesVenta';
 import { useCodigosConSerie } from '../Equipos/useCodigosConSerie';
 import PagoTradeIn from '../Equipos/PagoTradeIn';
-import { etiquetaPagoTradeIn } from '../Equipos/tradeInUtils';
+import { datosPagoSaldo } from '../Equipos/tradeInUtils';
 import './FormFactura.css';
 
 // ─── Constantes ──────────────────────────────────────────────────────────────
@@ -608,13 +608,18 @@ const FormFactura = () => {
   // Módulo Equipos (fase 4): valor de un equipo recibido en trade-in como
   // forma de pago (SRI 15, compensación de deudas).
   const totalPagado = pagos.reduce((s, p) => s + (parseFloat(p.valor) || 0), 0);
-  const aplicarTradeIn = (t) => setPagos(prev => [...prev, {
-    uid: 'TI', codigoFormaPago: '15', valor: t.monto.toFixed(2), plazo: '0', unidadTiempo: 'dias',
-    tradeInId: t.id, formaPago: etiquetaPagoTradeIn(t.numero),
-  }]);
+  // 2026-12-20: también un anticipo del cliente (mismo tratamiento).
+  const aplicarTradeIn = (t) => setPagos(prev => {
+    const datos = datosPagoSaldo(t);
+    if (prev.some(p => p.saldoClave === datos.saldoClave)) return prev;
+    return [...prev, {
+      uid: 'TI', codigoFormaPago: '15', valor: t.monto.toFixed(2), plazo: '0', unidadTiempo: 'dias',
+      ...datos, formaPago: datos.etiqueta,
+    }];
+  });
   // El saldo es de ese cliente: si cambia la identificación, se quita.
   useEffect(() => {
-    setPagos(prev => (prev.some(p => p.tradeInId) ? prev.filter(p => !p.tradeInId) : prev));
+    setPagos(prev => (prev.some(p => p.saldoClave) ? prev.filter(p => !p.saldoClave) : prev));
   }, [idComprador]);
 
   // ── Enviar ────────────────────────────────────────────────────────────────
@@ -668,6 +673,7 @@ const FormFactura = () => {
           ...(p.codigoTransaccion && { codigoTransaccion:  p.codigoTransaccion }),
           ...(p.bancoId           && { bancoId:            p.bancoId           }),
           ...(p.tradeInId         && { tradeInId:          p.tradeInId         }),
+          ...(p.anticipoId        && { anticipoId:         p.anticipoId        }),
         })),
         observaciones: observaciones || undefined,
         fechaEmision,
@@ -1016,7 +1022,7 @@ const FormFactura = () => {
 
             <PagoTradeIn
               identificacion={idComprador}
-              aplicados={pagos.filter(p => p.tradeInId).map(p => p.tradeInId)}
+              aplicados={pagos.filter(p => p.saldoClave).map(p => p.saldoClave)}
               restante={Number((totales.importeTotal - totalPagado).toFixed(2)) > 0 ? Number((totales.importeTotal - totalPagado).toFixed(2)) : null}
               onAplicar={aplicarTradeIn}
             />

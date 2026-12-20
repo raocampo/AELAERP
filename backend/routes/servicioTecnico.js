@@ -15,6 +15,7 @@ const { tienePermiso } = require('../utils/roles');
 const { cifrar, descifrar } = require('../utils/cifrado');
 const eq = require('../utils/equipos');
 const taller = require('../utils/taller');
+const anticipos = require('../utils/anticiposCliente');
 const multer = require('multer');
 const QRCode = require('qrcode');
 
@@ -37,9 +38,11 @@ const P_TECNICO   = 'servicio.tecnico';
 const P_ENTREGAR  = 'servicio.entregar';
 // Bodega: entrega/devolución de repuestos al técnico (mueve el inventario).
 const P_BODEGA    = ['inventario.gestionar', 'equipos.gestionar'];
+// Anticipo del cliente (2026-12-20): lo cobra quien recibe o quien entrega.
+const P_ANTICIPO  = ['servicio.recepcion', 'servicio.entregar'];
 
 function responderError(res, error, contexto) {
-  if (error instanceof eq.ErrorEquipos) {
+  if (error instanceof eq.ErrorEquipos || error instanceof anticipos.ErrorAnticipo) {
     return res.status(error.status).json({ success: false, mensaje: error.message });
   }
   if (error?.code === 'P2002') {
@@ -234,9 +237,10 @@ router.get('/ordenes/:id', autorizarPermiso(P_VER), async (req, res) => {
     const opciones = req.configuracionSistema?.equiposOpciones || {};
     const infoGarantia = await taller.infoGarantia(prisma, empresaId, orden.equipo);
     const nombre = Object.fromEntries(usuarios.map((u) => [u.id, u.nombre]));
-    const [factura, notaVenta] = await Promise.all([
+    const [factura, notaVenta, listaAnticipos] = await Promise.all([
       orden.facturaId ? prisma.facturas.findFirst({ where: { id: orden.facturaId, empresaId }, select: { id: true, numeroFactura: true, importeTotal: true } }) : null,
       orden.notaVentaId ? prisma.notas_venta.findFirst({ where: { id: orden.notaVentaId, empresaId }, select: { id: true, numeroNota: true } }) : null,
+      prisma.anticipos_cliente.findMany({ where: { empresaId, ordenServicioId: id }, orderBy: { id: 'asc' } }),
     ]);
     res.json({
       success: true,
@@ -253,6 +257,7 @@ router.get('/ordenes/:id', autorizarPermiso(P_VER), async (req, res) => {
         empresa,
         factura,
         notaVenta,
+        anticipos: anticipos.resumenAnticipos(listaAnticipos),
         terminosRecepcion: req.configuracionSistema?.equiposOpciones?.terminosRecepcion || '',
         consultaPublica: opciones.consultaPublicaHabilitada !== false,
         mesesMantenimiento: opciones.mesesMantenimientoPreventivo ?? 6,
@@ -309,9 +314,14 @@ router.post('/ordenes', autorizarPermiso(P_RECEPCION), async (req, res) => {
       presupuesto = eq.redondear(body.presupuesto);
       if (!(presupuesto >= 0)) throw new eq.ErrorEquipos('Valor estimado no válido');
     }
+    // Anticipo cobrado al recibir el equipo (opcional, 2026-12-20).
+    const anticipoBody = body.anticipo && Number(body.anticipo.monto) > 0 ? body.anticipo : null;
+    if (anticipoBody && !tienePermiso(req.usuario.rol, 'servicio.recepcion', req.usuario.permisosExtra)) {
+      throw new eq.ErrorEquipos('No tiene permiso para cobrar anticipos', 403);
+    }
 
     const crear = () => prisma.$transaction(async (tx) => {
-      const cliente = await tx.clientes.findFirst({ where: { id: clienteId, empresaId }, select: { id: true } });
+      const cliente = await tx.clientes.findFirst({ where: { id: clienteId, empresaId }, select: { id: true, razonSocial: true } });
       if (!cliente) throw new eq.ErrorEquipos('Cliente no encontrado', 404);
 
       let equipo;
@@ -374,6 +384,9 @@ router.post('/ordenes', autorizarPermiso(P_RECEPCION), async (req, res) => {
         documentoTipo: 'ORDEN_SERVICIO', documentoId: orden.id,
         detalle: { numero, tipo, falla, ...(tipo === 'GARANTIA' ? { garantia: garantia.texto } : {}) },
       });
+      if (anticipoBody) {
+        await registrarAnticipoOrden(tx, { empresaId, orden, cliente, equipoId: equipo.id, datos: anticipoBody, usuarioId: req.usuario.id });
+      }
       return orden;
     });
 
@@ -599,6 +612,10 @@ router.post('/ordenes/:id/anular', autorizarPermiso(P_ENTREGAR), async (req, res
       const actual = await tx.ordenes_servicio.findFirst({ where: { id, empresaId }, include: { equipo: true } });
       if (!actual) throw new eq.ErrorEquipos('Orden no encontrada', 404);
       if (eq.ESTADOS_ORDEN_CERRADOS.includes(actual.estado)) throw new eq.ErrorEquipos('La orden ya está cerrada');
+      const conSaldo = await tx.anticipos_cliente.findFirst({
+        where: { empresaId, ordenServicioId: id, anulado: false, saldoPendiente: { gt: 0 } }, select: { numero: true },
+      });
+      if (conSaldo) throw new eq.ErrorEquipos(`La orden tiene el anticipo ${conSaldo.numero} sin usar: devuélvalo al cliente antes de anular la orden.`, 409);
       const o = await tx.ordenes_servicio.update({
         where: { id },
         data: { estado: 'ANULADA', motivoAnulacion: motivo, claveDesbloqueo: null, entregadoEn: new Date() },
@@ -614,6 +631,78 @@ router.post('/ordenes/:id/anular', autorizarPermiso(P_ENTREGAR), async (req, res
     res.json({ success: true, data: publicarOrden(orden), mensaje: 'Orden anulada' });
   } catch (error) {
     responderError(res, error, 'POST /servicio-tecnico/ordenes/:id/anular:');
+  }
+});
+
+// ─── Anticipo del cliente (2026-12-20) ───────────────────────────────────────
+// El cliente deja un abono al recibir el equipo o después. Queda como
+// anticipo (ANT-CLI, asiento Caja o Bancos / Anticipos de clientes; el
+// efectivo entra a la caja del día) y al cobrar la orden se aplica en la
+// factura como compensación (forma de pago SRI 15).
+
+async function registrarAnticipoOrden(tx, { empresaId, orden, cliente, equipoId, datos, usuarioId }) {
+  const anticipo = await anticipos.crearAnticipoCliente(tx, {
+    empresaId,
+    clienteId: orden.clienteId,
+    nombreCliente: cliente?.razonSocial || 'Cliente',
+    monto: datos.monto,
+    metodoPago: datos.metodoPago || 'efectivo',
+    referencia: datos.referencia,
+    observaciones: `Anticipo de la orden de servicio N.° ${orden.numero}`,
+    usuarioId,
+    ordenServicioId: orden.id,
+    registrarEnCaja: true,
+  });
+  await eq.registrarEvento(tx, {
+    empresaId, equipoId, tipo: 'ANTICIPO', usuarioId,
+    documentoTipo: 'ORDEN_SERVICIO', documentoId: orden.id,
+    detalle: { numero: orden.numero, anticipo: anticipo.numero, monto: Number(anticipo.monto), metodoPago: anticipo.metodoPago },
+  });
+  return anticipo;
+}
+
+// POST /api/servicio-tecnico/ordenes/:id/anticipos { monto, metodoPago, referencia }
+router.post('/ordenes/:id/anticipos', autorizarPermiso(P_ANTICIPO), async (req, res) => {
+  try {
+    const id = idParam(req);
+    const empresaId = req.empresa.id;
+    const anticipo = await prisma.$transaction(async (tx) => {
+      const orden = await tx.ordenes_servicio.findFirst({ where: { id, empresaId }, include: { cliente: { select: { razonSocial: true } } } });
+      if (!orden) throw new eq.ErrorEquipos('Orden no encontrada', 404);
+      if (eq.ESTADOS_ORDEN_CERRADOS.includes(orden.estado)) throw new eq.ErrorEquipos('La orden ya está cerrada');
+      return registrarAnticipoOrden(tx, { empresaId, orden, cliente: orden.cliente, equipoId: orden.equipoId, datos: req.body || {}, usuarioId: req.usuario.id });
+    });
+    res.status(201).json({ success: true, data: anticipo, mensaje: `Anticipo ${anticipo.numero} registrado` });
+  } catch (error) {
+    responderError(res, error, 'POST /servicio-tecnico/ordenes/:id/anticipos:');
+  }
+});
+
+// POST /api/servicio-tecnico/ordenes/:id/anticipos/:aid/anular { motivo }
+// Devuelve el anticipo al cliente (el efectivo sale de la caja del día).
+router.post('/ordenes/:id/anticipos/:aid/anular', autorizarPermiso(P_ENTREGAR), async (req, res) => {
+  try {
+    const id = idParam(req);
+    const aid = parseInt(req.params.aid, 10);
+    if (!aid) throw new eq.ErrorEquipos('Anticipo no válido');
+    const empresaId = req.empresa.id;
+    const motivo = texto(req.body?.motivo, 500);
+    if (!motivo) throw new eq.ErrorEquipos('Indique el motivo de la devolución');
+    const anticipo = await prisma.$transaction(async (tx) => {
+      const a = await tx.anticipos_cliente.findFirst({ where: { id: aid, empresaId, ordenServicioId: id } });
+      if (!a) throw new eq.ErrorEquipos('Anticipo no encontrado en esta orden', 404);
+      const orden = await tx.ordenes_servicio.findFirst({ where: { id, empresaId }, select: { numero: true, equipoId: true } });
+      const anulado = await anticipos.anularAnticipoCliente(tx, { empresaId, anticipoId: aid, motivo, usuarioId: req.usuario.id, registrarEnCaja: true });
+      await eq.registrarEvento(tx, {
+        empresaId, equipoId: orden.equipoId, tipo: 'ANTICIPO_DEVUELTO', usuarioId: req.usuario.id,
+        documentoTipo: 'ORDEN_SERVICIO', documentoId: id,
+        detalle: { numero: orden.numero, anticipo: a.numero, monto: Number(a.monto), motivo },
+      });
+      return anulado;
+    });
+    res.json({ success: true, mensaje: `Anticipo ${anticipo.numero} devuelto` });
+  } catch (error) {
+    responderError(res, error, 'POST /servicio-tecnico/ordenes/:id/anticipos/:aid/anular:');
   }
 });
 

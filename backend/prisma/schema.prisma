@@ -1304,6 +1304,9 @@ model cobros_cliente {
   // Módulo Equipos (fase 4): cobro con el valor de un equipo recibido en
   // trade-in (metodoPago 'compensacion', forma de pago SRI 15).
   tradeInId          Int?
+  // Anticipo del cliente aplicado en la factura (metodoPago 'compensacion').
+  // Al anular la factura se devuelve el saldo a este anticipo (2026-12-20).
+  anticipoId         Int?
   anulado            Boolean   @default(false)
   motivoAnulacion    String?   @db.VarChar(500)
   fechaAnulacion     DateTime?
@@ -2709,6 +2712,8 @@ model anticipos_cliente {
   motivoAnulacion String?  @db.VarChar(500)
   asientoId       Int?
   usuarioId       Int?
+  // Módulo Equipos (2026-12-20): anticipo cobrado al recibir el equipo.
+  ordenServicioId Int?
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 

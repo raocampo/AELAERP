@@ -332,20 +332,30 @@ async function anularTradeIn(tx, { empresaId, id, motivo, usuarioId = null }) {
 // ─── Aplicación en la venta (factura) ────────────────────────────────────────
 
 /**
- * Antes de reservar el secuencial: valida las líneas de pago "Equipo
- * recibido" ({ tradeInId, total }). Sin ninguna, devuelve { hay: false } y
- * la factura sigue exactamente igual que siempre.
- * Las líneas válidas quedan con formaPago '15' (compensación de deudas).
+ * Antes de reservar el secuencial: valida las líneas de pago con saldo a
+ * favor del cliente. Dos orígenes (2026-12-20):
+ *   - { tradeInId, total }: valor de un equipo recibido en trade-in;
+ *   - { anticipoId, total }: anticipo del cliente (p. ej. el que dejó al
+ *     entregar su equipo en el taller, o uno registrado en Anticipos).
+ * Sin ninguna, devuelve { hay: false } y la factura sigue exactamente igual
+ * que siempre. Las líneas válidas quedan con formaPago '15' (compensación de
+ * deudas): el dinero ya entró cuando se recibió el anticipo, así que no
+ * vuelven a tocar la caja ni los bancos.
  */
+const tieneValor = (v) => v !== undefined && v !== null && v !== '';
+
 async function prepararCompensacionTradeIn(db, empresaId, pagos, { identificacionComprador } = {}) {
   const lista = Array.isArray(pagos) ? pagos : [];
-  const conTradeIn = lista.filter((p) => p && p.tradeInId !== undefined && p.tradeInId !== null && p.tradeInId !== '');
-  if (!conTradeIn.length) return { hay: false, pagos, compensaciones: [] };
+  const conTradeIn = lista.filter((p) => p && tieneValor(p.tradeInId));
+  const conAnticipo = lista.filter((p) => p && !tieneValor(p.tradeInId) && tieneValor(p.anticipoId));
+  if (!conTradeIn.length && !conAnticipo.length) return { hay: false, pagos, compensaciones: [] };
 
   const config = await db.configuracion_sistema.findUnique({ where: { empresaId }, select: { equiposHabilitado: true } });
-  if (!config?.equiposHabilitado) throw new ErrorEquipos('El módulo Equipos no está activo: no se puede aplicar un equipo recibido como pago');
+  if (!config?.equiposHabilitado) throw new ErrorEquipos('El módulo Equipos no está activo: no se puede aplicar un saldo a favor del cliente como pago');
 
+  const comprador = String(identificacionComprador || '').trim();
   const vistos = new Set();
+  const vistosAnticipo = new Set();
   const compensaciones = [];
   for (const p of conTradeIn) {
     const id = parseInt(p.tradeInId, 10);
@@ -364,28 +374,61 @@ async function prepararCompensacionTradeIn(db, empresaId, pagos, { identificacio
       throw new ErrorEquipos(`El saldo del ${etiquetaTradeIn(ti.numero)} es $${saldo.toFixed(2)}; no alcanza para $${monto.toFixed(2)}`, 409);
     }
     const cliente = await db.clientes.findFirst({ where: { id: ti.clienteId, empresaId }, select: { id: true, identificacion: true, razonSocial: true } });
-    if (!cliente || String(cliente.identificacion) !== String(identificacionComprador || '').trim()) {
+    if (!cliente || String(cliente.identificacion) !== comprador) {
       throw new ErrorEquipos(`El ${etiquetaTradeIn(ti.numero)} es de ${cliente?.razonSocial || 'otro cliente'}: solo se aplica en una factura a su nombre`, 409);
     }
+    vistosAnticipo.add(anticipo.id);
     compensaciones.push({ tradeInId: ti.id, numero: ti.numero, anticipoId: anticipo.id, clienteId: cliente.id, monto });
   }
+  for (const p of conAnticipo) {
+    const id = parseInt(p.anticipoId, 10);
+    if (!id) throw new ErrorEquipos('Anticipo no válido');
+    if (vistosAnticipo.has(id)) throw new ErrorEquipos('El mismo anticipo está dos veces en las formas de pago');
+    vistosAnticipo.add(id);
+    const monto = redondear(p.total);
+    if (!(monto > 0)) throw new ErrorEquipos('El valor del anticipo aplicado debe ser mayor a cero');
+    const anticipo = await db.anticipos_cliente.findFirst({ where: { id, empresaId } });
+    if (!anticipo) throw new ErrorEquipos('Anticipo no encontrado', 404);
+    // El saldo de un trade-in se aplica por su trade-in (cambia su estado).
+    if (anticipo.metodoPago === 'tradein') throw new ErrorEquipos(`El anticipo ${anticipo.numero} es de un equipo recibido: aplíquelo como trade-in`, 409);
+    if (anticipo.anulado) throw new ErrorEquipos(`El anticipo ${anticipo.numero} está anulado`, 409);
+    const saldo = redondear(anticipo.saldoPendiente);
+    if (monto > saldo + 0.001) {
+      throw new ErrorEquipos(`El saldo del anticipo ${anticipo.numero} es $${saldo.toFixed(2)}; no alcanza para $${monto.toFixed(2)}`, 409);
+    }
+    const cliente = anticipo.clienteId
+      ? await db.clientes.findFirst({ where: { id: anticipo.clienteId, empresaId }, select: { id: true, identificacion: true, razonSocial: true } })
+      : null;
+    if (!cliente || String(cliente.identificacion) !== comprador) {
+      throw new ErrorEquipos(`El anticipo ${anticipo.numero} es de ${cliente?.razonSocial || anticipo.nombreCliente || 'otro cliente'}: solo se aplica en una factura a su nombre`, 409);
+    }
+    compensaciones.push({ tradeInId: null, numero: anticipo.numero, anticipoId: anticipo.id, clienteId: cliente.id, monto });
+  }
 
-  const nuevosPagos = lista.map((p) => (p && vistos.has(parseInt(p.tradeInId, 10))
-    ? { ...p, formaPago: '15', uid: 'TI', tradeInId: parseInt(p.tradeInId, 10), plazo: 0, unidadTiempo: 'dias', bancoId: undefined }
-    : p));
+  const nuevosPagos = lista.map((p) => {
+    if (p && tieneValor(p.tradeInId) && vistos.has(parseInt(p.tradeInId, 10))) {
+      return { ...p, formaPago: '15', uid: 'TI', tradeInId: parseInt(p.tradeInId, 10), plazo: 0, unidadTiempo: 'dias', bancoId: undefined };
+    }
+    if (p && !tieneValor(p.tradeInId) && tieneValor(p.anticipoId) && vistosAnticipo.has(parseInt(p.anticipoId, 10))) {
+      return { ...p, formaPago: '15', uid: 'ANT', anticipoId: parseInt(p.anticipoId, 10), plazo: 0, unidadTiempo: 'dias', bancoId: undefined };
+    }
+    return p;
+  });
   return { hay: true, pagos: nuevosPagos, compensaciones };
 }
 
+const referenciaCompensacion = (c) => (c.tradeInId ? etiquetaTradeIn(c.numero) : `Anticipo ${c.numero}`);
+
 /**
- * Dentro de la transacción de la factura: baja el saldo de cada trade-in
- * (condicional, a prueba de dos cajas a la vez) y registra el cobro
- * 'compensacion' con su asiento.
+ * Dentro de la transacción de la factura: baja el saldo de cada trade-in o
+ * anticipo (condicional, a prueba de dos cajas a la vez) y registra el cobro
+ * 'compensacion' con su asiento (Anticipos de clientes / Cuentas por cobrar).
  */
 async function aplicarCompensacionTradeIn(tx, { empresaId, factura, compensaciones, usuarioId = null }) {
   if (!compensaciones?.length) return [];
   const suma = redondear(compensaciones.reduce((s, c) => s + c.monto, 0));
   if (suma > redondear(factura.importeTotal) + 0.01) {
-    throw new ErrorEquipos(`El valor de los equipos recibidos ($${suma.toFixed(2)}) supera el total de la factura ($${Number(factura.importeTotal).toFixed(2)})`);
+    throw new ErrorEquipos(`El saldo a favor aplicado ($${suma.toFixed(2)}) supera el total de la factura ($${Number(factura.importeTotal).toFixed(2)})`);
   }
   const fecha = factura.fechaEmision ? new Date(factura.fechaEmision) : new Date();
   const cobros = [];
@@ -395,11 +438,13 @@ async function aplicarCompensacionTradeIn(tx, { empresaId, factura, compensacion
       data: { saldoPendiente: { decrement: c.monto } },
     });
     if (r.count !== 1) {
-      throw new ErrorEquipos(`El saldo del ${etiquetaTradeIn(c.numero)} cambió mientras se emitía la factura (¿otra caja lo usó?). Revise y emita de nuevo.`, 409);
+      throw new ErrorEquipos(`El saldo del ${c.tradeInId ? etiquetaTradeIn(c.numero) : `anticipo ${c.numero}`} cambió mientras se emitía la factura (¿otra caja lo usó?). Revise y emita de nuevo.`, 409);
     }
-    const anticipo = await tx.anticipos_cliente.findFirst({ where: { id: c.anticipoId }, select: { saldoPendiente: true } });
-    if (redondear(anticipo?.saldoPendiente) <= 0.001) {
-      await tx.equipos_tradein.update({ where: { id: c.tradeInId }, data: { estado: 'APLICADO' } });
+    if (c.tradeInId) {
+      const anticipo = await tx.anticipos_cliente.findFirst({ where: { id: c.anticipoId }, select: { saldoPendiente: true } });
+      if (redondear(anticipo?.saldoPendiente) <= 0.001) {
+        await tx.equipos_tradein.update({ where: { id: c.tradeInId }, data: { estado: 'APLICADO' } });
+      }
     }
     const numero = await contab.siguienteNumeroGenerico({ modelo: 'cobros_cliente', prefijo: 'REC', empresaId, fecha, tx });
     const cobro = await tx.cobros_cliente.create({
@@ -411,10 +456,13 @@ async function aplicarCompensacionTradeIn(tx, { empresaId, factura, compensacion
         fecha,
         monto: c.monto,
         metodoPago: 'compensacion',
-        referencia: etiquetaTradeIn(c.numero),
-        observaciones: `Equipo recibido en parte de pago — factura ${factura.numeroFactura}`,
+        referencia: referenciaCompensacion(c),
+        observaciones: c.tradeInId
+          ? `Equipo recibido en parte de pago — factura ${factura.numeroFactura}`
+          : `Anticipo ${c.numero} aplicado — factura ${factura.numeroFactura}`,
         usuarioId,
-        tradeInId: c.tradeInId,
+        tradeInId: c.tradeInId || null,
+        anticipoId: c.anticipoId,
       },
     });
     await contab.crearAsientoCobroCliente({ cobroId: cobro.id, usuarioId, fecha, db: tx });
@@ -425,7 +473,7 @@ async function aplicarCompensacionTradeIn(tx, { empresaId, factura, compensacion
 
 /**
  * Al anular la factura: anula los cobros 'compensacion' (con su asiento
- * reverso) y devuelve el saldo a cada trade-in.
+ * reverso) y devuelve el saldo a cada trade-in o anticipo.
  */
 async function revertirCompensacionTradeIn(tx, { empresaId, facturaId, usuarioId = null, motivo = 'Factura anulada' }) {
   const cobros = await tx.cobros_cliente.findMany({
@@ -437,15 +485,25 @@ async function revertirCompensacionTradeIn(tx, { empresaId, facturaId, usuarioId
       where: { id: cobro.id },
       data: { anulado: true, motivoAnulacion: texto(motivo, 500) || 'Factura anulada', fechaAnulacion: new Date(), usuarioAnulacionId: usuarioId },
     });
-    if (!cobro.tradeInId) continue;
-    const ti = await tx.equipos_tradein.findFirst({ where: { id: cobro.tradeInId, empresaId } });
-    if (!ti?.anticipoId) continue;
-    await tx.anticipos_cliente.update({
-      where: { id: ti.anticipoId },
-      data: { saldoPendiente: { increment: redondear(cobro.monto) } },
-    });
-    if (ti.estado === 'APLICADO') {
-      await tx.equipos_tradein.update({ where: { id: ti.id }, data: { estado: 'REGISTRADO' } });
+    if (cobro.tradeInId) {
+      const ti = await tx.equipos_tradein.findFirst({ where: { id: cobro.tradeInId, empresaId } });
+      if (!ti?.anticipoId) continue;
+      await tx.anticipos_cliente.update({
+        where: { id: ti.anticipoId },
+        data: { saldoPendiente: { increment: redondear(cobro.monto) } },
+      });
+      if (ti.estado === 'APLICADO') {
+        await tx.equipos_tradein.update({ where: { id: ti.id }, data: { estado: 'REGISTRADO' } });
+      }
+      continue;
+    }
+    if (cobro.anticipoId) {
+      // Si el anticipo se anuló entretanto, su saldo queda en 0 (ya se
+      // devolvió al cliente al anularlo).
+      await tx.anticipos_cliente.updateMany({
+        where: { id: cobro.anticipoId, empresaId, anulado: false },
+        data: { saldoPendiente: { increment: redondear(cobro.monto) } },
+      });
     }
   }
   return cobros.length;

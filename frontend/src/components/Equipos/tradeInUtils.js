@@ -16,6 +16,31 @@ export function useTradeInHabilitado() {
 // Etiqueta de la línea de pago con el valor de un equipo recibido.
 export const etiquetaPagoTradeIn = (numero) => `Equipo recibido (trade-in N.° ${numero})`;
 
+// ¿Se ofrece el saldo a favor del cliente al cobrar? (2026-12-20). Incluye
+// los anticipos (p. ej. el que dejó al recibir su equipo en el taller), así
+// que no depende de que el trade-in esté activo: solo del módulo y el permiso.
+export function useSaldoClienteHabilitado() {
+  const { sistema, usuario } = useAuth();
+  return Boolean(sistema?.equiposHabilitado)
+    && PERMISOS_PAGO.some((p) => tienePermiso(usuario?.rol, p, usuario?.permisosExtra));
+}
+
+// Saldo a favor (trade-in o anticipo) tal como lo devuelve
+// GET /trade-in/pendientes → datos comunes de la línea de pago. Los dos se
+// envían como forma de pago SRI 15 (compensación de deudas).
+export function datosPagoSaldo(t) {
+  const esAnticipo = t.tipo === 'ANTICIPO';
+  return {
+    saldoClave: t.clave || (esAnticipo ? `ANT-${t.anticipoId}` : `TI-${t.id}`),
+    ...(esAnticipo ? { anticipoId: t.anticipoId } : { tradeInId: t.id }),
+    saldoNumero: t.numero,
+    saldoDisponible: t.saldo,
+    etiqueta: esAnticipo ? etiquetaPagoAnticipo(t.numero, t.ordenNumero) : etiquetaPagoTradeIn(t.numero),
+  };
+}
+
+export const etiquetaPagoAnticipo = (numero, ordenNumero = null) => `Anticipo ${numero}${ordenNumero ? ` (orden N.° ${ordenNumero})` : ''}`;
+
 export const ESTADOS_TRADEIN = {
   REGISTRADO: { label: 'Con saldo', color: 'verde' },
   APLICADO: { label: 'Aplicado en venta', color: 'azul' },
