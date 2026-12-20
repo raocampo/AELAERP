@@ -350,8 +350,12 @@ async function prepararCompensacionTradeIn(db, empresaId, pagos, { identificacio
   const conAnticipo = lista.filter((p) => p && !tieneValor(p.tradeInId) && tieneValor(p.anticipoId));
   if (!conTradeIn.length && !conAnticipo.length) return { hay: false, pagos, compensaciones: [] };
 
-  const config = await db.configuracion_sistema.findUnique({ where: { empresaId }, select: { equiposHabilitado: true } });
-  if (!config?.equiposHabilitado) throw new ErrorEquipos('El módulo Equipos no está activo: no se puede aplicar un saldo a favor del cliente como pago');
+  // El trade-in es del módulo Equipos; los anticipos se aplican en cualquier
+  // empresa (2026-12-20).
+  if (conTradeIn.length) {
+    const config = await db.configuracion_sistema.findUnique({ where: { empresaId }, select: { equiposHabilitado: true } });
+    if (!config?.equiposHabilitado) throw new ErrorEquipos('El módulo Equipos no está activo: no se puede aplicar un equipo recibido como pago');
+  }
 
   const comprador = String(identificacionComprador || '').trim();
   const vistos = new Set();

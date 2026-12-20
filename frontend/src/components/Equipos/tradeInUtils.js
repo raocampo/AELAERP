@@ -17,12 +17,15 @@ export function useTradeInHabilitado() {
 export const etiquetaPagoTradeIn = (numero) => `Equipo recibido (trade-in N.° ${numero})`;
 
 // ¿Se ofrece el saldo a favor del cliente al cobrar? (2026-12-20). Incluye
-// los anticipos (p. ej. el que dejó al recibir su equipo en el taller), así
-// que no depende de que el trade-in esté activo: solo del módulo y el permiso.
-export function useSaldoClienteHabilitado() {
-  const { sistema, usuario } = useAuth();
-  return Boolean(sistema?.equiposHabilitado)
-    && PERMISOS_PAGO.some((p) => tienePermiso(usuario?.rol, p, usuario?.permisosExtra));
+// los anticipos (módulo Anticipos de Cuentas por Cobrar, o el que dejó al
+// recibir su equipo en el taller): en cualquier empresa Medium/Pro, o con el
+// módulo Equipos (que suma los trade-ins). Devuelve la ruta a consultar o null.
+export function useSaldoCliente() {
+  const { sistema, usuario, esLite } = useAuth();
+  const conPermiso = PERMISOS_PAGO.some((p) => tienePermiso(usuario?.rol, p, usuario?.permisosExtra));
+  if (!conPermiso) return null;
+  if (sistema?.equiposHabilitado) return '/trade-in/pendientes';
+  return esLite ? null : '/anticipos/clientes/saldo';
 }
 
 // Saldo a favor (trade-in o anticipo) tal como lo devuelve

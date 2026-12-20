@@ -56,6 +56,34 @@ router.get('/clientes', autorizarPermiso('cxc.ver'), async (req, res) => {
   }
 });
 
+// GET /api/anticipos/clientes/saldo?identificacion= — anticipos con saldo
+// que el cliente puede usar como pago al facturarle (POS / nueva factura),
+// en cualquier empresa (2026-12-20). Mismo formato que /trade-in/pendientes.
+router.get('/clientes/saldo', autorizarPermiso(['facturacion.emitir', 'pos.usar', 'cxc.ver']), async (req, res) => {
+  try {
+    const empId = empresaId(req);
+    const identificacion = String(req.query.identificacion || '').trim();
+    if (!identificacion || identificacion === '9999999999999') return res.json({ success: true, data: [] });
+    const clientes = await db(req).clientes.findMany({ where: { empresaId: empId, identificacion }, select: { id: true } });
+    if (!clientes.length) return res.json({ success: true, data: [] });
+    const lista = await db(req).anticipos_cliente.findMany({
+      where: { empresaId: empId, clienteId: { in: clientes.map((c) => c.id) }, anulado: false, saldoPendiente: { gt: 0 }, NOT: { metodoPago: 'tradein' } },
+      orderBy: { id: 'asc' },
+      select: { id: true, numero: true, fecha: true, saldoPendiente: true, monto: true },
+    });
+    res.json({
+      success: true,
+      data: lista.map((a) => ({
+        tipo: 'ANTICIPO', clave: `ANT-${a.id}`, anticipoId: a.id, numero: a.numero, fecha: a.fecha,
+        saldo: Number(a.saldoPendiente), monto: Number(a.monto),
+      })),
+    });
+  } catch (err) {
+    console.error('GET /anticipos/clientes/saldo:', err);
+    res.status(500).json({ success: false, mensaje: 'No se pudo consultar el saldo del cliente' });
+  }
+});
+
 // GET /api/anticipos/clientes/historial — todos incluyendo anulados
 router.get('/clientes/historial', autorizarPermiso('cxc.ver'), async (req, res) => {
   try {
