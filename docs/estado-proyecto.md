@@ -8,6 +8,7 @@ Actualizaciones recientes:
 - 10 de diciembre de 2026: [Precisión y conciliación de compras](pendientes-2026-12-10-precision-compras.md).
 - 15 de diciembre de 2026: SBU 2027 (USD 500), tabla de impuesto a la renta por año y esta revisión de pendientes.
 - 16 y 17 de diciembre de 2026: herramientas SRI en la web, lector de códigos con cámara y celular, asistente IA (MCP, proformas y cobros), portada empresarial, cámara en la app móvil y Agente de impresión.
+- 20 de diciembre de 2026: enlace/QR de la orden de servicio reparado, orden con las dos copias en una hoja A5, anticipo del cliente en el taller aplicado solo al cobrar, reporte por técnico, patrón de desbloqueo dibujado y margen neto del descuento ([detalle y sugerencias PRO](pendientes-2026-12-20-equipos-anticipo-a5-tecnicos.md)). ATS de Laboratorio San José confirmado resuelto por el usuario.
 - 18 y 19 de diciembre de 2026: módulo **Equipos y Servicio Técnico** completo (fases 0 a 5), importar ventas emitidas en el sistema del SRI (XML o claves de acceso), paginación de facturas y vista previa del enlace de la orden en WhatsApp ([cierre de sesión con pendientes vigentes](pendientes-2026-12-19-cierre-sesion.md)).
 
 ## Resumen general
@@ -1037,21 +1038,24 @@ Se pueden dar por cerradas si el uso diario no mostró problemas.
 
 ### 3. Desarrollo pendiente (orden sugerido)
 
-1. **Sucursales, fases 2 a 4**: caja diaria por caja, stock por sucursal y
+1. **Anticipos aplicables en la factura en todas las empresas** (hoy solo
+   con el módulo Equipos) y **pruebas de integración contra PostgreSQL en
+   el CI**; ver `pendientes-2026-12-20-equipos-anticipo-a5-tecnicos.md`.
+2. **Sucursales, fases 2 a 4**: caja diaria por caja, stock por sucursal y
    reportes por sucursal (`pendientes-2026-07-24.md`).
-2. **Modo sin conexión en Compras y Caja Diaria** (hoy solo en el POS).
-3. **Seguridad**: verificación en dos pasos para administradores, política
+3. **Modo sin conexión en Compras y Caja Diaria** (hoy solo en el POS).
+4. **Seguridad**: verificación en dos pasos para administradores, política
    de contraseñas configurable y ampliar la auditoría a anulaciones,
    eliminaciones y cambios de rol (hoy registra solo algunas acciones de
    documentos).
-4. **Talento Humano**: exportación de la nómina a PDF/Excel, historial
+5. **Talento Humano**: exportación de la nómina a PDF/Excel, historial
    salarial por empleado y aviso de ausencias por aprobar.
-5. **Reportes**: ventas por período y compras por proveedor, más allá de
+6. **Reportes**: ventas por período y compras por proveedor, más allá de
    Estadísticas.
-6. **Activos Fijos, opcional**: lectura del QR con la cámara dentro del
+7. **Activos Fijos, opcional**: lectura del QR con la cámara dentro del
    sistema, indicadores de costo de mantenimiento e impuesto diferido
    (NIC 12).
-7. **Pruebas automáticas de pantallas completas** (Playwright) para venta,
+8. **Pruebas automáticas de pantallas completas** (Playwright) para venta,
    compra y cierre de caja.
 
 ### 4. Dependen de terceros o de decisiones del cliente

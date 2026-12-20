@@ -1,0 +1,73 @@
+# Equipos: enlace de la orden, orden en A5, anticipo, técnicos, patrón y margen — 2026-12-20
+
+Continúa la puesta al día del mismo día (`pendientes-2026-12-20-puesta-al-dia.md`).
+Todo quedó en `main`. Pruebas al cierre: backend 424/424; frontend 68/68; eslint sin errores; build correcto.
+
+## Confirmado por el usuario
+
+- **ATS de Laboratorio San José: resuelto.** No ha vuelto a presentar errores en DIMM. Se retira de pendientes.
+
+## Realizado
+
+| Commit | Qué | Verificación |
+|---|---|---|
+| `1ff8fdc` | **El enlace o QR de la orden daba «Orden no encontrada»** (captura del usuario). `consultaOrden.js` filtraba `equipos_eventos.createdAt`, pero ese campo se llama `fecha`: Prisma rechazaba la consulta y toda orden real respondía 500. El mismo error rompía el reporte **Margen por unidad**. | Reproducido con una orden temporal en `scfi_dev` (500 → 200). Los 7 reportes de Equipos corren sin error contra PostgreSQL real. |
+| `1ff8fdc` | Nueva prueba `test/camposPrisma.test.js`: falla si una consulta usa `createdAt` en un modelo que no lo tiene. | Detecta los dos errores con el código anterior. Las pruebas con Prisma simulado no los veían. |
+| `1ff8fdc` | **Orden impresa: las dos copias en una sola hoja A5** (`A5_DOBLE`, A5 vertical, letra compacta). El formato **se elige al imprimir** y el computador recuerda el último; Configuración queda como predeterminado. | Puppeteer: 1 página, 8 términos largos y unos 2 cm libres para firmas. |
+| `bc98d3c` | Corrección de `1ff8fdc`: el diálogo de formato usaba la misma clave que el aviso «Orden registrada»; al crear una orden se abrían los dos. El aviso ahora también permite elegir el formato. | Lint y build. |
+| `55e8ca6` | **Anticipo del cliente al recibir el equipo** (detalle abajo). | Prueba de punta a punta por HTTP contra `scfi_dev` (22 comprobaciones) y asientos cuadrados. |
+| `1b23b65` | **Reporte «Rendimiento por técnico»**: órdenes, terminadas, entregadas, en curso, no reparadas, horas promedio hasta «listo», % a tiempo, reingresos por garantía y mano de obra. Excel y PDF. | Prueba unitaria y ejecución contra PostgreSQL real. |
+| `db262cf` | **Patrón de desbloqueo dibujado** en la recepción (cuadrícula 3×3, con el dedo o el mouse; incluye el punto intermedio como Android). Se guarda cifrado como `PATRON:1-5-9-6`; el técnico lo ve dibujado. | Arrastre simulado en Chrome: 1→3→9 = `1-2-3-6-9`. |
+| `21dee05` | **Margen por unidad neto del descuento**: el evento VENTA guardaba el precio de lista. Ahora guarda el neto sin IVA (descuento de la línea, que incluye la parte del descuento general) y deja el precio de lista en el detalle. | Prueba unitaria. Las ventas anteriores conservan su valor. |
+
+### Anticipo del cliente (detalle)
+
+- **Dónde**: campo «Anticipo que deja el cliente» en la recepción, y la tarjeta «Anticipo del cliente» en la orden (registrar o devolver).
+- **Al recibirlo**: número `ANT-CLI-…` con asiento Caja (o Bancos) / 2.1.05.001 Anticipos de Clientes. El efectivo entra a la caja del día y el anticipo se ve en la orden impresa.
+- **Al cobrar la orden en el POS**: se aplica solo como forma de pago **SRI 15 (compensación)**.
+  - Asiento: Anticipos / CxC.
+  - No vuelve a tocar caja ni bancos (`uid` `ANT`).
+  - También aparece en «saldo a favor» del POS y de la factura manual, igual que el trade-in.
+- **Si se anula la factura**: el saldo vuelve al anticipo (`cobros_cliente.anticipoId`).
+- **Devolver al cliente**: asiento reverso y egreso de caja. Hay tres bloqueos:
+  - no se devuelve un anticipo con una parte ya aplicada;
+  - no se anula una orden con anticipo sin usar;
+  - el módulo Anticipos tampoco anula uno parcialmente aplicado (antes revertía el monto completo).
+- **Migración** idempotente `20261224000000_anticipos_orden_servicio` (también en `applySchemaFixes.js`).
+
+## Para retomar
+
+### Pruebas en producción (las hace el usuario)
+
+1. Abrir otra vez el enlace o QR de una orden real: ya no debe decir «Orden no encontrada». Si una orden vieja aún falla, revisar el log de Railway.
+2. Imprimir una orden con «A5: las dos copias en una sola hoja A5» en la impresora real, eligiendo el papel A5 y «Márgenes: ninguno».
+3. **Anticipo**: recibir un equipo con $X de anticipo en efectivo, cobrar la orden en el POS y revisar:
+   - la línea «Anticipo ANT-CLI-…» en las formas de pago;
+   - el RIDE con 15 – Compensación de deudas;
+   - el cuadre de caja.
+4. Dibujar un patrón en un celular o tablet (recepción desde el navegador del teléfono).
+5. Reporte «Rendimiento por técnico» con datos reales.
+
+### A validar con el contador
+
+- Anticipo aplicado como **forma de pago 15 (compensación)**, igual que el trade-in. La alternativa es la forma de pago original del anticipo (01, 19 o 20); hay que confirmar cuál prefiere el SRI o el contador.
+- El anticipo por transferencia o tarjeta usa la cuenta genérica 1.1.02.001 Bancos y no crea movimiento en el Libro de Bancos. Es el mismo comportamiento del módulo Anticipos de siempre.
+
+### Limitaciones conocidas
+
+- La aplicación de anticipos en la factura depende del módulo Equipos activo (el selector «saldo a favor» vive allí). Ver la sugerencia 1 de abajo.
+- Las ventas de equipos anteriores al 20-dic conservan el precio de lista en el reporte de margen.
+
+## Sugerencias para hacerlo más PRO (en orden de valor/esfuerzo)
+
+1. **Anticipos aplicables en la factura en todas las empresas**, no solo con Equipos. El mecanismo ya existe y faltaría sacarlo del módulo. Hoy los anticipos del módulo Anticipos se registran pero no se pueden usar al facturar.
+2. **Pruebas de integración contra PostgreSQL en el CI** (un servicio `postgres` en GitHub Actions) para los flujos críticos: venta, anulación, anticipo, órdenes y reportes. Los dos errores de hoy pasaron 417 pruebas porque Prisma está simulado; la prueba de punta a punta de esta sesión puede servir de base.
+3. **Monitoreo de errores en producción** (p. ej. Sentry o un registro de errores 500 con aviso). La página pública de la orden falló sin que nadie lo supiera hasta que el cliente lo vio.
+4. Anticipo por transferencia con su **cuenta bancaria real** y movimiento en el Libro de Bancos.
+5. Pendientes de fondo ya listados en `estado-proyecto.md`:
+   - Sucursales, fases 2 a 4;
+   - modo sin conexión en Compras y Caja;
+   - verificación en dos pasos;
+   - app en terminales;
+   - Agente de impresión como `.exe`;
+   - WhatsApp automático.

@@ -89,8 +89,10 @@ Items bloqueados por plan o modulo desactivado muestran un candado visual. El gr
 - módulo activable por empresa; detalle en `plan-2026-12-17-modulo-equipos-servicio-tecnico.md` y los documentos `pendientes-2026-12-18-*` y `pendientes-2026-12-19-*`
 - equipos por IMEI o serie (o código interno `SS-…` si no tienen), historial y garantías
 - IMEI en compras (incluido el buzón del SRI), factura, nota de venta, POS y bajas de inventario por unidad
-- taller: órdenes de servicio, orden impresa (A4 en dos medias hojas o A5 por copia) con QR a la página pública `/estado-orden/...`, etiqueta adhesiva Code 128, fotos, repuestos por bodega, WhatsApp con vista previa, informe de garantía, cobro en el POS
-- trade-in y reacondicionamiento; mantenimiento preventivo; reportes (`/api/equipos-reportes`)
+- taller: órdenes de servicio, orden impresa (A4 en dos medias hojas, A5 por copia o las dos copias en una sola hoja A5; se elige al imprimir) con QR a la página pública `/estado-orden/...`, etiqueta adhesiva Code 128, fotos, repuestos por bodega, WhatsApp con vista previa, informe de garantía, cobro en el POS
+- clave de desbloqueo cifrada: PIN/contraseña o patrón dibujado en una cuadrícula 3×3 (`PATRON:1-5-9-6`)
+- anticipo del cliente al recibir el equipo o después: se aplica solo al cobrar la orden (forma de pago SRI 15, compensación) y se puede devolver desde la orden; ver `pendientes-2026-12-20-equipos-anticipo-a5-tecnicos.md`
+- trade-in y reacondicionamiento; mantenimiento preventivo; reportes (`/api/equipos-reportes`), incluido el rendimiento por técnico
 
 ## Notas de venta
 

@@ -22,7 +22,7 @@ No hubo desarrollo en esta sesión: solo se sincronizó la copia local con `main
 
 ### Sin confirmar por el usuario
 
-3. **ATS de Laboratorio San José**: el arreglo del detalle de ventas del 10 de noviembre (`b7a56e2`, `9ca09a9`) sigue sin validarse en DIMM con el ATS 2026-10 regenerado (`pendientes-2026-11-10-ats-detalle-ventas.md`). No hay ninguna confirmación escrita de DIMM desde octubre.
+3. ~~**ATS de Laboratorio San José**~~: **resuelto**, confirmado por el usuario el mismo 20-dic (sin errores en DIMM).
 4. **Pruebas en producción** del cierre del 19, que hace el usuario:
    - Equipos y Servicio Técnico: orden, etiqueta, WhatsApp y QR;
    - importar ventas del SRI;
@@ -47,7 +47,7 @@ No hubo desarrollo en esta sesión: solo se sincronizó la copia local con `main
 
 ### Desarrollo sugerido (nada autorizado)
 
-8. Equipos:
+8. Equipos (**hecho el 20-dic**, ver `pendientes-2026-12-20-equipos-anticipo-a5-tecnicos.md`):
    - tiempos por técnico;
    - anticipo al recibir el equipo;
    - patrón de desbloqueo dibujado;
