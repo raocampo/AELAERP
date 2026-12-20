@@ -18,6 +18,9 @@ describe('vista previa del enlace de la orden de servicio', () => {
     expect(h).toContain('<meta property="og:image:width" content="1200"');
     expect(h).toContain('<div id="root"></div>');
     expect(h).not.toContain('og-aela.png');
+    // Manifiesto propio: "Agregar a inicio" abre la orden (avisos push en iPhone).
+    expect(h).toContain('<link rel="manifest" href="/manifest-orden.json" />');
+    expect(h).not.toContain('href="/manifest.json"');
   });
 
   it('la imagen existe en public/', () => {

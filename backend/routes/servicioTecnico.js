@@ -16,6 +16,7 @@ const { cifrar, descifrar } = require('../utils/cifrado');
 const eq = require('../utils/equipos');
 const taller = require('../utils/taller');
 const anticipos = require('../utils/anticiposCliente');
+const { avisarClienteEnSegundoPlano } = require('../utils/avisosCliente');
 const { notificar, notificarPorPermiso, notificarSeguro, destinatariosConPermiso } = require('../utils/notificaciones');
 const multer = require('multer');
 const QRCode = require('qrcode');
@@ -657,6 +658,10 @@ router.post('/ordenes/:id/estado', autorizarPermiso(P_EDITAR), async (req, res) 
         detalle: { numero: actual.numero, desde: actual.estado, hacia: nuevo, nota },
       });
       return o;
+    });
+    // Aviso automático al cliente (push y correo), sin esperar (2026-12-20).
+    avisarClienteEnSegundoPlano(prisma, {
+      orden, estado: nuevo, slug: req.tenant?.slug || null, totalOrden: taller.totalesOrden(orden.items).total,
     });
     res.json({ success: true, data: publicarOrden(orden), mensaje: 'Estado actualizado' });
   } catch (error) {

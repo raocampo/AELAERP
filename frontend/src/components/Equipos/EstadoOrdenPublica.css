@@ -87,3 +87,8 @@
 .eop-respuesta.no { color: #b91c1c; }
 .eop-aviso-respuesta { margin: 8px 0 0; padding: 8px 10px; border-radius: 8px; background: #ecfdf5; color: #065f46; font-size: 14px; }
 @media print { .eop-botones-respuesta, .eop-confirmar { display: none; } }
+/* Avisos en este celular (2026-12-20) */
+.eop-avisos { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 12px 0; padding: 10px 12px; border-radius: 10px; background: #eff6ff; border: 1px solid #bfdbfe; font-size: 14px; color: #1e3a8a; }
+.eop-avisos > span { flex: 1 1 220px; }
+.eop-avisos-msg { flex-basis: 100%; font-size: 13px; color: #334155; }
+@media print { .eop-avisos { display: none; } }

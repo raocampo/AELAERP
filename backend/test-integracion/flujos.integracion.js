@@ -162,6 +162,44 @@ test('presupuesto: no se envía vacío; el cliente lo aprueba o rechaza desde el
   assert.equal(pub2.j.data.orden.presupuestoDetalle.puedeResponder, false);
 });
 
+test('avisos al cliente: la página da la clave push y guarda el celular; el cambio de estado no se traba', async () => {
+  const { cliente, bodega } = ctx;
+  let r = await call(T, 'POST', '/servicio-tecnico/ordenes', {
+    clienteId: cliente.id, fallaReportada: 'Batería', tecnicoId: bodega.id,
+    equipo: { marca: 'Xiaomi', modelo: 'Note 12', identificadores: { serie: 'CI-0003' } },
+    items: [{ tipo: 'MANO_OBRA', descripcion: 'Cambio de batería', cantidad: 1, precioUnitario: 25, ivaPorcentaje: 15 }],
+  });
+  assert.equal(r.s, 201, JSON.stringify(r.j));
+  const orden = r.j.data;
+  const pub = await call(null, 'GET', `/consulta-orden/${orden.codigoConsulta}`);
+  assert.equal(pub.s, 200);
+  assert.ok(pub.j.data.avisos?.publicKey, 'la página recibe la clave pública');
+
+  const crypto = require('crypto');
+  const ecdh = crypto.createECDH('prime256v1');
+  ecdh.generateKeys();
+  // Endpoint local inalcanzable: el envío falla sin salir a internet.
+  const sub = { endpoint: 'https://127.0.0.1:9/push/ci', keys: { p256dh: ecdh.getPublicKey().toString('base64url'), auth: crypto.randomBytes(16).toString('base64url') } };
+  r = await call(null, 'POST', `/consulta-orden/${orden.codigoConsulta}/avisos`, { subscription: sub, url: `/estado-orden/${orden.codigoConsulta}` });
+  assert.equal(r.s, 200, JSON.stringify(r.j));
+  r = await call(null, 'POST', `/consulta-orden/${orden.codigoConsulta}/avisos`, { subscription: { endpoint: 'http://x' } });
+  assert.equal(r.s, 400);
+  assert.equal(await prisma.ordenes_avisos_suscripciones.count({ where: { ordenId: orden.id } }), 1);
+
+  // Pasar a LISTO responde enseguida aunque el envío falle (va en segundo plano).
+  await call(T, 'POST', `/servicio-tecnico/ordenes/${orden.id}/estado`, { estado: 'EN_REPARACION' });
+  const t0 = Date.now();
+  r = await call(T, 'POST', `/servicio-tecnico/ordenes/${orden.id}/estado`, { estado: 'LISTO' });
+  assert.equal(r.s, 200, JSON.stringify(r.j));
+  assert.ok(Date.now() - t0 < 3000);
+  await new Promise((res) => setTimeout(res, 1500));
+  const s = await prisma.ordenes_avisos_suscripciones.findFirst({ where: { ordenId: orden.id } });
+  assert.ok(!s || s.fallos >= 1, 'el intento de envío quedó registrado');
+
+  r = await call(null, 'DELETE', `/consulta-orden/${orden.codigoConsulta}/avisos`, { endpoint: sub.endpoint });
+  assert.equal(r.s, 200);
+});
+
 test('reportes de Equipos corren contra la BD', async () => {
   const r0 = await call(T, 'GET', '/equipos-reportes');
   assert.equal(r0.s, 200);

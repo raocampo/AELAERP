@@ -41,9 +41,115 @@ function claseEstado(estado) {
   return 'proceso';
 }
 
+// ─── Avisos en este celular (Web Push, 2026-12-20) ──────────────────────────
+// Gratis: notificación del navegador cuando la orden pasa a presupuesto,
+// espera de repuesto, listo o no reparado. En iPhone solo funciona desde el
+// ícono en la pantalla de inicio (Safari lo exige).
+const ULTIMA_ORDEN_KEY = 'aela_ultima_orden';
+const esIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent || '');
+const enInicio = () => window.matchMedia?.('(display-mode: standalone)')?.matches || window.navigator.standalone === true;
+function claveAplicacion(base64) {
+  const relleno = '='.repeat((4 - (base64.length % 4)) % 4);
+  const b = atob((base64 + relleno).replace(/-/g, '+').replace(/_/g, '/'));
+  return Uint8Array.from([...b].map((c) => c.charCodeAt(0)));
+}
+
+function AvisosCelular({ publicKey, codigo, slug }) {
+  const soporta = typeof window !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  const [estado, setEstado] = useState('cargando'); // cargando | inactivo | activo | bloqueado | ios | sin-soporte
+  const [mensaje, setMensaje] = useState('');
+  const [ocupado, setOcupado] = useState(false);
+  const headers = slug ? { 'X-Tenant-Slug': slug } : {};
+  const url = `${API_URL}/consulta-orden/${encodeURIComponent(codigo)}/avisos`;
+  const marca = `aela_avisos_${codigo}`;
+
+  useEffect(() => {
+    let vivo = true;
+    (async () => {
+      if (!soporta) { setEstado(esIOS() && !enInicio() ? 'ios' : 'sin-soporte'); return; }
+      if (Notification.permission === 'denied') { setEstado('bloqueado'); return; }
+      try {
+        const reg = await navigator.serviceWorker.getRegistration('/');
+        const sub = reg ? await reg.pushManager.getSubscription() : null;
+        let marcado = false;
+        try { marcado = localStorage.getItem(marca) === '1'; } catch { /* sin almacenamiento */ }
+        if (vivo) setEstado(sub && marcado ? 'activo' : 'inactivo');
+      } catch { if (vivo) setEstado('inactivo'); }
+    })();
+    return () => { vivo = false; };
+  }, [soporta, marca]);
+
+  const activar = async () => {
+    setOcupado(true);
+    setMensaje('');
+    try {
+      const permiso = await Notification.requestPermission();
+      if (permiso !== 'granted') { setEstado(permiso === 'denied' ? 'bloqueado' : 'inactivo'); return; }
+      const reg = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+      await navigator.serviceWorker.ready;
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: claveAplicacion(publicKey) });
+      const r = await axios.post(url, { subscription: sub.toJSON(), url: window.location.pathname }, { headers });
+      try { localStorage.setItem(marca, '1'); } catch { /* sin almacenamiento */ }
+      setEstado('activo');
+      setMensaje(r.data.mensaje || 'Listo: le avisaremos en este celular.');
+    } catch (e) {
+      setMensaje(e.response?.data?.mensaje || 'No se pudo activar los avisos en este celular.');
+    } finally {
+      setOcupado(false);
+    }
+  };
+  const desactivar = async () => {
+    setOcupado(true);
+    try {
+      const reg = await navigator.serviceWorker.getRegistration('/');
+      const sub = reg ? await reg.pushManager.getSubscription() : null;
+      if (sub) await axios.delete(url, { headers, data: { endpoint: sub.endpoint } });
+      try { localStorage.removeItem(marca); } catch { /* sin almacenamiento */ }
+      setEstado('inactivo');
+      setMensaje('Avisos desactivados en este celular.');
+    } catch {
+      setMensaje('No se pudo desactivar. Intente de nuevo.');
+    } finally {
+      setOcupado(false);
+    }
+  };
+
+  if (estado === 'cargando' || estado === 'sin-soporte') return null;
+  return (
+    <div className="eop-avisos">
+      {estado === 'activo' && (
+        <>
+          <span>🔔 Le avisaremos en este celular cuando su orden cambie.</span>
+          <button type="button" className="sec" disabled={ocupado} onClick={desactivar}>Desactivar</button>
+        </>
+      )}
+      {estado === 'inactivo' && (
+        <>
+          <span>¿Quiere que le avisemos cuando el presupuesto esté listo o pueda retirar su equipo?</span>
+          <button type="button" disabled={ocupado} onClick={activar}>{ocupado ? 'Activando…' : '🔔 Avisarme en este celular'}</button>
+        </>
+      )}
+      {estado === 'bloqueado' && <span>Las notificaciones están bloqueadas para esta página. Actívelas en la configuración del navegador para recibir avisos.</span>}
+      {estado === 'ios' && (
+        <span>📱 En iPhone: toque <b>Compartir</b> → <b>Agregar a inicio</b>, abra la orden desde ese ícono y active aquí los avisos.</span>
+      )}
+      {mensaje && <div className="eop-avisos-msg">{mensaje}</div>}
+    </div>
+  );
+}
+
 function BuscarCodigo() {
   const navigate = useNavigate();
   const [codigo, setCodigo] = useState('');
+  // Abierta desde el ícono de inicio (manifest-orden.json → /estado-orden):
+  // vuelve a la última orden consultada en este celular.
+  useEffect(() => {
+    try {
+      const ultima = localStorage.getItem(ULTIMA_ORDEN_KEY);
+      if (ultima && ultima.startsWith('/estado-orden/')) navigate(ultima, { replace: true });
+    } catch { /* sin almacenamiento */ }
+  }, [navigate]);
   return (
     <div className="eop-pagina">
       <form
@@ -163,6 +269,9 @@ export default function EstadoOrdenPublica() {
 
   useEffect(() => {
     if (datos?.orden) document.title = `Orden N.° ${datos.orden.numero} · ${datos.empresa?.nombre || ''}`;
+    if (datos?.orden) {
+      try { localStorage.setItem(ULTIMA_ORDEN_KEY, window.location.pathname); } catch { /* sin almacenamiento */ }
+    }
   }, [datos]);
 
   if (!codigo) return <BuscarCodigo />;
@@ -242,6 +351,8 @@ export default function EstadoOrdenPublica() {
           ))}
         </ol>
       )}
+
+      {datos.avisos?.publicKey && <AvisosCelular publicKey={datos.avisos.publicKey} codigo={codigo} slug={slug} />}
 
       <div className="eop-acciones">
         <button type="button" onClick={() => window.print()}>🖨️ Imprimir / guardar PDF</button>

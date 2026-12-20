@@ -21,6 +21,7 @@ const taller = require('../utils/taller');
 const { normalizarOpcionesEquipos } = require('../utils/equiposOpciones');
 const eq = require('../utils/equipos');
 const { notificar, destinatariosConPermiso, notificarSeguro } = require('../utils/notificaciones');
+const avisos = require('../utils/avisosCliente');
 
 const router = express.Router();
 
@@ -97,6 +98,17 @@ function lineaDeTiempo(orden, eventos) {
     actual: orden.estado !== 'ANULADA' && i === nivel,
     fecha: i <= nivel ? (fechas[p.clave] || null) : null,
   }));
+}
+
+async function avisosPublicos(db, orden, opciones) {
+  if (opciones.avisosClienteAutomaticos === false || ['ENTREGADO', 'ANULADA'].includes(orden.estado)) return null;
+  try {
+    const claves = await avisos.clavesVapid(db);
+    return { publicKey: claves.publica };
+  } catch (e) {
+    console.warn('consulta-orden: claves push', e?.message || e);
+    return null;
+  }
 }
 
 router.get('/:codigo', limite, async (req, res) => {
@@ -235,6 +247,8 @@ router.get('/:codigo', limite, async (req, res) => {
           sinSerie: Boolean(orden.equipo?.identificadores?.interno && Object.keys(orden.equipo.identificadores).length === 1),
         },
         pasos: lineaDeTiempo(orden, propios),
+        // Avisos automáticos en este celular (Web Push, 2026-12-20).
+        avisos: await avisosPublicos(db, orden, opciones),
         terminos: String(opciones.terminosRecepcion || '').split('\n').map((l) => l.trim()).filter(Boolean),
       },
     });
@@ -311,6 +325,46 @@ router.post('/:codigo/respuesta', limiteRespuesta, async (req, res) => {
     if (error instanceof eq.ErrorEquipos) return res.status(error.status).json({ success: false, mensaje: error.message });
     console.error('POST /consulta-orden/:codigo/respuesta:', error);
     res.status(500).json({ success: false, mensaje: 'No se pudo registrar su respuesta. Intente más tarde.' });
+  }
+});
+
+// POST /api/consulta-orden/:codigo/avisos { subscription, url }   activa los avisos en este celular
+// DELETE /api/consulta-orden/:codigo/avisos { endpoint }          los desactiva
+async function ordenParaAvisos(req) {
+  const codigo = String(req.params.codigo || '').trim().toUpperCase();
+  if (!CODIGO_VALIDO.test(codigo)) return null;
+  const db = req.prisma || prisma;
+  const orden = await db.ordenes_servicio.findUnique({ where: { codigoConsulta: codigo }, select: { id: true, empresaId: true, estado: true } });
+  return orden ? { db, orden } : null;
+}
+
+router.post('/:codigo/avisos', limiteRespuesta, async (req, res) => {
+  try {
+    const r = await ordenParaAvisos(req);
+    if (!r) return res.status(404).json({ success: false, mensaje: 'No encontramos una orden con ese código.' });
+    if (['ENTREGADO', 'ANULADA'].includes(r.orden.estado)) return res.status(409).json({ success: false, mensaje: 'Esta orden ya está cerrada.' });
+    const s = await avisos.suscribir(r.db, {
+      empresaId: r.orden.empresaId, ordenId: r.orden.id, suscripcion: req.body?.subscription,
+      url: typeof req.body?.url === 'string' && req.body.url.startsWith('/estado-orden') ? req.body.url : null,
+      userAgent: req.headers['user-agent'],
+    });
+    if (!s) return res.status(400).json({ success: false, mensaje: 'No se pudo activar los avisos en este celular.' });
+    res.json({ success: true, mensaje: 'Listo: le avisaremos en este celular cuando su orden cambie.' });
+  } catch (error) {
+    console.error('POST /consulta-orden/:codigo/avisos:', error);
+    res.status(500).json({ success: false, mensaje: 'No se pudo activar los avisos. Intente más tarde.' });
+  }
+});
+
+router.delete('/:codigo/avisos', limiteRespuesta, async (req, res) => {
+  try {
+    const r = await ordenParaAvisos(req);
+    if (!r) return res.status(404).json({ success: false, mensaje: 'No encontramos una orden con ese código.' });
+    await avisos.desuscribir(r.db, { ordenId: r.orden.id, endpoint: req.body?.endpoint });
+    res.json({ success: true, mensaje: 'Avisos desactivados en este celular.' });
+  } catch (error) {
+    console.error('DELETE /consulta-orden/:codigo/avisos:', error);
+    res.status(500).json({ success: false, mensaje: 'No se pudo desactivar los avisos.' });
   }
 });
 

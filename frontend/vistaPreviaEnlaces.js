@@ -25,5 +25,9 @@ export function paginaEstadoOrden(indexHtml, v = VISTA_ESTADO_ORDEN) {
   h = meta(h, 'property', 'og:image', v.imagen);
   h = meta(h, 'property', 'og:image:alt', v.alt);
   h = meta(h, 'name', 'twitter:image', v.imagen);
+  // Manifiesto propio (2026-12-20): en iPhone, "Agregar a inicio" desde la
+  // página de la orden abre la orden (no el inicio de sesión del sistema) y
+  // así puede recibir los avisos push.
+  h = h.replace(/<link\s+rel="manifest"\s+href="[^"]*"\s*\/?>/, '<link rel="manifest" href="/manifest-orden.json" />');
   return h;
 }

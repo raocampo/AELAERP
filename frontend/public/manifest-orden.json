@@ -1,0 +1,14 @@
+{
+  "name": "Estado de su orden de servicio",
+  "short_name": "Mi orden",
+  "description": "Estado de la reparación de su equipo y avisos cuando cambie.",
+  "start_url": "/estado-orden",
+  "scope": "/estado-orden",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#1e3a8a",
+  "icons": [
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ],
+  "lang": "es-EC"
+}

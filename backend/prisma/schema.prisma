@@ -3161,3 +3161,35 @@ model notificaciones {
   @@index([usuarioId, clave])
   @@map("notificaciones")
 }
+
+// Avisos automáticos al cliente del taller (2026-12-20): un celular suscrito
+// (notificación push del navegador) a una orden de servicio.
+model ordenes_avisos_suscripciones {
+  id            Int       @id @default(autoincrement())
+  empresaId     Int
+  ordenId       Int
+  endpoint      String
+  p256dh        String    @db.VarChar(200)
+  auth          String    @db.VarChar(100)
+  url           String?   @db.VarChar(400)
+  userAgent     String?   @db.VarChar(300)
+  fallos        Int       @default(0)
+  ultimoEnvioEn DateTime?
+  createdAt     DateTime  @default(now())
+
+  @@unique([ordenId, endpoint])
+  @@index([ordenId])
+  @@map("ordenes_avisos_suscripciones")
+}
+
+// Claves VAPID de las notificaciones push de esta base (la privada cifrada
+// con utils/cifrado.js). Se crean solas la primera vez; las variables
+// VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY, si existen, tienen prioridad.
+model claves_push {
+  id        Int      @id @default(autoincrement())
+  publica   String
+  privada   String
+  createdAt DateTime @default(now())
+
+  @@map("claves_push")
+}

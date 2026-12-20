@@ -79,6 +79,7 @@ const FORM_INICIAL = {
     textoDeclaracionTradeIn: '',
     pedirClaveDesbloqueo: true,
     avisosCorreoBodega: true,
+    avisosClienteAutomaticos: true,
     garantiaServicioDias: 30,
     diasAbandono: 90,
     terminosRecepcion: '',
@@ -518,6 +519,10 @@ export default function ConfiguracionSistema() {
               <label className="syscfg-check">
                 <input type="checkbox" checked={opcEquipos.avisosCorreoBodega !== false} onChange={(e) => actualizarEquipos('avisosCorreoBodega', e.target.checked)} />
                 <span>Avisar también por correo a bodega cuando haya que pedir un repuesto (además de la campana 🔔)</span>
+              </label>
+              <label className="syscfg-check">
+                <input type="checkbox" checked={opcEquipos.avisosClienteAutomaticos !== false} onChange={(e) => actualizarEquipos('avisosClienteAutomaticos', e.target.checked)} />
+                <span>Avisar automáticamente al cliente (notificación en su celular, si la activó en la página de su orden, y correo) cuando su orden pasa a presupuesto, espera de repuesto, listo o no reparado. Gratis: no usa WhatsApp.</span>
               </label>
               <label className="syscfg-check">
                 <input type="checkbox" checked={opcEquipos.consultaPublicaHabilitada !== false} onChange={(e) => actualizarEquipos('consultaPublicaHabilitada', e.target.checked)} />

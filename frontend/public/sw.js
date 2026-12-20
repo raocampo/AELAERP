@@ -173,3 +173,30 @@ self.addEventListener('message', (event) => {
     }
   }
 });
+
+// ─── Avisos del taller al cliente (Web Push, 2026-12-20) ────
+// El backend (utils/avisosCliente.js) envía { titulo, texto, url, etiqueta }.
+self.addEventListener('push', (event) => {
+  let datos = {};
+  try { datos = event.data ? event.data.json() : {}; } catch { datos = { texto: event.data ? event.data.text() : '' }; }
+  event.waitUntil(self.registration.showNotification(datos.titulo || 'Su orden de servicio', {
+    body: datos.texto || 'Hay novedades en su orden.',
+    icon: '/favicon.svg',
+    badge: '/favicon.svg',
+    tag: datos.etiqueta || 'aela-orden',
+    renotify: true,
+    data: { url: datos.url || '/estado-orden' },
+  }));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const destino = new URL(event.notification.data?.url || '/estado-orden', self.location.origin).href;
+  event.waitUntil((async () => {
+    const ventanas = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const v of ventanas) {
+      if (v.url === destino && 'focus' in v) return v.focus();
+    }
+    return self.clients.openWindow ? self.clients.openWindow(destino) : undefined;
+  })());
+});
