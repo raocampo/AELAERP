@@ -51,3 +51,48 @@ jobs:
       - name: Build frontend
         working-directory: frontend
         run: npm run build
+
+  # Pruebas de integración contra PostgreSQL real (2026-12-20): base vacía con
+  # todas las migraciones, servidor levantado y flujos recorridos por HTTP.
+  # Detectan errores que las pruebas con Prisma simulado no ven (p. ej. un
+  # campo inexistente en una consulta).
+  integracion:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: scfi
+          POSTGRES_PASSWORD: scfi
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U scfi"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://scfi:scfi@localhost:5432/aela_ci
+      JWT_SECRET: scfi-test-secret
+      SCFI_EDITION: pro
+      MODO_EMPRESA: monoempresa
+      FRONTEND_URL: http://localhost:5174
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install backend dependencies
+        working-directory: backend
+        run: npm ci
+
+      - name: Integration tests (PostgreSQL)
+        working-directory: backend
+        run: npm run test:integracion

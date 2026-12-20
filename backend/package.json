@@ -21,7 +21,8 @@
     "catastro:import": "node scripts/importarCatastroSRI.js",
     "catastro:replace": "node scripts/dbMaintenance.js backup && node scripts/importarCatastroSRI.js --replace",
     "fix-cert:check": "node scripts/fixCertMismatch.js --from main --to mprq --dry-run",
-    "fix-cert:apply": "node scripts/fixCertMismatch.js --from main --to mprq"
+    "fix-cert:apply": "node scripts/fixCertMismatch.js --from main --to mprq",
+    "test:integracion": "node scripts/prepararBdIntegracion.js && node --test test-integracion/flujos.integracion.js"
   },
   "keywords": [
     "sri",
