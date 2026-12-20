@@ -110,6 +110,25 @@ El usuario confirmó que el cliente ya aprueba desde el celular: la orden 1 pas�
 | `6b37136` | Las **sugerencias de productos** quedaban recortadas por el desplazamiento horizontal de la tabla: ahora flotan sobre la página (portal), se ubican bajo el campo o arriba si no hay espacio, y se manejan con el teclado (↑ ↓ Enter Esc). La casilla «Precio por confirmar» ya no se estira. **Órdenes de servicio en pestañas** por estado, con su cantidad (del resumen del taller, o de lo filtrado), y una grilla que se adapta a la pantalla; en el celular la barra se desplaza y la pestaña elegida queda a la vista. Verificado con capturas a 1200, 1400 y 390 px. |
 | `9f89e7a` | **Correo a bodega** cuando hay que pedir un repuesto (además de la campana), en segundo plano. Se apaga en Configuración → Equipos. |
 
+## Parte 5 — avisos automáticos al cliente sin costo
+
+Por costo, el usuario descartó por ahora WhatsApp Business API: unos USD 0,011–0,013 por mensaje de utilidad en «Resto de Latinoamérica», más el trámite con Meta. En su lugar:
+
+- `436663a` — **Notificación push del navegador** (gratis, Web Push estándar):
+  - el cliente la activa en la página de su orden con «🔔 Avisarme en este celular»;
+  - en iPhone se explica «Agregar a inicio» (`manifest-orden.json` abre su orden);
+  - también se envía **correo** si el cliente tiene uno registrado.
+- **Se avisa** cuando la orden pasa a espera de aprobación, espera de repuesto, listo o no reparado. El envío va en segundo plano, así que el cambio de estado no espera.
+- **Claves VAPID** propias de cada base, con la privada cifrada (requiere `DB_ENCRYPT_KEY`, que ya está en Railway). Las variables `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` tienen prioridad.
+- **Opción** en Configuración → Equipos.
+- **Pruebas:** unitarias (cifrado real con claves ECDH) e integración 7/7.
+- **Para probar en producción:**
+  1. Abrir el enlace de una orden en un Android con Chrome y tocar «Avisarme».
+  2. Desde AELA, pasar la orden a «Listo».
+  3. Debe llegar la notificación al celular, y el correo si el cliente lo tiene.
+
+**Plan de e-commerce** (pedido el mismo día): ver `plan-2026-12-20-tienda-en-linea.md`.
+
 ## Sugerencias para hacerlo más PRO (en orden de valor/esfuerzo)
 
 1. ~~Anticipos aplicables en la factura en todas las empresas~~ — **hecho** (`0f1b39c`).
