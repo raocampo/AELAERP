@@ -191,3 +191,31 @@ test('opciones: formato de la orden impresa admite A5_DOBLE (2026-12-20)', () =>
   assert.equal(normalizarOpcionesEquipos({ formatoOrdenImpresa: 'A5_DOBLE' }).formatoOrdenImpresa, 'A5_DOBLE');
   assert.equal(normalizarOpcionesEquipos({ formatoOrdenImpresa: 'CARTA' }).formatoOrdenImpresa, 'A4_MEDIA');
 });
+
+test('reportes: rendimiento por técnico (2026-12-20)', () => {
+  const { calcularRendimientoTecnicos } = rep;
+  const d = (s) => new Date(`2026-12-${s}:00Z`);
+  const ordenes = [
+    // Ana: una a tiempo (6 h), una tarde (30 h), una en curso; mano de obra entregada.
+    { id: 1, tipo: 'REPARACION', estado: 'ENTREGADO', tecnicoId: 1, recibidoEn: d('01T08:00'), listoEn: d('01T14:00'), fechaPromesa: d('02T00:00'),
+      items: [{ tipo: 'MANO_OBRA', cantidad: 1, precioUnitario: 20 }, { tipo: 'REPUESTO', cantidad: 1, precioUnitario: 50 }] },
+    { id: 2, tipo: 'REPARACION', estado: 'LISTO', tecnicoId: 1, recibidoEn: d('03T08:00'), listoEn: d('04T14:00'), fechaPromesa: d('04T08:00'), items: [] },
+    { id: 3, tipo: 'REPARACION', estado: 'EN_REPARACION', tecnicoId: 1, recibidoEn: d('05T08:00'), items: [] },
+    // Luis: no pudo reparar una; una anulada no cuenta.
+    { id: 4, tipo: 'REPARACION', estado: 'ENTREGADO', tecnicoId: 2, recibidoEn: d('01T08:00'), listoEn: d('01T10:00'), items: [] },
+    { id: 5, tipo: 'REPARACION', estado: 'ANULADA', tecnicoId: 2, recibidoEn: d('01T08:00'), items: [] },
+    // Garantía de un equipo que antes reparó Luis: el reingreso es de Luis.
+    { id: 6, tipo: 'GARANTIA', estado: 'RECIBIDO', tecnicoId: null, recibidoEn: d('10T08:00'), items: [] },
+  ];
+  const filas = calcularRendimientoTecnicos(ordenes, { 6: { id: 99, tecnicoId: 2 } }, { 1: 'Ana', 2: 'Luis' }, new Set([4]));
+  const ana = filas.find((f) => f.tecnico === 'Ana');
+  const luis = filas.find((f) => f.tecnico === 'Luis');
+  const sin = filas.find((f) => f.tecnico === 'Sin asignar');
+  assert.deepEqual(
+    [ana.asignadas, ana.terminadas, ana.entregadas, ana.pendientes, ana.horasPromedio, ana.cumplimiento, ana.manoObra],
+    [3, 2, 1, 1, 18, 50, 20],
+  );
+  assert.deepEqual([luis.asignadas, luis.noReparadas, luis.reingresos, luis.cumplimiento], [1, 1, 1, null]);
+  assert.deepEqual([sin.asignadas, sin.pendientes], [1, 1]);
+  assert.equal(filas[0].tecnico, 'Ana', 'ordenado por cantidad de órdenes');
+});

@@ -29,9 +29,10 @@ const REPORTES = {
   margen: 'Margen por unidad vendida',
   garantias: 'Garantías vigentes y por vencer',
   ordenes: 'Órdenes de servicio',
+  tecnicos: 'Rendimiento por técnico',
   tradein: 'Trade-ins del período',
 };
-const CON_PERIODO = new Set(['margen', 'ordenes', 'tradein']);
+const CON_PERIODO = new Set(['margen', 'ordenes', 'tecnicos', 'tradein']);
 
 const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 const num = (v) => (v === null || v === undefined ? 0 : Number(v));
@@ -394,6 +395,124 @@ async function reporteOrdenes(db, empresaId, { desde, hasta }, { diasAbandono = 
   };
 }
 
+// 6b. Rendimiento por técnico (2026-12-20): de las órdenes recibidas en el
+// período (sin anuladas), cuántas tiene cada técnico, cuántas terminó y
+// entregó, cuánto tarda en promedio hasta "listo" (en horas: muchas
+// reparaciones se hacen el mismo día), si cumple la fecha prometida, cuántos
+// equipos le volvieron por garantía y la mano de obra que generó.
+// Reingreso por garantía: una orden de tipo GARANTIA del período se le
+// atribuye al técnico de la orden anterior entregada del mismo equipo.
+const HORA = 3600000;
+// "No reparadas": órdenes que el técnico marcó como no reparables (evento
+// NO_REPARADO, se conserva aunque luego se entreguen). Un presupuesto
+// rechazado por el cliente no cuenta: no es falla del técnico.
+function calcularRendimientoTecnicos(ordenes, anterioresPorOrden = {}, nombreTec = {}, noReparadas = new Set()) {
+  const porTec = new Map();
+  const fila = (id) => {
+    const clave = id || 0;
+    if (!porTec.has(clave)) {
+      porTec.set(clave, {
+        tecnico: nombreTec[id] || (id ? `Usuario ${id}` : 'Sin asignar'),
+        asignadas: 0, terminadas: 0, entregadas: 0, pendientes: 0, noReparadas: 0,
+        _horas: 0, _conPromesa: 0, _aTiempo: 0, reingresos: 0, manoObra: 0,
+      });
+    }
+    return porTec.get(clave);
+  };
+  for (const o of ordenes) {
+    if (o.estado === 'ANULADA') continue;
+    const t = fila(o.tecnicoId);
+    t.asignadas += 1;
+    const recibido = o.recibidoEn || o.createdAt;
+    if (o.listoEn) {
+      t.terminadas += 1;
+      t._horas += Math.max(0, (new Date(o.listoEn) - new Date(recibido)) / HORA);
+      if (o.fechaPromesa) {
+        t._conPromesa += 1;
+        if (new Date(o.listoEn) <= new Date(o.fechaPromesa)) t._aTiempo += 1;
+      }
+    }
+    if (noReparadas.has(o.id)) t.noReparadas += 1;
+    if (o.estado === 'ENTREGADO') {
+      t.entregadas += 1;
+      for (const it of Array.isArray(o.items) ? o.items : []) {
+        if (it?.tipo === 'MANO_OBRA') t.manoObra += num(it.cantidad) * num(it.precioUnitario);
+      }
+    }
+    if (!['ENTREGADO', 'LISTO', 'NO_REPARADO'].includes(o.estado)) t.pendientes += 1;
+    if (o.tipo === 'GARANTIA') {
+      const previa = anterioresPorOrden[o.id];
+      if (previa) fila(previa.tecnicoId).reingresos += 1;
+    }
+  }
+  return [...porTec.values()]
+    .map(({ _horas, _conPromesa, _aTiempo, ...t }) => ({
+      ...t,
+      horasPromedio: t.terminadas ? Math.round(_horas / t.terminadas) : null,
+      cumplimiento: _conPromesa ? r2((_aTiempo / _conPromesa) * 100) : null,
+      manoObra: r2(t.manoObra),
+    }))
+    .sort((a, b) => b.asignadas - a.asignadas || a.tecnico.localeCompare(b.tecnico));
+}
+
+async function reporteTecnicos(db, empresaId, { desde, hasta }) {
+  const ordenes = await db.ordenes_servicio.findMany({
+    where: { empresaId, createdAt: { gte: desde, lte: hasta } },
+    select: {
+      id: true, numero: true, tipo: true, estado: true, equipoId: true, tecnicoId: true, items: true,
+      recibidoEn: true, createdAt: true, listoEn: true, fechaPromesa: true,
+    },
+    orderBy: { numero: 'asc' },
+  });
+  // Orden anterior entregada del mismo equipo, para atribuir los reingresos
+  // por garantía.
+  const garantias = ordenes.filter((o) => o.tipo === 'GARANTIA');
+  const anterioresPorOrden = {};
+  if (garantias.length) {
+    const previas = await db.ordenes_servicio.findMany({
+      where: { empresaId, equipoId: { in: [...new Set(garantias.map((o) => o.equipoId))] }, estado: 'ENTREGADO' },
+      select: { id: true, equipoId: true, tecnicoId: true, createdAt: true },
+      orderBy: { createdAt: 'desc' },
+    });
+    for (const g of garantias) {
+      anterioresPorOrden[g.id] = previas.find((p) => p.equipoId === g.equipoId && p.id !== g.id && new Date(p.createdAt) < new Date(g.createdAt)) || null;
+    }
+  }
+  const ids = new Set(ordenes.map((o) => o.tecnicoId).filter(Boolean));
+  for (const p of Object.values(anterioresPorOrden)) if (p?.tecnicoId) ids.add(p.tecnicoId);
+  const usuarios = await db.usuarios.findMany({ where: { id: { in: [...ids] } }, select: { id: true, nombre: true } });
+  const nombreTec = Object.fromEntries(usuarios.map((u) => [u.id, u.nombre]));
+  const eventosNoReparado = ordenes.length ? await db.equipos_eventos.findMany({
+    where: { empresaId, tipo: 'NO_REPARADO', documentoTipo: 'ORDEN_SERVICIO', documentoId: { in: ordenes.map((o) => o.id) } },
+    select: { documentoId: true },
+  }) : [];
+  const filas = calcularRendimientoTecnicos(ordenes, anterioresPorOrden, nombreTec, new Set(eventosNoReparado.map((e) => e.documentoId)));
+  const total = (k) => filas.reduce((s, f) => s + (f[k] || 0), 0);
+  return {
+    columnas: [
+      { clave: 'tecnico', titulo: 'Técnico', tipo: 'texto', ancho: 16 },
+      { clave: 'asignadas', titulo: 'Órdenes', tipo: 'entero', ancho: 7 },
+      { clave: 'terminadas', titulo: 'Terminadas', tipo: 'entero', ancho: 8 },
+      { clave: 'entregadas', titulo: 'Entregadas', tipo: 'entero', ancho: 8 },
+      { clave: 'pendientes', titulo: 'En curso', tipo: 'entero', ancho: 7 },
+      { clave: 'noReparadas', titulo: 'No reparadas', tipo: 'entero', ancho: 8 },
+      { clave: 'horasPromedio', titulo: 'Horas prom. hasta listo', tipo: 'entero', ancho: 9 },
+      { clave: 'cumplimiento', titulo: 'A tiempo (fecha prometida)', tipo: 'porcentaje', ancho: 10 },
+      { clave: 'reingresos', titulo: 'Reingresos por garantía', tipo: 'entero', ancho: 9 },
+      { clave: 'manoObra', titulo: 'Mano de obra (sin IVA)', tipo: 'dinero', ancho: 10 },
+    ],
+    filas,
+    resumen: [
+      ['Técnicos', String(filas.length)],
+      ['Órdenes del período (sin anuladas)', String(total('asignadas'))],
+      ['Terminadas', String(total('terminadas'))],
+      ['Reingresos por garantía', String(total('reingresos'))],
+      ['Mano de obra entregada (sin IVA)', dinero(total('manoObra'))],
+      ['Nota', 'Horas desde la recepción hasta "listo". "A tiempo" solo cuenta órdenes con fecha prometida.'],
+    ],
+  };
+}
+
 // 7. Trade-ins del período.
 async function reporteTradeIn(db, empresaId, { desde, hasta }) {
   const lista = await db.equipos_tradein.findMany({
@@ -455,6 +574,7 @@ async function generarReporte(db, empresaId, clave, { desde, hasta, opciones = {
     case 'margen': r = await reporteMargen(db, empresaId, rango); break;
     case 'garantias': r = await reporteGarantias(db, empresaId); break;
     case 'ordenes': r = await reporteOrdenes(db, empresaId, rango, opciones); break;
+    case 'tecnicos': r = await reporteTecnicos(db, empresaId, rango); break;
     default: r = await reporteTradeIn(db, empresaId, rango); break;
   }
   return { clave, titulo: REPORTES[clave], periodo: rango, ...r };
@@ -479,4 +599,5 @@ module.exports = {
   rangoAntiguedad,
   generarReporte,
   formatearCelda,
+  calcularRendimientoTecnicos,
 };
