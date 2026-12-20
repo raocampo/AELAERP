@@ -101,6 +101,15 @@ El usuario mostró que el presupuesto llegaba sin cantidades ni precios, y que e
 2. Probar también «No deseo la reparación».
 3. Registrar un anticipo por transferencia eligiendo el banco y revisar el **Libro de Bancos**.
 
+## Parte 4 (tercera ronda de pruebas del usuario)
+
+El usuario confirmó que el cliente ya aprueba desde el celular: la orden 1 pasó a «En reparación» con $29.22. Reportó dos problemas de pantalla.
+
+| Commit | Qué |
+|---|---|
+| `6b37136` | Las **sugerencias de productos** quedaban recortadas por el desplazamiento horizontal de la tabla: ahora flotan sobre la página (portal), se ubican bajo el campo o arriba si no hay espacio, y se manejan con el teclado (↑ ↓ Enter Esc). La casilla «Precio por confirmar» ya no se estira. **Órdenes de servicio en pestañas** por estado, con su cantidad (del resumen del taller, o de lo filtrado), y una grilla que se adapta a la pantalla; en el celular la barra se desplaza y la pestaña elegida queda a la vista. Verificado con capturas a 1200, 1400 y 390 px. |
+| `9f89e7a` | **Correo a bodega** cuando hay que pedir un repuesto (además de la campana), en segundo plano. Se apaga en Configuración → Equipos. |
+
 ## Sugerencias para hacerlo más PRO (en orden de valor/esfuerzo)
 
 1. ~~Anticipos aplicables en la factura en todas las empresas~~ — **hecho** (`0f1b39c`).

@@ -5,6 +5,7 @@ Este directorio concentra la documentacion funcional y tecnica principal del pro
 ## Indice
 
 - `pendientes-2026-12-20-equipos-anticipo-a5-tecnicos.md` (**leer primero para retomar**)
+  - parte 4: sugerencias de productos flotantes (ya no se recortan), órdenes de servicio en pestañas por estado, correo a bodega para pedir repuestos
   - parte 3: el cliente aprueba o rechaza el presupuesto en el enlace (no se envía presupuesto vacío), errores en el superadmin, anticipos por banco con Libro de Bancos y cliente ligado en CxC
   - parte 2: notificaciones (campana), presupuesto real (PDF/WhatsApp/página pública), repuestos con stock y avisos a bodega, cotización al recibir, anticipos en factura para todas las empresas, pruebas de integración con PostgreSQL en el CI, monitoreo de errores 500
   - enlace/QR de la orden reparado (500 por campo inexistente), orden con las dos copias en una hoja A5, anticipo del cliente aplicado solo al cobrar (SRI 15), reporte por técnico, patrón de desbloqueo dibujado, margen neto del descuento; ATS de Laboratorio San José confirmado resuelto; sugerencias PRO

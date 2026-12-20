@@ -1038,8 +1038,8 @@ Se pueden dar por cerradas si el uso diario no mostró problemas.
 
 ### 3. Desarrollo pendiente (orden sugerido)
 
-1. **Taller**: avisos a bodega también por correo o WhatsApp (la
-   aprobación del presupuesto en línea ya está hecha). Anticipos en
+1. **Taller**: aviso automático por WhatsApp Business API, solo si el
+   cliente lo pide (correo a bodega y aprobación en línea ya están hechos). Anticipos en
    factura, pruebas de integración en el CI y monitoreo de errores ya están
    hechos (ver `pendientes-2026-12-20-equipos-anticipo-a5-tecnicos.md`).
 2. **Sucursales, fases 2 a 4**: caja diaria por caja, stock por sucursal y
