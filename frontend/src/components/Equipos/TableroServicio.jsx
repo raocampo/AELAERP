@@ -1,6 +1,7 @@
-// Tablero del taller: órdenes abiertas por estado (columnas), búsqueda y
-// acceso a las cerradas. Cada tarjeta abre el detalle de la orden.
-import { useCallback, useEffect, useState } from 'react';
+// Tablero del taller: órdenes por estado en pestañas (2026-12-20; antes eran
+// columnas que no cabían en la pantalla), búsqueda y acceso a las cerradas.
+// Cada tarjeta abre el detalle de la orden.
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import api from '../../services/api';
@@ -12,13 +13,16 @@ import ConsultaGarantia from './ConsultaGarantia';
 import { COLUMNAS_TABLERO, ESTADOS_ORDEN, TIPOS_ORDEN, descripcionEquipo, fecha, dinero } from './equiposUtils';
 import './Equipos.css';
 
-function Tarjeta({ o, onAbrir }) {
+const PESTANA_KEY = 'aela_taller_pestana';
+const leerPestana = () => { try { return localStorage.getItem(PESTANA_KEY) || 'TODAS'; } catch { return 'TODAS'; } };
+
+function Tarjeta({ o, onAbrir, conEstado = false }) {
   const vencida = o.fechaPromesa && new Date(o.fechaPromesa) < new Date() && !['LISTO', 'NO_REPARADO'].includes(o.estado);
   return (
     <div className={`eqp-orden p-${o.prioridad}`} onClick={onAbrir} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter') onAbrir(); }}>
       <div className="eqp-fila" style={{ justifyContent: 'space-between' }}>
         <span className="eqp-orden-num">N.° {o.numero}</span>
-        <span className="eqp-muted">{TIPOS_ORDEN[o.tipo]}</span>
+        {conEstado ? <Badge mapa={ESTADOS_ORDEN} valor={o.estado} /> : <span className="eqp-muted">{TIPOS_ORDEN[o.tipo]}</span>}
       </div>
       <div>{descripcionEquipo(o.equipo)}</div>
       <div className="eqp-muted eqp-mono">{o.equipo?.identificadorPrincipal}</div>
@@ -42,7 +46,16 @@ export default function TableroServicio() {
   const [tecnicos, setTecnicos] = useState([]);
   const [q, setQ] = useState('');
   const [tecnicoId, setTecnicoId] = useState('');
-  const [vista, setVista] = useState('abiertas');
+  // Pestaña: 'TODAS' (abiertas), un estado abierto, 'ENTREGADO' o 'ANULADA'.
+  const [pestana, setPestanaEstado] = useState(leerPestana);
+  const setPestana = (p) => { setPestanaEstado(p); try { localStorage.setItem(PESTANA_KEY, p); } catch { /* sin almacenamiento */ } };
+  const cerradas = ['ENTREGADO', 'ANULADA'].includes(pestana);
+  // En el celular la barra se desplaza: la pestaña elegida queda a la vista.
+  const barraPestanas = useRef(null);
+  useEffect(() => {
+    barraPestanas.current?.querySelector('[aria-selected="true"]')?.scrollIntoView?.({ block: 'nearest', inline: 'center' });
+  }, [pestana]);
+  const vista = cerradas ? pestana : 'abiertas';
   const [cargando, setCargando] = useState(true);
   const [consulta, setConsulta] = useState(false);
 
@@ -68,7 +81,14 @@ export default function TableroServicio() {
     api.get('/servicio-tecnico/tecnicos').then((r) => setTecnicos(r.data.data || [])).catch(() => {});
   }, []);
 
-  const porEstado = (estado) => ordenes.filter((o) => o.estado === estado);
+  // Conteos de las pestañas: del resumen del taller; con búsqueda o técnico
+  // filtrado, de las órdenes que se ven.
+  const filtrando = !cerradas && Boolean(q || tecnicoId);
+  const contar = (estado) => (filtrando
+    ? ordenes.filter((o) => o.estado === estado).length
+    : Number(resumen?.porEstado?.[estado] || 0));
+  const totalAbiertas = COLUMNAS_TABLERO.reduce((t, e) => t + contar(e), 0);
+  const visibles = cerradas || pestana === 'TODAS' ? ordenes : ordenes.filter((o) => o.estado === pestana);
 
   return (
     <div className="eqp-page" style={{ maxWidth: 1600 }}>
@@ -98,28 +118,40 @@ export default function TableroServicio() {
           <option value="">Todos los técnicos</option>
           {tecnicos.map((t) => <option key={t.id} value={t.id}>{t.nombre}</option>)}
         </select>
-        <select value={vista} onChange={(e) => setVista(e.target.value)}>
-          <option value="abiertas">Órdenes abiertas</option>
-          <option value="ENTREGADO">Entregadas</option>
-          <option value="ANULADA">Anuladas</option>
-        </select>
+      </div>
+
+      <div className="eqp-pestanas" role="tablist" aria-label="Estados de las órdenes" ref={barraPestanas}>
+        <button type="button" role="tab" aria-selected={pestana === 'TODAS'} className={pestana === 'TODAS' ? 'activa' : ''} onClick={() => setPestana('TODAS')}>
+          Todas abiertas <span className="eqp-pestana-n">{totalAbiertas}</span>
+        </button>
+        {COLUMNAS_TABLERO.map((estado) => {
+          const n = contar(estado);
+          return (
+            <button key={estado} type="button" role="tab" aria-selected={pestana === estado}
+              className={`${pestana === estado ? 'activa' : ''} ${n === 0 ? 'vacia' : ''} c-${ESTADOS_ORDEN[estado]?.color || 'gris'}`}
+              onClick={() => setPestana(estado)}>
+              {ESTADOS_ORDEN[estado]?.label || estado} <span className="eqp-pestana-n">{n}</span>
+            </button>
+          );
+        })}
+        <span className="eqp-pestanas-sep" aria-hidden="true" />
+        <button type="button" role="tab" aria-selected={pestana === 'ENTREGADO'} className={pestana === 'ENTREGADO' ? 'activa' : ''} onClick={() => setPestana('ENTREGADO')}>Entregadas</button>
+        <button type="button" role="tab" aria-selected={pestana === 'ANULADA'} className={pestana === 'ANULADA' ? 'activa' : ''} onClick={() => setPestana('ANULADA')}>Anuladas</button>
       </div>
 
       {vista === 'abiertas' ? (
-        <div className="eqp-tablero">
-          {COLUMNAS_TABLERO.map((estado) => {
-            const lista = porEstado(estado);
-            return (
-              <div className="eqp-columna" key={estado}>
-                <div className="eqp-columna-titulo">
-                  <Badge mapa={ESTADOS_ORDEN} valor={estado} />
-                  <span>{lista.length}</span>
-                </div>
-                {lista.map((o) => <Tarjeta key={o.id} o={o} onAbrir={() => navigate(`/servicio-tecnico/${o.id}`)} />)}
-              </div>
-            );
-          })}
-        </div>
+        cargando && !visibles.length ? <div className="eqp-vacio">Cargando…</div>
+          : visibles.length === 0 ? (
+            <div className="eqp-card eqp-vacio">
+              {pestana === 'TODAS' ? 'No hay órdenes abiertas.' : `No hay órdenes en «${ESTADOS_ORDEN[pestana]?.label || pestana}».`}
+            </div>
+          ) : (
+            <div className="eqp-grid-ordenes">
+              {visibles.map((o) => (
+                <Tarjeta key={o.id} o={o} conEstado={pestana === 'TODAS'} onAbrir={() => navigate(`/servicio-tecnico/${o.id}`)} />
+              ))}
+            </div>
+          )
       ) : (
         <div className="eqp-card" style={{ padding: 0, overflowX: 'auto' }}>
           {cargando ? <div className="eqp-vacio">Cargando…</div> : ordenes.length === 0 ? <div className="eqp-vacio">No hay órdenes.</div> : (

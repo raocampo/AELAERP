@@ -1,7 +1,8 @@
 // Tabla de servicio y repuestos de una orden de servicio (detalle y
 // recepción). Busca en productos con su stock; cada repuesto guardado muestra
 // si está en bodega o hay que pedirlo (2026-12-20).
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import api from '../../services/api';
 import { dinero, fecha } from './equiposUtils';
 
@@ -31,9 +32,65 @@ function EstadoRepuesto({ it, ab, puedeBodega, cerrada, onPedido }) {
   );
 }
 
+// Lista de productos sugeridos, flotando sobre la página (2026-12-20): antes
+// iba dentro de la tabla, que tiene desplazamiento horizontal y la recortaba.
+// Se ubica bajo el campo, se reubica al desplazar o cambiar el tamaño y se
+// maneja con el teclado (↑ ↓ Enter Esc).
+function SugerenciasFlotantes({ ancla, res, activo, onElegir, onCerrar, onActivo }) {
+  const [pos, setPos] = useState(null);
+  const caja = useRef(null);
+  const ubicar = useCallback(() => {
+    if (!ancla) return;
+    const r = ancla.getBoundingClientRect();
+    const alto = Math.min(320, window.innerHeight * 0.5);
+    const abajo = window.innerHeight - r.bottom;
+    const arriba = abajo < 180 && r.top > abajo;
+    setPos({
+      left: Math.max(8, Math.min(r.left, window.innerWidth - Math.max(r.width, 300) - 8)),
+      width: Math.max(r.width, 300),
+      ...(arriba ? { bottom: window.innerHeight - r.top + 4 } : { top: r.bottom + 4 }),
+      maxHeight: arriba ? Math.min(alto, r.top - 12) : Math.min(alto, abajo - 12),
+    });
+  }, [ancla]);
+  useLayoutEffect(() => { ubicar(); }, [ubicar, res]);
+  useEffect(() => {
+    window.addEventListener('scroll', ubicar, true);
+    window.addEventListener('resize', ubicar);
+    const fuera = (e) => { if (!caja.current?.contains(e.target) && e.target !== ancla) onCerrar(); };
+    document.addEventListener('mousedown', fuera);
+    return () => {
+      window.removeEventListener('scroll', ubicar, true);
+      window.removeEventListener('resize', ubicar);
+      document.removeEventListener('mousedown', fuera);
+    };
+  }, [ubicar, ancla, onCerrar]);
+  useEffect(() => {
+    caja.current?.querySelector('[data-activo="1"]')?.scrollIntoView({ block: 'nearest' });
+  }, [activo]);
+  if (!pos) return null;
+  return createPortal(
+    <div ref={caja} className="eqp-sugerencias eqp-sugerencias-flotantes" style={{ position: 'fixed', ...pos }} role="listbox">
+      {res.map((p, k) => (
+        <button type="button" key={p.id} role="option" aria-selected={k === activo} data-activo={k === activo ? '1' : '0'}
+          className={k === activo ? 'activa' : ''} onMouseEnter={() => onActivo(k)}
+          onMouseDown={(e) => e.preventDefault()} onClick={() => onElegir(p)}>
+          <b>{p.codigoPrincipal}</b> — {p.nombre} · {dinero(p.precioUnitario)}
+          {p.inventariable && (
+            <span className={Number(p.stockActual) > 0 ? 'eqp-stock-ok' : 'eqp-stock-no'}> · {Number(p.stockActual) > 0 ? `stock ${Number(p.stockActual)}` : 'sin stock'}</span>
+          )}
+        </button>
+      ))}
+    </div>,
+    document.body,
+  );
+}
+
 export default function ItemsEditor({ items, guardados, onChange, deshabilitado, puedeBodega, cerrada, onBodega, abastecimiento = {}, onPedido }) {
   const [busq, setBusq] = useState({ i: null, res: [], texto: '' });
+  const [activo, setActivo] = useState(0);
+  const campos = useRef({});
   const t = useRef(null);
+  const cerrarBusqueda = useCallback(() => setBusq((b) => (b.res.length ? { ...b, res: [] } : b)), []);
   useEffect(() => () => clearTimeout(t.current), []);
   const set = (i, campo, val) => onChange(items.map((it, j) => (j === i ? { ...it, [campo]: val } : it)));
   const buscar = (i, texto) => {
@@ -42,7 +99,7 @@ export default function ItemsEditor({ items, guardados, onChange, deshabilitado,
     if (texto.trim().length < 2) { setBusq({ i: null, res: [], texto: '' }); return; }
     t.current = setTimeout(() => {
       api.get('/productos/buscar', { params: { q: texto.trim() } })
-        .then((r) => setBusq({ i, res: r.data?.data || [], texto: texto.trim() }))
+        .then((r) => { setBusq({ i, res: r.data?.data || [], texto: texto.trim() }); setActivo(0); })
         .catch(() => setBusq({ i, res: [], texto: texto.trim(), error: true }));
     }, 250);
   };
@@ -82,7 +139,21 @@ export default function ItemsEditor({ items, guardados, onChange, deshabilitado,
                     </select>
                   </td>
                   <td style={{ position: 'relative' }}>
-                    <input disabled={deshabilitado || entregado} value={it.descripcion} onChange={(e) => buscar(i, e.target.value)} />
+                    <input
+                      ref={(el) => { campos.current[i] = el; }}
+                      disabled={deshabilitado || entregado}
+                      value={it.descripcion}
+                      onChange={(e) => buscar(i, e.target.value)}
+                      onKeyDown={(e) => {
+                        if (busq.i !== i || !busq.res.length) return;
+                        if (e.key === 'ArrowDown') { e.preventDefault(); setActivo((a) => Math.min(busq.res.length - 1, a + 1)); }
+                        else if (e.key === 'ArrowUp') { e.preventDefault(); setActivo((a) => Math.max(0, a - 1)); }
+                        else if (e.key === 'Enter') { e.preventDefault(); elegir(i, busq.res[activo] || busq.res[0]); }
+                        else if (e.key === 'Escape') { e.preventDefault(); cerrarBusqueda(); }
+                      }}
+                      autoComplete="off"
+                      aria-autocomplete="list"
+                    />
                     {it.codigoPrincipal && <small className="eqp-muted">Código {it.codigoPrincipal}</small>}
                     {entregado && (
                       <div className="eqp-bodega">
@@ -94,16 +165,14 @@ export default function ItemsEditor({ items, guardados, onChange, deshabilitado,
                       <div><button type="button" className="btn-secondary" style={{ padding: '2px 8px', marginTop: 4, fontSize: 12 }} onClick={() => onBodega('entregar', it)}>📦 Entregar desde bodega al técnico</button></div>
                     )}
                     {busq.i === i && busq.res.length > 0 && (
-                      <div className="eqp-sugerencias">
-                        {busq.res.map((p) => (
-                          <button type="button" key={p.id} onClick={() => elegir(i, p)}>
-                            <b>{p.codigoPrincipal}</b> — {p.nombre} · {dinero(p.precioUnitario)}
-                            {p.inventariable && (
-                              <span className={Number(p.stockActual) > 0 ? 'eqp-stock-ok' : 'eqp-stock-no'}> · {Number(p.stockActual) > 0 ? `stock ${Number(p.stockActual)}` : 'sin stock'}</span>
-                            )}
-                          </button>
-                        ))}
-                      </div>
+                      <SugerenciasFlotantes
+                        ancla={campos.current[i]}
+                        res={busq.res}
+                        activo={activo}
+                        onActivo={setActivo}
+                        onElegir={(p) => elegir(i, p)}
+                        onCerrar={cerrarBusqueda}
+                      />
                     )}
                     {busq.i === i && busq.texto && busq.res.length === 0 && !it.productoId && (
                       <div className="eqp-muted" style={{ fontSize: 12, marginTop: 2 }}>

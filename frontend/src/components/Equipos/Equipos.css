@@ -116,3 +116,23 @@
 .eqp-stock-ok { color: #047857; }
 .eqp-stock-no { color: #b45309; font-weight: 600; }
 .eqp-presupuesto-texto { white-space: pre-wrap; font-family: inherit; font-size: 13px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px; max-height: 320px; overflow: auto; margin: 0; }
+/* Tablero en pestañas (2026-12-20) */
+.eqp-pestanas { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 2px 8px; margin-bottom: 10px; }
+@media (max-width: 700px) { .eqp-pestanas { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; } .eqp-pestanas-sep { display: none; } }
+.eqp-pestanas button { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border: 1px solid #e2e8f0; border-radius: 999px; background: #fff; color: #334155; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.eqp-pestanas button:hover { background: #f8fafc; }
+.eqp-pestanas button.vacia { color: #94a3b8; font-weight: 500; }
+.eqp-pestanas button.activa { background: #1e3a8a; border-color: #1e3a8a; color: #fff; }
+.eqp-pestana-n { min-width: 20px; padding: 1px 7px; border-radius: 999px; background: #f1f5f9; color: #334155; font-size: 12px; text-align: center; }
+.eqp-pestanas button.activa .eqp-pestana-n { background: rgba(255, 255, 255, .22); color: #fff; }
+.eqp-pestanas button.c-ambar:not(.vacia):not(.activa) .eqp-pestana-n { background: #fef3c7; color: #92400e; }
+.eqp-pestanas button.c-verde:not(.vacia):not(.activa) .eqp-pestana-n { background: #dcfce7; color: #166534; }
+.eqp-pestanas button.c-rojo:not(.vacia):not(.activa) .eqp-pestana-n { background: #fee2e2; color: #991b1b; }
+.eqp-pestanas-sep { flex: none; width: 1px; background: #e2e8f0; margin: 4px 4px; }
+.eqp-grid-ordenes { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.eqp-grid-ordenes .eqp-orden { margin-bottom: 0; }
+/* Sugerencias flotantes y casilla en la tabla de ítems (2026-12-20) */
+.eqp-sugerencias-flotantes { z-index: 2000; overflow-y: auto; min-width: 0; }
+.eqp-sugerencias-flotantes button.activa { background: #eff6ff; }
+.eqp-items .eqp-check-linea { display: flex; justify-content: flex-start; text-align: left; }
+.eqp-items .eqp-check-linea input { width: auto; padding: 0; flex: none; }
