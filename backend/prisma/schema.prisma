@@ -2714,6 +2714,10 @@ model anticipos_cliente {
   usuarioId       Int?
   // Módulo Equipos (2026-12-20): anticipo cobrado al recibir el equipo.
   ordenServicioId Int?
+  // Por transferencia/tarjeta/cheque (2026-12-20): cuenta bancaria y su
+  // movimiento en el Libro de Bancos.
+  bancoId              Int?
+  movimientoBancarioId Int?
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 

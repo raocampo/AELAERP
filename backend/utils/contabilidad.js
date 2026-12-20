@@ -1364,9 +1364,21 @@ async function crearAsientoAnticipoCliente({ anticipoId, usuarioId, fecha = new 
   if (existente) return { asiento: existente, creado: false };
 
   const monto = round2(anticipo.monto);
-  const cuentaCobro = (anticipo.metodoPago || '').toLowerCase() === 'efectivo'
-    ? await ensureCuentaMovimiento({ empresaId: anticipo.empresaId, tx: db, codigo: '1.1.01.001', nombre: 'Caja', tipo: 'ACTIVO', naturaleza: 'DEBITO' })
-    : await ensureCuentaMovimiento({ empresaId: anticipo.empresaId, tx: db, codigo: '1.1.02.001', nombre: 'Bancos', tipo: 'ACTIVO', naturaleza: 'DEBITO' });
+  const metodo = (anticipo.metodoPago || '').toLowerCase();
+  // Con cuenta bancaria elegida (2026-12-20): su cuenta contable real, como
+  // los cobros de CxC; sin ella, la genérica de siempre.
+  const banco = metodo !== 'efectivo' && anticipo.bancoId
+    ? await db.bancos.findFirst({ where: { id: anticipo.bancoId, empresaId: anticipo.empresaId } })
+    : null;
+  let cuentaCobro = null;
+  if (metodo === 'efectivo') {
+    cuentaCobro = await ensureCuentaMovimiento({ empresaId: anticipo.empresaId, tx: db, codigo: '1.1.01.001', nombre: 'Caja', tipo: 'ACTIVO', naturaleza: 'DEBITO' });
+  } else if (banco?.cuentaContableId) {
+    cuentaCobro = await db.plan_cuentas.findUnique({ where: { id: banco.cuentaContableId } });
+  }
+  if (!cuentaCobro) {
+    cuentaCobro = await ensureCuentaMovimiento({ empresaId: anticipo.empresaId, tx: db, codigo: '1.1.02.001', nombre: 'Bancos', tipo: 'ACTIVO', naturaleza: 'DEBITO' });
+  }
   const cuentaAnticipo = await ensureCuentaMovimiento({
     empresaId: anticipo.empresaId, tx: db,
     codigo: '2.1.05.001', nombre: 'Anticipos de Clientes', tipo: 'PASIVO', naturaleza: 'CREDITO',
@@ -1386,7 +1398,23 @@ async function crearAsientoAnticipoCliente({ anticipoId, usuarioId, fecha = new 
     ],
   });
 
-  await db.anticipos_cliente.update({ where: { id: anticipo.id }, data: { asientoId: asiento.id } });
+  const dataAnticipo = { asientoId: asiento.id };
+  if (banco) {
+    const mov = await registrarMovimientoBancarioLigado({
+      bancoId: banco.id,
+      empresaId: anticipo.empresaId,
+      fecha,
+      tipo: TIPO_MOVBANCO_POR_METODO_COBRO[metodo] || 'TRANSFERENCIA_IN',
+      concepto: `Anticipo ${anticipo.numero} — ${anticipo.nombreCliente}`.slice(0, 300),
+      referencia: anticipo.referencia || anticipo.numero,
+      monto,
+      esIngreso: true,
+      asientoId: asiento.id,
+      db,
+    });
+    dataAnticipo.movimientoBancarioId = mov.id;
+  }
+  await db.anticipos_cliente.update({ where: { id: anticipo.id }, data: dataAnticipo });
   return { asiento, creado: true };
 }
 
@@ -1505,6 +1533,25 @@ async function crearAsientoReversoAnticipoCliente({ anticipoId, usuarioId, fecha
       haber: round2(d.debe),
     })),
   });
+
+  // Devolución por banco: fila de signo contrario en el Libro de Bancos.
+  if (anticipo.movimientoBancarioId) {
+    const movOriginal = await db.movimientos_bancarios.findUnique({ where: { id: anticipo.movimientoBancarioId } });
+    if (movOriginal && round2(movOriginal.debe) > 0) {
+      await registrarMovimientoBancarioLigado({
+        bancoId: movOriginal.bancoId,
+        empresaId: anticipo.empresaId,
+        fecha,
+        tipo: 'RETIRO',
+        concepto: `Devolución anticipo ${anticipo.numero}`,
+        referencia: `ANT-ANUL-${anticipo.id}`,
+        monto: round2(movOriginal.debe),
+        esIngreso: false,
+        asientoId: asiento.id,
+        db,
+      });
+    }
+  }
 
   return { asiento, creado: true };
 }

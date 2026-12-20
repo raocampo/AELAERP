@@ -104,7 +104,7 @@ router.get('/clientes/historial', autorizarPermiso('cxc.ver'), async (req, res) 
 router.post('/clientes', autorizarPermiso('cxc.gestionar'), async (req, res) => {
   try {
     const empId = empresaId(req);
-    const { clienteId, nombreCliente, monto, fecha, metodoPago, referencia, observaciones } = req.body;
+    const { clienteId, nombreCliente, monto, fecha, metodoPago, referencia, observaciones, bancoId } = req.body;
 
     if (!nombreCliente?.trim()) return res.status(400).json({ success: false, mensaje: 'El nombre del cliente es requerido' });
     const montoNum = round2(parseFloat(monto));
@@ -121,6 +121,7 @@ router.post('/clientes', autorizarPermiso('cxc.gestionar'), async (req, res) => 
       referencia,
       observaciones,
       usuarioId: usuarioId(req),
+      bancoId,
     });
     const { numero } = anticipo;
 

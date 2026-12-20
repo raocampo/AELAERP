@@ -20,6 +20,7 @@ import {
 } from './equiposUtils';
 import PatronDesbloqueo from './PatronDesbloqueo';
 import ItemsEditor from './ItemsOrden';
+import { useBancos } from '../../hooks/useBancos';
 import { patronDesdeTexto, textoDesdePatron } from './patronUtils';
 import './Equipos.css';
 
@@ -74,7 +75,7 @@ export default function NuevaOrdenServicio() {
     plazo: null, promesaFecha: '', promesaHora: '17:00',
     detalleFalla: '', accesoriosOtros: '', estadoFisico: '', claveDesbloqueo: '',
     presupuesto: '', observaciones: '',
-    anticipoMonto: '', anticipoMetodo: 'efectivo', anticipoReferencia: '',
+    anticipoMonto: '', anticipoMetodo: 'efectivo', anticipoReferencia: '', anticipoBancoId: '',
   });
   const [fallasSel, setFallasSel] = useState([]);
   const [accesSel, setAccesSel] = useState([]);
@@ -85,6 +86,7 @@ export default function NuevaOrdenServicio() {
   // Servicio y repuestos ya cotizados al recibir (2026-12-20).
   const [items, setItems] = useState([]);
   const [valorAceptado, setValorAceptado] = useState(false);
+  const bancos = useBancos();
 
   useEffect(() => {
     api.get('/equipos/tipos').then((r) => setTipos(r.data.data || [])).catch(() => {});
@@ -204,6 +206,9 @@ export default function NuevaOrdenServicio() {
   const guardar = async () => {
     if (!cliente) return toast.error('Seleccione el cliente');
     if (!equipo && !nuevoEquipo) return toast.error('Busque el equipo por su serie o IMEI');
+    if (Number(f.anticipoMonto) > 0 && f.anticipoMetodo !== 'efectivo' && bancos.length > 0 && !f.anticipoBancoId) {
+      return toast.error('Elija la cuenta bancaria donde entró el anticipo');
+    }
     if (nuevoEquipo) {
       if (!nuevoEquipo.marca?.trim()) return toast.error('Indique la marca del equipo');
       const faltante = !nuevoEquipo.sinSerie && identsNuevo.find((d) => d.obligatorio && !String(nuevoEquipo.identificadores?.[d.clave] || '').trim());
@@ -241,7 +246,10 @@ export default function NuevaOrdenServicio() {
         }),
         // Anticipo cobrado al recibir (2026-12-20): se descuenta al cobrar.
         ...(Number(f.anticipoMonto) > 0 && {
-          anticipo: { monto: Number(f.anticipoMonto), metodoPago: f.anticipoMetodo, referencia: f.anticipoReferencia },
+          anticipo: {
+            monto: Number(f.anticipoMonto), metodoPago: f.anticipoMetodo, referencia: f.anticipoReferencia,
+            ...(f.anticipoMetodo !== 'efectivo' && f.anticipoBancoId ? { bancoId: Number(f.anticipoBancoId) } : {}),
+          },
         }),
         ...(equipo ? { equipoId: equipo.id } : { equipo: datosEquipo }),
       };
@@ -495,6 +503,12 @@ export default function NuevaOrdenServicio() {
                 <option value="tarjeta">Tarjeta</option>
                 <option value="cheque">Cheque</option>
               </select>
+              {f.anticipoMetodo !== 'efectivo' && bancos.length > 0 && (
+                <select style={{ marginTop: 4 }} value={f.anticipoBancoId} onChange={(e) => set('anticipoBancoId', e.target.value)}>
+                  <option value="">Cuenta bancaria donde entró *</option>
+                  {bancos.map((b) => <option key={b.id} value={b.id}>{b.nombre}</option>)}
+                </select>
+              )}
               {f.anticipoMetodo !== 'efectivo' && (
                 <input style={{ marginTop: 4 }} value={f.anticipoReferencia} maxLength={100} onChange={(e) => set('anticipoReferencia', e.target.value)} placeholder="Referencia (opcional)" />
               )}

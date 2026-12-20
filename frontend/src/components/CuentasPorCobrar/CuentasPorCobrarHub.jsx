@@ -969,21 +969,49 @@ function TabCobrosVendedorPendientes() {
 }
 
 // ─── Tab Anticipos de Clientes ───────────────────────────────────
+// 2026-12-20: el anticipo se liga al cliente (para aplicarlo después como
+// "saldo a favor" al facturarle) y, si no es efectivo, a la cuenta bancaria
+// donde entró (movimiento en el Libro de Bancos).
 function ModalAnticipo({ onClose, onSaved }) {
+  const bancos = useBancos();
   const [form, setForm] = useState({
-    nombreCliente: '', monto: '', fecha: hoyLocal(),
-    metodoPago: 'efectivo', referencia: '', observaciones: '',
+    clienteId: null, nombreCliente: '', monto: '', fecha: hoyLocal(),
+    metodoPago: 'efectivo', bancoId: '', referencia: '', observaciones: '',
   });
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState('');
+  const [sugerencias, setSugerencias] = useState([]);
+  const timer = useRef(null);
+  useEffect(() => () => clearTimeout(timer.current), []);
   const handleChange = (e) => setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
+  const buscarCliente = (texto) => {
+    setForm((f) => ({ ...f, nombreCliente: texto, clienteId: null }));
+    clearTimeout(timer.current);
+    if (texto.trim().length < 2) { setSugerencias([]); return; }
+    timer.current = setTimeout(() => {
+      api.get('/clientes/buscar', { params: { q: texto.trim() } })
+        .then((r) => setSugerencias((r.data?.data || []).filter((c) => c.identificacion !== '9999999999999')))
+        .catch(() => setSugerencias([]));
+    }, 250);
+  };
+  const elegirCliente = (c) => {
+    setForm((f) => ({ ...f, clienteId: c.id, nombreCliente: c.razonSocial }));
+    setSugerencias([]);
+  };
+  const requiereBanco = form.metodoPago !== 'efectivo' && bancos.length > 0;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    if (!form.clienteId) { setError('Elija el cliente de la lista (búsquelo por nombre o cédula/RUC): así el anticipo se descuenta al facturarle.'); return; }
+    if (requiereBanco && !form.bancoId) { setError('Elija la cuenta bancaria donde entró el dinero.'); return; }
     setGuardando(true);
     try {
-      await api.post('/anticipos/clientes', { ...form, monto: parseFloat(form.monto) });
+      await api.post('/anticipos/clientes', {
+        ...form,
+        monto: parseFloat(form.monto),
+        bancoId: form.metodoPago !== 'efectivo' && form.bancoId ? Number(form.bancoId) : undefined,
+      });
       onSaved();
     } catch (err) {
       setError(err.response?.data?.mensaje || 'Error al registrar el anticipo');
@@ -1002,9 +1030,24 @@ function ModalAnticipo({ onClose, onSaved }) {
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '.75rem' }}>
           <div>
             <label style={{ display: 'block', fontSize: '.82rem', marginBottom: '.2rem', fontWeight: 600 }}>Cliente *</label>
-            <input name="nombreCliente" value={form.nombreCliente} onChange={handleChange}
-              placeholder="Nombre o razón social" required
-              style={{ width: '100%', padding: '.45rem .6rem', border: '1px solid #cbd5e1', borderRadius: '.4rem', fontSize: '.9rem', boxSizing: 'border-box' }} />
+            <div style={{ position: 'relative' }}>
+              <input name="nombreCliente" value={form.nombreCliente} onChange={(e) => buscarCliente(e.target.value)}
+                placeholder="Busque por nombre o cédula/RUC" required autoComplete="off"
+                style={{ width: '100%', padding: '.45rem .6rem', border: `1px solid ${form.clienteId ? '#16a34a' : '#cbd5e1'}`, borderRadius: '.4rem', fontSize: '.9rem', boxSizing: 'border-box' }} />
+              {sugerencias.length > 0 && (
+                <div style={{ position: 'absolute', zIndex: 20, left: 0, right: 0, top: '100%', background: '#fff', border: '1px solid #cbd5e1', borderRadius: '.4rem', boxShadow: '0 6px 16px rgba(0,0,0,.12)', maxHeight: 220, overflowY: 'auto' }}>
+                  {sugerencias.map((c) => (
+                    <button type="button" key={c.id} onClick={() => elegirCliente(c)}
+                      style={{ display: 'block', width: '100%', textAlign: 'left', padding: '.45rem .6rem', border: 'none', borderBottom: '1px solid #f1f5f9', background: '#fff', cursor: 'pointer', fontSize: '.85rem' }}>
+                      <b>{c.razonSocial}</b> · {c.identificacion}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+            {form.clienteId
+              ? <small style={{ color: '#16a34a' }}>✓ Cliente elegido: se le ofrecerá como saldo a favor al facturarle.</small>
+              : <small style={{ color: '#64748b' }}>Elíjalo de la lista. Si no existe, créelo primero en Clientes.</small>}
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '.6rem' }}>
             <div>
@@ -1026,6 +1069,17 @@ function ModalAnticipo({ onClose, onSaved }) {
               {METODOS_PAGO.map((m) => <option key={m} value={m}>{m.charAt(0).toUpperCase() + m.slice(1)}</option>)}
             </select>
           </div>
+          {form.metodoPago !== 'efectivo' && bancos.length > 0 && (
+            <div>
+              <label style={{ display: 'block', fontSize: '.82rem', marginBottom: '.2rem', fontWeight: 600 }}>Cuenta bancaria *</label>
+              <select name="bancoId" value={form.bancoId} onChange={handleChange} required
+                style={{ width: '100%', padding: '.45rem .6rem', border: '1px solid #cbd5e1', borderRadius: '.4rem', fontSize: '.9rem', boxSizing: 'border-box' }}>
+                <option value="">Elija la cuenta donde entró el dinero</option>
+                {bancos.map((b) => <option key={b.id} value={b.id}>{b.nombre}{b.numeroCuenta ? ` · ${b.numeroCuenta}` : ''}</option>)}
+              </select>
+              <small style={{ color: '#64748b' }}>Queda el movimiento en el Libro de Bancos.</small>
+            </div>
+          )}
           <div>
             <label style={{ display: 'block', fontSize: '.82rem', marginBottom: '.2rem', fontWeight: 600 }}>Referencia</label>
             <input name="referencia" value={form.referencia} onChange={handleChange}

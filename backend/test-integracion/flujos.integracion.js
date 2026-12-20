@@ -191,6 +191,28 @@ test('factura que aplica el anticipo de la orden; anular devuelve el saldo', asy
   assert.equal(Number(a.saldoPendiente), 20);
 });
 
+test('anticipo por transferencia: cuenta del banco, Libro de Bancos y reverso al devolverlo', async () => {
+  const { empresa, cliente } = ctx;
+  const cuenta = await prisma.plan_cuentas.create({
+    data: { empresaId: empresa.id, codigo: '1.1.02.005', nombre: 'Banco Pichincha CI', tipo: 'ACTIVO', naturaleza: 'DEBITO', nivel: 4 },
+  }).catch(async () => prisma.plan_cuentas.findFirst({ where: { empresaId: empresa.id, codigo: '1.1.02.005' } }));
+  const banco = await prisma.bancos.create({ data: { empresaId: empresa.id, nombre: 'Pichincha CI', banco: 'Pichincha', numeroCuenta: '2200000001', cuentaContableId: cuenta.id } });
+  let r = await call(T, 'POST', '/anticipos/clientes', { clienteId: cliente.id, nombreCliente: cliente.razonSocial, monto: 40, metodoPago: 'transferencia', referencia: 'TRF-1', bancoId: banco.id });
+  assert.equal(r.s, 201, JSON.stringify(r.j));
+  const a = await prisma.anticipos_cliente.findUnique({ where: { id: r.j.data.id } });
+  assert.equal(a.bancoId, banco.id);
+  assert.ok(a.movimientoBancarioId, 'deja movimiento en el Libro de Bancos');
+  const mov = await prisma.movimientos_bancarios.findUnique({ where: { id: a.movimientoBancarioId } });
+  assert.equal(Number(mov.debe), 40);
+  const asiento = await prisma.asientos_contables.findUnique({ where: { id: a.asientoId }, include: { detalles: true } });
+  assert.ok(asiento.detalles.some((d) => d.cuentaId === cuenta.id && Number(d.debe) === 40), 'debita la cuenta contable del banco');
+
+  r = await call(T, 'PATCH', `/anticipos/clientes/${a.id}/anular`, { motivo: 'Devolución CI' });
+  assert.equal(r.s, 200, JSON.stringify(r.j));
+  const reverso = await prisma.movimientos_bancarios.findFirst({ where: { bancoId: banco.id, referencia: `ANT-ANUL-${a.id}` } });
+  assert.ok(reverso && Number(reverso.haber) === 40, 'la devolución sale del banco');
+});
+
 test('todos los asientos generados cuadran', async () => {
   const asientos = await prisma.asientos_contables.findMany({ where: { empresaId: ctx.empresa.id }, include: { detalles: true } });
   assert.ok(asientos.length > 0);

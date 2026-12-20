@@ -804,6 +804,7 @@ async function registrarAnticipoOrden(tx, { empresaId, orden, cliente, equipoId,
     usuarioId,
     ordenServicioId: orden.id,
     registrarEnCaja: true,
+    bancoId: datos.bancoId,
   });
   await eq.registrarEvento(tx, {
     empresaId, equipoId, tipo: 'ANTICIPO', usuarioId,

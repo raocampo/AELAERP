@@ -20,6 +20,7 @@ import {
 import PatronDesbloqueo from './PatronDesbloqueo';
 import { claveLegible, patronDesdeTexto } from './patronUtils';
 import ItemsEditor from './ItemsOrden';
+import { useBancos } from '../../hooks/useBancos';
 import './Equipos.css';
 
 const ETIQUETA_TRANSICION = {
@@ -84,6 +85,7 @@ export default function DetalleOrdenServicio() {
   const [guardando, setGuardando] = useState(false);
   const [modal, setModal] = useState(null);
   const [datosModal, setDatosModal] = useState({});
+  const bancos = useBancos();
   const [clave, setClave] = useState(null);
   const [historial, setHistorial] = useState([]);
   const [fotos, setFotos] = useState([]);
@@ -233,11 +235,16 @@ export default function DetalleOrdenServicio() {
   const anticiposOrden = orden?.anticipos || { lista: [], total: 0, saldo: 0 };
   const anticiposConSaldo = anticiposOrden.lista.filter((a) => !a.anulado && a.saldo > 0.009);
   const puedeAnticipo = puede('servicio.recepcion') || puede('servicio.entregar');
+  const bancosAnticipo = bancos;
   const registrarAnticipo = async () => {
     const monto = Number(datosModal.monto);
     if (!(monto > 0)) { toast.error('Indique el monto del anticipo'); return; }
+    if (datosModal.metodoPago !== 'efectivo' && bancosAnticipo.length > 0 && !datosModal.bancoId) { toast.error('Elija la cuenta bancaria donde entró el dinero'); return; }
     try {
-      const r = await api.post(`/servicio-tecnico/ordenes/${id}/anticipos`, { monto, metodoPago: datosModal.metodoPago, referencia: datosModal.referencia });
+      const r = await api.post(`/servicio-tecnico/ordenes/${id}/anticipos`, {
+        monto, metodoPago: datosModal.metodoPago, referencia: datosModal.referencia,
+        ...(datosModal.metodoPago !== 'efectivo' && datosModal.bancoId ? { bancoId: Number(datosModal.bancoId) } : {}),
+      });
       toast.success(r.data.mensaje || 'Anticipo registrado');
       setModal(null);
       cargar();
@@ -736,6 +743,14 @@ export default function DetalleOrdenServicio() {
                 {METODOS_ANTICIPO.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
               </select>
             </label>
+            {datosModal.metodoPago !== 'efectivo' && bancosAnticipo.length > 0 && (
+              <label className="eqp-campo"><span>Cuenta bancaria *</span>
+                <select value={datosModal.bancoId || ''} onChange={(e) => setDatosModal({ ...datosModal, bancoId: e.target.value })}>
+                  <option value="">Elija la cuenta</option>
+                  {bancosAnticipo.map((b) => <option key={b.id} value={b.id}>{b.nombre}</option>)}
+                </select>
+              </label>
+            )}
             {datosModal.metodoPago !== 'efectivo' && (
               <label className="eqp-campo"><span>Referencia</span>
                 <input value={datosModal.referencia} maxLength={100} onChange={(e) => setDatosModal({ ...datosModal, referencia: e.target.value })} placeholder="N.° de transferencia, voucher…" />

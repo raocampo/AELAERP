@@ -30,7 +30,7 @@ const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
  */
 async function crearAnticipoCliente(tx, {
   empresaId, clienteId = null, nombreCliente, monto, fecha = new Date(), metodoPago = 'efectivo',
-  referencia = null, observaciones = null, usuarioId = null, ordenServicioId = null, registrarEnCaja = false,
+  referencia = null, observaciones = null, usuarioId = null, ordenServicioId = null, registrarEnCaja = false, bancoId = null,
 }) {
   if (!String(nombreCliente || '').trim()) throw new ErrorAnticipo('El nombre del cliente es requerido');
   const montoNum = r2(monto);
@@ -38,6 +38,13 @@ async function crearAnticipoCliente(tx, {
   if (!METODOS_ANTICIPO.includes(metodoPago)) throw new ErrorAnticipo('Método de pago inválido');
   const fechaDate = fecha ? new Date(fecha) : new Date();
   if (Number.isNaN(fechaDate.getTime())) throw new ErrorAnticipo('Fecha no válida');
+  // Cuenta bancaria donde entró el dinero (transferencia, tarjeta, cheque):
+  // su cuenta contable y un movimiento en el Libro de Bancos (2026-12-20).
+  let banco = null;
+  if (metodoPago !== 'efectivo' && bancoId) {
+    banco = await tx.bancos.findFirst({ where: { id: Number(bancoId), empresaId }, select: { id: true } });
+    if (!banco) throw new ErrorAnticipo('Cuenta bancaria no encontrada');
+  }
 
   const numero = await contab.siguienteNumeroGenerico({
     modelo: 'anticipos_cliente', prefijo: 'ANT-CLI', empresaId, fecha: fechaDate, tx,
@@ -56,6 +63,7 @@ async function crearAnticipoCliente(tx, {
       observaciones: String(observaciones || '').trim() || null,
       usuarioId,
       ordenServicioId: ordenServicioId ? Number(ordenServicioId) : null,
+      bancoId: banco?.id || null,
     },
   });
   await contab.crearAsientoAnticipoCliente({ anticipoId: anticipo.id, usuarioId, fecha: fechaDate, db: tx });
