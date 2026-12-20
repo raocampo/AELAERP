@@ -1023,7 +1023,8 @@ Se pueden dar por cerradas si el uso diario no mostró problemas.
   NAC-DGERCGC25-00000043). AELA ya elige la tabla por año
   (`backend/utils/tablaRentaPN.js`, `TABLAS_LORTI`): solo hay que agregar
   la de 2027. Mientras falte, la nómina de 2027 usa la de 2026 y la
-  calculadora de IR lo indica (`tablaOficial: false`).
+  calculadora de IR lo indica (`tablaOficial: false`). Al 20-dic-2026 todavía
+  no se había publicado.
 - **Canasta familiar básica 2027** para la rebaja por gastos personales
   (`backend/utils/rebajaGastosPersonales.js`, `CFB_2026`): el SRI la
   publica en enero/febrero. Actualizar al salir el boletín.

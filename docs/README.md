@@ -4,6 +4,8 @@ Este directorio concentra la documentacion funcional y tecnica principal del pro
 
 ## Indice
 
+- `pendientes-2026-12-20-puesta-al-dia.md`
+  - copia local sincronizada con `main` (74 commits), 417/417 pruebas; resumen consolidado de pendientes (tabla de IR 2027 aún no publicada, ATS de Laboratorio San José sin validar en DIMM)
 - `pendientes-2026-12-19-cierre-sesion.md` (**leer primero para retomar**)
   - resumen del 15 al 19 de diciembre (módulo Equipos y Servicio Técnico completo, importar ventas del SRI, paginación, vista previa en WhatsApp) y pendientes vigentes: pruebas en producción, validaciones con el contador y desarrollo sugerido
 - `pendientes-2026-12-19-vista-previa-whatsapp-orden.md`
