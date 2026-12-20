@@ -4,9 +4,11 @@ Este directorio concentra la documentacion funcional y tecnica principal del pro
 
 ## Indice
 
+- `pendientes-2026-12-20-cierre-sesion.md` (**leer primero para retomar**)
+  - cierre del 20-dic: 24 commits (taller completo, notificaciones, anticipos generales y por banco, CI con PostgreSQL, monitoreo de errores, avisos push gratis al cliente, menú Restaurante), pruebas en producción pendientes, AELA Tienda esperando decisiones del usuario, notas técnicas
 - `plan-2026-12-20-tienda-en-linea.md` (PLAN, sin implementar)
   - AELA Tienda: producto propio que funciona sola y se une a AELA ERP con un conector (API con clave: productos/stock del ERP a la tienda, pedido pagado al ERP con factura); fases 0 a 4, diseños de referencia y decisiones pendientes
-- `pendientes-2026-12-20-equipos-anticipo-a5-tecnicos.md` (**leer primero para retomar**)
+- `pendientes-2026-12-20-equipos-anticipo-a5-tecnicos.md`
   - parte 5: avisos automáticos y gratis al cliente (notificación push en su celular desde la página de la orden y correo) al pasar a presupuesto, espera de repuesto, listo o no reparado
   - parte 4: sugerencias de productos flotantes (ya no se recortan), órdenes de servicio en pestañas por estado, correo a bodega para pedir repuestos
   - parte 3: el cliente aprueba o rechaza el presupuesto en el enlace (no se envía presupuesto vacío), errores en el superadmin, anticipos por banco con Libro de Bancos y cliente ligado en CxC

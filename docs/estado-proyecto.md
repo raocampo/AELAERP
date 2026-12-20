@@ -8,6 +8,7 @@ Actualizaciones recientes:
 - 10 de diciembre de 2026: [Precisión y conciliación de compras](pendientes-2026-12-10-precision-compras.md).
 - 15 de diciembre de 2026: SBU 2027 (USD 500), tabla de impuesto a la renta por año y esta revisión de pendientes.
 - 16 y 17 de diciembre de 2026: herramientas SRI en la web, lector de códigos con cámara y celular, asistente IA (MCP, proformas y cobros), portada empresarial, cámara en la app móvil y Agente de impresión.
+- 20 de diciembre de 2026 (cierre): ver [cierre de sesión](pendientes-2026-12-20-cierre-sesion.md) — taller completo (presupuesto con aprobación en línea, repuestos y bodega, avisos push y correo al cliente), notificaciones, anticipos en factura para todas las empresas y por banco, pruebas de integración en el CI, monitoreo de errores, menú Restaurante.
 - 20 de diciembre de 2026: enlace/QR de la orden de servicio reparado, orden con las dos copias en una hoja A5, anticipo del cliente en el taller aplicado solo al cobrar, reporte por técnico, patrón de desbloqueo dibujado y margen neto del descuento ([detalle y sugerencias PRO](pendientes-2026-12-20-equipos-anticipo-a5-tecnicos.md)). ATS de Laboratorio San José confirmado resuelto por el usuario.
 - 18 y 19 de diciembre de 2026: módulo **Equipos y Servicio Técnico** completo (fases 0 a 5), importar ventas emitidas en el sistema del SRI (XML o claves de acceso), paginación de facturas y vista previa del enlace de la orden en WhatsApp ([cierre de sesión con pendientes vigentes](pendientes-2026-12-19-cierre-sesion.md)).
 
