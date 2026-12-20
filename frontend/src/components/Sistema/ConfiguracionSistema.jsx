@@ -78,6 +78,7 @@ const FORM_INICIAL = {
     tradeInHabilitado: true,
     textoDeclaracionTradeIn: '',
     pedirClaveDesbloqueo: true,
+    avisosCorreoBodega: true,
     garantiaServicioDias: 30,
     diasAbandono: 90,
     terminosRecepcion: '',
@@ -513,6 +514,10 @@ export default function ConfiguracionSistema() {
               <label className="syscfg-check">
                 <input type="checkbox" checked={opcEquipos.pedirClaveDesbloqueo} onChange={(e) => actualizarEquipos('pedirClaveDesbloqueo', e.target.checked)} />
                 <span>Pedir la clave o patrón de desbloqueo al recibir (se guarda cifrada y se borra al entregar)</span>
+              </label>
+              <label className="syscfg-check">
+                <input type="checkbox" checked={opcEquipos.avisosCorreoBodega !== false} onChange={(e) => actualizarEquipos('avisosCorreoBodega', e.target.checked)} />
+                <span>Avisar también por correo a bodega cuando haya que pedir un repuesto (además de la campana 🔔)</span>
               </label>
               <label className="syscfg-check">
                 <input type="checkbox" checked={opcEquipos.consultaPublicaHabilitada !== false} onChange={(e) => actualizarEquipos('consultaPublicaHabilitada', e.target.checked)} />

@@ -8,6 +8,25 @@
 // ====================================
 const { tienePermiso } = require('./roles');
 
+let enviarCorreo = null; // inyectable en pruebas
+
+// Correo con el aviso (2026-12-20), en segundo plano: nunca demora ni rompe
+// la operación que lo genera. Solo a usuarios con correo.
+function enviarPorCorreo(db, { usuarios, titulo, mensaje, enlace }) {
+  (async () => {
+    const lista = await db.usuarios.findMany({ where: { id: { in: usuarios }, activo: true }, select: { email: true, nombre: true } });
+    const enviar = enviarCorreo || require('./email').enviarConFallback;
+    const base = String(process.env.FRONTEND_URL || '').split(',')[0].replace(/\/$/, '');
+    const url = enlace && base ? `${base}${enlace}` : null;
+    await Promise.allSettled(lista.filter((u) => u.email).map((u) => enviar({
+      from: process.env.SMTP_FROM || 'AELA ERP <info@corpsimtelec.com>',
+      to: u.email,
+      subject: `[AELA] ${titulo}`,
+      text: [`Hola ${u.nombre || ''},`, '', titulo, mensaje || '', url ? `\nAbrir en AELA: ${url}` : ''].join('\n'),
+    })));
+  })().catch((e) => console.warn('notificaciones (correo):', e?.message || e));
+}
+
 /**
  * Usuarios activos de la empresa con alguno de los permisos: los de esa
  * empresa principal (rol del usuario) y los que tienen acceso a ella en
@@ -41,7 +60,7 @@ async function destinatariosConPermiso(db, empresaId, permisos, { excluir = [] }
  * Crea la notificación para cada usuario. Con `clave`, no se repite para
  * quien ya la tiene (leída o no). Devuelve cuántas se crearon.
  */
-async function notificar(db, { empresaId, usuarios, tipo, titulo, mensaje = null, enlace = null, clave = null }) {
+async function notificar(db, { empresaId, usuarios, tipo, titulo, mensaje = null, enlace = null, clave = null, correo = false }) {
   const ids = [...new Set((usuarios || []).map(Number).filter((n) => Number.isInteger(n) && n > 0))];
   if (!ids.length) return 0;
   let destino = ids;
@@ -61,6 +80,7 @@ async function notificar(db, { empresaId, usuarios, tipo, titulo, mensaje = null
     clave: clave ? String(clave).slice(0, 120) : null,
   }));
   const r = await db.notificaciones.createMany({ data: datos });
+  if (correo) enviarPorCorreo(db, { usuarios: destino, titulo, mensaje, enlace });
   return r.count;
 }
 
@@ -80,4 +100,7 @@ async function notificarSeguro(fn) {
   }
 }
 
-module.exports = { destinatariosConPermiso, notificar, notificarPorPermiso, notificarSeguro };
+module.exports = {
+  destinatariosConPermiso, notificar, notificarPorPermiso, notificarSeguro,
+  _interno: { setEnviarCorreo: (fn) => { enviarCorreo = fn; } },
+};

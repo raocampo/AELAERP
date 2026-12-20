@@ -83,3 +83,27 @@ test('notificaciones: destinatarios por permiso (incluye multiempresa) y sin rep
   assert.equal(await notif.notificarPorPermiso(db, aviso), 0, 'misma clave: no se repite');
   assert.equal(await notif.notificarSeguro(async () => { throw new Error('x'); }), 0);
 });
+
+test('notificaciones: con correo=true se envía en segundo plano solo a quien tiene correo', async () => {
+  const enviados = [];
+  notif._interno.setEnviarCorreo(async (m) => { enviados.push(m); });
+  const creadas = [];
+  const db = {
+    usuarios: { findMany: async () => [{ email: 'bodega@x.ec', nombre: 'Ana' }, { email: null, nombre: 'Sin correo' }] },
+    notificaciones: {
+      findMany: async () => [],
+      createMany: async ({ data }) => { creadas.push(...data); return { count: data.length }; },
+    },
+  };
+  const antes = process.env.FRONTEND_URL;
+  process.env.FRONTEND_URL = 'https://aela.ejemplo.ec/';
+  const n = await notif.notificar(db, { empresaId: 1, usuarios: [5, 6], tipo: 'REPUESTO_PEDIR', titulo: 'Pedir repuesto — orden N.° 3', mensaje: '1 × Pantalla', enlace: '/servicio-tecnico/repuestos', correo: true });
+  await new Promise((r) => setTimeout(r, 20));
+  process.env.FRONTEND_URL = antes;
+  notif._interno.setEnviarCorreo(null);
+  assert.equal(n, 2);
+  assert.equal(enviados.length, 1);
+  assert.equal(enviados[0].to, 'bodega@x.ec');
+  assert.match(enviados[0].subject, /Pedir repuesto/);
+  assert.match(enviados[0].text, /https:\/\/aela\.ejemplo\.ec\/servicio-tecnico\/repuestos/);
+});

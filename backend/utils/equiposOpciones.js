@@ -30,6 +30,9 @@ const OPCIONES_DEFAULT = Object.freeze({
   pedirClaveDesbloqueo: true,
   garantiaServicioDias: 30,
   diasAbandono: 90,
+  // 2026-12-20: además de la campana, correo a bodega cuando hay que pedir
+  // un repuesto de una orden de servicio.
+  avisosCorreoBodega: true,
   terminosRecepcion: TERMINOS_RECEPCION_DEFAULT,
   textoGarantiaFactura: TEXTO_GARANTIA_FACTURA_DEFAULT,
   // WhatsApp de la empresa (solo dígitos): aparece en el comprobante del
@@ -76,6 +79,7 @@ function normalizarOpcionesEquipos(valor) {
     pedirClaveDesbloqueo: booleano(o.pedirClaveDesbloqueo, d.pedirClaveDesbloqueo),
     garantiaServicioDias: entero(o.garantiaServicioDias, d.garantiaServicioDias, 0, 730),
     diasAbandono: entero(o.diasAbandono, d.diasAbandono, 1, 3650),
+    avisosCorreoBodega: booleano(o.avisosCorreoBodega, d.avisosCorreoBodega),
     terminosRecepcion: terminos,
     textoGarantiaFactura: typeof o.textoGarantiaFactura === 'string' && o.textoGarantiaFactura.trim()
       ? o.textoGarantiaFactura.trim().slice(0, 300)

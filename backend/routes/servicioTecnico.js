@@ -219,7 +219,7 @@ router.get('/ordenes', autorizarPermiso(P_VER), async (req, res) => {
 const P_AVISO_BODEGA = ['inventario.gestionar', 'equipos.gestionar'];
 const cant = (n) => Number(Number(n || 0).toFixed(3));
 
-async function avisarRepuestos(db, { empresaId, orden, avisos, actorId, tecnicoNombre = null }) {
+async function avisarRepuestos(db, { empresaId, orden, avisos, actorId, tecnicoNombre = null, correo = false }) {
   for (const a of avisos) {
     const it = a.item;
     // Bodega puede no tener permisos del taller: va a la lista de repuestos.
@@ -233,7 +233,7 @@ async function avisarRepuestos(db, { empresaId, orden, avisos, actorId, tecnicoN
       });
     } else {
       await notificarPorPermiso(db, {
-        empresaId, permisos: P_AVISO_BODEGA, excluir: [actorId], tipo: 'REPUESTO_PEDIR', enlace,
+        empresaId, permisos: P_AVISO_BODEGA, excluir: [actorId], tipo: 'REPUESTO_PEDIR', enlace, correo,
         clave: `REP-${orden.id}-${it.uid}-PEDIR`,
         titulo: `Pedir repuesto — orden N.° ${orden.numero}`,
         mensaje: `${cant(it.cantidad)} × ${it.descripcion} · ${a.abastecimiento.estado === 'SIN_STOCK' ? `sin stock suficiente (hay ${cant(a.abastecimiento.stock)})` : 'no está registrado en productos'}`,
@@ -540,7 +540,10 @@ router.post('/ordenes', autorizarPermiso(P_RECEPCION), async (req, res) => {
     }
     await notificarSeguro(async () => {
       const tecnico = orden.tecnicoId ? await prisma.usuarios.findFirst({ where: { id: orden.tecnicoId }, select: { nombre: true } }) : null;
-      await avisarRepuestos(prisma, { empresaId, orden, avisos: avisosRepuestos, actorId: req.usuario.id, tecnicoNombre: tecnico?.nombre });
+      await avisarRepuestos(prisma, {
+        empresaId, orden, avisos: avisosRepuestos, actorId: req.usuario.id, tecnicoNombre: tecnico?.nombre,
+        correo: req.configuracionSistema?.equiposOpciones?.avisosCorreoBodega !== false,
+      });
       await avisarTecnicoAsignado(prisma, { empresaId, orden, tecnicoId: orden.tecnicoId, actorId: req.usuario.id });
     });
     res.status(201).json({ success: true, data: publicarOrden(orden), mensaje: `Orden N.° ${orden.numero} registrada` });
@@ -611,7 +614,10 @@ router.put('/ordenes/:id', autorizarPermiso(P_EDITAR), async (req, res) => {
     });
     await notificarSeguro(async () => {
       const tecnico = orden.tecnicoId ? await prisma.usuarios.findFirst({ where: { id: orden.tecnicoId }, select: { nombre: true } }) : null;
-      await avisarRepuestos(prisma, { empresaId, orden, avisos: avisosRepuestos, actorId: req.usuario.id, tecnicoNombre: tecnico?.nombre });
+      await avisarRepuestos(prisma, {
+        empresaId, orden, avisos: avisosRepuestos, actorId: req.usuario.id, tecnicoNombre: tecnico?.nombre,
+        correo: req.configuracionSistema?.equiposOpciones?.avisosCorreoBodega !== false,
+      });
       if (data.tecnicoId && data.tecnicoId !== actual.tecnicoId) {
         await avisarTecnicoAsignado(prisma, { empresaId, orden, tecnicoId: data.tecnicoId, actorId: req.usuario.id });
       }
