@@ -1,158 +1,154 @@
-# Plan — AELA Tienda (comercio electrónico conectado al ERP) — 2026-12-20
+# Plan — AELA Tienda (comercio electrónico independiente, conectable a AELA ERP) — 2026-12-20
 
-**Estado:** PLAN. No hay nada implementado. Las decisiones del final hay que tomarlas antes de empezar.
+**Estado:** PLAN. No hay nada implementado. El usuario está preparando las respuestas de la sección 7 y revisará diseños de tiendas antes de empezar.
 
-**Objetivo:** una tienda en línea que se venda en dos formas:
+**Condición del usuario (2026-12-20):** la tienda debe funcionar **sola**. Si después el cliente quiere unirla con AELA, solo se conecta; no hay que migrar nada ni rehacer la tienda.
 
-- **AELA Tienda sola**, para negocios que solo quieren vender por internet;
-- **AELA ERP + Tienda**, como un solo producto, donde el pedido web factura, descuenta stock y contabiliza solo.
+**Objetivo:** un producto de comercio electrónico que se venda de dos formas:
+
+- **AELA Tienda sola**: catálogo, carrito, pedidos y cobros propios, sin el ERP.
+- **AELA Tienda + AELA ERP**: la misma tienda con el conector activado. Productos, precios y stock vienen del ERP; el pedido pagado vuelve al ERP con factura electrónica, descuento de stock, cobro y asiento.
 
 ---
 
 ## 1. Recomendación principal
 
-**Una sola plataforma, no dos sistemas.** La tienda es un módulo más de AELA (`tiendaHabilitada`), igual que Restaurante o Equipos. Cada plan activa los módulos que corresponden:
+**AELA Tienda es un producto propio, con su propia base de datos, y se une a AELA ERP por un conector** (API con clave), que el cliente activa cuando quiera.
 
-| Producto que se vende | Módulos activos |
-|---|---|
-| AELA ERP (hoy) | los del plan Lite/Medium/Pro |
-| **AELA Tienda sola** | catálogo, inventario básico, clientes, pedidos web, cobros. Facturación electrónica opcional (si el negocio tiene firma) |
-| **AELA ERP + Tienda** | todo lo del plan ERP más la tienda, con descuento por paquete |
+| | Tienda sola | Tienda + ERP (conector activo) |
+|---|---|---|
+| Productos, precios, stock | Se administran en la tienda | Vienen de AELA ERP (sincronización) |
+| Pedidos y clientes | En la tienda | En la tienda y copiados al ERP |
+| Factura | Opcional: comprobante interno, o factura si el negocio configura su firma | AELA ERP emite la factura electrónica del pedido pagado |
+| Inventario y contabilidad | Stock básico de la tienda | Los lleva AELA ERP |
 
-Ventajas:
+**Por qué separado y no un módulo dentro del ERP:**
 
-- Un solo código, una sola base por cliente y un solo inicio de sesión.
-- El que empieza solo con la tienda se pasa al ERP sin migrar datos; es la venta adicional natural.
-- Se reutiliza lo que ya funciona en producción:
+- Cumple la condición: se vende, se instala y se cancela sin depender del ERP.
+- **Unir = pegar una clave de AELA ERP** en la configuración de la tienda. Sirve también para quien ya tiene AELA ERP en otra cuenta o instancia: no hay que juntar bases.
+- La misma API que usa el conector deja abiertas dos puertas a futuro:
+  - conectar AELA Tienda con otro ERP;
+  - conectar AELA ERP con otras tiendas (WooCommerce, Shopify).
 
-| Ya existe en AELA | Uso en la tienda |
-|---|---|
-| Productos, stock, IVA por producto, paquetes | Catálogo y stock en línea (el mismo stock del POS) |
-| Campos del menú digital (`categoriaMenu`, `descripcionMenu`, `imagenMenuUrl`, `visibleEnMenu`) | Base de la ficha del producto web (hay que ampliarla) |
-| Emisión de factura electrónica + cola SRI + RIDE por correo + página pública `/comprobante` | Factura automática del pedido pagado |
-| Cobros, anticipos (saldo a favor), bancos, asientos | Pago del pedido contabilizado solo |
-| PayPhone y Stripe (hoy para suscripciones) | Pago con tarjeta en el checkout |
-| Páginas públicas por *slug* (menú por QR, estado de orden, comprobante) | Patrón de la tienda pública sin sesión |
-| Notificaciones (campana, correo, push del navegador) | Aviso de pedido nuevo al negocio; avisos de estado al comprador |
-| API externa con *API key* (AVALAB) | Conectores futuros (WooCommerce, Shopify) |
-| Multiempresa / tenants, monitoreo de errores, pruebas de integración en el CI | Base de operación |
+  Es la misma idea que ya funciona con AVALAB.
+- La tienda puede tener su propio despliegue, con buen SEO y dominio propio, sin cargar al ERP.
 
-**No recomiendo integrarse primero con Shopify o WooCommerce.** Eso vende la tienda de otro y deja a AELA como back-office. Los conectores van en una fase posterior, para clientes que ya tienen tienda.
+**Costo de separar:** un segundo proyecto que mantener. Se reduce usando el mismo stack (Node, Prisma, PostgreSQL y React o Next.js), las mismas prácticas (pruebas de integración en el CI, monitoreo de errores) y reutilizando código: avisos push y correo, pagos PayPhone, factura electrónica vía ERP.
 
 ---
 
-## 2. Cómo se ve para el comprador y para el negocio
+## 2. Cómo se ve
 
 **Comprador** (sin crear cuenta):
 
-1. Recorre el catálogo con categorías, búsqueda, fotos y stock disponible.
+1. Recorre el catálogo con categorías, búsqueda, fotos y disponibilidad.
 2. Arma el carrito y va al checkout.
 3. Ingresa sus datos: nombre, cédula o RUC (para la factura), correo y teléfono.
 4. Elige la entrega: retiro en local o envío.
-5. Elige el pago: tarjeta (PayPhone), transferencia con foto del comprobante, o pago contra entrega / en local.
+5. Elige el pago: tarjeta (PayPhone), transferencia con foto del comprobante, o contra entrega.
 6. Recibe:
    - la confirmación por correo;
-   - un enlace de seguimiento del pedido, igual al de la orden de servicio, con avisos push en su celular;
-   - la factura electrónica cuando el pago se confirma.
+   - un enlace de seguimiento con avisos push en su celular, el mismo mecanismo gratuito del taller;
+   - la factura, si corresponde.
 
-**Negocio** (en AELA):
+**Negocio** (panel de la tienda):
 
-- Pestaña **Tienda en línea**:
-  - configuración: nombre, logo, colores, políticas, envíos y métodos de pago;
-  - catálogo: qué productos se publican, fotos y descripción;
-  - **pedidos** en pestañas por estado, como el taller: Nuevos, Por confirmar pago, Preparando, Enviados, Entregados, Cancelados.
-- Pedido nuevo → aviso en la 🔔, por correo y push.
-- Pago confirmado →
-  - **con ERP**: factura electrónica automática, descuento de stock, cobro y asiento;
-  - **sin ERP**: registro del pago y del comprobante.
+- **Configuración**: nombre, logo, colores, dominio, políticas, envíos y pagos.
+- **Catálogo**: productos, fotos, categorías, destacados y, en la fase 3, variantes.
+- **Pedidos** en pestañas por estado: Nuevos, Por confirmar pago, Preparando, Enviados, Entregados, Cancelados.
+- **Avisos** de pedido nuevo por campana, correo y push.
+- **Sección «Conectar con AELA ERP»**: pegar la clave, elegir la empresa y probar la conexión.
 
 ---
 
-## 3. Diseño técnico (resumen)
+## 3. El conector con AELA ERP
 
-### Datos (tablas nuevas, por empresa)
+En AELA ERP: ampliar la API externa (`/api/ext/v1`, la de AVALAB) con una **versión para tiendas**, protegida por una clave propia de cada conexión.
 
-- `tienda_config`: nombre, slug público, logo, colores, dominio propio, políticas, mensajes, métodos de pago activos, zonas y tarifas de envío, mínimo de compra.
-- Productos (columnas nuevas): `visibleEnTienda`, `slugWeb`, `descripcionLarga`, `imagenes` (JSON con varias fotos), `precioWeb` (opcional; si no hay, el precio normal), `destacado`. **Variantes** (talla/color) en la fase 3.
-- `pedidos_web`:
-  - número;
-  - datos del comprador y snapshot de ítems y precios;
-  - totales con IVA, entrega y método de pago;
-  - estado: `PENDIENTE_PAGO` → `PAGADO` → `PREPARANDO` → `ENVIADO`/`LISTO_RETIRO` → `ENTREGADO`, o `CANCELADO`;
-  - `facturaId`, `clienteId`, código de seguimiento.
-- `pedidos_web_pagos`: proveedor, referencia, estado y datos del *webhook* firmado.
-- `reservas_stock`: unidades apartadas por un pedido pendiente de pago, con vencimiento (p. ej. 30 min). Evitan vender en la web lo que el POS ya vendió.
-
-### API
-
-- **Pública** (`/api/tienda-publica/:slug`, sin sesión, con límite por IP): catálogo, producto, cotizar carrito, crear pedido, estado del pedido, subir comprobante, *webhook* de pago.
-- **Privada** (`/api/tienda`, con permisos nuevos `tienda.ver` / `tienda.gestionar`): configuración, catálogo y pedidos.
-- Reglas firmes:
-  - **el precio y el IVA siempre se recalculan en el servidor**;
-  - pedido idempotente (no se duplica con doble clic);
-  - el *webhook* de pago se verifica con firma y es idempotente;
-  - el stock se valida al reservar y al confirmar.
-
-### Factura automática
-
-- Hoy la emisión vive dentro de `routes/facturas.js`. Hay que extraerla a un servicio reutilizable, `emitirFactura()`, con la misma transacción de secuencial, inventario, caja y bancos. La usarían la ruta actual y la tienda.
-- Es el cambio más delicado: toca la facturación en producción. Lo cubrirían las pruebas de integración contra PostgreSQL que ya corren en el CI.
-
-### Vitrina (la página que ve el comprador)
-
-| Opción | A favor | En contra |
+| Sentido | Qué viaja | Cuándo |
 |---|---|---|
-| **A. Dentro de la app actual** (rutas públicas `/tienda/:slug`, como el menú) | Rápida de construir, mismo despliegue | Google indexa peor una SPA; vistas previas en redes solo con el truco del HTML generado (ya usado en `/estado-orden`) |
-| **B. App aparte** (Next.js o Astro en Vercel), con la API pública de AELA | Buen SEO, rápida, dominio propio por tienda (`mitienda.com` o `mitienda.aela…`) | Un proyecto más que mantener |
+| ERP → Tienda | Productos publicables (código, nombre, precio con IVA, tarifa IVA, stock disponible, fotos) | Al conectar (carga inicial) y luego cambios cada pocos minutos o por aviso del ERP |
+| Tienda → ERP | Pedido pagado: cliente, ítems, pagos, entrega | Al confirmarse el pago (idempotente, sin duplicar) |
+| ERP → Tienda | Factura emitida (número, enlace al RIDE) y estado SRI | Cuando el SRI autoriza |
+| Tienda → ERP | Cancelación o devolución | Al cancelar o devolver: anulación o nota de crédito en el ERP |
 
-**Recomendación:**
+Reglas:
 
-- Empezar con la **A** para validar con clientes reales: en Ecuador mucha venta llega por WhatsApp e Instagram, y ahí basta con buena vista previa.
-- Diseñar la API para que la **B** la reemplace en la fase 3 sin tocar el backend.
-
-### Pagos (Ecuador)
-
-- **PayPhone** para tarjeta, porque ya está integrado para suscripciones. Hay que revisar su comisión vigente y el tiempo de acreditación antes de ofrecerlo.
-- **Transferencia** con comprobante subido por el comprador y confirmación manual. Más adelante se puede conciliar con el Libro de Bancos.
-- **Contra entrega / en local.**
-- Más adelante, según comisiones y demanda: Kushki, Datafast, De Una.
-
-### Envíos
-
-- Fase 1: retiro en local y envío propio con tarifa por zona o ciudad.
-- Fase 3: guía de Servientrega u otro operador. Primero a mano; después por su API, si la ofrecen.
+- **El ERP manda en precios y stock** cuando la conexión está activa.
+- **Stock apartado:** el pedido pendiente de pago reserva unidades por un tiempo (p. ej. 30 min) para no vender en la web lo que ya vendió el POS. Con el conector, la reserva se confirma contra el ERP al pagar.
+- **Factura:** el ERP la emite con su lógica actual. Hay que extraer la emisión de `routes/facturas.js` a un servicio `emitirFactura()` compartido. Es lo más delicado y lo cubren las pruebas de integración contra PostgreSQL.
+- **Desconectar** no borra nada: la tienda vuelve a manejar su catálogo con lo último sincronizado.
 
 ---
 
-## 4. Fases
+## 4. Diseño técnico de la tienda
+
+- **Datos:**
+  - `tiendas` (configuración, dominio, conexión con ERP);
+  - `productos_tienda` (con fotos y, en la fase 3, variantes);
+  - `categorias`;
+  - `pedidos` (snapshot de ítems y precios, totales con IVA, entrega, estado, código de seguimiento);
+  - `pagos` (proveedor, referencia, *webhook* firmado);
+  - `reservas_stock`;
+  - `clientes_tienda`;
+  - `suscripciones_push`.
+- **Multi-tienda:** una sola instalación para muchas tiendas, igual que los tenants de AELA.
+- **Vitrina:** **Next.js en Vercel**, con páginas generadas en el servidor (buen SEO y buena vista previa en WhatsApp e Instagram) y dominio propio por tienda. El panel del negocio puede vivir en la misma app.
+- **API pública de la tienda** (catálogo, carrito, pedido, seguimiento, *webhooks*), con límite por IP. **Precios e IVA siempre recalculados en el servidor.**
+- **Pagos en Ecuador:**
+  - PayPhone: ya integrado en AELA para suscripciones; revisar comisión y tiempo de acreditación vigentes;
+  - transferencia con comprobante;
+  - contra entrega;
+  - más adelante, Kushki, Datafast o De Una, según comisiones y demanda.
+- **Envíos:** retiro en local y envío propio con tarifa por zona; más adelante, guía de Servientrega u otro operador.
+- **Avisos:** correo y push del navegador, gratis, el mismo enfoque ya probado en el taller.
+
+### Diseños de referencia (para la propuesta visual)
+
+El usuario revisará tiendas de referencia antes de cerrar el diseño. Sugerencias para comparar:
+
+- tiendas Shopify con el tema por defecto (Dawn);
+- Tiendanube, muy usada en Latinoamérica;
+- tiendas locales de tecnología y celulares, si ese es el primer nicho.
+
+Puntos a fijarse:
+
+- celular primero (la mayoría compra desde el teléfono);
+- foto grande del producto;
+- precio con IVA claro;
+- botón de WhatsApp visible;
+- checkout en una sola página;
+- confianza: políticas, datos del negocio, métodos de pago.
+
+---
+
+## 5. Fases
 
 | Fase | Contenido | Resultado |
 |---|---|---|
-| **0. Base** | Módulo `tiendaHabilitada` y planes; tablas; campos web del producto; configuración de la tienda; permisos | Se puede preparar una tienda (aún no pública) |
-| **1. MVP vendible** | Vitrina pública (opción A), carrito, checkout con retiro/envío propio, transferencia y contra entrega; pedidos en pestañas; reservas de stock; avisos por campana, correo y push; factura **desde el pedido con un botón** | Primer cliente vendiendo |
-| **2. Cobro y factura automáticos** | PayPhone en el checkout con *webhook*; `emitirFactura()` compartido; factura automática al pagar (ERP + Tienda); cupones simples | El paquete ERP + Tienda funciona solo de punta a punta |
-| **3. Crecimiento** | Variantes (talla/color); vitrina SSR (opción B) con SEO y dominio propio; envíos por operador; reportes de ventas web; recuperar carritos abandonados por correo | Tienda competitiva |
-| **4. Conectores** | WooCommerce y Shopify (stock y precios hacia ellos, pedidos hacia AELA con factura), catálogo para Facebook/Instagram | Clientes que ya tienen tienda |
-
-Cada fase se entrega con pruebas de integración contra PostgreSQL (checkout, reserva, pago, factura, anulación), como las del taller.
+| **0. Base** | Proyecto nuevo (Next.js + API + PostgreSQL), multi-tienda, panel con configuración y catálogo, CI con pruebas de integración | Se puede armar una tienda (aún no pública) |
+| **1. MVP sola** | Vitrina pública, carrito, checkout con retiro o envío propio, transferencia y contra entrega, pedidos en pestañas, reserva de stock, avisos por correo y push | Primer cliente vendiendo **sin ERP** |
+| **2. Conector + tarjeta** | API para tiendas en AELA ERP, `emitirFactura()` compartido, sincronización de productos y stock, pedido pagado → factura en el ERP; PayPhone en el checkout | **Tienda + ERP** de punta a punta |
+| **3. Crecimiento** | Variantes (talla/color), dominio propio, cupones, envíos por operador, reportes, carritos abandonados | Tienda competitiva |
+| **4. Más conexiones** | AELA ERP con WooCommerce y Shopify; catálogo para Facebook e Instagram | Clientes con tienda existente |
 
 ---
 
-## 5. Aspectos legales y tributarios (validar con el contador y con un abogado)
+## 6. Aspectos legales y tributarios (validar con el contador y con un abogado)
 
-- **Factura electrónica** de toda venta en línea. Revisar el monto máximo permitido para "consumidor final" y pedir siempre la cédula o RUC por encima de él.
-- **Precios con IVA incluido** visibles para el consumidor (Ley Orgánica de Defensa del Consumidor).
-- **Derecho de devolución en compras a distancia** (Ley Orgánica de Defensa del Consumidor): plazo y condiciones en las políticas de la tienda.
-- **Ley Orgánica de Protección de Datos Personales**: aviso de privacidad, consentimiento en el checkout, finalidad y conservación de los datos del comprador.
+- **Factura electrónica** de cada venta del negocio que esté obligado. Revisar el monto máximo para «consumidor final» y pedir cédula o RUC por encima de él.
+- **Precios con IVA incluido** visibles (Ley Orgánica de Defensa del Consumidor).
+- **Devoluciones en compras a distancia** (misma ley): plazo y condiciones en las políticas.
+- **Ley Orgánica de Protección de Datos Personales**: aviso de privacidad, consentimiento en el checkout, finalidad y conservación.
 - **Ley de Comercio Electrónico**: términos y condiciones visibles y aceptados.
 
 ---
 
-## 6. Decisiones que necesito antes de empezar
+## 7. Decisiones pendientes (el usuario las está preparando)
 
-1. **Primer tipo de negocio objetivo**: tecnología y celulares (aprovecha el módulo Equipos: IMEI y garantía en la factura), ferretería, ropa u otro. Define si las **variantes** suben a la fase 1.
-2. **Tienda sola**: ¿exige facturación electrónica desde el día 1 (el negocio necesita firma) o puede vender solo con nota de venta o comprobante interno al inicio?
-3. **Vitrina**: ¿opción A (rápida, dentro de AELA) para el MVP, como recomiendo, o directo la B?
-4. **Pagos del MVP**: ¿transferencia y contra entrega primero, PayPhone en la fase 2? ¿O PayPhone desde el inicio?
-5. **Precios de venta**: valor mensual de Tienda sola y del paquete ERP + Tienda. Sugerencia: **sin comisión por venta**, como argumento frente a otras plataformas.
-6. **Dominios**: ¿subdominio por tienda bajo un dominio de CorpSimtelec, dominio propio del cliente, o ambos?
+1. **Primer tipo de negocio objetivo**: tecnología y celulares, ferretería, ropa u otro. Define si las variantes suben a la fase 1.
+2. **Tienda sola sin ERP**: ¿solo comprobante interno al inicio, o también factura electrónica propia si el negocio tiene firma? (Con el conector, la factura la emite el ERP.)
+3. **Diseño**: referencias elegidas por el usuario (sección 4).
+4. **Pagos del MVP**: transferencia y contra entrega primero y PayPhone en la fase 2, o PayPhone desde el inicio.
+5. **Precios**: Tienda sola y paquete con ERP. Sugerencia: sin comisión por venta.
+6. **Dominios**: subdominio bajo un dominio de CorpSimtelec, dominio propio del cliente, o ambos.

@@ -1038,8 +1038,10 @@ Se pueden dar por cerradas si el uso diario no mostró problemas.
 
 ### 3. Desarrollo pendiente (orden sugerido)
 
-1. **AELA Tienda (e-commerce)**: plan en `plan-2026-12-20-tienda-en-linea.md`,
-   esperando las decisiones de su sección 6. WhatsApp Business API para el
+1. **AELA Tienda (e-commerce)**: producto independiente que se conecta a
+   AELA ERP solo si el cliente lo pide; plan en
+   `plan-2026-12-20-tienda-en-linea.md`, esperando las decisiones de su
+   sección 7 y la revisión de diseños de referencia. WhatsApp Business API para el
    taller queda para más adelante por costo; hoy el cliente recibe avisos
    push gratis y correo. Anticipos en
    factura, pruebas de integración en el CI y monitoreo de errores ya están

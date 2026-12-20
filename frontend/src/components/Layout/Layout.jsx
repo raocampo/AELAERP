@@ -96,9 +96,6 @@ const ITEMS_SUELTOS = [
   { to: '/dashboard', icon: '🏠', label: 'Dashboard', ocultoParaRoles: ['vendedor'] },
   { to: '/panel-vendedor', icon: '🧑‍💼', label: 'Mi Panel', soloRoles: ['vendedor'] },
   { to: '/pos',       icon: '🛍️', label: 'POS', permiso: 'pos.usar', modulo: 'posHabilitado' },
-  { to: '/restaurante/mesas', icon: '🍽️', label: 'Mesas', permiso: ['mesas.gestionar', 'mesas.tomarPedido', 'mesas.cobrar'], modulo: 'restauranteHabilitado' },
-  { to: '/restaurante/cocina', icon: '🔥', label: 'Cocina', permiso: ['mesas.gestionar', 'mesas.cocina'], modulo: 'restauranteHabilitado' },
-  { to: '/restaurante/reportes', icon: '📊', label: 'Reportes Restaurante', permiso: ['mesas.gestionar', 'mesas.cobrar'], modulo: 'restauranteHabilitado' },
   { to: '/ayuda',     icon: '❓', label: 'Ayuda' },
 ];
 
@@ -120,6 +117,18 @@ const GRUPOS_MENU = [
       { to: '/guias-remision',  icon: '🚚', label: 'Guías de Remisión', planMin: 'medium', permiso: 'facturacion.ver', modulo: 'facturacionHabilitada' },
       { to: '/caja',            icon: '💵', label: 'Caja Diaria',       permiso: 'caja.ver', modulo: 'cajaDiariaHabilitada' },
       { to: '/estadisticas',    icon: '📈', label: 'Estadísticas',      permiso: 'estadisticas.ver', modulo: 'facturacionHabilitada' },
+    ],
+  },
+  // Módulo Restaurante en su propio grupo (2026-12-20): antes Mesas, Cocina
+  // y Reportes aparecían sueltos debajo de Dashboard.
+  {
+    id: 'restaurante',
+    icon: '🍽️',
+    label: 'Restaurante',
+    items: [
+      { to: '/restaurante/mesas',    icon: '🪑', label: 'Mesas y comandas', permiso: ['mesas.gestionar', 'mesas.tomarPedido', 'mesas.cobrar'], modulo: 'restauranteHabilitado' },
+      { to: '/restaurante/cocina',   icon: '🔥', label: 'Cocina',           permiso: ['mesas.gestionar', 'mesas.cocina'], modulo: 'restauranteHabilitado' },
+      { to: '/restaurante/reportes', icon: '📊', label: 'Reportes',         permiso: ['mesas.gestionar', 'mesas.cobrar'], modulo: 'restauranteHabilitado' },
     ],
   },
   {

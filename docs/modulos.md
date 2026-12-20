@@ -84,6 +84,11 @@ Items bloqueados por plan o modulo desactivado muestran un candado visual. El gr
 - listado paginado (`GET /api/facturas?page=&limit=`, 10 a 200, 50 por defecto); el resumen suma todo lo filtrado
 - **importar históricas**: Excel, XML del SRI (sueltos o ZIP, con o sin el sobre de autorización) y claves de acceso / `.txt` del SRI (AELA descarga cada XML). Sin límite de fecha, para negocios que facturan en el portal del SRI; solo facturas autorizadas con el RUC de la empresa, sin duplicados, con cliente y asiento
 
+## Restaurante
+
+- módulo activable por empresa (`restauranteHabilitado`); en el menú lateral tiene su propio grupo «Restaurante» (desde el 2026-12-20; antes Mesas, Cocina y Reportes aparecían sueltos debajo de Dashboard)
+- mesas y comandas, vista de cocina, reportes, menú digital por QR (`/menu/:slug/:empresaId`); los platos del menú se marcan en Productos («visible en el menú»)
+
 ## Equipos y Servicio Técnico
 
 - módulo activable por empresa; detalle en `plan-2026-12-17-modulo-equipos-servicio-tecnico.md` y los documentos `pendientes-2026-12-18-*` y `pendientes-2026-12-19-*`

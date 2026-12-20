@@ -5,7 +5,7 @@ Este directorio concentra la documentacion funcional y tecnica principal del pro
 ## Indice
 
 - `plan-2026-12-20-tienda-en-linea.md` (PLAN, sin implementar)
-  - AELA Tienda: comercio electrónico que se vende solo o en paquete con el ERP; una sola plataforma con módulo `tiendaHabilitada`, reutilizando productos, stock, factura electrónica, cobros, PayPhone y avisos; fases 0 a 4 y decisiones pendientes
+  - AELA Tienda: producto propio que funciona sola y se une a AELA ERP con un conector (API con clave: productos/stock del ERP a la tienda, pedido pagado al ERP con factura); fases 0 a 4, diseños de referencia y decisiones pendientes
 - `pendientes-2026-12-20-equipos-anticipo-a5-tecnicos.md` (**leer primero para retomar**)
   - parte 5: avisos automáticos y gratis al cliente (notificación push en su celular desde la página de la orden y correo) al pasar a presupuesto, espera de repuesto, listo o no reparado
   - parte 4: sugerencias de productos flotantes (ya no se recortan), órdenes de servicio en pestañas por estado, correo a bodega para pedir repuestos
