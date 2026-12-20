@@ -38,12 +38,24 @@ function normalizarItemsOrden(items, actuales = []) {
   const nuevos = base.map((it, i) => {
     const uid = String(entrada[i]?.uid || '').replace(/[^a-z0-9]/gi, '').slice(0, 20) || nuevoUid();
     const productoId = enteroPositivo(entrada[i]?.productoId);
-    return { uid, ...it, ...(productoId ? { productoId } : {}) };
+    // Precio por confirmar (2026-12-20): el repuesto aún no tiene precio
+    // definitivo; hay que cotizarlo y avisar al cliente.
+    const porCotizar = it.tipo === 'REPUESTO' && entrada[i]?.porCotizar === true;
+    return { uid, ...it, ...(productoId ? { productoId } : {}), ...(porCotizar ? { porCotizar: true } : {}) };
   });
   const usados = new Set();
   for (const it of nuevos) {
     if (usados.has(it.uid)) it.uid = nuevoUid();
     usados.add(it.uid);
+  }
+  // El pedido al proveedor lo maneja bodega (nunca el cliente): se conserva
+  // mientras la línea siga siendo el mismo repuesto.
+  for (const previo of Array.isArray(actuales) ? actuales : []) {
+    if (!previo?.pedido) continue;
+    const it = nuevos.find((n) => n.uid === previo.uid);
+    if (it && it.tipo === 'REPUESTO' && (it.codigoPrincipal || null) === (previo.codigoPrincipal || null) && it.descripcion === previo.descripcion) {
+      it.pedido = previo.pedido;
+    }
   }
   for (const previo of Array.isArray(actuales) ? actuales : []) {
     if (!previo?.bodega) continue;
@@ -333,7 +345,68 @@ async function guardarFoto(db, { empresaId, ordenId, archivo, etapa, descripcion
   });
 }
 
+// ─── Abastecimiento de repuestos (2026-12-20) ────────────────────────────────
+// Para cada repuesto que bodega aún no entregó: ¿hay stock para entregarlo al
+// técnico o hay que pedirlo?
+//   EN_BODEGA      producto inventariable con stock suficiente
+//   SIN_STOCK      producto inventariable sin stock suficiente → pedir
+//   NO_REGISTRADO  no está en productos → pedir (o registrarlo)
+//   NO_INVENTARIABLE producto que no lleva stock (no pasa por bodega)
+// Varias líneas del mismo producto suman su demanda.
+async function abastecimientoRepuestos(db, empresaId, items = []) {
+  const lista = (Array.isArray(items) ? items : []).filter((it) => it?.tipo === 'REPUESTO' && !it.bodega && it.uid);
+  if (!lista.length) return {};
+  const ids = [...new Set(lista.map((it) => enteroPositivo(it.productoId)).filter(Boolean))];
+  const codigos = [...new Set(lista.filter((it) => !enteroPositivo(it.productoId) && it.codigoPrincipal).map((it) => String(it.codigoPrincipal).trim().toUpperCase()))];
+  const productos = (ids.length || codigos.length) ? await db.productos_servicios.findMany({
+    where: { empresaId, OR: [...(ids.length ? [{ id: { in: ids } }] : []), ...(codigos.length ? [{ codigoPrincipal: { in: codigos } }] : [])] },
+    select: { id: true, codigoPrincipal: true, nombre: true, inventariable: true, stockActual: true },
+  }) : [];
+  const porId = new Map(productos.map((p) => [p.id, p]));
+  const porCodigo = new Map(productos.map((p) => [String(p.codigoPrincipal).toUpperCase(), p]));
+  const demanda = new Map();
+  const res = {};
+  for (const it of lista) {
+    const p = porId.get(enteroPositivo(it.productoId)) || (it.codigoPrincipal ? porCodigo.get(String(it.codigoPrincipal).trim().toUpperCase()) : null);
+    if (!p) { res[it.uid] = { estado: 'NO_REGISTRADO', stock: null }; continue; }
+    const stock = Number(p.stockActual) || 0;
+    if (!p.inventariable) { res[it.uid] = { estado: 'NO_INVENTARIABLE', stock: null, productoId: p.id }; continue; }
+    const pedida = (demanda.get(p.id) || 0) + (Number(it.cantidad) || 0);
+    demanda.set(p.id, pedida);
+    res[it.uid] = { estado: stock >= pedida ? 'EN_BODEGA' : 'SIN_STOCK', stock, productoId: p.id };
+  }
+  return res;
+}
+
+const ESTADOS_PEDIDO = ['SOLICITADO', 'PEDIDO', 'RECIBIDO'];
+const necesitaPedido = (a) => a && (a.estado === 'SIN_STOCK' || a.estado === 'NO_REGISTRADO');
+
+/**
+ * Marca como SOLICITADO (a bodega/compras) cada repuesto que hay que pedir y
+ * aún no tiene pedido. Devuelve los ítems y la lista de avisos por enviar.
+ */
+function marcarPedidos(items, abastecimiento, { usuarioId = null, ahora = new Date() } = {}) {
+  const avisos = [];
+  const nuevos = (items || []).map((it) => {
+    const a = abastecimiento[it.uid];
+    if (it.tipo !== 'REPUESTO' || it.bodega || !a) return it;
+    if (necesitaPedido(a) && !it.pedido) {
+      avisos.push({ tipo: 'PEDIR', item: it, abastecimiento: a });
+      return { ...it, pedido: { estado: 'SOLICITADO', fecha: ahora.toISOString(), usuarioId } };
+    }
+    if (a.estado === 'EN_BODEGA') avisos.push({ tipo: 'ENTREGAR', item: it, abastecimiento: a });
+    return it;
+  });
+  return { items: nuevos, avisos };
+}
+
 module.exports = {
+  abastecimientoRepuestos,
+  marcarPedidos,
+  necesitaPedido,
+  ESTADOS_PEDIDO,
+  cargarOrdenAbierta,
+  guardarItemsSiNoCambio,
   nuevoUid,
   normalizarItemsOrden,
   totalesOrden,

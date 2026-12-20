@@ -78,6 +78,7 @@ export default function TableroServicio() {
           <p>Recepción, diagnóstico, reparación y entrega de equipos de clientes.</p>
         </div>
         <div className="eqp-acciones">
+          <button type="button" className="btn-secondary" onClick={() => navigate('/servicio-tecnico/repuestos')}>📦 Repuestos pendientes</button>
           <button type="button" className="btn-secondary" onClick={() => setConsulta(true)}>🔎 Consultar garantía</button>
           {puedeRecibir && <button type="button" className="btn-primary" onClick={() => navigate('/servicio-tecnico/nueva')}>+ Nueva orden de servicio</button>}
         </div>

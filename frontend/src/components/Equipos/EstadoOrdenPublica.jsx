@@ -135,8 +135,28 @@ export default function EstadoOrdenPublica() {
             {orden.retirarAntesDe && <div>Retírelo antes del <strong>{fecha(orden.retirarAntesDe)}</strong>.</div>}
           </div>
         )}
-        {orden.estado === 'ESPERA_APROBACION' && orden.presupuesto !== null && (
+        {orden.estado === 'ESPERA_APROBACION' && orden.presupuesto !== null && !orden.presupuestoDetalle && (
           <div className="eop-retiro">Presupuesto: <strong>{dinero(orden.presupuesto)}</strong></div>
+        )}
+        {orden.presupuestoDetalle && (
+          <div className="eop-presupuesto">
+            <h2>{orden.estado === 'ESPERA_APROBACION' ? 'Presupuesto para su aprobación' : 'Presupuesto aprobado'}</h2>
+            <table>
+              <tbody>
+                {orden.presupuestoDetalle.lineas.map((l, k) => (
+                  <tr key={k}>
+                    <td>{l.descripcion}{l.cantidad !== 1 ? ` × ${l.cantidad}` : ''}{l.porCotizar ? ' (*)' : ''}<div className="eop-tipo">{l.tipo}</div></td>
+                    <td className="eop-n">{dinero(l.total)}</td>
+                  </tr>
+                ))}
+                <tr><td>Subtotal</td><td className="eop-n">{dinero(orden.presupuestoDetalle.subtotal)}</td></tr>
+                <tr><td>IVA</td><td className="eop-n">{dinero(orden.presupuestoDetalle.iva)}</td></tr>
+                <tr className="eop-total"><td>Total</td><td className="eop-n">{dinero(orden.presupuestoDetalle.total)}</td></tr>
+              </tbody>
+            </table>
+            {orden.presupuestoDetalle.lineas.some((l) => l.porCotizar) && <p className="eop-nota">(*) Precio por confirmar: le avisaremos el valor final.</p>}
+            {orden.estado === 'ESPERA_APROBACION' && <p className="eop-nota">Comuníquese con nosotros para aprobar o rechazar la reparación.</p>}
+          </div>
         )}
         {orden.estado === 'ENTREGADO' && orden.garantiaHasta && (
           <div className="eop-retiro">Garantía del servicio hasta el <strong>{fecha(orden.garantiaHasta)}</strong> ({orden.garantiaServicioDias} días).</div>

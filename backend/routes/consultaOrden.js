@@ -154,6 +154,22 @@ router.get('/:codigo', limite, async (req, res) => {
     const nombre = Object.fromEntries(usuarios.map((u) => [u.id, u.nombre]));
     const diagnosticoVisible = (NIVEL[orden.estado] ?? 0) >= 1 && orden.estado !== 'ANULADA';
     const puedeRetirar = ['LISTO', 'NO_REPARADO'].includes(orden.estado);
+    // Presupuesto detallado (2026-12-20): mientras espera la respuesta del
+    // cliente o ya aprobado, el cliente ve cada servicio y repuesto.
+    const verPresupuesto = items.length > 0 && !['ANULADA', 'ENTREGADO'].includes(orden.estado)
+      && (orden.estado === 'ESPERA_APROBACION' || orden.aprobado === true);
+    const presupuestoDetalle = verPresupuesto ? {
+      lineas: items.filter((it) => Number(it.cantidad) > 0).map((it) => ({
+        tipo: it.tipo === 'REPUESTO' ? 'Repuesto' : 'Servicio',
+        descripcion: it.descripcion,
+        cantidad: Number(it.cantidad),
+        total: Math.round(Number(it.cantidad) * Number(it.precioUnitario) * 100) / 100,
+        porCotizar: Boolean(it.porCotizar),
+      })),
+      subtotal: totales.subtotal ?? null,
+      iva: totales.iva ?? null,
+      total: totales.total,
+    } : null;
     const garantiaHasta = orden.entregadoEn && orden.garantiaServicioDias
       ? new Date(new Date(orden.entregadoEn).getTime() + orden.garantiaServicioDias * 86400000)
       : null;
@@ -188,6 +204,7 @@ router.get('/:codigo', limite, async (req, res) => {
           aprobado: orden.aprobado,
           // El valor a pagar solo cuando ya está listo (antes puede cambiar).
           total: puedeRetirar || orden.estado === 'ENTREGADO' ? totales.total : null,
+          presupuestoDetalle,
           puedeRetirar,
           diasAbandono: opciones.diasAbandono,
           retirarAntesDe: puedeRetirar && orden.listoEn

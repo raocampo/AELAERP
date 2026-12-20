@@ -19,6 +19,7 @@ import {
   combinarFechaHora, imeiValido, fecha,
 } from './equiposUtils';
 import PatronDesbloqueo from './PatronDesbloqueo';
+import ItemsEditor from './ItemsOrden';
 import { patronDesdeTexto, textoDesdePatron } from './patronUtils';
 import './Equipos.css';
 
@@ -81,6 +82,9 @@ export default function NuevaOrdenServicio() {
   const [guardando, setGuardando] = useState(false);
   const set = (campo, valor) => setF((prev) => ({ ...prev, [campo]: valor }));
   const [tipoClave, setTipoClave] = useState('texto');
+  // Servicio y repuestos ya cotizados al recibir (2026-12-20).
+  const [items, setItems] = useState([]);
+  const [valorAceptado, setValorAceptado] = useState(false);
 
   useEffect(() => {
     api.get('/equipos/tipos').then((r) => setTipos(r.data.data || [])).catch(() => {});
@@ -229,6 +233,12 @@ export default function NuevaOrdenServicio() {
         claveDesbloqueo: f.claveDesbloqueo,
         presupuesto: f.presupuesto,
         observaciones: f.observaciones,
+        ...(items.length > 0 && {
+          items: items.map(({ tipo, descripcion, cantidad, precioUnitario, ivaPorcentaje, codigoPrincipal, productoId, porCotizar }) => ({
+            tipo, descripcion, cantidad, precioUnitario, ivaPorcentaje, codigoPrincipal, productoId, porCotizar,
+          })),
+          valorAceptado,
+        }),
         // Anticipo cobrado al recibir (2026-12-20): se descuenta al cobrar.
         ...(Number(f.anticipoMonto) > 0 && {
           anticipo: { monto: Number(f.anticipoMonto), metodoPago: f.anticipoMetodo, referencia: f.anticipoReferencia },
@@ -490,6 +500,17 @@ export default function NuevaOrdenServicio() {
               )}
             </label>
           )}
+        </div>
+        <div className="eqp-campo" style={{ marginTop: 12 }}>
+          <span>Servicio y repuestos (si ya se le indicó el costo al cliente)</span>
+          <ItemsEditor items={items} guardados={[]} onChange={setItems} />
+          {items.length > 0 && (
+            <label className="eqp-check-linea" style={{ marginTop: 6 }}>
+              <input type="checkbox" checked={valorAceptado} onChange={(e) => setValorAceptado(e.target.checked)} />
+              <span>El cliente aceptó este valor al dejar el equipo{items.some((it) => it.porCotizar) ? ' (con repuestos por cotizar queda pendiente de su confirmación)' : ''}</span>
+            </label>
+          )}
+          <small>Opcional. Los repuestos se buscan en productos: bodega recibe el aviso de qué entregar y qué pedir. Marque «Precio por confirmar» si falta consultar el precio.</small>
         </div>
         <label className="eqp-campo" style={{ marginTop: 12 }}><span>Observaciones internas</span>
           <input value={f.observaciones} onChange={(e) => set('observaciones', e.target.value)} placeholder="Solo para el taller (no sale en la orden impresa)" />

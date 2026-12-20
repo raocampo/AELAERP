@@ -93,6 +93,7 @@ const LectorCelular = lazy(() => import('./components/Lector/LectorCelular'));
 const FotosTallerCelular = lazy(() => import('./components/Equipos/FotosTallerCelular'));
 const EstadoOrdenPublica = lazy(() => import('./components/Equipos/EstadoOrdenPublica'));
 const MantenimientosPreventivos = lazy(() => import('./components/Equipos/MantenimientosPreventivos'));
+const RepuestosPendientes = lazy(() => import('./components/Equipos/RepuestosPendientes'));
 const ReportesEquipos = lazy(() => import('./components/Equipos/ReportesEquipos'));
 const ConfiguracionSistema = lazy(() => import('./components/Sistema/ConfiguracionSistema'));
 const TablaUtilidades      = lazy(() => import('./components/Configuracion/TablaUtilidades'));
@@ -293,6 +294,7 @@ function App() {
                 <Route path="equipos/trade-in/:id" element={<ModuleRoute moduleKey="equipos"><PermissionRoute permission={['tradein.aprobar', 'equipos.ver', 'equipos.gestionar']}><DetalleTradeIn /></PermissionRoute></ModuleRoute>} />
                 <Route path="equipos/:id" element={<ModuleRoute moduleKey="equipos"><PermissionRoute permission={['equipos.ver', 'equipos.gestionar', 'servicio.recepcion', 'servicio.tecnico', 'servicio.entregar']}><FichaEquipo /></PermissionRoute></ModuleRoute>} />
                 <Route path="servicio-tecnico" element={<ModuleRoute moduleKey="equipos"><PermissionRoute permission={['servicio.recepcion', 'servicio.tecnico', 'servicio.entregar']}><TableroServicio /></PermissionRoute></ModuleRoute>} />
+                <Route path="servicio-tecnico/repuestos" element={<ModuleRoute moduleKey="equipos"><PermissionRoute permission={['servicio.recepcion', 'servicio.tecnico', 'servicio.entregar', 'equipos.gestionar', 'inventario.gestionar']}><RepuestosPendientes /></PermissionRoute></ModuleRoute>} />
                 <Route path="servicio-tecnico/mantenimientos" element={<ModuleRoute moduleKey="equipos"><PermissionRoute permission={['servicio.recepcion', 'servicio.tecnico', 'servicio.entregar', 'equipos.gestionar']}><MantenimientosPreventivos /></PermissionRoute></ModuleRoute>} />
                 <Route path="equipos/reportes" element={<ModuleRoute moduleKey="equipos"><PermissionRoute permission={['equipos.ver', 'equipos.gestionar', 'equipos.administrar', 'servicio.entregar']}><ReportesEquipos /></PermissionRoute></ModuleRoute>} />
                 <Route path="servicio-tecnico/nueva" element={<ModuleRoute moduleKey="equipos"><PermissionRoute permission="servicio.recepcion"><NuevaOrdenServicio /></PermissionRoute></ModuleRoute>} />

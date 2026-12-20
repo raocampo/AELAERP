@@ -108,3 +108,11 @@
 .eqp-clave-tipo { display: inline-flex; gap: 4px; margin-bottom: 6px; }
 .eqp-clave-tipo button { padding: 3px 10px; border: 1px solid #cbd5e1; background: #fff; border-radius: 6px; cursor: pointer; font-size: 12px; }
 .eqp-clave-tipo button.activo { background: #1e3a8a; color: #fff; border-color: #1e3a8a; }
+/* Repuestos: abastecimiento y presupuesto (2026-12-20) */
+.eqp-abast { font-size: 12px; margin-top: 3px; padding: 2px 6px; border-radius: 6px; display: inline-block; }
+.eqp-abast-info { background: #ecfdf5; color: #065f46; }
+.eqp-abast-espera { background: #eff6ff; color: #1e40af; }
+.eqp-abast-falta { background: #fef3c7; color: #92400e; }
+.eqp-stock-ok { color: #047857; }
+.eqp-stock-no { color: #b45309; font-weight: 600; }
+.eqp-presupuesto-texto { white-space: pre-wrap; font-family: inherit; font-size: 13px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px; max-height: 320px; overflow: auto; margin: 0; }

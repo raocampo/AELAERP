@@ -16,6 +16,7 @@ const { cifrar, descifrar } = require('../utils/cifrado');
 const eq = require('../utils/equipos');
 const taller = require('../utils/taller');
 const anticipos = require('../utils/anticiposCliente');
+const { notificar, notificarPorPermiso, notificarSeguro, destinatariosConPermiso } = require('../utils/notificaciones');
 const multer = require('multer');
 const QRCode = require('qrcode');
 
@@ -212,6 +213,122 @@ router.get('/ordenes', autorizarPermiso(P_VER), async (req, res) => {
 });
 
 // GET /api/servicio-tecnico/ordenes/:id
+// ─── Avisos del taller (2026-12-20) ──────────────────────────────────────────
+// Bodega recibe qué repuestos entregar al técnico y cuáles pedir; el técnico,
+// las órdenes que le asignan y los repuestos que llegaron.
+const P_AVISO_BODEGA = ['inventario.gestionar', 'equipos.gestionar'];
+const cant = (n) => Number(Number(n || 0).toFixed(3));
+
+async function avisarRepuestos(db, { empresaId, orden, avisos, actorId, tecnicoNombre = null }) {
+  for (const a of avisos) {
+    const it = a.item;
+    // Bodega puede no tener permisos del taller: va a la lista de repuestos.
+    const enlace = '/servicio-tecnico/repuestos';
+    if (a.tipo === 'ENTREGAR') {
+      await notificarPorPermiso(db, {
+        empresaId, permisos: P_AVISO_BODEGA, excluir: [actorId], tipo: 'REPUESTO_ENTREGAR', enlace,
+        clave: `REP-${orden.id}-${it.uid}-ENTREGAR`,
+        titulo: `Entregar repuesto — orden N.° ${orden.numero}`,
+        mensaje: `${cant(it.cantidad)} × ${it.descripcion}${it.codigoPrincipal ? ` (${it.codigoPrincipal})` : ''} · stock ${cant(a.abastecimiento.stock)}${tecnicoNombre ? ` · para ${tecnicoNombre}` : ''}`,
+      });
+    } else {
+      await notificarPorPermiso(db, {
+        empresaId, permisos: P_AVISO_BODEGA, excluir: [actorId], tipo: 'REPUESTO_PEDIR', enlace,
+        clave: `REP-${orden.id}-${it.uid}-PEDIR`,
+        titulo: `Pedir repuesto — orden N.° ${orden.numero}`,
+        mensaje: `${cant(it.cantidad)} × ${it.descripcion} · ${a.abastecimiento.estado === 'SIN_STOCK' ? `sin stock suficiente (hay ${cant(a.abastecimiento.stock)})` : 'no está registrado en productos'}`,
+      });
+    }
+  }
+}
+
+async function avisarTecnicoAsignado(db, { empresaId, orden, tecnicoId, actorId }) {
+  if (!tecnicoId || tecnicoId === actorId) return 0;
+  return notificar(db, {
+    empresaId, usuarios: [tecnicoId], tipo: 'ORDEN_ASIGNADA', enlace: `/servicio-tecnico/${orden.id}`,
+    clave: `ORD-${orden.id}-TEC-${tecnicoId}`,
+    titulo: `Orden N.° ${orden.numero} asignada a usted`,
+    mensaje: String(orden.fallaReportada || '').slice(0, 200),
+  });
+}
+
+// GET /api/servicio-tecnico/repuestos-pendientes — lo que bodega debe
+// entregar o pedir en las órdenes abiertas.
+router.get('/repuestos-pendientes', autorizarPermiso([...P_VER, ...P_AVISO_BODEGA]), async (req, res) => {
+  try {
+    const empresaId = req.empresa.id;
+    const ordenes = await prisma.ordenes_servicio.findMany({
+      where: { empresaId, estado: { notIn: eq.ESTADOS_ORDEN_CERRADOS } },
+      select: { id: true, numero: true, estado: true, items: true, tecnicoId: true, cliente: { select: { razonSocial: true } } },
+      orderBy: { numero: 'asc' },
+      take: 500,
+    });
+    const tecnicos = await prisma.usuarios.findMany({
+      where: { id: { in: [...new Set(ordenes.map((o) => o.tecnicoId).filter(Boolean))] } }, select: { id: true, nombre: true },
+    });
+    const nombre = Object.fromEntries(tecnicos.map((t) => [t.id, t.nombre]));
+    const filas = [];
+    for (const o of ordenes) {
+      const items = Array.isArray(o.items) ? o.items : [];
+      const ab = await taller.abastecimientoRepuestos(prisma, empresaId, items);
+      for (const it of items) {
+        if (it?.tipo !== 'REPUESTO' || it.bodega || !ab[it.uid]) continue;
+        if (ab[it.uid].estado === 'NO_INVENTARIABLE') continue;
+        filas.push({
+          ordenId: o.id, numero: o.numero, estadoOrden: o.estado, cliente: o.cliente?.razonSocial || '', tecnico: nombre[o.tecnicoId] || null,
+          uid: it.uid, descripcion: it.descripcion, codigoPrincipal: it.codigoPrincipal || null, cantidad: Number(it.cantidad),
+          abastecimiento: ab[it.uid].estado, stock: ab[it.uid].stock, pedido: it.pedido || null, porCotizar: Boolean(it.porCotizar),
+        });
+      }
+    }
+    res.json({ success: true, data: filas });
+  } catch (error) {
+    responderError(res, error, 'GET /servicio-tecnico/repuestos-pendientes:');
+  }
+});
+
+// POST /api/servicio-tecnico/ordenes/:id/repuestos/:uid/pedido { estado: PEDIDO|RECIBIDO, nota }
+// Bodega registra que pidió el repuesto al proveedor o que ya llegó.
+router.post('/ordenes/:id/repuestos/:uid/pedido', autorizarPermiso(P_BODEGA), async (req, res) => {
+  try {
+    const id = idParam(req);
+    const empresaId = req.empresa.id;
+    const uid = String(req.params.uid || '');
+    const estado = String(req.body?.estado || '');
+    if (!['PEDIDO', 'RECIBIDO'].includes(estado)) throw new eq.ErrorEquipos('Estado de pedido no válido');
+    const nota = texto(req.body?.nota, 300);
+    const { orden, item } = await prisma.$transaction(async (tx) => {
+      const o = await taller.cargarOrdenAbierta(tx, empresaId, id);
+      const items = Array.isArray(o.items) ? o.items : [];
+      const it = items.find((x) => x.uid === uid && x.tipo === 'REPUESTO');
+      if (!it) throw new eq.ErrorEquipos('Repuesto no encontrado en la orden', 404);
+      if (it.bodega) throw new eq.ErrorEquipos('Ese repuesto ya fue entregado por bodega');
+      const pedido = { ...(it.pedido || {}), estado, [estado === 'PEDIDO' ? 'pedidoEn' : 'recibidoEn']: new Date().toISOString(), usuarioId: req.usuario.id, ...(nota ? { nota } : {}) };
+      await taller.guardarItemsSiNoCambio(tx, o, items.map((x) => (x.uid === uid ? { ...x, pedido } : x)));
+      await eq.registrarEvento(tx, {
+        empresaId, equipoId: o.equipoId, tipo: estado === 'PEDIDO' ? 'REPUESTO_PEDIDO' : 'REPUESTO_RECIBIDO', usuarioId: req.usuario.id,
+        documentoTipo: 'ORDEN_SERVICIO', documentoId: id, detalle: { numero: o.numero, repuesto: it.descripcion, cantidad: it.cantidad, nota },
+      });
+      return { orden: o, item: it };
+    });
+    if (estado === 'RECIBIDO') {
+      // Llegó: avisa al técnico y a recepción (para confirmar precio al cliente si estaba por cotizar).
+      await notificarSeguro(async () => {
+        const recepcion = await destinatariosConPermiso(prisma, empresaId, ['servicio.recepcion'], { excluir: [req.usuario.id] });
+        const usuarios = [...new Set([orden.tecnicoId, ...recepcion].filter((u) => u && u !== req.usuario.id))];
+        return notificar(prisma, {
+          empresaId, usuarios, tipo: 'REPUESTO_RECIBIDO', enlace: `/servicio-tecnico/${id}`, clave: `REP-${id}-${uid}-RECIBIDO`,
+          titulo: `Llegó el repuesto — orden N.° ${orden.numero}`,
+          mensaje: `${cant(item.cantidad)} × ${item.descripcion}${item.porCotizar ? ' · tenía el precio por confirmar: avise al cliente' : ''}`,
+        });
+      });
+    }
+    res.json({ success: true, mensaje: estado === 'PEDIDO' ? 'Repuesto marcado como pedido' : 'Repuesto marcado como recibido' });
+  } catch (error) {
+    responderError(res, error, 'POST /servicio-tecnico/ordenes/:id/repuestos/:uid/pedido:');
+  }
+});
+
 router.get('/ordenes/:id', autorizarPermiso(P_VER), async (req, res) => {
   try {
     const id = idParam(req);
@@ -258,6 +375,7 @@ router.get('/ordenes/:id', autorizarPermiso(P_VER), async (req, res) => {
         factura,
         notaVenta,
         anticipos: anticipos.resumenAnticipos(listaAnticipos),
+        abastecimiento: await taller.abastecimientoRepuestos(prisma, empresaId, orden.items),
         terminosRecepcion: req.configuracionSistema?.equiposOpciones?.terminosRecepcion || '',
         consultaPublica: opciones.consultaPublicaHabilitada !== false,
         mesesMantenimiento: opciones.mesesMantenimientoPreventivo ?? 6,
@@ -314,6 +432,13 @@ router.post('/ordenes', autorizarPermiso(P_RECEPCION), async (req, res) => {
       presupuesto = eq.redondear(body.presupuesto);
       if (!(presupuesto >= 0)) throw new eq.ErrorEquipos('Valor estimado no válido');
     }
+    // Servicio y repuestos ya cotizados al recibir (2026-12-20): muchas veces
+    // el cliente deja el equipo sabiendo el costo. Si lo aceptó, la orden
+    // queda con el presupuesto aprobado; los repuestos "por cotizar" se
+    // confirman después.
+    const itemsRecepcion = Array.isArray(body.items) && body.items.length ? taller.normalizarItemsOrden(body.items, []) : [];
+    const valorAceptado = body.valorAceptado === true && itemsRecepcion.length > 0;
+    let avisosRepuestos = [];
     // Anticipo cobrado al recibir el equipo (opcional, 2026-12-20).
     const anticipoBody = body.anticipo && Number(body.anticipo.monto) > 0 ? body.anticipo : null;
     if (anticipoBody && !tienePermiso(req.usuario.rol, 'servicio.recepcion', req.usuario.permisosExtra)) {
@@ -350,6 +475,16 @@ router.post('/ordenes', autorizarPermiso(P_RECEPCION), async (req, res) => {
       });
       if (abierta) throw new eq.ErrorEquipos(`El equipo ya tiene abierta la orden N.° ${abierta.numero}`, 409);
 
+      let items = [];
+      if (itemsRecepcion.length) {
+        const ab = await taller.abastecimientoRepuestos(tx, empresaId, itemsRecepcion);
+        const marcado = taller.marcarPedidos(itemsRecepcion, ab, { usuarioId: req.usuario.id });
+        items = marcado.items;
+        avisosRepuestos = marcado.avisos;
+      }
+      const totalItems = items.length ? taller.totalesOrden(items).total : null;
+      const hayPorCotizar = items.some((it) => it.porCotizar);
+
       const ultima = await tx.ordenes_servicio.findFirst({ where: { empresaId }, orderBy: { numero: 'desc' }, select: { numero: true } });
       const numero = (ultima?.numero || 0) + 1;
       const garantia = eq.estadoGarantia(equipo);
@@ -372,10 +507,11 @@ router.post('/ordenes', autorizarPermiso(P_RECEPCION), async (req, res) => {
           tecnicoId: parseInt(body.tecnicoId, 10) || null,
           recibidoPorId: req.usuario.id,
           recibidoEn,
-          presupuesto,
+          presupuesto: presupuesto ?? totalItems,
+          ...(valorAceptado && !hayPorCotizar ? { aprobado: true, aprobadoPor: 'Cliente, al dejar el equipo', fechaAprobacion: new Date() } : {}),
           garantiaServicioDias: opciones.garantiaServicioDias ?? null,
           codigoConsulta: eq.generarCodigoConsulta(),
-          items: [],
+          items,
         },
       });
       await tx.equipos.update({ where: { id: equipo.id }, data: { estado: 'EN_TALLER' } });
@@ -394,6 +530,7 @@ router.post('/ordenes', autorizarPermiso(P_RECEPCION), async (req, res) => {
     let orden;
     for (let intento = 0; ; intento++) {
       try {
+        avisosRepuestos = [];
         orden = await crear();
         break;
       } catch (e) {
@@ -401,6 +538,11 @@ router.post('/ordenes', autorizarPermiso(P_RECEPCION), async (req, res) => {
         throw e;
       }
     }
+    await notificarSeguro(async () => {
+      const tecnico = orden.tecnicoId ? await prisma.usuarios.findFirst({ where: { id: orden.tecnicoId }, select: { nombre: true } }) : null;
+      await avisarRepuestos(prisma, { empresaId, orden, avisos: avisosRepuestos, actorId: req.usuario.id, tecnicoNombre: tecnico?.nombre });
+      await avisarTecnicoAsignado(prisma, { empresaId, orden, tecnicoId: orden.tecnicoId, actorId: req.usuario.id });
+    });
     res.status(201).json({ success: true, data: publicarOrden(orden), mensaje: `Orden N.° ${orden.numero} registrada` });
   } catch (error) {
     responderError(res, error, 'POST /servicio-tecnico/ordenes:');
@@ -439,7 +581,15 @@ router.put('/ordenes/:id', autorizarPermiso(P_EDITAR), async (req, res) => {
       data.garantiaServicioDias = body.garantiaServicioDias === '' || body.garantiaServicioDias === null
         ? null : Math.min(730, Math.max(0, parseInt(body.garantiaServicioDias, 10) || 0));
     }
-    if (body.items !== undefined) data.items = taller.normalizarItemsOrden(body.items, actual.items);
+    let avisosRepuestos = [];
+    if (body.items !== undefined) {
+      data.items = taller.normalizarItemsOrden(body.items, actual.items);
+      // Repuestos sin stock o no registrados quedan SOLICITADOS a bodega.
+      const ab = await taller.abastecimientoRepuestos(prisma, empresaId, data.items);
+      const marcado = taller.marcarPedidos(data.items, ab, { usuarioId: req.usuario.id });
+      data.items = marcado.items;
+      avisosRepuestos = marcado.avisos;
+    }
     if (body.claveDesbloqueo !== undefined) {
       const c = String(body.claveDesbloqueo || '').trim().slice(0, 100);
       data.claveDesbloqueo = c ? cifrar(c) : null;
@@ -458,6 +608,13 @@ router.put('/ordenes/:id', autorizarPermiso(P_EDITAR), async (req, res) => {
         });
       }
       return o;
+    });
+    await notificarSeguro(async () => {
+      const tecnico = orden.tecnicoId ? await prisma.usuarios.findFirst({ where: { id: orden.tecnicoId }, select: { nombre: true } }) : null;
+      await avisarRepuestos(prisma, { empresaId, orden, avisos: avisosRepuestos, actorId: req.usuario.id, tecnicoNombre: tecnico?.nombre });
+      if (data.tecnicoId && data.tecnicoId !== actual.tecnicoId) {
+        await avisarTecnicoAsignado(prisma, { empresaId, orden, tecnicoId: data.tecnicoId, actorId: req.usuario.id });
+      }
     });
     res.json({ success: true, data: publicarOrden(orden), mensaje: 'Orden actualizada' });
   } catch (error) {

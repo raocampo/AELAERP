@@ -111,3 +111,24 @@ describe('formato de la orden impresa (2026-12-20)', () => {
     expect(formatoOrdenValido('toString')).toBe('A4_MEDIA');
   });
 });
+
+describe('presupuesto detallado (2026-12-20)', () => {
+  it('detalla ítems, IVA, anticipo y lo que está por confirmar', async () => {
+    const { textoPresupuesto, lineasPresupuesto } = await import('./equiposUtils');
+    const orden = {
+      numero: 5, diagnostico: 'Pantalla rota', anticipos: { saldo: 20 },
+      items: [
+        { tipo: 'MANO_OBRA', descripcion: 'Servicio', cantidad: 1, precioUnitario: 20, ivaPorcentaje: 15 },
+        { tipo: 'REPUESTO', descripcion: 'Pantalla', cantidad: 2, precioUnitario: 50, ivaPorcentaje: 15, porCotizar: true },
+      ],
+    };
+    const p = lineasPresupuesto(orden);
+    expect([p.subtotal, p.iva, p.total, p.saldo, p.hayPorCotizar]).toEqual([120, 18, 138, 118, true]);
+    const t = textoPresupuesto(orden);
+    expect(t).toContain('• Pantalla × 2: $100.00 (*)');
+    expect(t).toContain('TOTAL: $138.00');
+    expect(t).toContain('saldo a pagar: $118.00');
+    expect(t).toContain('Precio por confirmar');
+    expect(textoPresupuesto({ numero: 1, presupuesto: 30, items: [] })).toContain('Presupuesto: $30.00');
+  });
+});

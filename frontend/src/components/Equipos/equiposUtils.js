@@ -56,6 +56,8 @@ export const TIPOS_EVENTO = {
   ENTREGA: 'Entregado al cliente',
   ORDEN_ANULADA: 'Orden anulada',
   ANTICIPO: 'Anticipo recibido',
+  REPUESTO_PEDIDO: 'Repuesto pedido al proveedor',
+  REPUESTO_RECIBIDO: 'Repuesto recibido en bodega',
   ANTICIPO_DEVUELTO: 'Anticipo devuelto al cliente',
   CLAVE_CONSULTADA: 'Clave de desbloqueo consultada',
   CAMBIO_PROPIETARIO: 'Cambio de propietario',
@@ -246,7 +248,7 @@ function mensajeWhatsAppBase(orden, motivo, extra = '') {
     case 'hallazgo':
       return `${saludo} Al revisar ${ref} encontramos lo siguiente: ${detalle || '…'}. ¿Nos autoriza a continuar? Quedamos atentos.`;
     case 'presupuesto':
-      return `${saludo} Revisamos ${ref}. Diagnóstico: ${orden.diagnostico || '—'}. Presupuesto: ${dinero(orden.presupuesto ?? orden.totales?.total)}. ¿Nos autoriza la reparación?`;
+      return `${saludo} Revisamos ${ref}.\n\n${textoPresupuesto(orden)}\n\n¿Nos autoriza la reparación?`;
     case 'repuesto':
       return `${saludo} Para ${ref} estamos esperando un repuesto${detalle ? ` (${detalle})` : ''}. Le avisaremos apenas llegue.`;
     case 'listo':
@@ -256,6 +258,107 @@ function mensajeWhatsAppBase(orden, motivo, extra = '') {
     default:
       return `${saludo} Recibimos su equipo. Le avisaremos cuando tengamos el diagnóstico.\n\n${resumenOrdenIngreso(orden)}`;
   }
+}
+
+// ─── Presupuesto detallado (2026-12-20) ─────────────────────────────────────
+// Antes el WhatsApp de "presupuesto" llevaba solo el diagnóstico y un total.
+// Ahora detalla cada servicio y repuesto, el IVA, el total, lo que está por
+// confirmar y el anticipo ya recibido; y se puede imprimir o guardar en PDF.
+export const DIAS_VALIDEZ_PRESUPUESTO = 15;
+
+export function lineasPresupuesto(orden) {
+  const items = (Array.isArray(orden?.items) ? orden.items : []).filter((it) => Number(it.cantidad) > 0);
+  const lineas = items.map((it) => {
+    const base = (Number(it.cantidad) || 0) * (Number(it.precioUnitario) || 0);
+    return {
+      tipo: it.tipo === 'REPUESTO' ? 'Repuesto' : 'Servicio',
+      descripcion: it.descripcion,
+      cantidad: Number(it.cantidad) || 0,
+      precioUnitario: Number(it.precioUnitario) || 0,
+      ivaPorcentaje: Number(it.ivaPorcentaje) || 0,
+      total: Math.round(base * 100) / 100,
+      porCotizar: Boolean(it.porCotizar),
+    };
+  });
+  const subtotal = lineas.reduce((s, l) => s + l.total, 0);
+  const iva = lineas.reduce((s, l) => s + l.total * (l.ivaPorcentaje / 100), 0);
+  const r2 = (n) => Math.round(n * 100) / 100;
+  const total = lineas.length ? r2(subtotal + iva) : r2(Number(orden?.presupuesto) || 0);
+  const anticipo = r2(Number(orden?.anticipos?.saldo) || 0);
+  return {
+    lineas, subtotal: r2(subtotal), iva: r2(iva), total,
+    anticipo, saldo: r2(Math.max(0, total - anticipo)),
+    hayPorCotizar: lineas.some((l) => l.porCotizar),
+  };
+}
+
+export function textoPresupuesto(orden) {
+  const p = lineasPresupuesto(orden);
+  const partes = [];
+  if (orden.diagnostico) partes.push(`Diagnóstico: ${orden.diagnostico}`);
+  if (p.lineas.length) {
+    partes.push(`PRESUPUESTO (orden N.° ${orden.numero}):`);
+    for (const l of p.lineas) {
+      partes.push(`• ${l.descripcion}${l.cantidad !== 1 ? ` × ${l.cantidad}` : ''}: ${dinero(l.total)}${l.porCotizar ? ' (*)' : ''}`);
+    }
+    partes.push(`Subtotal ${dinero(p.subtotal)} · IVA ${dinero(p.iva)}`);
+    partes.push(`TOTAL: ${dinero(p.total)}`);
+  } else {
+    partes.push(`Presupuesto: ${dinero(p.total)}`);
+  }
+  if (p.anticipo > 0) partes.push(`Anticipo recibido: ${dinero(p.anticipo)} · saldo a pagar: ${dinero(p.saldo)}`);
+  if (p.hayPorCotizar) partes.push('(*) Precio por confirmar: le avisaremos el valor final del repuesto.');
+  partes.push(`Presupuesto válido por ${DIAS_VALIDEZ_PRESUPUESTO} días.`);
+  return partes.join('\n');
+}
+
+export function imprimirPresupuesto(orden) {
+  const emp = orden.empresa || {};
+  const cli = orden.cliente || {};
+  const p = lineasPresupuesto(orden);
+  const filas = p.lineas.map((l) => `<tr><td>${esc(l.tipo)}</td><td>${esc(l.descripcion)}${l.porCotizar ? ' <b>(*)</b>' : ''}</td><td class="n">${esc(String(l.cantidad))}</td><td class="n">${esc(dinero(l.precioUnitario))}</td><td class="n">${esc(String(l.ivaPorcentaje))}%</td><td class="n">${esc(dinero(l.total))}</td></tr>`).join('');
+  const emitido = new Date();
+  const vence = new Date(emitido.getTime() + DIAS_VALIDEZ_PRESUPUESTO * 86400000);
+  const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Presupuesto — orden ${esc(orden.numero)}</title>
+  <style>@page { size: A4 portrait; margin: 14mm; }
+    * { box-sizing: border-box; } body { font-family: Arial, sans-serif; font-size: 12px; color: #111; margin: 0; }
+    header { display: flex; justify-content: space-between; gap: 12px; border-bottom: 2px solid #1e3a8a; padding-bottom: 6px; }
+    h1 { font-size: 17px; margin: 0 0 3px; color: #1e3a8a; } header div { line-height: 1.35; }
+    .num { text-align: right; } .num strong { font-size: 18px; display: block; color: #b91c1c; }
+    h2 { font-size: 13px; margin: 14px 0 6px; color: #1e3a8a; }
+    table { width: 100%; border-collapse: collapse; } th, td { border: 1px solid #c7d2fe; padding: 4px 6px; text-align: left; vertical-align: top; }
+    th { background: #eef2ff; } td.n, th.n { text-align: right; white-space: nowrap; }
+    .datos th { width: 130px; } .totales { width: 46%; margin-left: auto; margin-top: 8px; } .totales td { font-weight: bold; }
+    .nota { margin-top: 10px; font-size: 11px; color: #333; } .firmas { display: flex; gap: 40px; margin-top: 48px; }
+    .firmas div { flex: 1; border-top: 1px solid #333; padding-top: 4px; text-align: center; }
+    @media screen { body { background: #e5e7eb; } .hoja { background: #fff; width: 210mm; min-height: 270mm; margin: 10px auto; padding: 14mm; box-shadow: 0 1px 4px rgba(0,0,0,.2); } }</style></head>
+  <body><div class="hoja">
+    <header>
+      ${encabezadoEmpresa(emp, orden.whatsappEmpresa)}
+      <div class="num"><div>PRESUPUESTO DE SERVICIO TÉCNICO</div><strong>Orden N.° ${esc(String(orden.numero).padStart(9, '0'))}</strong>
+        <div>Emitido: ${esc(fecha(emitido))} · válido hasta ${esc(fecha(vence))}</div></div>
+    </header>
+    <h2>Cliente y equipo</h2>
+    <table class="datos">
+      <tr><th>Cliente</th><td>${esc(cli.razonSocial || '')}</td><th>Cédula / RUC</th><td>${esc(cli.identificacion || '')}</td></tr>
+      <tr><th>Equipo</th><td>${esc(equipoMarcaModelo(orden.equipo || {}))}</td><th>Serie / IMEI</th><td>${esc(identificadoresTexto(orden.equipo || {}))}</td></tr>
+      <tr><th>Falla reportada</th><td colspan="3">${esc(orden.fallaReportada || '')}</td></tr>
+      ${orden.diagnostico ? `<tr><th>Diagnóstico</th><td colspan="3">${esc(orden.diagnostico)}</td></tr>` : ''}
+    </table>
+    <h2>Detalle</h2>
+    ${p.lineas.length ? `<table><thead><tr><th>Tipo</th><th>Descripción</th><th class="n">Cant.</th><th class="n">Precio</th><th class="n">IVA</th><th class="n">Total</th></tr></thead><tbody>${filas}</tbody></table>` : `<p>Valor estimado del servicio: <b>${esc(dinero(p.total))}</b></p>`}
+    <table class="totales">
+      ${p.lineas.length ? `<tr><td>Subtotal</td><td class="n">${esc(dinero(p.subtotal))}</td></tr><tr><td>IVA</td><td class="n">${esc(dinero(p.iva))}</td></tr>` : ''}
+      <tr><td>TOTAL</td><td class="n">${esc(dinero(p.total))}</td></tr>
+      ${p.anticipo > 0 ? `<tr><td>Anticipo recibido</td><td class="n">− ${esc(dinero(p.anticipo))}</td></tr><tr><td>Saldo a pagar al retirar</td><td class="n">${esc(dinero(p.saldo))}</td></tr>` : ''}
+    </table>
+    <div class="nota">
+      ${p.hayPorCotizar ? '<p><b>(*) Precio por confirmar:</b> el valor final de ese repuesto se le comunicará antes de instalarlo.</p>' : ''}
+      <p>Presupuesto válido por ${DIAS_VALIDEZ_PRESUPUESTO} días. Los valores incluyen el IVA indicado.${orden.garantiaServicioDias ? ` Garantía del servicio: ${esc(String(orden.garantiaServicioDias))} días desde la entrega.` : ''}</p>
+    </div>
+    <div class="firmas"><div>Acepto el presupuesto — ${esc(cli.razonSocial || 'Cliente')}</div><div>${esc(emp.nombreComercial || emp.razonSocial || '')}</div></div>
+  </div><script>window.onload = () => { window.print(); };</script></body></html>`;
+  return abrirImpresion(html);
 }
 
 // Recordatorio de mantenimiento preventivo (fase 5).
