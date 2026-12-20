@@ -120,6 +120,48 @@ test('orden de servicio con ítems cotizados, avisos a bodega y página pública
   assert.ok(pub.j.data.pasos.length > 0);
 });
 
+test('presupuesto: no se envía vacío; el cliente lo aprueba o rechaza desde el enlace', async () => {
+  const { cliente, bodega } = ctx;
+  // Orden sin ítems ni valor: no puede pasar a "espera aprobación".
+  let r = await call(T, 'POST', '/servicio-tecnico/ordenes', {
+    clienteId: cliente.id, fallaReportada: 'Pantalla', tecnicoId: bodega.id,
+    equipo: { marca: 'Lenovo', modelo: 'IdeaPad 3', identificadores: { serie: 'CI-0002' } },
+  });
+  assert.equal(r.s, 201, JSON.stringify(r.j));
+  const vacia = r.j.data;
+  await call(T, 'POST', `/servicio-tecnico/ordenes/${vacia.id}/estado`, { estado: 'EN_DIAGNOSTICO' });
+  r = await call(T, 'POST', `/servicio-tecnico/ordenes/${vacia.id}/estado`, { estado: 'ESPERA_APROBACION' });
+  assert.equal(r.s, 400);
+  assert.match(r.j.mensaje, /Agregue el servicio/);
+
+  // Con ítems sí; el cliente rechaza con comentario.
+  r = await call(T, 'PUT', `/servicio-tecnico/ordenes/${vacia.id}`, { items: [{ tipo: 'MANO_OBRA', descripcion: 'Revisión', cantidad: 1, precioUnitario: 15, ivaPorcentaje: 15 }] });
+  assert.equal(r.s, 200, JSON.stringify(r.j));
+  r = await call(T, 'POST', `/servicio-tecnico/ordenes/${vacia.id}/estado`, { estado: 'ESPERA_APROBACION' });
+  assert.equal(r.s, 200, JSON.stringify(r.j));
+  r = await call(null, 'POST', `/consulta-orden/${vacia.codigoConsulta}/respuesta`, { aprobado: false, comentario: 'Muy caro' });
+  assert.equal(r.s, 200, JSON.stringify(r.j));
+  let o = await prisma.ordenes_servicio.findUnique({ where: { id: vacia.id } });
+  assert.equal(o.estado, 'NO_REPARADO');
+  assert.equal(o.aprobado, false);
+
+  // La orden del primer test (en espera de aprobación) se aprueba desde el enlace.
+  const pub = await call(null, 'GET', `/consulta-orden/${ctx.orden.codigoConsulta}`);
+  assert.equal(pub.j.data.orden.presupuestoDetalle.puedeResponder, true);
+  r = await call(null, 'POST', `/consulta-orden/${ctx.orden.codigoConsulta}/respuesta`, { aprobado: true });
+  assert.equal(r.s, 200, JSON.stringify(r.j));
+  o = await prisma.ordenes_servicio.findUnique({ where: { id: ctx.orden.id } });
+  assert.equal(o.estado, 'EN_REPARACION');
+  assert.match(o.aprobadoPor, /desde el enlace/);
+  r = await call(null, 'POST', `/consulta-orden/${ctx.orden.codigoConsulta}/respuesta`, { aprobado: false });
+  assert.equal(r.s, 409, 'no se responde dos veces');
+  r = await call(TB, 'GET', '/notificaciones');
+  assert.ok(r.j.data.lista.some((n) => n.tipo === 'PRESUPUESTO_APROBADO'), 'el técnico recibe el aviso');
+  const pub2 = await call(null, 'GET', `/consulta-orden/${ctx.orden.codigoConsulta}`);
+  assert.equal(pub2.j.data.orden.presupuestoDetalle.respuesta.aprobado, true);
+  assert.equal(pub2.j.data.orden.presupuestoDetalle.puedeResponder, false);
+});
+
 test('reportes de Equipos corren contra la BD', async () => {
   const r0 = await call(T, 'GET', '/equipos-reportes');
   assert.equal(r0.s, 200);

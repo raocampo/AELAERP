@@ -59,6 +59,83 @@ function BuscarCodigo() {
   );
 }
 
+// Presupuesto con su detalle y, mientras espera la respuesta, los botones
+// para aprobarlo o rechazarlo desde aquí (2026-12-20).
+function PresupuestoCliente({ p, estado, codigo, slug, onRespondido }) {
+  const [paso, setPaso] = useState(null); // null | 'aprobar' | 'rechazar'
+  const [comentario, setComentario] = useState('');
+  const [enviando, setEnviando] = useState(false);
+  const [aviso, setAviso] = useState('');
+  const responder = async (aprobado) => {
+    setEnviando(true);
+    setAviso('');
+    try {
+      const r = await axios.post(`${API_URL}/consulta-orden/${encodeURIComponent(codigo)}/respuesta`, { aprobado, comentario: comentario.trim() || undefined }, {
+        headers: slug ? { 'X-Tenant-Slug': slug } : {},
+      });
+      setAviso(r.data.mensaje || 'Respuesta registrada');
+      setPaso(null);
+      onRespondido();
+    } catch (e) {
+      setAviso(e.response?.data?.mensaje || 'No se pudo registrar su respuesta. Revise su conexión e intente de nuevo.');
+    } finally {
+      setEnviando(false);
+    }
+  };
+  const titulo = p.puedeResponder ? 'Presupuesto para su aprobación'
+    : p.respuesta?.aprobado === false ? 'Presupuesto no aprobado' : 'Presupuesto aprobado';
+  return (
+    <div className="eop-presupuesto">
+      <h2>{titulo}</h2>
+      <table>
+        <tbody>
+          {p.lineas.map((l, k) => (
+            <tr key={k}>
+              <td>{l.descripcion}{l.cantidad !== 1 ? ` × ${l.cantidad}` : ''}{l.porCotizar ? ' (*)' : ''}<div className="eop-tipo">{l.tipo}</div></td>
+              <td className="eop-n">{dinero(l.total)}</td>
+            </tr>
+          ))}
+          {p.subtotal !== null && <tr><td>Subtotal</td><td className="eop-n">{dinero(p.subtotal)}</td></tr>}
+          {p.iva !== null && <tr><td>IVA</td><td className="eop-n">{dinero(p.iva)}</td></tr>}
+          <tr className="eop-total"><td>{p.lineas.length ? 'Total' : 'Valor del presupuesto'}</td><td className="eop-n">{dinero(p.total)}</td></tr>
+        </tbody>
+      </table>
+      {p.lineas.some((l) => l.porCotizar) && <p className="eop-presupuesto-nota">(*) Precio por confirmar: le avisaremos el valor final.</p>}
+      {p.respuesta && !p.puedeResponder && (
+        <p className={`eop-respuesta ${p.respuesta.aprobado ? 'ok' : 'no'}`}>
+          {p.respuesta.aprobado ? '✅ Aprobado' : '❌ No aprobado'}{p.respuesta.fecha ? ` el ${fecha(p.respuesta.fecha, true)}` : ''}
+        </p>
+      )}
+      {aviso && <p className="eop-aviso-respuesta">{aviso}</p>}
+      {p.puedeResponder && estado === 'ESPERA_APROBACION' && !paso && (
+        <div className="eop-botones-respuesta">
+          <button type="button" className="eop-aprobar" onClick={() => setPaso('aprobar')}>✅ Aprobar presupuesto</button>
+          <button type="button" className="eop-rechazar" onClick={() => setPaso('rechazar')}>No deseo la reparación</button>
+        </div>
+      )}
+      {paso === 'aprobar' && (
+        <div className="eop-confirmar">
+          <p>¿Confirma que aprueba el presupuesto de <strong>{dinero(p.total)}</strong>? Continuaremos con la reparación.</p>
+          <div className="eop-botones-respuesta">
+            <button type="button" className="eop-aprobar" disabled={enviando} onClick={() => responder(true)}>{enviando ? 'Enviando…' : 'Sí, apruebo'}</button>
+            <button type="button" className="eop-rechazar" disabled={enviando} onClick={() => setPaso(null)}>Volver</button>
+          </div>
+        </div>
+      )}
+      {paso === 'rechazar' && (
+        <div className="eop-confirmar">
+          <p>Su equipo quedará listo para retirar sin reparar. Si desea, cuéntenos el motivo:</p>
+          <textarea rows={2} maxLength={500} value={comentario} onChange={(e) => setComentario(e.target.value)} placeholder="Opcional" />
+          <div className="eop-botones-respuesta">
+            <button type="button" className="eop-rechazar-confirmar" disabled={enviando} onClick={() => responder(false)}>{enviando ? 'Enviando…' : 'Confirmar: no deseo la reparación'}</button>
+            <button type="button" className="eop-rechazar" disabled={enviando} onClick={() => setPaso(null)}>Volver</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function EstadoOrdenPublica() {
   const { slug, codigo } = useParams();
   const [datos, setDatos] = useState(null);
@@ -139,24 +216,13 @@ export default function EstadoOrdenPublica() {
           <div className="eop-retiro">Presupuesto: <strong>{dinero(orden.presupuesto)}</strong></div>
         )}
         {orden.presupuestoDetalle && (
-          <div className="eop-presupuesto">
-            <h2>{orden.estado === 'ESPERA_APROBACION' ? 'Presupuesto para su aprobación' : 'Presupuesto aprobado'}</h2>
-            <table>
-              <tbody>
-                {orden.presupuestoDetalle.lineas.map((l, k) => (
-                  <tr key={k}>
-                    <td>{l.descripcion}{l.cantidad !== 1 ? ` × ${l.cantidad}` : ''}{l.porCotizar ? ' (*)' : ''}<div className="eop-tipo">{l.tipo}</div></td>
-                    <td className="eop-n">{dinero(l.total)}</td>
-                  </tr>
-                ))}
-                <tr><td>Subtotal</td><td className="eop-n">{dinero(orden.presupuestoDetalle.subtotal)}</td></tr>
-                <tr><td>IVA</td><td className="eop-n">{dinero(orden.presupuestoDetalle.iva)}</td></tr>
-                <tr className="eop-total"><td>Total</td><td className="eop-n">{dinero(orden.presupuestoDetalle.total)}</td></tr>
-              </tbody>
-            </table>
-            {orden.presupuestoDetalle.lineas.some((l) => l.porCotizar) && <p className="eop-nota">(*) Precio por confirmar: le avisaremos el valor final.</p>}
-            {orden.estado === 'ESPERA_APROBACION' && <p className="eop-nota">Comuníquese con nosotros para aprobar o rechazar la reparación.</p>}
-          </div>
+          <PresupuestoCliente
+            p={orden.presupuestoDetalle}
+            estado={orden.estado}
+            codigo={codigo}
+            slug={slug}
+            onRespondido={cargar}
+          />
         )}
         {orden.estado === 'ENTREGADO' && orden.garantiaHasta && (
           <div className="eop-retiro">Garantía del servicio hasta el <strong>{fecha(orden.garantiaHasta)}</strong> ({orden.garantiaServicioDias} días).</div>

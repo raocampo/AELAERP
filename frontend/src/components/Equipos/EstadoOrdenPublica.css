@@ -72,4 +72,18 @@
 .eop-presupuesto .eop-n { text-align: right; white-space: nowrap; padding-left: 8px; }
 .eop-presupuesto .eop-tipo { font-size: 11px; color: #64748b; }
 .eop-presupuesto .eop-total td { font-weight: bold; border-bottom: none; font-size: 15px; }
-.eop-nota { font-size: 12px; color: #475569; margin: 6px 0 0; }
+.eop-presupuesto-nota { font-size: 12px; color: #475569; margin: 6px 0 0; }
+.eop-botones-respuesta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.eop-pagina .eop-botones-respuesta button { flex: 1 1 160px; padding: 12px 14px; border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer; border: 1px solid transparent; }
+.eop-pagina .eop-botones-respuesta button.eop-aprobar { background: #16a34a; color: #fff; }
+.eop-pagina .eop-botones-respuesta button.eop-rechazar { background: #fff; color: #334155; border-color: #cbd5e1; }
+.eop-pagina .eop-botones-respuesta button.eop-rechazar-confirmar { background: #dc2626; color: #fff; }
+.eop-pagina .eop-botones-respuesta button:disabled { opacity: 0.6; cursor: default; }
+.eop-confirmar { margin-top: 10px; padding: 10px; border-radius: 10px; background: #fff; border: 1px solid #e2e8f0; }
+.eop-confirmar p { margin: 0 0 6px; font-size: 14px; }
+.eop-confirmar textarea { width: 100%; box-sizing: border-box; border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px; font: inherit; }
+.eop-respuesta { margin: 8px 0 0; font-weight: 600; }
+.eop-respuesta.ok { color: #15803d; }
+.eop-respuesta.no { color: #b91c1c; }
+.eop-aviso-respuesta { margin: 8px 0 0; padding: 8px 10px; border-radius: 8px; background: #ecfdf5; color: #065f46; font-size: 14px; }
+@media print { .eop-botones-respuesta, .eop-confirmar { display: none; } }

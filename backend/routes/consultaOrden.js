@@ -12,11 +12,15 @@
 //
 // No se exponen datos sensibles: la cédula y el IMEI/serie salen enmascarados,
 // nunca la clave de desbloqueo, el teléfono ni el correo del cliente.
-//   GET /:codigo   datos de la orden para mostrar e imprimir
+//   GET /:codigo             datos de la orden para mostrar e imprimir
+//   POST /:codigo/respuesta  el cliente aprueba o rechaza el presupuesto
+//                            (2026-12-20)
 const express = require('express');
 const prisma = require('../config/prisma');
 const taller = require('../utils/taller');
 const { normalizarOpcionesEquipos } = require('../utils/equiposOpciones');
+const eq = require('../utils/equipos');
+const { notificar, destinatariosConPermiso, notificarSeguro } = require('../utils/notificaciones');
 
 const router = express.Router();
 
@@ -51,7 +55,7 @@ function enmascarar(valor, visibles = 4) {
 const ESTADO_CLIENTE = {
   RECIBIDO: { titulo: 'Equipo recibido', texto: 'Su equipo está en el taller, en espera de revisión.' },
   EN_DIAGNOSTICO: { titulo: 'En revisión', texto: 'El técnico está revisando su equipo para dar el diagnóstico.' },
-  ESPERA_APROBACION: { titulo: 'Esperando su aprobación', texto: 'Ya tenemos el diagnóstico y el presupuesto. Comuníquese con nosotros para aprobar la reparación.' },
+  ESPERA_APROBACION: { titulo: 'Esperando su aprobación', texto: 'Ya tenemos el diagnóstico y el presupuesto. Revise el presupuesto aquí abajo y apruébelo o rechácelo desde esta misma página.' },
   EN_REPARACION: { titulo: 'En reparación', texto: 'Su equipo está siendo reparado.' },
   ESPERA_REPUESTO: { titulo: 'Esperando repuesto', texto: 'Estamos esperando un repuesto para continuar con la reparación.' },
   LISTO: { titulo: '¡Listo para retirar!', texto: 'Su equipo está listo. Puede pasar a retirarlo con esta orden.' },
@@ -104,7 +108,7 @@ router.get('/:codigo', limite, async (req, res) => {
       where: { codigoConsulta: codigo },
       select: {
         id: true, empresaId: true, equipoId: true, numero: true, tipo: true, estado: true, fallaReportada: true, diagnostico: true,
-        accesoriosRecibidos: true, estadoFisico: true, presupuesto: true, aprobado: true, items: true,
+        accesoriosRecibidos: true, estadoFisico: true, presupuesto: true, aprobado: true, fechaAprobacion: true, items: true,
         recibidoEn: true, createdAt: true, fechaPromesa: true, listoEn: true, entregadoEn: true, garantiaServicioDias: true,
         tecnicoId: true, recibidoPorId: true,
         cliente: { select: { razonSocial: true, identificacion: true } },
@@ -156,8 +160,9 @@ router.get('/:codigo', limite, async (req, res) => {
     const puedeRetirar = ['LISTO', 'NO_REPARADO'].includes(orden.estado);
     // Presupuesto detallado (2026-12-20): mientras espera la respuesta del
     // cliente o ya aprobado, el cliente ve cada servicio y repuesto.
-    const verPresupuesto = items.length > 0 && !['ANULADA', 'ENTREGADO'].includes(orden.estado)
-      && (orden.estado === 'ESPERA_APROBACION' || orden.aprobado === true);
+    const valorPresupuesto = taller.valorPresupuesto(orden);
+    const verPresupuesto = valorPresupuesto > 0 && !['ANULADA', 'ENTREGADO'].includes(orden.estado)
+      && (orden.estado === 'ESPERA_APROBACION' || orden.aprobado !== null);
     const presupuestoDetalle = verPresupuesto ? {
       lineas: items.filter((it) => Number(it.cantidad) > 0).map((it) => ({
         tipo: it.tipo === 'REPUESTO' ? 'Repuesto' : 'Servicio',
@@ -166,9 +171,12 @@ router.get('/:codigo', limite, async (req, res) => {
         total: Math.round(Number(it.cantidad) * Number(it.precioUnitario) * 100) / 100,
         porCotizar: Boolean(it.porCotizar),
       })),
-      subtotal: totales.subtotal ?? null,
-      iva: totales.iva ?? null,
-      total: totales.total,
+      subtotal: items.length ? totales.subtotal : null,
+      iva: items.length ? totales.iva : null,
+      total: valorPresupuesto,
+      // El cliente responde desde aquí mientras la orden espera su aprobación.
+      puedeResponder: orden.estado === 'ESPERA_APROBACION',
+      respuesta: orden.aprobado === null || orden.aprobado === undefined ? null : { aprobado: orden.aprobado, fecha: orden.fechaAprobacion },
     } : null;
     const garantiaHasta = orden.entregadoEn && orden.garantiaServicioDias
       ? new Date(new Date(orden.entregadoEn).getTime() + orden.garantiaServicioDias * 86400000)
@@ -233,6 +241,76 @@ router.get('/:codigo', limite, async (req, res) => {
   } catch (error) {
     console.error('GET /consulta-orden/:codigo:', error);
     res.status(500).json({ success: false, mensaje: 'No se pudo consultar la orden. Intente más tarde.' });
+  }
+});
+
+// POST /api/consulta-orden/:codigo/respuesta { aprobado: true|false, comentario? }
+// El cliente aprueba o rechaza el presupuesto desde el enlace de su orden.
+// La credencial es el mismo código de consulta; límite por IP más estricto.
+const intentosRespuesta = new Map();
+function limiteRespuesta(req, res, next) {
+  const ip = req.ip || req.socket?.remoteAddress || 'desconocida';
+  const t = Date.now();
+  const r = intentosRespuesta.get(ip);
+  if (!r || t > r.hasta) {
+    intentosRespuesta.set(ip, { n: 1, hasta: t + VENTANA_MS });
+    if (intentosRespuesta.size > 5000) for (const [k, v] of intentosRespuesta) if (t > v.hasta) intentosRespuesta.delete(k);
+    return next();
+  }
+  r.n += 1;
+  if (r.n > 10) return res.status(429).json({ success: false, mensaje: 'Demasiados intentos seguidos. Espere unos minutos.' });
+  return next();
+}
+
+router.post('/:codigo/respuesta', limiteRespuesta, async (req, res) => {
+  try {
+    const codigo = String(req.params.codigo || '').trim().toUpperCase();
+    if (!CODIGO_VALIDO.test(codigo)) return res.status(404).json({ success: false, mensaje: 'No encontramos una orden con ese código.' });
+    if (typeof req.body?.aprobado !== 'boolean') return res.status(400).json({ success: false, mensaje: 'Indique si aprueba o rechaza el presupuesto.' });
+    const aprobado = req.body.aprobado;
+    const comentario = String(req.body?.comentario || '').trim().slice(0, 500) || null;
+    const db = req.prisma || prisma;
+    const base = await db.ordenes_servicio.findUnique({
+      where: { codigoConsulta: codigo },
+      select: { id: true, empresaId: true, numero: true, estado: true, tecnicoId: true, items: true, presupuesto: true, cliente: { select: { razonSocial: true } } },
+    });
+    if (!base) return res.status(404).json({ success: false, mensaje: 'No encontramos una orden con ese código.' });
+    const config = await db.configuracion_sistema.findFirst({ where: { empresaId: base.empresaId }, select: { equiposHabilitado: true, equiposOpciones: true } });
+    const opciones = normalizarOpcionesEquipos(config?.equiposOpciones);
+    if (!config?.equiposHabilitado || opciones.consultaPublicaHabilitada === false) {
+      return res.status(404).json({ success: false, mensaje: 'La consulta en línea no está disponible para este negocio.' });
+    }
+    if (base.estado !== 'ESPERA_APROBACION') return res.status(409).json({ success: false, mensaje: 'Este presupuesto ya fue respondido o la orden cambió. Actualice la página.' });
+    if (!(taller.valorPresupuesto(base) > 0)) return res.status(409).json({ success: false, mensaje: 'Aún no hay un presupuesto para aprobar.' });
+
+    const nombre = base.cliente?.razonSocial || 'El cliente';
+    const aprobadoPor = `${nombre} (desde el enlace de la orden)`.slice(0, 150);
+    await db.$transaction((tx) => taller.responderPresupuesto(tx, {
+      empresaId: base.empresaId, ordenId: base.id, aprobado, aprobadoPor, origen: 'ENLACE', comentario,
+      estadosPermitidos: ['ESPERA_APROBACION'],
+    }));
+
+    // Aviso al técnico y a recepción.
+    await notificarSeguro(async () => {
+      const recepcion = await destinatariosConPermiso(db, base.empresaId, ['servicio.recepcion']);
+      return notificar(db, {
+        empresaId: base.empresaId,
+        usuarios: [base.tecnicoId, ...recepcion].filter(Boolean),
+        tipo: aprobado ? 'PRESUPUESTO_APROBADO' : 'PRESUPUESTO_RECHAZADO',
+        enlace: `/servicio-tecnico/${base.id}`,
+        clave: `PRES-${base.id}-${Date.now()}`,
+        titulo: `${aprobado ? '✅ Presupuesto aprobado' : '❌ Presupuesto rechazado'} — orden N.° ${base.numero}`,
+        mensaje: `${nombre} respondió desde el enlace de la orden${comentario ? `: «${comentario}»` : ''}${aprobado ? '. Puede continuar con la reparación.' : '. El equipo queda listo para retirar sin reparar.'}`,
+      });
+    });
+    res.json({
+      success: true,
+      mensaje: aprobado ? '¡Gracias! Aprobó el presupuesto: continuaremos con la reparación.' : 'Registramos que no desea la reparación. Puede retirar su equipo.',
+    });
+  } catch (error) {
+    if (error instanceof eq.ErrorEquipos) return res.status(error.status).json({ success: false, mensaje: error.message });
+    console.error('POST /consulta-orden/:codigo/respuesta:', error);
+    res.status(500).json({ success: false, mensaje: 'No se pudo registrar su respuesta. Intente más tarde.' });
   }
 });
 

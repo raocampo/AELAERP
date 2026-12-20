@@ -635,6 +635,11 @@ router.post('/ordenes/:id/estado', autorizarPermiso(P_EDITAR), async (req, res) 
       if (!eq.transicionPermitida(actual.estado, nuevo)) {
         throw new eq.ErrorEquipos(`No se puede pasar de ${actual.estado} a ${nuevo || '(vacío)'}`);
       }
+      // No se "envía presupuesto" sin presupuesto (2026-12-20): el cliente
+      // recibía solo un mensaje sin valores.
+      if (nuevo === 'ESPERA_APROBACION' && !(taller.valorPresupuesto(actual) > 0)) {
+        throw new eq.ErrorEquipos('Agregue el servicio y los repuestos con sus precios (o un valor de presupuesto) y guarde, antes de enviar el presupuesto al cliente');
+      }
       const data = { estado: nuevo };
       if (nuevo === 'LISTO' || nuevo === 'NO_REPARADO') data.listoEn = new Date();
       else data.listoEn = null;
@@ -667,19 +672,9 @@ router.post('/ordenes/:id/aprobacion', autorizarPermiso(P_EDITAR), async (req, r
       if (!['ESPERA_APROBACION', 'EN_DIAGNOSTICO', 'RECIBIDO'].includes(actual.estado)) {
         throw new eq.ErrorEquipos('La orden no está esperando aprobación');
       }
-      const data = {
-        aprobado,
-        aprobadoPor,
-        fechaAprobacion: new Date(),
-        estado: aprobado ? 'EN_REPARACION' : 'NO_REPARADO',
-        listoEn: aprobado ? null : new Date(),
-      };
-      if (req.body?.presupuesto !== undefined && req.body.presupuesto !== '') data.presupuesto = eq.redondear(req.body.presupuesto);
-      const o = await tx.ordenes_servicio.update({ where: { id }, data, include: INCLUDE_ORDEN });
-      await eq.registrarEvento(tx, {
-        empresaId, equipoId: actual.equipoId, tipo: aprobado ? 'PRESUPUESTO_APROBADO' : 'PRESUPUESTO_RECHAZADO',
-        usuarioId: req.usuario.id, documentoTipo: 'ORDEN_SERVICIO', documentoId: id,
-        detalle: { numero: actual.numero, aprobadoPor, presupuesto: o.presupuesto },
+      const { orden: o } = await taller.responderPresupuesto(tx, {
+        empresaId, ordenId: id, aprobado, aprobadoPor, usuarioId: req.usuario.id,
+        presupuesto: req.body?.presupuesto, include: INCLUDE_ORDEN,
       });
       return o;
     });

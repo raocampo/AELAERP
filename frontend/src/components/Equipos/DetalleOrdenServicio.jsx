@@ -171,7 +171,10 @@ export default function DetalleOrdenServicio() {
     try {
       await api.post(`/servicio-tecnico/ordenes/${id}/estado`, { estado });
       toast.success(ESTADOS_ORDEN[estado]?.label || 'Estado actualizado');
-      cargar();
+      await cargar();
+      // "Enviar presupuesto" abre el presupuesto para enviarlo de verdad
+      // (WhatsApp con el detalle y el enlace para aprobar, o PDF).
+      if (estado === 'ESPERA_APROBACION') setModal('presupuesto');
     } catch (e) {
       toast.error(e.response?.data?.mensaje || 'No se pudo cambiar el estado');
     }
@@ -598,6 +601,9 @@ export default function DetalleOrdenServicio() {
                 {e.tipo === 'WHATSAPP' && e.detalle?.mensaje && <div className="eqp-muted">«{e.detalle.mensaje}»</div>}
                 {['REPUESTO_ENTREGADO', 'REPUESTO_DEVUELTO'].includes(e.tipo) && e.detalle?.repuesto && (
                   <div className="eqp-muted">{e.detalle.cantidad} × {e.detalle.repuesto}{e.detalle.tecnico ? ` → ${e.detalle.tecnico}` : ''}</div>
+                )}
+                {['PRESUPUESTO_APROBADO', 'PRESUPUESTO_RECHAZADO'].includes(e.tipo) && e.detalle?.aprobadoPor && (
+                  <div className="eqp-muted">{e.detalle.aprobadoPor}{e.detalle.total ? ` · ${dinero(e.detalle.total)}` : ''}{e.detalle.comentario ? ` · «${e.detalle.comentario}»` : ''}</div>
                 )}
                 {e.detalle?.hacia && <div className="eqp-muted">{ESTADOS_ORDEN[e.detalle.desde]?.label || e.detalle.desde} → {ESTADOS_ORDEN[e.detalle.hacia]?.label || e.detalle.hacia}</div>}
               </li>

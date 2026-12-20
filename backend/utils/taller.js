@@ -400,7 +400,55 @@ function marcarPedidos(items, abastecimiento, { usuarioId = null, ahora = new Da
   return { items: nuevos, avisos };
 }
 
+// ─── Presupuesto (2026-12-20) ────────────────────────────────────────────────
+// Valor del presupuesto: el total de los ítems (servicio + repuestos con IVA)
+// o, si no hay ítems, el valor estimado escrito a mano.
+function valorPresupuesto(orden) {
+  const items = Array.isArray(orden?.items) ? orden.items : [];
+  const total = items.length ? totalesOrden(items).total : 0;
+  if (total > 0) return total;
+  return orden?.presupuesto !== null && orden?.presupuesto !== undefined ? redondear(orden.presupuesto) : 0;
+}
+
+/**
+ * Registra la respuesta del cliente al presupuesto: aprobado → en
+ * reparación; rechazado → no reparado (listo para retirar). Lo usan el
+ * taller (respuesta por llamada, WhatsApp, en persona) y la página pública
+ * de la orden (el cliente responde desde el enlace).
+ * Condicional sobre el estado: dos respuestas a la vez no se pisan.
+ */
+async function responderPresupuesto(tx, {
+  empresaId, ordenId, aprobado, aprobadoPor, usuarioId = null, presupuesto, origen = 'TALLER', comentario = null,
+  estadosPermitidos = ['ESPERA_APROBACION', 'EN_DIAGNOSTICO', 'RECIBIDO'], include,
+}) {
+  const actual = await tx.ordenes_servicio.findFirst({ where: { id: ordenId, empresaId } });
+  if (!actual) throw new ErrorEquipos('Orden no encontrada', 404);
+  if (!estadosPermitidos.includes(actual.estado)) throw new ErrorEquipos('La orden no está esperando aprobación', 409);
+  const data = {
+    aprobado: Boolean(aprobado),
+    aprobadoPor: String(aprobadoPor || '').slice(0, 150),
+    fechaAprobacion: new Date(),
+    estado: aprobado ? 'EN_REPARACION' : 'NO_REPARADO',
+    listoEn: aprobado ? null : new Date(),
+  };
+  if (presupuesto !== undefined && presupuesto !== null && presupuesto !== '') data.presupuesto = redondear(presupuesto);
+  const r = await tx.ordenes_servicio.updateMany({ where: { id: ordenId, empresaId, estado: actual.estado }, data });
+  if (r.count !== 1) throw new ErrorEquipos('La orden cambió mientras tanto. Actualice e intente de nuevo.', 409);
+  const o = await tx.ordenes_servicio.findFirst({ where: { id: ordenId }, ...(include ? { include } : {}) });
+  await eq.registrarEvento(tx, {
+    empresaId, equipoId: actual.equipoId, tipo: aprobado ? 'PRESUPUESTO_APROBADO' : 'PRESUPUESTO_RECHAZADO',
+    usuarioId, documentoTipo: 'ORDEN_SERVICIO', documentoId: ordenId,
+    detalle: {
+      numero: actual.numero, aprobadoPor: data.aprobadoPor, presupuesto: o.presupuesto ?? null,
+      total: valorPresupuesto(o), origen, ...(comentario ? { comentario: String(comentario).slice(0, 500) } : {}),
+    },
+  });
+  return { orden: o, anterior: actual };
+}
+
 module.exports = {
+  valorPresupuesto,
+  responderPresupuesto,
   abastecimientoRepuestos,
   marcarPedidos,
   necesitaPedido,

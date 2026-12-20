@@ -232,9 +232,10 @@ function resumenOrdenIngreso(orden) {
 export function mensajeWhatsApp(orden, motivo, extra = '') {
   const texto = mensajeWhatsAppBase(orden, motivo, extra);
   if (!orden.urlConsulta || motivo === 'libre') return texto;
-  return motivo === 'recibido'
-    ? `${texto}\n\nVea el estado de su reparación y su orden (para imprimir) aquí:\n${orden.urlConsulta}`
-    : `${texto}\n\nEstado de su orden: ${orden.urlConsulta}`;
+  if (motivo === 'recibido') return `${texto}\n\nVea el estado de su reparación y su orden (para imprimir) aquí:\n${orden.urlConsulta}`;
+  // 2026-12-20: el cliente aprueba o rechaza el presupuesto en el enlace.
+  if (motivo === 'presupuesto') return `${texto}\n\nVea el detalle y apruébelo o recházelo aquí:\n${orden.urlConsulta}`;
+  return `${texto}\n\nEstado de su orden: ${orden.urlConsulta}`;
 }
 
 function mensajeWhatsAppBase(orden, motivo, extra = '') {
@@ -248,7 +249,7 @@ function mensajeWhatsAppBase(orden, motivo, extra = '') {
     case 'hallazgo':
       return `${saludo} Al revisar ${ref} encontramos lo siguiente: ${detalle || '…'}. ¿Nos autoriza a continuar? Quedamos atentos.`;
     case 'presupuesto':
-      return `${saludo} Revisamos ${ref}.\n\n${textoPresupuesto(orden)}\n\n¿Nos autoriza la reparación?`;
+      return `${saludo} Revisamos ${ref}.\n\n${textoPresupuesto(orden)}${orden.urlConsulta ? '' : '\n\n¿Nos autoriza la reparación?'}`;
     case 'repuesto':
       return `${saludo} Para ${ref} estamos esperando un repuesto${detalle ? ` (${detalle})` : ''}. Le avisaremos apenas llegue.`;
     case 'listo':
