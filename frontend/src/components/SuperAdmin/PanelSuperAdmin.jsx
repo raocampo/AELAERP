@@ -699,6 +699,7 @@ export default function PanelSuperAdmin() {
   const [filtroEstado, setFiltroEstado] = useState('');
   const [filtroPlan, setFiltroPlan]     = useState('');
   const [pagosPendientes, setPagosPendientes] = useState([]);
+  const [errores, setErrores] = useState([]);
 
   const [modalEditar, setModalEditar]   = useState(null);
   const [modalSus, setModalSus]         = useState(null);
@@ -749,14 +750,16 @@ export default function PanelSuperAdmin() {
     setCargando(true);
     setError('');
     try {
-      const [s, t, pp] = await Promise.all([
+      const [s, t, pp, errs] = await Promise.all([
         api.get('/stats'),
         api.get('/tenants'),
         api.get('/pagos-pendientes').catch(() => []),
+        api.get('/errores').catch(() => []),
       ]);
       setStats(s);
       setTenants(t);
       setPagosPendientes(Array.isArray(pp) ? pp : []);
+      setErrores(Array.isArray(errs) ? errs : []);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -1012,6 +1015,39 @@ export default function PanelSuperAdmin() {
             </table>
           </div>
         )}
+
+        {/* Errores 500 del servidor (2026-12-20, utils/monitorErrores.js) */}
+        <details className="sa-errores" open={errores.length > 0 && errores.length < 6}>
+          <summary>
+            <h3 style={{ display: 'inline' }}>⚠️ Errores del servidor ({errores.length})</h3>
+            <span className="sa-hint"> · desde el último reinicio del servidor; también llegan por correo a soporte</span>
+          </summary>
+          {errores.length === 0 ? (
+            <p className="sa-hint-block">Sin errores 500 registrados.</p>
+          ) : (
+            <table className="sa-table">
+              <thead>
+                <tr><th>Última vez</th><th>Veces</th><th>Ruta</th><th>Mensaje</th><th>Tenants</th></tr>
+              </thead>
+              <tbody>
+                {errores.map((e) => (
+                  <tr key={`${e.metodo}-${e.ruta}-${e.mensaje}`}>
+                    <td>{new Date(e.ultima).toLocaleString('es-EC')}</td>
+                    <td>{e.veces}</td>
+                    <td><code>{e.metodo} {e.ruta}</code></td>
+                    <td>
+                      {e.mensaje || <span className="sa-empty-val">—</span>}
+                      {e.ejemplo?.stack && (
+                        <details><summary className="sa-hint">Ver detalle</summary><pre className="sa-stack">{e.ejemplo.stack}</pre></details>
+                      )}
+                    </td>
+                    <td>{e.tenants?.length ? e.tenants.join(', ') : <span className="sa-empty-val">principal</span>}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </details>
 
         {/* Filtros */}
         <div className="sa-filters">
