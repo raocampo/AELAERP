@@ -334,7 +334,7 @@ const SECCIONES = [
         <h4>Impresora de red desde cualquier equipo: Agente de impresión</h4>
         <p>AELA funciona en internet y no puede llegar directamente a una impresora con IP del local (por ejemplo 192.168.1.100). Para eso está el <strong>Agente de impresión</strong>: un programa pequeño que se instala en <strong>un</strong> computador del local que quede encendido. Desde ese momento cualquier computador, tablet o celular —en la web o en la app— imprime en la impresora de red.</p>
         <ol>
-          <li>En <strong>Configuración → Impresión → Agente de impresión</strong> descarga <strong>aela-agente-impresion.exe</strong> y guárdalo en una carpeta fija. No hay que instalar Node.js ni nada más.</li>
+          <li>En <strong>Config Sistema → Impresión y kiosko</strong>, en «Impresora térmica» elige <strong>Red (IP fija)</strong> y escribe la IP de la impresora (o activa la impresora de cocina): aparece el recuadro <strong>Agente de impresión</strong>. Ahí descarga <strong>aela-agente-impresion.exe</strong> y guárdalo en una carpeta fija. No hay que instalar Node.js ni nada más.</li>
           <li>Pulsa <strong>"Generar clave del agente"</strong> y copia la clave.</li>
           <li>Abre el programa con doble clic, pega la clave y responde «S» para que arranque solo con Windows. Deja la ventana abierta (minimizada).</li>
           <li>Si Windows muestra «Windows protegió su PC»: <em>Más información → Ejecutar de todas formas</em> (el programa aún no tiene firma digital).</li>
@@ -808,6 +808,9 @@ const SECCIONES = [
 
         <h4>8. Reportes de equipos</h4>
         <p>En <em>Equipos y Servicio Técnico → Reportes de equipos</em>: unidades en stock por producto, condición y grado; antigüedad del stock; cuadre entre el stock del inventario y las unidades con IMEI/serie; margen por unidad vendida (precio de venta sin IVA menos el costo, que ya incluye el reacondicionamiento); garantías vigentes y por vencer; órdenes de servicio por estado y técnico con el tiempo promedio hasta «listo» y los equipos abandonados; y trade-ins del período. Todos se exportan a Excel y PDF.</p>
+
+        <h4>9. El taller en la app del celular</h4>
+        <p>La app tiene la pestaña <strong>Taller</strong> (con el módulo activo y permiso de servicio): el tablero de órdenes por estado y «Mis órdenes», la búsqueda por IMEI con la cámara, <strong>Recibir equipo</strong> y el detalle de cada orden. En el detalle se llama o se escribe por WhatsApp al cliente, se anota el diagnóstico y el presupuesto, se cambia el estado, se registra si el cliente aprobó y se <strong>toman fotos con la cámara</strong>. El técnico entra directo al taller. El cobro, la entrega, los anticipos y los repuestos con precio se hacen en la web o en el POS.</p>
 
         <h4>Roles</h4>
         <table className="ayuda-tabla">

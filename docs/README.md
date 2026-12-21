@@ -5,6 +5,7 @@ Este directorio concentra la documentacion funcional y tecnica principal del pro
 ## Indice
 
 - `pendientes-2026-12-21-sucursales-sin-conexion-agente-terminales.md`
+  - app móvil: pestaña «Taller» (tablero, detalle con fotos, estados, WhatsApp y aprobación, recepción de equipos); cobro y entrega siguen en la web/POS
   - agente de impresión como .exe de Windows (sin instalar Node, pide la clave, arranca con Windows), publicado por GitHub Actions en la versión agente-impresion
   - sucursales fase 2: caja diaria por caja física (cabecera X-Caja-Id, índices únicos parciales), tablero «Todas las cajas» con cierre de cualquier caja
   - terminales POS en la app: impresora interna Sunmi, lector Sunmi/Zebra (DataWedge), impresoras Bluetooth; PAX no (SDK propietario); APK de pruebas compilado por GitHub Actions: https://github.com/raocampo/AELAERP/releases/download/app-android/aela-app.apk (falta probar en Sunmi/Zebra reales)

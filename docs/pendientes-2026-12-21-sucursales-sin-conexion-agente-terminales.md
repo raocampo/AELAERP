@@ -29,7 +29,7 @@ Antes de empezar se quitó una importación sin usar y se anotó que el CI del 2
   - Prueba que `--version` coincida con la versión del script y que, sin clave, el programa termine con error.
   - Sube el `.exe` a la versión **`agente-impresion`** del repositorio.
   - Enlace fijo de descarga: `https://github.com/raocampo/AELAERP/releases/download/agente-impresion/aela-agente-impresion.exe`.
-- **Pantalla** Configuración → Impresión → Agente:
+- **Pantalla** Config Sistema → Impresión y kiosko → recuadro «Agente de impresión» (solo aparece si la impresora térmica está en modo **Red (IP fija)** o si la impresora de cocina está activa):
   - los pasos ahora son descargar el `.exe`, copiar la clave y abrirlo;
   - el botón copia **solo la clave**;
   - el comando con Node queda como alternativa para Mac o Linux.
@@ -249,3 +249,32 @@ La migración se aplicó dos veces sin avisos, y `prisma migrate diff` no muestr
   - En un celular que no es Sunmi, «Interna Sunmi» aparece como «No detectada», y es lo esperado.
 - **Falta probarlo en equipos reales:** una Sunmi (V2/V2s/T2), una Zebra (TC21/TC26/TC52) y una impresora Bluetooth ESC/POS de 58 mm.
 - Si DataWedge de algún modelo no acepta `PLUGIN_CONFIG` con varios plugins (versiones anteriores a la 6.9), hay que configurar el perfil a mano en la app DataWedge: perfil para el paquete `com.corpsimtelec.aela`, salida Intent con acción `com.corpsimtelec.aela.SCAN` en modo broadcast, y salida de teclado apagada.
+
+## 7. Taller (Equipos y Servicio Técnico) en la app móvil
+
+**Pedido:** en la captura de la app del celular no aparecía el módulo de equipos y servicio técnico. La app no lo tenía: solo existía en la web.
+
+**Qué se hizo (commit `4cfd787`):**
+- **Pestaña «Taller»** (`mobile/app/(tabs)/taller/`).
+  - Aparece si la empresa tiene el módulo Equipos, el taller está activo en Config Sistema y el usuario tiene permiso de servicio (recepción, técnico, entrega o equipos.gestionar).
+  - El rol **Técnico** entra directo al taller y no ve POS, Mesas, Inventario ni Facturas.
+- **Tablero** (`index.tsx`):
+  - filtro por estado con conteos (`/servicio-tecnico/resumen`) y «Mis órdenes» para el técnico;
+  - búsqueda por número, cliente, IMEI (también con la cámara) o modelo;
+  - botón «Recibir equipo» para quien tiene permiso de recepción.
+- **Detalle de la orden** (`[id].tsx`):
+  - llamar al cliente, o escribirle por WhatsApp con los mismos mensajes de la web (orden de ingreso, hallazgo, presupuesto, repuesto, listo, libre); el aviso queda en el historial;
+  - diagnóstico y presupuesto, y cambio de estado con las transiciones que da el servidor, con una nota opcional;
+  - respuesta del cliente al presupuesto (aprobó o rechazó, quién y por qué medio);
+  - fotos con la cámara o la galería: se reducen a 1600 px y se marcan como `CELULAR`; verlas y eliminarlas;
+  - clave de desbloqueo (solo el técnico) e historial.
+- **Recibir equipo** (`nueva.tsx`):
+  - cliente por nombre o cédula/RUC; si no existe, se consulta el SRI o se registra a mano. Se puede completar el teléfono para WhatsApp;
+  - equipo por IMEI/serie (cámara o teclado), o elegido de los equipos del cliente; si no está registrado se registra en el momento (tipo, marca, modelo, identificadores o «sin número de serie»);
+  - tipo de trabajo, falla (sugerencias por tipo de equipo), accesorios, estado físico, clave, plazo de entrega, técnico, prioridad y valor estimado.
+- **Se quedan en la web o el POS:** cobro y entrega (ahí se factura), anticipos, ítems con repuestos y precios, e impresión de la orden.
+- **Servidor:** `GET /servicio-tecnico/ordenes/:id` devuelve `urlConsulta` (la app no conoce el dominio de la web), y `POST /ordenes/:id/fotos` acepta `origen=CELULAR`.
+- **App:** permisos `equipos.*`, `servicio.*` y `tradein.aprobar`, y el rol Técnico en `mobile/utils/roles.ts`; nuevas dependencias `expo-image-picker` y `expo-image-manipulator`.
+- **Corrección:** la flecha «→» se veía como «ʼn» en el celular. En los textos de la app se cambió por «/» o «a».
+- **Verificación:** `tsc` sin errores y 445/445 pruebas del servidor. El APK se recompila solo con este push, en el mismo enlace.
+- **Falta probar en el celular:** recibir un equipo, tomar fotos, cambiar de estado y enviar el WhatsApp.
