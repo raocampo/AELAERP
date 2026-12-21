@@ -1201,7 +1201,7 @@ export default function ConfiguracionSistema() {
                   onChange={(e) => actualizar('sbuEcuador', e.target.value)}
                   style={{ maxWidth: '140px' }}
                   disabled={!caps.talentoHumanoHabilitado}
-                  placeholder="482.00"
+                  placeholder="500.00"
                 />
               </div>
               <small className="syscfg-hint">

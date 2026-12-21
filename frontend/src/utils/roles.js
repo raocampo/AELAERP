@@ -43,6 +43,8 @@ const PERMISSIONS = {
   'sri.configurar':     ['admin', 'contador'],
   'sistema.configurar': ['admin', 'contador'],
   'sucursales.gestionar': ['admin', 'contador'],
+  // Auditoría: consultar quién hizo qué y cuándo (2026-12-21).
+  'auditoria.ver':        ['admin', 'contador'],
 
   'facturacion.ver':    ['admin', 'supervisor', 'contador', 'asistente_contabilidad', 'facturador', 'secretaria', 'operador', 'cajero'],
   'facturacion.emitir': ['admin', 'supervisor', 'contador', 'asistente_contabilidad', 'facturador', 'secretaria', 'operador', 'cajero'],

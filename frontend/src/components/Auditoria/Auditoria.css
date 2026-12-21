@@ -1,0 +1,90 @@
+/* Auditoría (2026-12-21) */
+.aud-pagina { padding: 1.5rem; max-width: 1400px; margin: 0 auto; }
+.aud-cabecera { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 1.1rem; }
+.aud-cabecera h1 { margin: 0 0 .25rem; font-size: 1.5rem; color: #0f172a; }
+.aud-cabecera p { margin: 0; color: #64748b; font-size: .92rem; max-width: 720px; }
+
+.aud-filtros {
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)) auto; gap: .75rem; align-items: end;
+  background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: .9rem 1rem; margin-bottom: 1rem;
+}
+.aud-filtros label { min-width: 0; display: flex; flex-direction: column; gap: .3rem; font-size: .76rem; font-weight: 600; color: #475569; }
+.aud-filtros input, .aud-filtros select {
+  height: 36px; border: 1px solid #cbd5e1; border-radius: 8px; padding: 0 .6rem; font-size: .88rem; background: #fff; color: #0f172a; min-width: 0; width: 100%; box-sizing: border-box;
+}
+.aud-filtros input:focus, .aud-filtros select:focus { outline: 2px solid rgba(124, 58, 237, .35); border-color: #7c3aed; }
+.aud-limpiar { height: 36px; border: 0; background: none; color: #7c3aed; font-weight: 600; cursor: pointer; padding: 0 .4rem; }
+.aud-limpiar:hover { text-decoration: underline; }
+
+.aud-tabla-caja { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; overflow-x: auto; }
+.aud-tabla { width: 100%; border-collapse: collapse; font-size: .87rem; }
+.aud-tabla th {
+  text-align: left; font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; color: #64748b;
+  background: #f8fafc; padding: .65rem .8rem; border-bottom: 1px solid #e2e8f0; white-space: nowrap; position: sticky; top: 0;
+}
+.aud-tabla td { padding: .6rem .8rem; border-bottom: 1px solid #f1f5f9; vertical-align: top; color: #1e293b; }
+.aud-fila { cursor: pointer; }
+.aud-fila:hover td, .aud-fila.abierta td { background: #faf5ff; }
+.aud-fila:focus-visible { outline: 2px solid #7c3aed; outline-offset: -2px; }
+.aud-fila td small { display: block; color: #94a3b8; font-size: .75rem; }
+.aud-fecha { white-space: nowrap; font-variant-numeric: tabular-nums; color: #475569; }
+.aud-resumen { color: #475569; max-width: 420px; position: relative; padding-right: 1.6rem !important; }
+.aud-flecha { position: absolute; right: .6rem; top: .6rem; color: #94a3b8; }
+.aud-tenue { color: #cbd5e1; }
+.aud-vacio { text-align: center; color: #64748b; padding: 2.2rem 1rem !important; }
+
+.aud-chip { display: inline-block; font-size: .74rem; font-weight: 600; padding: .15rem .55rem; border-radius: 999px; white-space: nowrap; }
+.aud-crear { background: #dcfce7; color: #166534; }
+.aud-editar { background: #dbeafe; color: #1e40af; }
+.aud-borrar { background: #fee2e2; color: #991b1b; }
+.aud-acceso { background: #ede9fe; color: #5b21b6; }
+.aud-otro, .aud-neutro { background: #fef3c7; color: #92400e; }
+
+.aud-fila-detalle td { background: #fcfaff; padding: 0 !important; }
+.aud-detalle { padding: .9rem 1.2rem 1.1rem; display: grid; gap: .9rem; border-left: 3px solid #7c3aed; }
+.aud-meta { display: grid; grid-template-columns: max-content 1fr; gap: .3rem 1rem; margin: 0; font-size: .82rem; }
+.aud-meta dt { color: #64748b; font-weight: 600; }
+.aud-meta dd { margin: 0; color: #1e293b; word-break: break-word; }
+.aud-meta code { background: #f1f5f9; padding: .05rem .35rem; border-radius: 4px; font-size: .8rem; }
+.aud-ua { color: #64748b !important; font-size: .76rem; }
+.aud-cambios { border-collapse: collapse; font-size: .84rem; width: 100%; max-width: 820px; background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; }
+.aud-cambios th { background: #f8fafc; text-align: left; padding: .45rem .7rem; font-size: .72rem; text-transform: uppercase; color: #64748b; }
+.aud-cambios td { padding: .45rem .7rem; border-top: 1px solid #f1f5f9; word-break: break-word; }
+.aud-antes { color: #b91c1c; text-decoration: line-through; text-decoration-color: rgba(185, 28, 28, .35); }
+.aud-despues { color: #15803d; font-weight: 600; }
+.aud-nota { margin: 0; color: #64748b; font-size: .84rem; }
+.aud-cuerpo-titulo { font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; color: #64748b; font-weight: 700; margin-bottom: .35rem; }
+.aud-cuerpo dl { display: grid; grid-template-columns: max-content 1fr; gap: .25rem 1rem; margin: 0; font-size: .82rem; max-width: 900px; }
+.aud-cuerpo dt { color: #64748b; }
+.aud-cuerpo dd { margin: 0; word-break: break-word; }
+
+.aud-paginacion { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-top: .9rem; color: #64748b; font-size: .86rem; flex-wrap: wrap; }
+.aud-paginacion > div { display: flex; align-items: center; gap: .7rem; }
+
+@media (max-width: 1100px) {
+  .aud-filtros { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .aud-pagina { padding: 1rem .75rem; }
+  .aud-cabecera { flex-direction: column; }
+  .aud-filtros { grid-template-columns: 1fr 1fr; }
+  .aud-limpiar { grid-column: span 2; }
+  /* Tabla → tarjetas */
+  .aud-tabla-caja { background: none; border: 0; overflow: visible; }
+  .aud-tabla thead { display: none; }
+  .aud-tabla, .aud-tabla tbody, .aud-tabla tr, .aud-tabla td { display: block; width: 100%; box-sizing: border-box; }
+  .aud-fila { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; margin-bottom: .6rem; padding: .5rem 0; }
+  .aud-fila.abierta { border-radius: 12px 12px 0 0; margin-bottom: 0; }
+  .aud-tabla td { border: 0; padding: .2rem .9rem; display: grid; grid-template-columns: 5.5rem 1fr; gap: .5rem; }
+  .aud-tabla td::before { content: attr(data-label); color: #94a3b8; font-size: .74rem; font-weight: 600; padding-top: .1rem; }
+  .aud-fila:hover td, .aud-fila.abierta td { background: none; }
+  .aud-resumen { max-width: none; }
+  .aud-tabla td > .aud-chip { justify-self: start; }
+  .aud-flecha { top: .2rem; }
+  .aud-tabla td.aud-vacio, .aud-fila-detalle td { display: block; }
+  .aud-tabla td.aud-vacio::before, .aud-fila-detalle td::before { content: none; }
+  .aud-fila-detalle td { background: #fcfaff; border: 1px solid #e2e8f0; border-top: 0; border-radius: 0 0 12px 12px; margin-bottom: .6rem; }
+  .aud-detalle { padding: .8rem .9rem; }
+  .aud-meta { grid-template-columns: 1fr; }
+  .aud-cambios { font-size: .8rem; }
+}

@@ -415,6 +415,7 @@ router.put('/:id', permitirGestionarProductos, async (req, res) => {
       where: { id: parseInt(req.params.id, 10), empresaId: req.empresa.id },
     });
     if (!actual) return res.status(404).json({ error: 'Producto no encontrado' });
+    req.auditoria = { antes: actual, tabla: 'productos', registroId: actual.id };
     if (!validarCodigosNoCientificos(res, { codigoPrincipal, codigoAuxiliar })) return;
 
     // A diferencia de la creación, aquí cada campo es opcional (solo se

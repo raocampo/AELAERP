@@ -118,6 +118,10 @@ app.use((req, _res, next) => {
 //    caja diaria de este request — ver utils/contextoCaja.js.
 app.use(require('./utils/contextoCaja').middlewareCaja);
 
+// 4. Auditoría: registra cada cambio exitoso de un usuario con sesión
+//    (utils/auditoria.js). Va después del tenant para usar su base.
+app.use(require('./utils/auditoria').middlewareAuditoria);
+
 app.use('/api/registro', registroRoutes);
 // Herramientas SRI gratuitas de la página web (sin sesión, con límite por IP).
 app.use('/api/herramientas', require('./routes/herramientasPublicas'));
@@ -130,6 +134,7 @@ app.use('/api/notificaciones', require('./routes/notificaciones')); // campana d
 app.use('/api/mcp', require('./routes/mcp')); // asistentes de IA (MCP, solo lectura)
 app.use('/api/auth', authRoutes);
 app.use('/api/usuarios', usuariosRoutes);
+app.use('/api/auditoria', require('./routes/auditoria')); // quién hizo qué y cuándo (auditoria.ver)
 app.use('/api/empresas', empresasRoutes);
 app.use('/api/configuracion-sistema', configuracionSistemaRoutes);
 app.use('/api/clientes', clientesRoutes);

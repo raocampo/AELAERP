@@ -421,3 +421,24 @@ Hoy las facturas y demás correos a clientes salen desde corpsimtelec@gmail.com 
 - Precios de la firma electrónica cuando se decidan (landing y respuesta sugerida).
 - Decisión del trato en la landing (tú / usted); la sección nueva usa redacción impersonal.
 - Verificación en dos pasos.
+
+## 13. Auditoría ampliada
+
+**Antes:** solo algunas acciones de facturas, compras, notas de venta, guías y retenciones escribían en la tabla `auditoria`, y no había pantalla para consultarla.
+
+**Ahora:**
+- **Registro automático** (`middlewareAuditoria` en `utils/auditoria.js`, montado en `app.js` después del tenant): cada POST/PUT/PATCH/DELETE con respuesta 2xx de un usuario con sesión guarda usuario, empresa, fecha, IP, navegador, módulo (primer tramo de la ruta), acción (CREAR, EDITAR, ELIMINAR, ANULAR, CERRAR, ABRIR, ENVIAR, IMPORTAR…), número de registro (de la ruta o el `id` de la respuesta) y el cuerpo enviado.
+  - Nunca guarda contraseñas, firma .p12, tokens, claves, claves o patrones de desbloqueo de equipos ni archivos (`data:`); textos largos y listas se recortan (máx. 8 KB por registro).
+  - No registra: consultas hechas con POST (buscar, pdf, xml, calcular, validar…), rutas públicas, el agente de impresión, la impresora, avisos, MCP ni la API externa.
+  - Si la ruta ya registró por su cuenta (`registrarAuditoria({ req, … })`), no se duplica.
+- **Antes y después** (`req.auditoria = { antes }`): solo los campos que cambiaron en Configuración del Sistema, Usuarios (rol, permisos, activo; el cambio de contraseña queda como nota sin el valor) y Productos (precios, costos, stock mínimo…).
+- **Ingresos al sistema** (`routes/auth.js`): LOGIN y LOGIN_FALLIDO (usuario escrito y motivo, nunca la contraseña).
+- **Consulta** (`routes/auditoria.js`, permiso nuevo `auditoria.ver` = administrador y contador; no se puede dar como permiso extra):
+  - `GET /api/auditoria` con filtros desde/hasta (día de Ecuador), usuario, módulo, acción y n.º de registro; 50 por página.
+  - `GET /api/auditoria/filtros`, `GET /api/auditoria/exportar` (CSV con «;», hasta 5000 filas, cambios como «campo: antes → después»).
+- **Pantalla** Administración → **Auditoría** (`components/Auditoria/`): filtros (última semana por defecto), tabla con chips de color por acción, detalle desplegable (operación, IP, navegador, tabla Campo / Antes / Después o datos enviados), paginación y Exportar CSV. En celular las filas pasan a tarjetas.
+- Pruebas: `backend/test/auditoria.test.js` (9) y `frontend/src/components/Auditoria/auditoriaUtils.test.js` (3). Backend 469/469, frontend 81/81. Revisado con capturas (escritorio y 400 px) con la API simulada.
+- **Pendiente sugerido:** depuración automática de registros antiguos (p. ej. más de 2 años) si la tabla crece mucho.
+
+### SBU 2027
+- Ya estaba cargado: `SBU_POR_ANIO[2027] = 500` en `backend/utils/sbuEcuador.js` (Decreto Ejecutivo 538). La nómina de 2027 y el décimo cuarto lo usan solos. Solo se actualizaron los textos de ejemplo (placeholder 482 → 500) en Configuración del Sistema y en la ficha del empleado.

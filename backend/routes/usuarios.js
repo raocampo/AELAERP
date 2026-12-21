@@ -183,6 +183,7 @@ router.put('/:id', proteger, soloAdmin, async (req, res) => {
     if (!actual) {
       return res.status(404).json({ success: false, mensaje: 'Usuario no encontrado' });
     }
+    req.auditoria = { antes: actual, tabla: 'usuarios', registroId: actual.id };
 
     const { nombre, username, email, rol, activo, password, permisosExtra } = req.body;
     const data = {};
@@ -236,6 +237,7 @@ router.put('/:id', proteger, soloAdmin, async (req, res) => {
         return res.status(400).json({ success: false, mensaje: 'La contraseña debe tener al menos 8 caracteres' });
       }
       data.password = await bcrypt.hash(password, 10);
+      req.auditoria.descripcion = 'Se cambió la contraseña del usuario';
     }
 
     if (permisosExtra !== undefined) {

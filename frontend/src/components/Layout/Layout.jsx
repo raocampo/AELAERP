@@ -254,6 +254,7 @@ const GRUPOS_MENU = [
     label: 'Administración',
     items: [
       { to: '/usuarios', icon: '👤', label: 'Usuarios', permiso: 'usuarios.gestionar' },
+      { to: '/auditoria', icon: '🕵️', label: 'Auditoría', permiso: 'auditoria.ver' },
       { to: '/empresas', icon: '🏢', label: 'Empresas', permiso: 'empresas.gestionar' },
     ],
   },

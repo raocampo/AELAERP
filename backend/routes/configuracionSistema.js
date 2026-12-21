@@ -43,6 +43,7 @@ router.get('/', async (req, res) => {
 router.put('/', permitirConfigurarSistema, async (req, res) => {
   try {
     const actual = await asegurarConfiguracionSistemaEmpresa(req.empresa.id);
+    req.auditoria = { antes: actual, tabla: 'configuracion_sistema', registroId: actual.id };
     const payload = construirPayloadConfiguracionSistema({
       ...req.empresa,
       ...actual,
@@ -73,6 +74,7 @@ router.put('/', permitirConfigurarSistema, async (req, res) => {
       return obtenerConfiguracionSistemaOperativa(req.empresa.id, tx);
     });
 
+    req.auditoria.despues = payload; // solo los campos guardados en configuracion_sistema
     res.json({ success: true, data: actualizado, mensaje: 'Configuración del sistema actualizada' });
   } catch (error) {
     console.error('PUT /configuracion-sistema:', error);

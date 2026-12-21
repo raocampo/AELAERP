@@ -132,6 +132,7 @@ const GestionClientes = lazy(() => import('./components/Clientes/GestionClientes
 const GestionProveedores = lazy(() => import('./components/Proveedores/GestionProveedores'));
 const GestionEmpresas = lazy(() => import('./components/Empresas/GestionEmpresas'));
 const GestionUsuarios = lazy(() => import('./components/Usuarios/GestionUsuarios'));
+const Auditoria = lazy(() => import('./components/Auditoria/Auditoria'));
 const UpgradePage = lazy(() => import('./components/Upgrade/UpgradePage'));
 const TalentoHumanoHub   = lazy(() => import('./components/TalentoHumano/TalentoHumanoHub'));
 const ListaEmpleados     = lazy(() => import('./components/TalentoHumano/ListaEmpleados'));
@@ -377,6 +378,7 @@ function App() {
 
                 {/* Usuarios — solo admin */}
                 <Route path="usuarios" element={<AdminRoute><GestionUsuarios /></AdminRoute>} />
+                <Route path="auditoria" element={<PermissionRoute permission="auditoria.ver"><Auditoria /></PermissionRoute>} />
 
                 {/* Gestión de Empresas — admin + multiempresa */}
                 <Route path="empresas" element={<AdminEmpresasRoute><GestionEmpresas /></AdminEmpresasRoute>} />

@@ -21,6 +21,7 @@ const {
   mensajeDuplicidadUsuario,
 } = require('../utils/identidadUsuario');
 const { normalizarRol } = require('../utils/roles');
+const { registrarAuditoria } = require('../utils/auditoria');
 const { obtenerEmpresaSri } = require('../utils/sriContribuyente');
 const { crearEmpresaYAdminInicial } = require('../utils/bootstrapEmpresa');
 const { obtenerBranding } = require('../utils/branding');
@@ -208,16 +209,25 @@ router.post('/login', async (req, res) => {
       },
     });
     if (!usuario || !usuario.activo) {
+      registrarAuditoria({
+        req, usuarioId: usuario?.id, empresaId: usuario?.empresaId, accion: 'LOGIN_FALLIDO', tabla: 'auth',
+        datosNuevos: { usuario: identificador, motivo: usuario ? 'Usuario inactivo' : 'Usuario no existe' },
+      });
       return res.status(401).json({ success: false, mensaje: 'Credenciales inválidas' });
     }
 
     const passwordValida = await bcrypt.compare(password, usuario.password);
     if (!passwordValida) {
+      registrarAuditoria({
+        req, usuarioId: usuario.id, empresaId: usuario.empresaId, accion: 'LOGIN_FALLIDO', tabla: 'auth',
+        datosNuevos: { usuario: identificador, motivo: 'Contraseña incorrecta' },
+      });
       return res.status(401).json({ success: false, mensaje: 'Credenciales inválidas' });
     }
 
     const tenantSlug = req.tenant?.slug || null;
     const token = emitirToken(usuario, { tenantSlug });
+    registrarAuditoria({ req, usuarioId: usuario.id, empresaId: usuario.empresaId, accion: 'LOGIN', tabla: 'auth' });
 
     res.json({
       success: true,
