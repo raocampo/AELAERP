@@ -376,6 +376,15 @@ A pedido del usuario, tras ver capturas de General y Módulos:
 - Versiones de caché: `inicio.css?v=3`, `main.js?v=4`.
 - Buzón propio: las solicitudes con plan «Firma electrónica» llegan a `ventas.firmaelectronica@corpsimtelec.com` (variable opcional `CONTACTO_FIRMA`); el acuse responde a ese buzón y «Revisar y enviar respuesta» le envía la copia oculta. Las demás siguen en `CONTACTO_DESTINO` (ventas@).
 
+### Menú de la landing reorganizado
+- Antes: 7 enlaces (Soluciones, Módulos, Planes, Firma electrónica, Recursos, Preguntas, Contacto); «Firma electrónica» se partía en dos líneas y las páginas internas repetían otro menú (Características, Módulos…).
+- Ahora, igual en `index.html`, `guias.html`, `herramientas.html` y `guia-anular-factura.html`: **Producto ▾ · Planes · Recursos ▾ · Contacto** + Prueba gratis + Acceder.
+  - Producto: El sistema (Soluciones por negocio, Módulos, Normativa ecuatoriana, Asistente con IA) y Para empezar (Factura en tres pasos, **Firma electrónica** destacada con etiqueta «Nuevo», Seguridad).
+  - Recursos: herramientas SRI y guías; «Preguntas frecuentes» pasó aquí.
+  - Móvil: mismos grupos con títulos; Firma electrónica resaltada.
+  - El botón del desplegable se marca cuando la sección visible es una de las suyas; en las páginas internas «Recursos» queda marcado.
+- Estilos del menú en `style.css` (lo cargan todas las páginas). Versiones: `style.css?v=5`, `inicio.css?v=5`, `main.js?v=5`.
+
 ### Variables de Railway
 - `SMTP_SOPORTE` solo es el **destino de avisos internos** (error al crear una cuenta, pago de suscripción por transferencia, errores graves del servidor como máximo uno por hora, prueba de SMTP); no interviene en el envío de facturas. Valor anterior: corpsimtelec@gmail.com. **Decisión (2026-12-21):** se creó `soporte@corpsimtelec.com` y el usuario pone ese valor en Railway.
 

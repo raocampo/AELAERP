@@ -101,6 +101,10 @@
           navAnchors.forEach((a) => {
             a.style.color = a.getAttribute('href') === `#${id}` ? 'var(--blue)' : '';
           });
+          document.querySelectorAll('.nav-dropdown').forEach((dd) => {
+            const btn = dd.querySelector('.nav-dropdown-btn');
+            if (btn && dd.querySelector('a[href^="#"]')) btn.classList.toggle('active', !!dd.querySelector(`a[href="#${id}"]`));
+          });
         }
       });
     },

@@ -19,7 +19,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=4" />
+  <link rel="stylesheet" href="style.css?v=5" />
 </head>
 <body>
 
@@ -38,8 +38,24 @@
         <span class="nav-sub">ERP Ecuador</span>
       </a>
       <ul class="nav-links">
-        <li><a href="index.html#caracteristicas">Características</a></li>
-        <li><a href="index.html#modulos">Módulos</a></li>
+        <li class="nav-dropdown">
+          <button type="button" class="nav-dropdown-btn" aria-expanded="false" aria-haspopup="true">Producto</button>
+          <div class="nav-dropdown-panel nav-dd-producto">
+            <div>
+              <div class="nav-dd-titulo">El sistema</div>
+              <a class="nav-dd-item" href="index.html#soluciones"><span class="nav-dd-icono">🏪</span><span><strong>Soluciones por negocio</strong><small>Comercio, restaurante, servicios, taller y más</small></span></a>
+              <a class="nav-dd-item" href="index.html#modulos"><span class="nav-dd-icono">🧩</span><span><strong>Módulos</strong><small>Facturación, POS, inventario, contabilidad, nómina</small></span></a>
+              <a class="nav-dd-item" href="index.html#caracteristicas"><span class="nav-dd-icono">📑</span><span><strong>Normativa ecuatoriana</strong><small>SRI, ATS, retenciones y declaraciones</small></span></a>
+              <a class="nav-dd-item" href="index.html#asistente-ia"><span class="nav-dd-icono">💬</span><span><strong>Asistente con IA</strong><small>Pregúntele al sistema por sus ventas y reportes</small></span></a>
+            </div>
+            <div>
+              <div class="nav-dd-titulo">Para empezar</div>
+              <a class="nav-dd-item" href="index.html#como-empezar"><span class="nav-dd-icono">🚀</span><span><strong>Factura en tres pasos</strong><small>Cómo empezar a facturar</small></span></a>
+              <a class="nav-dd-item nav-dd-destacado" href="index.html#firma-electronica"><span class="nav-dd-icono">🔏</span><span><strong>Firma electrónica <em class="nav-dd-nuevo">Nuevo</em></strong><small>La gestionamos y la dejamos lista en AELA</small></span></a>
+              <a class="nav-dd-item" href="index.html#seguridad"><span class="nav-dd-icono">🔒</span><span><strong>Seguridad</strong><small>Respaldos, permisos y datos protegidos</small></span></a>
+            </div>
+          </div>
+        </li>
         <li><a href="index.html#planes">Planes</a></li>
         <li class="nav-dropdown">
           <button type="button" class="nav-dropdown-btn active" aria-expanded="false" aria-haspopup="true">Recursos</button>
@@ -59,6 +75,7 @@
               <a class="nav-dd-guia" href="guias.html#pos-caja">POS y caja diaria</a>
               <a class="nav-dd-guia" href="guias.html#sin-internet">Vender sin internet</a>
               <a class="nav-dd-guia" href="guia-anular-factura.html">Anular factura o nota de crédito</a>
+              <a class="nav-dd-guia" href="index.html#preguntas">Preguntas frecuentes</a>
               <a class="nav-dd-guia nav-dd-todas" href="guias.html">Todas las guías →</a>
             </div>
           </div>
@@ -66,20 +83,25 @@
         <li><a href="index.html#contacto">Contacto</a></li>
       </ul>
       <a href="registro.html?plan=pro" class="btn-nav">Prueba gratis</a>
-      <a href="#" class="btn-nav-login" id="btn-acceder" title="Ingresar al sistema">🔐 Acceder</a>
+      <a href="#" class="btn-nav-login" id="btn-acceder" title="Ingresar al sistema">Acceder</a>
       <button class="nav-hamburger" id="hamburger" aria-label="Menú">☰</button>
     </div>
     <div class="nav-mobile" id="nav-mobile">
-      <a href="index.html#caracteristicas">Características</a>
-      <a href="index.html#modulos">Módulos</a>
+      <div class="nav-mobile-titulo">Producto</div>
+      <a class="nav-mobile-sub" href="index.html#soluciones">Soluciones por negocio</a>
+      <a class="nav-mobile-sub" href="index.html#modulos">Módulos</a>
+      <a class="nav-mobile-sub" href="index.html#caracteristicas">Normativa ecuatoriana</a>
+      <a class="nav-mobile-sub" href="index.html#como-empezar">Factura en tres pasos</a>
+      <a class="nav-mobile-sub nav-mobile-destacado" href="index.html#firma-electronica">Firma electrónica <em class="nav-dd-nuevo">Nuevo</em></a>
       <a href="index.html#planes">Planes</a>
       <div class="nav-mobile-titulo">Recursos</div>
       <a class="nav-mobile-sub" href="herramientas.html">Herramientas SRI gratis</a>
       <a class="nav-mobile-sub" href="guias.html">Guías de uso</a>
       <a class="nav-mobile-sub" href="guia-anular-factura.html">Anular factura o nota de crédito</a>
+      <a class="nav-mobile-sub" href="index.html#preguntas">Preguntas frecuentes</a>
       <a href="index.html#contacto">Contacto</a>
       <a href="registro.html?plan=pro" class="btn-nav-mobile">Prueba gratis</a>
-      <a href="#" class="btn-nav-mobile-login" id="btn-acceder-mobile">🔐 Ya tengo cuenta — Acceder</a>
+      <a href="#" class="btn-nav-mobile-login" id="btn-acceder-mobile">Ya tengo cuenta — Acceder</a>
     </div>
   </nav>
 
@@ -173,7 +195,7 @@
     </div>
   </footer>
 
-  <script src="main.js"></script>
+  <script src="main.js?v=5"></script>
   <script src="whatsapp.js"></script>
 </body>
 </html>

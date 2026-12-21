@@ -1310,3 +1310,13 @@ a.feature-card:hover { border-color: var(--blue-l); transform: translateY(-2px);
 .guia-indice a { font-weight: 500; }
 /* Al saltar a una sección (#primeros-pasos…), el título no queda bajo el menú fijo */
 .guia h2[id] { scroll-margin-top: 90px; }
+
+/* ── Menú: Producto y Recursos desplegables (2026-12-21) ── */
+.nav-links > li > a, .nav-dropdown-btn { white-space: nowrap; }
+.nav-dd-producto { width: 640px; }
+.nav-dd-destacado { background: rgba(124,58,237,.07); border: 1px solid rgba(124,58,237,.18); margin: .2rem 0 .4rem; }
+.nav-dd-destacado:hover { background: rgba(124,58,237,.12); }
+.nav-dd-nuevo { font-style: normal; font-size: .62rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #fff; background: var(--blue); border-radius: 999px; padding: .1rem .45rem; margin-left: .35rem; vertical-align: middle; }
+.nav-mobile a.nav-mobile-destacado { color: var(--blue); font-weight: 600; }
+/* El desplegable se marca cuando la sección visible es una de las suyas */
+.nav-dropdown-btn.active { color: var(--blue); font-weight: 600; }
