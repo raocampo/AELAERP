@@ -2,7 +2,7 @@
 // servicio (mano de obra) y repuestos —entregados por bodega al técnico—,
 // fotos, avisos por WhatsApp con su historial, informe de garantía para el
 // proveedor, orden impresa y entrega (cobro en el POS o sin cobro).
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import api from '../../services/api';

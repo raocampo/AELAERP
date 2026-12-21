@@ -12,7 +12,7 @@ Resumen de todo lo hecho el 20 de diciembre de 2026 (24 commits, de `babc4ce` a 
   - eslint y build correctos.
 - CI en GitHub:
   - **confirmado en verde** hasta `6b37136`, con los jobs `quality` e `integracion`;
-  - **sin confirmar** `9f89e7a`, `436663a` y `b7075fd`, porque la API pública de GitHub limitó las consultas. Revisarlos en la pestaña *Actions* del repositorio.
+  - `9f89e7a`, `436663a`, `b7075fd` y `8a122fe` quedaron sin confirmar ese día porque la API pública de GitHub limitó las consultas. **Confirmados en verde el 2026-12-21** (`quality` e `integracion`).
 - Producción respondía bien durante la sesión:
   - `/api/health` → healthy;
   - Vercel con la versión nueva, verificado en el JS publicado.
