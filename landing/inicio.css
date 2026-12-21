@@ -293,3 +293,7 @@
 
 /* El atributo hidden siempre oculta (el formulario tiene display propio) */
 .inicio [hidden] { display: none !important; }
+
+/* ── Firma electrónica (2026-12-21) ── */
+#firma-electronica .ex-seg { display: flex; flex-direction: column; }
+.ex-firma-cta { display: flex; flex-wrap: wrap; gap: .9rem; justify-content: center; align-items: center; margin-top: 2rem; }

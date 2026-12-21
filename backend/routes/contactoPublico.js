@@ -91,7 +91,12 @@ const PLANES = {
   'Completo ($85/mes)': 'facturar, llevar la contabilidad completa y la nómina',
   'Contador Directo ($35/año)': 'atender a los clientes de su despacho contable desde una sola cuenta',
   'No sé todavía, quiero asesoría': 'elegir el plan que mejor se ajusta a lo que necesita',
+  'Firma electrónica': 'obtener su firma electrónica y dejarla lista para facturar',
 };
+// Firma electrónica (2026-12-21): la vendemos para completar el sistema. Su
+// solicitud no es una demo: asunto, acuse y respuesta sugerida propios.
+const FIRMA = 'Firma electrónica';
+const esFirma = (d) => d?.plan === FIRMA;
 // Plan para mencionar por nombre (solo si es uno de la lista y no es "No sé").
 const planConocido = (plan) => (PLANES[plan] && !plan.startsWith('No sé') ? plan : '');
 
@@ -103,6 +108,7 @@ function primerNombre(nombre) {
 
 // Respuesta sugerida para que ventas conteste (texto + correo prellenado).
 function armarRespuestaSugerida(d) {
+  if (esFirma(d)) return armarRespuestaFirma(d);
   const nombre = primerNombre(d.nombre);
   const plan = planConocido(d.plan);
   const enfoque = PLANES[d.plan] || 'facturar electrónicamente y organizar su negocio';
@@ -127,17 +133,50 @@ function armarRespuestaSugerida(d) {
   return { asunto, texto, mailto };
 }
 
+// Respuesta sugerida para una solicitud de firma electrónica (sin precios:
+// ventas los agrega al contestar).
+function armarRespuestaFirma(d) {
+  const nombre = primerNombre(d.nombre);
+  const asunto = 'Su firma electrónica — AELA ERP';
+  const texto = [
+    `Hola${nombre ? ` ${nombre}` : ''},`,
+    '',
+    'Gracias por solicitar su firma electrónica con AELA ERP.',
+    '',
+    'El trámite es 100 % en línea, con validación de identidad, y la emisión se hace todos los días, incluidos fines de semana y feriados. Los certificados los emiten entidades de certificación acreditadas por ARCOTEL.',
+    '',
+    'Para enviarle los requisitos y el valor, por favor indíquenos:',
+    '1. Si la firma es para persona natural o para una empresa (representante legal).',
+    '2. La vigencia que necesita (desde 7 días hasta 5 años).',
+    '',
+    `Con la firma lista, puede crear su cuenta gratis en AELA ERP y emitir su primera factura electrónica: ${REGISTRO}`,
+    '',
+    'Saludos,',
+    'Equipo AELA ERP',
+    `WhatsApp: ${WHATSAPP}`,
+    WEB,
+  ].join('\n');
+  const mailto = `mailto:${encodeURIComponent(d.email)}?subject=${encodeURIComponent(asunto)}&body=${encodeURIComponent(texto)}`;
+  return { asunto, texto, mailto };
+}
+
 // Acuse de recibo al visitante: texto fijo (solo primer nombre y plan de la lista).
 function armarAcuse(d) {
   const nombre = primerNombre(d.nombre);
   const plan = planConocido(d.plan);
+  const firma = esFirma(d);
   const saludo = `Hola${nombre ? ` ${nombre}` : ''},`;
-  const recibido = `Recibimos su solicitud de demostración de AELA ERP${plan ? ` para el Plan ${plan}` : ''}.`;
+  const recibido = firma
+    ? 'Recibimos su solicitud de firma electrónica.'
+    : `Recibimos su solicitud de demostración de AELA ERP${plan ? ` para el Plan ${plan}` : ''}.`;
+  const siguiente = firma
+    ? 'Un asesor le contactará en máximo 1 día hábil, por WhatsApp o por este correo, con los requisitos y el valor.'
+    : 'Un asesor le contactará en máximo 1 día hábil, por WhatsApp o por este correo, para coordinar la demostración.';
   const texto = [
     saludo,
     '',
     recibido,
-    'Un asesor le contactará en máximo 1 día hábil, por WhatsApp o por este correo, para coordinar la demostración.',
+    siguiente,
     '',
     `Si prefiere adelantar, escríbanos por WhatsApp: ${WHATSAPP} (${WHATSAPP_URL}).`,
     `Mientras tanto, puede usar gratis nuestras herramientas del SRI: ${HERRAMIENTAS}`,
@@ -150,13 +189,13 @@ function armarAcuse(d) {
   const html = `<div style="font-family:Arial,sans-serif;font-size:15px;color:#1e293b;max-width:560px;line-height:1.5">
 <h2 style="color:#7c3aed;margin:0 0 16px">AELA ERP</h2>
 <p>${escapar(saludo)}</p>
-<p>${escapar(recibido)}<br>Un asesor le contactará en <strong>máximo 1 día hábil</strong>, por WhatsApp o por este correo, para coordinar la demostración.</p>
+<p>${escapar(recibido)}<br>${escapar(siguiente).replace('máximo 1 día hábil', '<strong>máximo 1 día hábil</strong>')}</p>
 <p style="margin:24px 0"><a href="${WHATSAPP_URL}" style="background:#16a34a;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;font-weight:bold">Escribir por WhatsApp</a></p>
 <p>Mientras tanto, puede usar gratis nuestras <a href="${HERRAMIENTAS}" style="color:#7c3aed">herramientas del SRI</a> (consulta de RUC, clave de acceso y más).</p>
 <p>Saludos,<br><strong>Equipo AELA ERP</strong><br>WhatsApp: ${WHATSAPP}</p>
 <p style="margin-top:28px;font-size:12px;color:#94a3b8">Si no hizo esta solicitud, ignore este correo.</p>
 </div>`;
-  return { asunto: 'Recibimos su solicitud de demostración — AELA ERP', texto, html };
+  return { asunto: firma ? 'Recibimos su solicitud de firma electrónica — AELA ERP' : 'Recibimos su solicitud de demostración — AELA ERP', texto, html };
 }
 
 // ¿Se puede enviar el acuse a este correo? (uno cada 24 h)
@@ -182,7 +221,7 @@ function armarCorreo(d, { acuse = false } = {}) {
     ['Plan de interés', d.plan],
   ].filter(([, v]) => v);
   const texto = [
-    'Nueva solicitud de demo desde la página web de AELA ERP.',
+    `${esFirma(d) ? 'Nueva solicitud de firma electrónica' : 'Nueva solicitud de demo'} desde la página web de AELA ERP.`,
     '',
     ...filas.map(([k, v]) => `${k}: ${v}`),
     ...(d.mensaje ? ['', 'Mensaje:', d.mensaje] : []),
@@ -196,7 +235,7 @@ function armarCorreo(d, { acuse = false } = {}) {
     sugerida.texto,
   ].join('\n');
   const html = `<div style="font-family:Arial,sans-serif;font-size:14px;color:#1e293b">
-<h2 style="color:#7c3aed;margin:0 0 12px">Nueva solicitud de demo</h2>
+<h2 style="color:#7c3aed;margin:0 0 12px">${esFirma(d) ? 'Nueva solicitud de firma electrónica' : 'Nueva solicitud de demo'}</h2>
 <table cellpadding="6" style="border-collapse:collapse">${filas.map(([k, v]) => `<tr><td style="color:#64748b">${escapar(k)}</td><td><strong>${escapar(v)}</strong></td></tr>`).join('')}</table>
 ${d.mensaje ? `<p style="margin:16px 0 4px;color:#64748b">Mensaje:</p><p style="white-space:pre-wrap;margin:0">${escapar(d.mensaje)}</p>` : ''}
 <div style="margin-top:24px;padding:16px;border:1px solid #e2e8f0;border-radius:8px;background:#f8fafc">
@@ -209,7 +248,7 @@ ${acuse ? '<p style="margin-top:16px;font-size:13px;color:#15803d">✓ Al intere
 <p style="margin-top:20px;font-size:12px;color:#94a3b8">Enviado desde el formulario de la página web. Responda este correo para contestarle directamente.</p>
 </div>`;
   return {
-    asunto: `Solicitud de demo: ${d.nombre}${d.empresa ? ` (${d.empresa})` : ''}`.slice(0, 200),
+    asunto: `${esFirma(d) ? 'Solicitud de firma electrónica' : 'Solicitud de demo'}: ${d.nombre}${d.empresa ? ` (${d.empresa})` : ''}`.slice(0, 200),
     texto,
     html,
   };

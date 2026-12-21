@@ -211,3 +211,12 @@
     dd.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => fijar(false)));
   });
 })();
+
+// Enlaces con data-plan (p. ej. «Solicitar firma electrónica»): al ir al
+// formulario de contacto, dejan elegida esa opción en «Plan de interés».
+document.querySelectorAll('a[data-plan]').forEach((a) => {
+  a.addEventListener('click', () => {
+    const select = document.getElementById('plan');
+    if (select && [...select.options].some((o) => o.value === a.dataset.plan)) select.value = a.dataset.plan;
+  });
+});

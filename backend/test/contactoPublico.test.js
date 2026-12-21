@@ -255,3 +255,18 @@ test('responder: en producción el formulario del propio servidor pasa CORS', as
     assert.match(p.html, /Respuesta enviada/);
   } finally { process.env.NODE_ENV = anterior; }
 });
+
+test('firma electrónica: asunto, acuse y respuesta sugerida propios (sin precios)', async () => {
+  await enviar({ ...valido, plan: 'Firma electrónica', mensaje: 'Necesito firma para mi RUC' });
+  const [ventas, acuse] = enviados;
+  assert.match(ventas.subject, /Solicitud de firma electrónica: Ana Prueba/);
+  assert.match(ventas.html, /Nueva solicitud de firma electrónica/);
+  assert.match(ventas.text, /persona natural o para una empresa/);
+  assert.doesNotMatch(ventas.text, /demostración de 30 minutos/);
+  assert.doesNotMatch(ventas.text, /USD|\$\d/);
+  assert.equal(acuse.subject, 'Recibimos su solicitud de firma electrónica — AELA ERP');
+  assert.match(acuse.text, /con los requisitos y el valor/);
+  assert.doesNotMatch(acuse.text, /demostración/);
+  const s = ruta._interno.armarRespuestaSugerida({ nombre: 'Ana', email: 'a@b.com', plan: 'Firma electrónica' });
+  assert.equal(s.asunto, 'Su firma electrónica — AELA ERP');
+});

@@ -359,3 +359,26 @@ A pedido del usuario, tras ver capturas de General y Módulos:
 - **Acuse automático al visitante:** está en producción desde el 17-dic, así que a Liliana se le intentó enviar a las 12:11. No se puede confirmar sin los registros de Railway (puede estar en Spam). Desde ahora, si el acuse falla, ventas recibe el aviso «No se pudo enviar el acuse a …» con el motivo; y el correo a ventas indica que se envió el acuse.
 - Pruebas: 5 nuevas en `test/contactoPublico.test.js` (enlace firmado, página, envío único con bcc, enlace alterado o vencido, CORS en producción). Backend 449/449.
 - **Para el usuario:** contestar a Liliana con «Revisar y enviar respuesta» desde un correo de solicitud nuevo, o con «Responder» en Zoho (el correo ya trae «Responder a» = visitante). Los correos anteriores siguen con el botón viejo.
+
+## 12. Pruebas del día completo (POS, compras, caja) y firma electrónica
+
+### Pruebas automáticas del flujo del día
+- Nuevo `backend/test/flujoDiaPosCompraCierre.test.js` (9 pruebas, base en memoria; no toca la base real ni el SRI). Encadena las funciones reales de inventario, caja y bancos tal como las llama la creación de factura y de compra, y las rutas reales de `routes/caja.js`:
+  - Día completo: apertura 50 → venta en efectivo (unidades y paquete; el servicio no mueve stock) → venta mixta efectivo + transferencia (un movimiento bancario) → compra pagada en efectivo (entrada al inventario con costo unitario por paquete, egreso con IVA) → ingreso y egreso manuales (el reintento no duplica) → cierre con arqueo y diferencia → con la caja cerrada se rechazan cierre, apertura y movimientos.
+  - Anulación de venta: devuelve stock y resta de la caja.
+  - Stock insuficiente rechazado (o permitido en negativo si está configurado); transferencia sin banco rechazada antes de tocar el inventario.
+  - Venta sin apertura crea la caja del día; segunda apertura 409; caja diaria deshabilitada 403 sin movimientos; movimientos inválidos 400; permiso `caja.gestionar` exigido.
+- Comprobado que las pruebas fallan si cambia el resultado esperado. Backend 459/459.
+
+### Firma electrónica (landing y correos)
+- Landing: sección «Firma electrónica» después de «Cómo empezar», enlace en el menú (escritorio y móvil), opción «Firma electrónica» en el formulario de contacto (el botón «Solicitar firma electrónica» la deja elegida), botón de WhatsApp y enlace desde la pregunta frecuente sobre la firma. **Sin precios.** Datos del distribuidor usados: entidades acreditadas por ARCOTEL, trámite 100 % en línea, emisión los 365 días, vigencias de 7 días a 5 años.
+- Backend (`routes/contactoPublico.js`): si el plan es «Firma electrónica», el correo a ventas dice «Solicitud de firma electrónica», el acuse al visitante es propio («Recibimos su solicitud de firma electrónica…», le enviaremos requisitos y valor) y la respuesta sugerida pregunta si es para persona natural o empresa y qué vigencia necesita. Prueba nueva en `contactoPublico.test.js`.
+- Versiones de caché: `inicio.css?v=3`, `main.js?v=4`.
+
+### Variables de Railway
+- `SMTP_SOPORTE` existe en Railway (captura del usuario). Falta solo confirmar que su valor es el buzón correcto de soporte.
+
+### Pendientes
+- Precios de la firma electrónica cuando se decidan (landing y respuesta sugerida).
+- Decisión del trato en la landing (tú / usted); la sección nueva usa redacción impersonal.
+- Verificación en dos pasos.

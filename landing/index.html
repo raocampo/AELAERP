@@ -25,7 +25,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css?v=4" />
-  <link rel="stylesheet" href="inicio.css?v=2" />
+  <link rel="stylesheet" href="inicio.css?v=3" />
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -97,6 +97,7 @@
         <li><a href="#soluciones">Soluciones</a></li>
         <li><a href="#modulos">Módulos</a></li>
         <li><a href="#planes">Planes</a></li>
+        <li><a href="#firma-electronica">Firma electrónica</a></li>
         <li class="nav-dropdown">
           <button type="button" class="nav-dropdown-btn" aria-expanded="false" aria-haspopup="true">Recursos</button>
           <div class="nav-dropdown-panel">
@@ -130,6 +131,7 @@
       <a href="#soluciones">Soluciones</a>
       <a href="#modulos">Módulos</a>
       <a href="#planes">Planes</a>
+      <a href="#firma-electronica">Firma electrónica</a>
       <div class="nav-mobile-titulo">Recursos</div>
       <a class="nav-mobile-sub" href="herramientas.html">Herramientas SRI gratis</a>
       <a class="nav-mobile-sub" href="guias.html">Guías de uso</a>
@@ -446,6 +448,43 @@
     </div>
   </section>
 
+  <!-- ── FIRMA ELECTRÓNICA (2026-12-21) ── -->
+  <section class="section" id="firma-electronica">
+    <div class="container">
+      <div class="ex-cabecera">
+        <div class="section-badge">Firma electrónica</div>
+        <h2>La firma electrónica para facturar, también con AELA</h2>
+        <p>El SRI exige una firma electrónica (.p12) para emitir comprobantes. La gestionamos y la dejamos lista en el sistema, para facturar desde el primer día.</p>
+      </div>
+      <div class="ex-seguridad">
+        <div class="ex-seg">
+          <div class="ex-ico-caja"><svg><use href="#i-escudo"/></svg></div>
+          <h3>Entidades acreditadas</h3>
+          <p>Certificados emitidos por entidades de certificación acreditadas por ARCOTEL, válidos ante el SRI.</p>
+        </div>
+        <div class="ex-seg">
+          <div class="ex-ico-caja"><svg><use href="#i-personas"/></svg></div>
+          <h3>Trámite 100 % en línea</h3>
+          <p>Solicitud y validación de identidad sin ir a una oficina, para persona natural o empresa.</p>
+        </div>
+        <div class="ex-seg">
+          <div class="ex-ico-caja"><svg><use href="#i-reloj"/></svg></div>
+          <h3>Los 365 días del año</h3>
+          <p>Emisión todos los días, incluidos fines de semana y feriados. Vigencias desde 7 días hasta 5 años.</p>
+        </div>
+        <div class="ex-seg">
+          <div class="ex-ico-caja"><svg><use href="#i-llave"/></svg></div>
+          <h3>Lista en AELA</h3>
+          <p>Acompañamiento para cargar la firma en el sistema y emitir la primera factura, en pruebas o en producción.</p>
+        </div>
+      </div>
+      <div class="ex-firma-cta">
+        <a href="#contacto" class="btn-primary ex-btn-grande" data-plan="Firma electrónica">Solicitar firma electrónica <svg class="ex-ico-sm"><use href="#i-flecha"/></svg></a>
+        <a href="https://wa.me/593978893520?text=Hola%2C%20quiero%20informaci%C3%B3n%20sobre%20la%20firma%20electr%C3%B3nica." target="_blank" rel="noopener" class="ex-btn-secundario ex-btn-wa"><svg class="ex-ico-sm"><use href="#i-chat"/></svg> Consultar por WhatsApp</a>
+      </div>
+    </div>
+  </section>
+
   <!-- ── PLANES ── -->
   <section class="section" id="planes">
     <div class="container">
@@ -684,7 +723,7 @@
       <div class="ex-faq">
         <details>
           <summary>¿Necesito firma electrónica para facturar?</summary>
-          <p>Sí. El SRI exige que cada comprobante electrónico esté firmado con una firma electrónica en formato .p12, emitida por una entidad autorizada. La cargas una sola vez en la configuración y el sistema firma cada documento automáticamente.</p>
+          <p>Sí. El SRI exige que cada comprobante electrónico esté firmado con una firma electrónica en formato .p12, emitida por una entidad autorizada. La cargas una sola vez en la configuración y el sistema firma cada documento automáticamente. Si todavía no tienes una, también la gestionamos: <a href="#firma-electronica">firma electrónica con AELA</a>.</p>
         </details>
         <details>
           <summary>¿El plan Lite es realmente gratis?</summary>
@@ -770,6 +809,7 @@
               <option value="Contador Directo ($35/año)">Plan Contador Directo $35/año — Despachos contables</option>
               <option value="Módulo Restaurante">Módulo Restaurante — Mesas, comandas y cocina</option>
               <option value="Módulo Equipos y Servicio Técnico">Módulo Equipos y Servicio Técnico — IMEI, garantías y taller</option>
+              <option value="Firma electrónica">Firma electrónica — Para facturar con el SRI</option>
               <option value="No sé todavía, quiero asesoría">No sé todavía, quiero asesoría</option>
             </select>
           </div>
@@ -879,7 +919,7 @@
     </div>
   </footer>
 
-  <script src="main.js?v=3"></script>
+  <script src="main.js?v=4"></script>
   <script src="whatsapp.js"></script>
 </body>
 </html>
