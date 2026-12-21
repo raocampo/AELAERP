@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import api from '../../services/api';
+import { useAuth } from '../../context/useAuth';
+import SelectorPuntoVenta from '../shared/SelectorPuntoVenta';
 import { formatFechaCorta, hoyLocal } from '../../utils/fecha';
 import './CajaDiaria.css';
 
@@ -12,7 +14,16 @@ const MOVIMIENTO_INICIAL = {
   referencia: '',
 };
 
+const ESTADOS_TABLERO = { ABIERTA: 'Abierta', CERRADA: 'Cerrada', SIN_MOVIMIENTOS: 'Sin movimientos' };
+
 export default function CajaDiaria() {
+  // Sucursales fase 2: con el módulo activo, cada caja física tiene su caja
+  // diaria. La de este navegador se elige con el selector (se envía en la
+  // cabecera X-Caja-Id); «Todas las cajas» muestra el tablero del día.
+  const { sistema } = useAuth();
+  const porCaja = Boolean(sistema?.sucursalesHabilitado);
+  const [cajaFisicaId, setCajaFisicaId] = useState(null);
+  const [tablero, setTablero] = useState(null);
   // new Date().toISOString() siempre serializa en UTC, sin importar la zona
   // del navegador — a partir de ~19:00 hora Ecuador ya cae en el día
   // siguiente. hoyLocal() usa los componentes locales del navegador (que si
@@ -48,11 +59,50 @@ export default function CajaDiaria() {
     } finally {
       setCargando(false);
     }
-  }, [fecha]);
+    // cajaFisicaId: al cambiar de caja en el selector se recarga (la caja va
+    // en la cabecera X-Caja-Id, que lee localStorage en cada petición).
+  }, [fecha, cajaFisicaId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     cargar();
   }, [cargar]);
+
+  const cargarTablero = useCallback(async () => {
+    try {
+      const { data } = await api.get('/caja/tablero', { params: { fecha } });
+      setTablero(data?.data || null);
+    } catch (error) {
+      toast.error(error.response?.data?.mensaje || 'No se pudo cargar el tablero de cajas');
+    }
+  }, [fecha]);
+
+  useEffect(() => {
+    if (tab === 'tablero') cargarTablero();
+  }, [tab, cargarTablero]);
+
+  const cerrarDesdeTablero = async (item) => {
+    const texto = window.prompt(
+      `Cerrar «${item.nombre}». Efectivo contado en la caja (esperado $${Number(item.resumen.totalEsperado).toFixed(2)}):`,
+      String(item.resumen.totalEsperado ?? ''),
+    );
+    if (texto === null) return;
+    const monto = Number(String(texto).replace(',', '.'));
+    if (!Number.isFinite(monto) || monto < 0) { toast.error('Monto inválido'); return; }
+    setGuardando(true);
+    try {
+      await api.post('/caja/cierre', {
+        fecha,
+        montoCierreReal: monto,
+        ...(item.id ? { cajaDiariaId: item.id } : { cajaFisicaId: item.cajaFisicaId }),
+      });
+      toast.success(`«${item.nombre}» cerrada`);
+      await Promise.all([cargarTablero(), cargar()]);
+    } catch (error) {
+      toast.error(error.response?.data?.mensaje || 'No se pudo cerrar la caja');
+    } finally {
+      setGuardando(false);
+    }
+  };
 
   const registrarApertura = async (e) => {
     e.preventDefault();
@@ -119,16 +169,20 @@ export default function CajaDiaria() {
     { key: 'cierre', label: 'Cierre' },
     { key: 'movimientos', label: 'Movimientos del día' },
     { key: 'historial', label: 'Historial reciente' },
+    ...(porCaja ? [{ key: 'tablero', label: 'Todas las cajas' }] : []),
   ];
 
   return (
     <div className="cash-page">
       <div className="cash-header">
         <div>
-          <h1>Caja Diaria</h1>
+          <h1>Caja Diaria{porCaja && caja?.nombreCaja ? ` — ${caja.nombreCaja}` : ''}</h1>
           <p>Controla apertura, ventas del día, movimientos manuales y cierre operativo.</p>
         </div>
-        <input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
+        <div className="cash-header-acciones">
+          <SelectorPuntoVenta onChange={(p) => setCajaFisicaId(p?.id ?? null)} />
+          <input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
+        </div>
       </div>
 
       {cargando ? (
@@ -296,6 +350,7 @@ export default function CajaDiaria() {
                     <thead>
                       <tr>
                         <th>Fecha</th>
+                        {porCaja && <th>Caja</th>}
                         <th>Estado</th>
                         <th>Apertura</th>
                         <th>Cierre</th>
@@ -305,17 +360,78 @@ export default function CajaDiaria() {
                       {historial.map((item) => (
                         <tr key={item.id}>
                           <td>{formatFechaCorta(item.fechaOperacion)}</td>
+                          {porCaja && <td>{item.nombreCaja || item.cajaFisica?.nombre || 'Caja general'}</td>}
                           <td>{item.estado}</td>
                           <td>${Number(item.montoApertura || 0).toFixed(2)}</td>
                           <td>{item.montoCierreReal === null || item.montoCierreReal === undefined ? 'Pendiente' : `$${Number(item.montoCierreReal).toFixed(2)}`}</td>
                         </tr>
                       ))}
                       {historial.length === 0 && (
-                        <tr><td colSpan="4" className="cash-empty">Sin historial disponible.</td></tr>
+                        <tr><td colSpan={porCaja ? 5 : 4} className="cash-empty">Sin historial disponible.</td></tr>
                       )}
                     </tbody>
                   </table>
                 </div>
+              </>
+            )}
+
+            {tab === 'tablero' && (
+              <>
+                <h2>Todas las cajas del día</h2>
+                {!tablero ? (
+                  <div className="cash-empty">Cargando…</div>
+                ) : (
+                  <>
+                    <div className="cash-kpis">
+                      <div className="cash-kpi"><span>Ventas (todas)</span><strong>${tablero.totales.totalVentas.toFixed(2)}</strong></div>
+                      <div className="cash-kpi"><span>Efectivo esperado</span><strong>${tablero.totales.totalEsperado.toFixed(2)}</strong></div>
+                      <div className="cash-kpi"><span>Abiertas</span><strong>{tablero.totales.abiertas}</strong></div>
+                      <div className="cash-kpi"><span>Cerradas</span><strong>{tablero.totales.cerradas}</strong></div>
+                    </div>
+                    <div className="cash-table-wrap">
+                      <table className="cash-table">
+                        <thead>
+                          <tr>
+                            <th>Caja</th>
+                            <th>Estado</th>
+                            <th>Abrió</th>
+                            <th>Ventas</th>
+                            <th>Esperado</th>
+                            <th>Diferencia</th>
+                            <th />
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {tablero.cajas.map((item) => {
+                            const dif = item.resumen.diferenciaCierre;
+                            return (
+                              <tr key={`${item.id ?? 'f'}-${item.cajaFisicaId ?? 'g'}`}>
+                                <td>{item.nombre}</td>
+                                <td>{ESTADOS_TABLERO[item.estado] || item.estado}</td>
+                                <td>{item.usuarioApertura?.nombre || '—'}</td>
+                                <td>${Number(item.resumen.totalVentas || 0).toFixed(2)}</td>
+                                <td>${Number(item.resumen.totalEsperado || 0).toFixed(2)}</td>
+                                <td style={{ color: dif > 0 ? '#16a34a' : dif < 0 ? '#dc2626' : undefined }}>
+                                  {dif === null || dif === undefined ? '—' : `${dif > 0 ? '+' : ''}${Number(dif).toFixed(2)}`}
+                                </td>
+                                <td>
+                                  {item.estado === 'ABIERTA' && (
+                                    <button type="button" className="btn-secondary" disabled={guardando} onClick={() => cerrarDesdeTablero(item)}>
+                                      Cerrar
+                                    </button>
+                                  )}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                          {tablero.cajas.length === 0 && (
+                            <tr><td colSpan="7" className="cash-empty">No hay cajas para este día.</td></tr>
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+                  </>
+                )}
               </>
             )}
           </section>

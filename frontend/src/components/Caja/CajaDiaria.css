@@ -149,3 +149,11 @@
     flex-direction: column;
   }
 }
+
+/* Sucursales fase 2: selector de caja junto a la fecha */
+.cash-header-acciones {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}

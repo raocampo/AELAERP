@@ -25,6 +25,15 @@ describe('api service helpers', () => {
     expect(config.headers.Authorization).toBe('Bearer abc123');
   });
 
+  it('envía la caja física del navegador en X-Caja-Id solo si es un número', () => {
+    const conCaja = inyectarTokenEnConfig({ headers: {} }, crearStorageMock({ aela_token: 'abc', aela_caja_activa: '12' }));
+    expect(conCaja.headers['X-Caja-Id']).toBe('12');
+    const sinCaja = inyectarTokenEnConfig({ headers: {} }, crearStorageMock({ aela_token: 'abc' }));
+    expect(sinCaja.headers['X-Caja-Id']).toBeUndefined();
+    const basura = inyectarTokenEnConfig({ headers: {} }, crearStorageMock({ aela_token: 'abc', aela_caja_activa: 'NaN' }));
+    expect(basura.headers['X-Caja-Id']).toBeUndefined();
+  });
+
   it('limpia todas las claves de sesión conocidas', () => {
     const storage = crearStorageMock({
       aela_token: 'a',

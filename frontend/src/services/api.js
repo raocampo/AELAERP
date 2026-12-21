@@ -54,6 +54,11 @@ export function headersConTenant(extra = {}, storage = globalThis.localStorage) 
     const tenantSlug = storage?.getItem('aela_tenant_slug');
     if (tenantSlug) headers['X-Tenant-Slug'] = tenantSlug;
   }
+  // Caja física de este navegador (selector «Caja:», Sucursales fase 2): el
+  // servidor registra en ella los movimientos de caja diaria de las ventas.
+  // Si el módulo de sucursales está apagado, el servidor la ignora.
+  const caja = storage?.getItem('aela_caja_activa');
+  if (caja && /^\d{1,9}$/.test(caja)) headers['X-Caja-Id'] = caja;
   return headers;
 }
 

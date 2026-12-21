@@ -57,7 +57,10 @@ export default function SelectorPuntoVenta({ onChange, label = 'Caja:' }) {
         const guardadoId = parseInt(localStorage.getItem(STORAGE_KEY), 10);
         const inicial = lista.find((c) => c.id === guardadoId) || lista[0] || null;
         setCajaActivaId(inicial?.id || null);
-        if (inicial) onChange?.(aplanarCaja(inicial));
+        if (inicial) {
+          localStorage.setItem(STORAGE_KEY, String(inicial.id));
+          onChange?.(aplanarCaja(inicial));
+        }
       })
       .catch(() => {})
       .finally(() => { if (!ignore) setCargando(false); });

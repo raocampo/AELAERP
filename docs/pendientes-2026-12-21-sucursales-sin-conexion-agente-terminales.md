@@ -39,3 +39,42 @@ Antes de empezar se quitó una importación sin usar y se anotó que el CI del 2
 - **Pruebas:**
   - el `.exe` se armó en este equipo (86 MB) y se probó contra un servidor simulado: versión, aviso sin clave, configuración guardada junto al `.exe`, cabecera del tenant y detención con clave revocada;
   - en `backend/test/agenteImpresion.test.js` hay pruebas de `extraerClave` y del archivo de inicio con Windows.
+
+## 2. Sucursales, fase 2: caja diaria por caja física
+
+Se adelantó al modo sin conexión porque reescribe las mismas rutas y la misma pantalla de Caja. Así el modo sin conexión de Caja ya nace funcionando con varias cajas.
+
+**Antes:** una sola caja diaria por empresa y día (`@@unique([empresaId, fechaOperacion])`). Si dos cajas vendían el mismo día, compartían la caja.
+
+**Ahora:** con el módulo de sucursales activo, cada **caja física** (tabla `cajas`) tiene su propia caja diaria. Con el módulo apagado no cambia nada: `cajaFisicaId` queda en NULL y hay una sola caja por día.
+
+- **Migración** `20261228000000_caja_diaria_por_caja`:
+  - agrega `cajas_diarias.cajaFisicaId` (FK a `cajas`);
+  - cambia el índice único por dos **índices únicos parciales**: uno para la caja general (`cajaFisicaId` NULL) y otro por caja física y fecha.
+
+  Es idempotente y está en `applySchemaFixes`. Se probó en un PostgreSQL 17 real, aplicada dos veces sin advertencias.
+- **Cómo sabe el servidor qué caja usar:**
+  - cada navegador envía su caja en la cabecera **`X-Caja-Id`**, que agrega `headersConTenant` desde `localStorage.aela_caja_activa`, la misma que guarda el selector «Caja:»;
+  - `utils/contextoCaja.js` la guarda en un AsyncLocalStorage y `registrarMovimientoCaja` la usa sola. Así las facturas, las notas de venta, las compras, los anticipos, el vendedor y el buzón registran en la caja correcta sin cambiar cada ruta;
+  - el servidor comprueba que la caja exista, esté activa y sea de la empresa. Si no, usa la primera caja activa.
+  - El selector ahora también guarda la caja inicial, para que la cabecera se envíe siempre.
+- **CORS:** `X-Caja-Id` se agregó a las cabeceras permitidas. Por eso esta fase se publicó en **dos pasos**: primero el backend (`79790fc`, verificado con una petición de prueba de CORS) y después el frontend. De lo contrario, el navegador habría bloqueado todas las peticiones mientras se publicaba.
+- **Rutas:**
+  - `GET /api/caja/tablero?fecha=` devuelve todas las cajas del día con su resumen. Incluye las cajas físicas que aún no tienen movimientos, sin crearlas, y los totales;
+  - apertura, movimientos, resumen y cierre aceptan `cajaFisicaId`, y el cierre acepta también `cajaDiariaId`, para cerrar desde el tablero otra caja o la caja general de la mañana;
+  - el historial muestra la caja.
+- **Dashboard:** suma todas las cajas abiertas del día. El nombre muestra «N cajas abiertas» cuando hay más de una.
+- **Pantalla Caja Diaria:**
+  - selector «Caja:» junto a la fecha y el nombre de la caja en el título;
+  - pestaña **Todas las cajas**: ventas y efectivo esperado del total, abiertas y cerradas, y por caja su estado, quién abrió, ventas, esperado, diferencia y botón **Cerrar**;
+  - columna Caja en el historial.
+
+  Se revisó con capturas sobre un servidor simulado; todas las peticiones llevaban `X-Caja-Id`.
+- **Caso cubierto:** si se activa el módulo a mitad del día, las ventas de la mañana quedan en la «Caja General» de ese día. Esa caja aparece en el tablero y se cierra por su id.
+- **Pruebas:**
+  - `test/cajaPorCajaFisica.test.js` (7): módulo apagado, una caja por caja física, cabecera inválida, `cajaFisicaId` explícito, choque de dos ventas simultáneas, tablero y lectura de la cabecera;
+  - prueba de integración nueva contra PostgreSQL: dos cajas, apertura de cada una, movimiento, resumen, tablero, cierre de otra caja y de la caja general, y el índice único parcial (P2002).
+
+**No cambia:**
+- la numeración SRI, que ya era por punto de emisión desde julio;
+- la app móvil, que no envía `X-Caja-Id` y por eso registra en la primera caja activa.

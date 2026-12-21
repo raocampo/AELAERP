@@ -265,7 +265,15 @@ const SECCIONES = [
           <li>Dentro de cada punto de emisión, agrega tantas cajas como necesites (ej. "Caja 1", "Caja 2").</li>
         </ol>
 
-        <p>Con más de una caja activa, aparece un selector <strong>"Caja:"</strong> en POS, Facturación y Guías de Remisión para elegir con cuál se está trabajando.</p>
+        <p>Con más de una caja activa, aparece un selector <strong>"Caja:"</strong> en POS, Facturación, Guías de Remisión y Caja Diaria para elegir con cuál se está trabajando. Cada computador recuerda su caja.</p>
+
+        <h4>Caja Diaria por caja</h4>
+        <p>Con el módulo activo, <strong>cada caja tiene su propia Caja Diaria</strong>: su apertura, sus ventas, sus movimientos y su cierre. Las ventas en efectivo hechas en un computador se suman a la caja elegida en ese computador.</p>
+        <ul>
+          <li>En <strong>Caja Diaria → Todas las cajas</strong> se ven todas las cajas del día con lo vendido, el efectivo esperado y la diferencia al cerrar. Desde ahí el supervisor puede <strong>cerrar cualquier caja</strong> que quedó abierta.</li>
+          <li>Si se activa el módulo a mitad del día, las ventas de la mañana quedan en la «Caja General» de ese día, que también aparece en Todas las cajas para cerrarla.</li>
+          <li>El Dashboard suma el saldo de todas las cajas abiertas.</li>
+        </ul>
 
         <div className="ayuda-nota">
           💡 La primera vez que uses el sistema, ya tienes automáticamente una sucursal "Matriz" con una "Caja General" — no hace falta crear nada manualmente si no necesitas más de una.
