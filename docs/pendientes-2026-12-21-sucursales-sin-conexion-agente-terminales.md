@@ -236,4 +236,4 @@ La migración se aplicó dos veces sin avisos, y `prisma migrate diff` no muestr
 - `tsc` sin errores, y las pruebas web y del servidor pasan.
 - El código nativo (Kotlin/Java) **no se pudo compilar aquí** (no hay Android SDK). Se valida al generar el APK con EAS: `cd mobile && npm run build:apk`.
 - **Falta probarlo en equipos reales:** una Sunmi (V2/V2s/T2), una Zebra (TC21/TC26/TC52) y una impresora Bluetooth ESC/POS de 58 mm.
-- Si DataWedge de algún modelo no acepta `PLUGIN_CONFIG` con varios plugins (versiones anteriores a la 6.9), hay que configurar el perfil a mano en la app DataWedge: perfil para el paquete , salida Intent con acción  en modo broadcast, y salida de teclado apagada.
+- Si DataWedge de algún modelo no acepta `PLUGIN_CONFIG` con varios plugins (versiones anteriores a la 6.9), hay que configurar el perfil a mano en la app DataWedge: perfil para el paquete `com.corpsimtelec.aela`, salida Intent con acción `com.corpsimtelec.aela.SCAN` en modo broadcast, y salida de teclado apagada.
