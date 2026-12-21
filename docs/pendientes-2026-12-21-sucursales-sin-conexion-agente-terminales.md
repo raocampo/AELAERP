@@ -442,3 +442,17 @@ Hoy las facturas y demás correos a clientes salen desde corpsimtelec@gmail.com 
 
 ### SBU 2027
 - Ya estaba cargado: `SBU_POR_ANIO[2027] = 500` en `backend/utils/sbuEcuador.js` (Decreto Ejecutivo 538). La nómina de 2027 y el décimo cuarto lo usan solos. Solo se actualizaron los textos de ejemplo (placeholder 482 → 500) en Configuración del Sistema y en la ficha del empleado.
+
+## 14. Limpieza de `estado-proyecto.md`
+
+- Tenía 1102 líneas: resumen, historial de sesiones de abril a julio con numeración desordenada y una lista de pendientes desactualizada (seguía pidiendo Sucursales 2 a 4, modo sin conexión y auditoría, ya hechos).
+- **Historial:** copia íntegra en `docs/estado-proyecto-historial-hasta-2026-12-19.md` (no se borró nada).
+- **Nuevo `estado-proyecto.md`** (unas 250 líneas), como foto actual:
+  1. plataforma e infraestructura, con la tabla de buzones;
+  2. qué hace el sistema por área;
+  3. valores anuales;
+  4. consideraciones técnicas;
+  5. pendientes vigentes al 21-dic, agrupados (con fecha, pruebas del usuario, decisiones, contador, terceros, desarrollo sugerido);
+  6. documentos de referencia.
+- Datos comprobados contra el código: ubicación del agente (`frontend/public/agente-impresion/`), workflows de CI, A5 (orden de servicio, no RIDE), SBU 2027.
+- `SMTP_SOPORTE` = soporte@corpsimtelec.com ya cambiado en Railway por el usuario (21-dic).
