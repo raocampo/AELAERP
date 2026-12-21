@@ -85,3 +85,22 @@ export async function abrirBlobEnNuevaPestana(apiInstance, endpoint, params = {}
   document.body.removeChild(a);
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
+
+/** Filas (arreglos) → texto CSV con comillas, separado por comas y CRLF. */
+export function filasACsv(filas) {
+  return filas
+    .map((fila) => fila.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','))
+    .join('\r\n');
+}
+
+/** Descarga un CSV armado en el navegador (con BOM para que Excel lea las tildes). */
+export function descargarCsvLocal(filas, filename = 'exportacion.csv') {
+  const url = URL.createObjectURL(new Blob(['\uFEFF' + filasACsv(filas)], { type: 'text/csv;charset=utf-8;' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.setAttribute('download', filename);
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}

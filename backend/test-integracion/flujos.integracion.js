@@ -397,6 +397,14 @@ test('sucursales fase 3: stock por sucursal, venta en la caja de la sucursal, an
     assert.equal(movs.s, 200);
     assert.ok(movs.j.data.every((m) => m.sucursal?.id === sur.id));
     assert.equal(movs.j.data.length, 4); // entrada por transferencia, venta, anulación, ajuste
+
+    // Fase 4: reporte por sucursal (corre contra la BD real) con el valor del inventario.
+    const rep = await call(T, 'GET', '/estadisticas/ventas-por-sucursal?desde=2000-01-01&hasta=2100-12-31');
+    assert.equal(rep.s, 200, JSON.stringify(rep.j));
+    assert.ok(Array.isArray(rep.j.data.sucursales));
+    const invSur = rep.j.data.inventario.find((x) => x.sucursalId === sur.id);
+    assert.deepEqual([invSur.unidades, invSur.valor], [3, 6]); // 3 tornillos a $2
+    assert.equal((await call(T, 'GET', '/estadisticas/ventas-por-sucursal?desde=2026-02-01&hasta=2026-01-01')).s, 400);
   } finally {
     await prisma.configuracion_sistema.update({ where: { id: cfg.id }, data: { sucursalesHabilitado: false } });
   }

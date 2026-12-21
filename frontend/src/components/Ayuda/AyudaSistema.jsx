@@ -286,6 +286,9 @@ const SECCIONES = [
           <li>La app móvil todavía registra en la Matriz.</li>
         </ul>
 
+        <h4>Reportes por sucursal</h4>
+        <p>En <strong>Estadísticas → Ventas por sucursal y punto de venta</strong> elija un rango de fechas: verá lo vendido por cada sucursal (facturas y notas de venta, IVA, ticket promedio y su participación en el total). Pulse una sucursal para ver sus puntos de venta, y exporte a CSV. Con stock por sucursal también aparece el <strong>valor del inventario</strong> de cada sucursal al costo.</p>
+
         <div className="ayuda-nota">
           💡 La primera vez que uses el sistema, ya tienes automáticamente una sucursal "Matriz" con una "Caja General" — no hace falta crear nada manualmente si no necesitas más de una.
         </div>

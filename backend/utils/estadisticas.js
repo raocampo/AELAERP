@@ -88,4 +88,72 @@ function acumularTopProductos(listasDeDetalles = [], limit = 10) {
     .slice(0, limit);
 }
 
-module.exports = { NOMBRES_MES, calcularTotalesMensuales, calcularVariacionPct, acumularTopProductos };
+/**
+ * Sucursales fase 4 (2026-12-21): ventas agrupadas por sucursal y punto de
+ * venta. Recibe los groupBy de Prisma por (establecimiento, puntoEmision) de
+ * facturas y notas de venta. Un establecimiento sin sucursal registrada se
+ * muestra con su código (empresas que facturaban antes del módulo).
+ */
+function agruparVentasPorSucursal({ facturas = [], notas = [], sucursales = [], puntos = [] }) {
+  const r2 = (v) => Math.round(Number(v || 0) * 100) / 100;
+  const sucPorEst = new Map(sucursales.map((s) => [s.establecimiento, s]));
+  const ptoPorCodigo = new Map(puntos.map((p) => [`${p.establecimiento}-${p.puntoEmision}`, p]));
+  const porSucursal = new Map();
+
+  const fila = (establecimiento, puntoEmision) => {
+    if (!porSucursal.has(establecimiento)) {
+      const s = sucPorEst.get(establecimiento);
+      porSucursal.set(establecimiento, {
+        establecimiento,
+        sucursalId: s?.id ?? null,
+        nombre: s?.nombre || `Establecimiento ${establecimiento}`,
+        esMatriz: Boolean(s?.esMatriz),
+        facturas: 0, notas: 0, totalFacturas: 0, totalNotas: 0, iva: 0, total: 0, comprobantes: 0,
+        puntos: new Map(),
+      });
+    }
+    const suc = porSucursal.get(establecimiento);
+    if (!suc.puntos.has(puntoEmision)) {
+      const p = ptoPorCodigo.get(`${establecimiento}-${puntoEmision}`);
+      suc.puntos.set(puntoEmision, {
+        codigo: `${establecimiento}-${puntoEmision}`,
+        descripcion: p?.descripcion || null,
+        facturas: 0, notas: 0, totalFacturas: 0, totalNotas: 0, iva: 0, total: 0, comprobantes: 0,
+      });
+    }
+    return [suc, suc.puntos.get(puntoEmision)];
+  };
+
+  for (const g of facturas) {
+    const n = g._count?._all ?? 0;
+    const total = Number(g._sum?.importeTotal || 0);
+    const iva = Number(g._sum?.totalIva || 0);
+    for (const x of fila(g.establecimiento, g.puntoEmision)) {
+      x.facturas += n; x.totalFacturas += total; x.iva += iva; x.total += total; x.comprobantes += n;
+    }
+  }
+  for (const g of notas) {
+    const n = g._count?._all ?? 0;
+    const total = Number(g._sum?.total || 0);
+    for (const x of fila(g.establecimiento, g.puntoEmision)) {
+      x.notas += n; x.totalNotas += total; x.total += total; x.comprobantes += n;
+    }
+  }
+
+  const redondear = (x) => ({
+    ...x,
+    totalFacturas: r2(x.totalFacturas), totalNotas: r2(x.totalNotas), iva: r2(x.iva), total: r2(x.total),
+    ticketPromedio: x.comprobantes ? r2(x.total / x.comprobantes) : 0,
+  });
+  const lista = [...porSucursal.values()]
+    .map((s) => ({ ...redondear(s), puntos: [...s.puntos.values()].map(redondear).sort((a, b) => a.codigo.localeCompare(b.codigo)) }))
+    .sort((a, b) => Number(b.esMatriz) - Number(a.esMatriz) || a.establecimiento.localeCompare(b.establecimiento));
+  const total = r2(lista.reduce((acc, s) => acc + s.total, 0));
+  return {
+    sucursales: lista.map((s) => ({ ...s, participacionPct: total ? r2((s.total / total) * 100) : 0 })),
+    total,
+    comprobantes: lista.reduce((acc, s) => acc + s.comprobantes, 0),
+  };
+}
+
+module.exports = { NOMBRES_MES, calcularTotalesMensuales, calcularVariacionPct, acumularTopProductos, agruparVentasPorSucursal };

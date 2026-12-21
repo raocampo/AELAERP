@@ -8,7 +8,9 @@ const router = express.Router();
 const prisma = require('../config/prisma');
 const { proteger, autorizarPermiso } = require('../middleware/auth');
 const { diaCalendarioEC } = require('../utils/fechas');
-const { calcularTotalesMensuales, calcularVariacionPct, acumularTopProductos } = require('../utils/estadisticas');
+const { calcularTotalesMensuales, calcularVariacionPct, acumularTopProductos, agruparVentasPorSucursal } = require('../utils/estadisticas');
+const { asegurarConfiguracionSistemaEmpresa } = require('../utils/configuracionSistema');
+const { stockPorSucursal } = require('../utils/stockSucursal');
 
 router.use(proteger);
 // En modo monoinstancia resolverTenant (app.js) no inyecta req.prisma —
@@ -106,6 +108,73 @@ router.get('/top-productos', autorizarPermiso('estadisticas.ver'), async (req, r
   } catch (error) {
     console.error('GET /estadisticas/top-productos:', error);
     res.status(500).json({ success: false, mensaje: 'No se pudieron cargar los productos más vendidos' });
+  }
+});
+
+// GET /api/estadisticas/ventas-por-sucursal?desde=AAAA-MM-DD&hasta=AAAA-MM-DD
+// Sucursales fase 4 (2026-12-21): ventas (factura + nota de venta) por
+// sucursal (establecimiento SRI) y punto de venta. Con stock por sucursal
+// activo, también el valor del inventario de cada sucursal (stock × costo).
+router.get('/ventas-por-sucursal', autorizarPermiso('estadisticas.ver'), async (req, res) => {
+  try {
+    const empresaId = req.empresa.id;
+    const valida = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || ''));
+    const hoy = diaCalendarioEC();
+    const desde = valida(req.query.desde) ? req.query.desde : `${hoy.slice(0, 7)}-01`;
+    const hasta = valida(req.query.hasta) ? req.query.hasta : hoy;
+    if (desde > hasta) return res.status(400).json({ success: false, mensaje: 'La fecha inicial es posterior a la final' });
+    const fin = new Date(`${hasta}T00:00:00.000Z`);
+    fin.setUTCDate(fin.getUTCDate() + 1);
+    const fechaEmision = { gte: new Date(`${desde}T00:00:00.000Z`), lt: fin };
+
+    const [facturas, notas, sucursales, puntos, config] = await Promise.all([
+      req.prisma.facturas.groupBy({
+        by: ['establecimiento', 'puntoEmision'],
+        where: { empresaId, anulada: false, estadoSri: { in: ESTADOS_FACTURA_VALIDOS }, fechaEmision },
+        _count: { _all: true },
+        _sum: { importeTotal: true, totalIva: true },
+      }),
+      req.prisma.notas_venta.groupBy({
+        by: ['establecimiento', 'puntoEmision'],
+        where: { empresaId, anulada: false, fechaEmision },
+        _count: { _all: true },
+        _sum: { total: true },
+      }),
+      req.prisma.sucursales.findMany({ where: { empresaId }, select: { id: true, establecimiento: true, nombre: true, esMatriz: true } }),
+      req.prisma.puntos_emision.findMany({ where: { empresaId }, select: { establecimiento: true, puntoEmision: true, descripcion: true } }),
+      asegurarConfiguracionSistemaEmpresa(empresaId),
+    ]);
+
+    const data = { desde, hasta, ...agruparVentasPorSucursal({ facturas, notas, sucursales, puntos }) };
+
+    if (config?.inventarioHabilitado && config?.sucursalesHabilitado) {
+      const productos = await req.prisma.productos_servicios.findMany({
+        where: { empresaId, inventariable: true, activo: true },
+        select: { id: true, stockActual: true, costoUnitario: true },
+      });
+      const { sucursales: lista, porProducto } = await stockPorSucursal(req.prisma, empresaId, productos);
+      const valor = new Map(lista.map((s) => [s.id, { sucursalId: s.id, nombre: s.nombre, esMatriz: s.esMatriz, unidades: 0, valor: 0, productosSinStock: 0 }]));
+      for (const p of productos) {
+        const costo = Number(p.costoUnitario || 0);
+        for (const [sucursalId, cant] of porProducto.get(p.id) || []) {
+          const v = valor.get(sucursalId);
+          if (!v) continue;
+          v.unidades += cant;
+          v.valor += cant * costo;
+          if (cant <= 0) v.productosSinStock += 1;
+        }
+      }
+      data.inventario = [...valor.values()].map((v) => ({
+        ...v,
+        unidades: Math.round(v.unidades * 1000) / 1000,
+        valor: Math.round(v.valor * 100) / 100,
+      }));
+    }
+
+    res.json({ success: true, data });
+  } catch (error) {
+    console.error('GET /estadisticas/ventas-por-sucursal:', error);
+    res.status(500).json({ success: false, mensaje: 'No se pudieron cargar las ventas por sucursal' });
   }
 });
 

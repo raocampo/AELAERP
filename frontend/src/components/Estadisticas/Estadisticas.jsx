@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts';
 import api from '../../services/api';
 import { hoyLocal } from '../../utils/fecha';
+import VentasPorSucursal from './VentasPorSucursal';
 import './Estadisticas.css';
 
 const fmt = (n) => `$${Number(n || 0).toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -175,6 +176,8 @@ export default function Estadisticas() {
               </table>
             </div>
           </div>
+
+          <VentasPorSucursal />
 
           <div className="est-card">
             <h2>Top 10 productos del año</h2>

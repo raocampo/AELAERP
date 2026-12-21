@@ -171,6 +171,31 @@ Antes solo el POS (facturas y notas de venta) funcionaba sin internet. Al revisa
 La migración se aplicó dos veces sin avisos, y `prisma migrate diff` no muestra diferencias.
 
 **Queda para después:**
-- El POS y las búsquedas de productos muestran el stock **total**; mostrar el de la sucursal de la caja queda para la fase 4 (reportes).
+- La lista de Productos muestra el stock **total**; el de cada sucursal está en la pestaña «Por sucursal». El POS no muestra stock.
 - El stock mínimo es por producto, no por sucursal.
 - La app móvil no envía `X-Caja-Id`, así que registra en la Matriz.
+
+## 5. Sucursales, fase 4: reportes por sucursal
+
+- **Ruta `GET /api/estadisticas/ventas-por-sucursal?desde=&hasta=`** (permiso `estadisticas.ver`):
+  - por defecto, el mes en curso;
+  - responde 400 si la fecha inicial es posterior a la final.
+- **Ventas por sucursal:**
+  - usa `groupBy` de Prisma por `(establecimiento, puntoEmision)` sobre las facturas AUTORIZADO/HISTORICO no anuladas y las notas de venta no anuladas, el mismo criterio de «venta real» que el Dashboard y las Estadísticas;
+  - `agruparVentasPorSucursal` (`utils/estadisticas.js`) arma la jerarquía sucursal → punto de venta con totales, IVA, comprobantes, ticket promedio y participación;
+  - un establecimiento sin sucursal registrada se muestra como «Establecimiento 00X».
+- **Valor del inventario:** con Inventario y Sucursales activos, la respuesta incluye el valor del inventario de cada sucursal hoy (stock × costo, unidades y productos sin stock), calculado con `stockPorSucursal` de la fase 3.
+- **Pantalla:** en **Estadísticas**, la tarjeta «Ventas por sucursal y punto de venta»:
+  - rango de fechas, filas por sucursal que se despliegan para ver sus puntos, barra de participación y exportación a CSV;
+  - abajo, la tabla del valor del inventario por sucursal;
+  - se oculta si la empresa factura desde un solo punto y no lleva stock por sucursal.
+- **Nuevas funciones** en `utils/exportCsv.js`: `filasACsv` y `descargarCsvLocal`, para un CSV armado en el navegador con BOM para Excel.
+- **Pruebas:**
+  - `agruparVentasPorSucursal` (unitaria);
+  - `filasACsv` (vitest);
+  - integración contra PostgreSQL: la ruta corre sobre la base real, el valor del inventario de la sucursal Sur es 3 × $2 y un rango inválido responde 400.
+
+**Qué cubre cada reporte:**
+- Ventas y valor del inventario: este reporte.
+- Caja: Caja Diaria → Todas las cajas (fase 2) y su historial con la columna Caja.
+- Movimientos de inventario: Productos → Inventario, con la columna Sucursal y el CSV (fase 3).
