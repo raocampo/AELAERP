@@ -397,7 +397,17 @@ A pedido del usuario, tras ver capturas de General y Módulos:
 | `ventas.firmaelectronica@corpsimtelec.com` | Solicitudes de firma electrónica (`CONTACTO_FIRMA`) | Landing (Contacto «Firma electrónica») |
 | corpsimtelec@gmail.com | Remitente actual de correos (`SMTP_USER`); ver pendiente del remitente institucional | — |
 
-- El pie de los correos de comprobantes y proformas (los recibe el cliente final del suscriptor) se dejó en info@: no conviene que esos clientes escriban a soporte de AELA por dudas de una factura ajena. Revisar si debe mostrar el contacto del emisor en su lugar.
+- El pie de los correos de comprobantes y proformas (los recibe el cliente final del suscriptor) **se deja como está, con info@** (decisión 2026-12-21): los clientes pequeños solo facturan y no necesitan más.
+
+### Pendiente de análisis: contacto del emisor en el pie de comprobantes (clientes grandes)
+Idea del usuario: para clientes grandes, poder configurar su contacto y que el pie del correo de la factura muestre **los dos**: el contacto de AELA y el del emisor.
+- Datos que ya existen en `empresas`: `email` y `telefono` (además de los del representante legal y la contadora, que no corresponden aquí).
+- Por analizar antes de implementar:
+  - Dónde se configura: probablemente Configuración del Sistema › General o Equipos › Textos, con interruptor «Mostrar mi contacto en el pie de los comprobantes» y campos correo / teléfono / WhatsApp (por defecto los de la empresa).
+  - Si va por plan (solo planes superiores) o para todos con el interruptor apagado.
+  - Textos del pie: «Consultas sobre este comprobante: [emisor]» y aparte «Sistema de facturación AELA ERP: info@…», para que el cliente final sepa a quién escribir.
+  - Dónde se aplica: `templateDocumentoFiscal` (`utils/email.js`: facturas, notas de crédito/débito, notas de venta, retenciones, reenvíos de `utils/correoFacturas.js`) y el correo de proformas (`routes/proformas.js`). ¿También el RIDE (PDF)?
+  - Que el «Responder a» del correo sea el del emisor cuando esté configurado (hoy `enviarDocumentoFiscal` no pone «Responder a»: si el cliente final contesta, la respuesta va al remitente de AELA).
 
 ### Pendiente: remitente institucional para facturas (paso 2, para más adelante)
 Hoy las facturas y demás correos a clientes salen desde corpsimtelec@gmail.com (`SMTP_USER` / `SMTP_FROM`). Para pasarlos a `info@corpsimtelec.com` (Zoho):
