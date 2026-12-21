@@ -275,6 +275,17 @@ const SECCIONES = [
           <li>El Dashboard suma el saldo de todas las cajas abiertas.</li>
         </ul>
 
+        <h4>Stock por sucursal</h4>
+        <p>Con Inventario y Sucursales activos, cada sucursal lleva su propio stock. <strong>Cada venta, compra o ajuste suma o descuenta en la sucursal de la caja donde se registra</strong> (la del selector «Caja:» de ese computador).</p>
+        <ul>
+          <li>El stock que ya tenía queda en la <strong>Matriz</strong>. La Matriz siempre tiene «el resto»: el total del producto menos lo que tienen las demás sucursales.</li>
+          <li>En <strong>Productos → Por sucursal</strong> se ve cuánto hay de cada producto en cada sucursal, y el botón <strong>⇄ Transferir</strong> mueve mercadería de una sucursal a otra (el total de la empresa no cambia).</li>
+          <li>Si no se permite stock negativo, no se puede vender en una sucursal más de lo que hay ahí, aunque otra sucursal tenga.</li>
+          <li>Al anular una factura o una compra, el stock vuelve a la sucursal donde se registró, aunque se anule desde otra caja.</li>
+          <li>En <strong>Registrar movimiento</strong> puede elegir la sucursal del ajuste; la lista de movimientos y el CSV muestran la sucursal.</li>
+          <li>La app móvil todavía registra en la Matriz.</li>
+        </ul>
+
         <div className="ayuda-nota">
           💡 La primera vez que uses el sistema, ya tienes automáticamente una sucursal "Matriz" con una "Caja General" — no hace falta crear nada manualmente si no necesitas más de una.
         </div>

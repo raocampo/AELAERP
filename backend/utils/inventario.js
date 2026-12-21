@@ -1,5 +1,6 @@
 const prisma = require('../config/prisma');
 const { asegurarConfiguracionSistemaEmpresa } = require('./configuracionSistema');
+const { prepararMovimientoSucursal } = require('./stockSucursal');
 
 function roundStock(valor) {
   return Number(Number(valor || 0).toFixed(3));
@@ -16,6 +17,9 @@ async function aplicarMovimientoInventario({
   observacion = null,
   metadata = null,
   costoUnitario = null,
+  // Sucursales fase 3: undefined = automática (caja del request, o la del
+  // movimiento original si es una anulación); número = esa sucursal.
+  sucursalId = undefined,
 }) {
   const config = await asegurarConfiguracionSistemaEmpresa(empresaId, tx);
   if (!config?.inventarioHabilitado) return null;
@@ -37,6 +41,11 @@ async function aplicarMovimientoInventario({
     throw new Error(`Stock insuficiente para ${producto.nombre}. Disponible: ${stockAnterior}`);
   }
 
+  // Comprobar el stock de la sucursal ANTES de escribir nada.
+  const enSucursal = await prepararMovimientoSucursal({
+    tx, empresaId, config, producto, tipo, referencia, delta, stockNuevoTotal: stockNuevo, sucursalId,
+  });
+
   const productoActualizado = await tx.productos_servicios.update({
     where: { id: producto.id },
     data: {
@@ -44,6 +53,8 @@ async function aplicarMovimientoInventario({
       ...(costoUnitario !== null && costoUnitario !== undefined ? { costoUnitario: Number(costoUnitario) } : {}),
     },
   });
+
+  if (enSucursal) await enSucursal.aplicar();
 
   const movimiento = await tx.movimientos_inventario.create({
     data: {
@@ -60,6 +71,7 @@ async function aplicarMovimientoInventario({
       referencia,
       observacion,
       metadata,
+      sucursalId: enSucursal?.sucursalId ?? null,
     },
   });
 

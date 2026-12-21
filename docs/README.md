@@ -7,6 +7,7 @@ Este directorio concentra la documentacion funcional y tecnica principal del pro
 - `pendientes-2026-12-21-sucursales-sin-conexion-agente-terminales.md`
   - agente de impresión como .exe de Windows (sin instalar Node, pide la clave, arranca con Windows), publicado por GitHub Actions en la versión agente-impresion
   - sucursales fase 2: caja diaria por caja física (cabecera X-Caja-Id, índices únicos parciales), tablero «Todas las cajas» con cierre de cualquier caja
+  - sucursales fase 3: stock por sucursal (la Matriz tiene el resto del total), transferencias, anulaciones vuelven a la sucursal de origen
   - modo sin conexión en Compras y Caja Diaria; la cola reenvía con la sesión actual y muestra las rechazadas (panel Reintentar/Descartar); se eliminó /api/sync sin uso
 - `pendientes-2026-12-20-cierre-sesion.md` (**leer primero para retomar**)
   - cierre del 20-dic: 24 commits (taller completo, notificaciones, anticipos generales y por banco, CI con PostgreSQL, monitoreo de errores, avisos push gratis al cliente, menú Restaurante), pruebas en producción pendientes, AELA Tienda esperando decisiones del usuario, notas técnicas

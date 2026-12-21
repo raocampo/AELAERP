@@ -81,6 +81,7 @@ model empresas {
   cajasDiarias                     cajas_diarias[]
   cajaMovimientos                  caja_movimientos[]
   movimientosInventario            movimientos_inventario[]
+  stockSucursal                    stock_sucursal[]
   retencionesRecibidas             retenciones_recibidas[]
   docsRecibidosOtros               docs_recibidos_otros[]
   declaracionesCreditoIva          declaraciones_credito_iva[]
@@ -305,6 +306,7 @@ model productos_servicios {
 
   empresa               empresas                  @relation(fields: [empresaId], references: [id])
   movimientosInventario movimientos_inventario[]
+  stockSucursal         stock_sucursal[]
   itemsCompraAsignados  items_compra_pendientes[] @relation("ItemPendienteAsignado")
   itemsCompraSugeridos  items_compra_pendientes[] @relation("ItemPendienteSugerido")
   codigosCompraAlternos codigos_compra_alternos[]
@@ -898,17 +900,42 @@ model movimientos_inventario {
   referencia    String?  @db.VarChar(120)
   observacion   String?
   metadata      Json?
+  // Sucursales fase 3: dónde ocurrió el movimiento (null = antes del módulo).
+  sucursalId    Int?
   createdAt     DateTime @default(now())
 
   empresa               empresas                  @relation(fields: [empresaId], references: [id])
   producto              productos_servicios       @relation(fields: [productoId], references: [id], onDelete: Cascade)
   usuario               usuarios?                 @relation(fields: [usuarioId], references: [id])
+  sucursal              sucursales?               @relation(fields: [sucursalId], references: [id])
   itemsCompraPendientes items_compra_pendientes[]
 
   @@index([empresaId])
   @@index([productoId])
   @@index([tipo])
+  @@index([sucursalId])
   @@map("movimientos_inventario")
+}
+
+// Sucursales fase 3 (2026-12-21): stock de cada sucursal que NO es la
+// principal (Matriz). La principal tiene el resto: productos_servicios.stockActual
+// (total de la empresa) menos la suma de estas filas. Ver utils/stockSucursal.js.
+model stock_sucursal {
+  id          Int      @id @default(autoincrement())
+  empresaId   Int
+  productoId  Int
+  sucursalId  Int
+  stockActual Decimal  @default(0) @db.Decimal(14, 3)
+  updatedAt   DateTime @default(now()) @updatedAt
+
+  empresa  empresas            @relation(fields: [empresaId], references: [id])
+  producto productos_servicios @relation(fields: [productoId], references: [id], onDelete: Cascade)
+  sucursal sucursales          @relation(fields: [sucursalId], references: [id], onDelete: Cascade)
+
+  @@unique([productoId, sucursalId])
+  @@index([empresaId])
+  @@index([sucursalId])
+  @@map("stock_sucursal")
 }
 
 // ====================================
@@ -2016,8 +2043,10 @@ model sucursales {
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
-  empresa       empresas         @relation(fields: [empresaId], references: [id])
-  puntosEmision puntos_emision[]
+  empresa               empresas                 @relation(fields: [empresaId], references: [id])
+  puntosEmision         puntos_emision[]
+  stock                 stock_sucursal[]
+  movimientosInventario movimientos_inventario[]
 
   @@unique([empresaId, establecimiento])
   @@index([empresaId])

@@ -10,6 +10,7 @@ import { useSearchParams } from 'react-router-dom';
 import DropZone from '../shared/DropZone';
 import BotonEscaner from '../shared/BotonEscaner';
 import RegistrarSeriesProducto from '../Equipos/RegistrarSeriesProducto';
+import StockPorSucursal from './StockPorSucursal';
 import { useLectorCodigo } from '../../context/useLectorCodigo';
 import { campoDestinoLector, NOMBRE_CAMPO_CODIGO as NOMBRE_CAMPO } from '../../utils/lectorProducto';
 import './GestionProductos.css';
@@ -47,6 +48,7 @@ const MOVIMIENTO_INICIAL = {
   referencia: '',
   observacion: '',
   costoUnitario: '',
+  sucursalId: '', // Sucursales fase 3: vacío = la sucursal de la caja de este equipo
 };
 
 export default function GestionProductos({ initialTab = 'catalogo' }) {
@@ -109,6 +111,15 @@ export default function GestionProductos({ initialTab = 'catalogo' }) {
   const busquedaInicial = useRef(busqueda);
 
   const inventarioActivo = Boolean(sistema?.inventarioHabilitado);
+  // Sucursales fase 3: stock por sucursal y transferencias.
+  const porSucursal = inventarioActivo && Boolean(sistema?.sucursalesHabilitado);
+  const [sucursalesInv, setSucursalesInv] = useState([]);
+  useEffect(() => {
+    if (!porSucursal) return;
+    api.get('/inventario/stock-sucursales', { params: { limit: 1 } })
+      .then(({ data }) => setSucursalesInv((data?.data?.sucursales || []).filter((s) => s.activo)))
+      .catch(() => setSucursalesInv([]));
+  }, [porSucursal]);
   // Módulo Equipos (fase 1): productos que se venden por unidad con IMEI/serie.
   const equiposActivo = Boolean(sistema?.equiposHabilitado);
   const [tiposEquipo, setTiposEquipo] = useState([]);
@@ -367,6 +378,7 @@ export default function GestionProductos({ initialTab = 'catalogo' }) {
         ...movimientoForm,
         cantidad: Number(movimientoForm.cantidad || 0),
         costoUnitario: movimientoForm.costoUnitario === '' ? undefined : Number(movimientoForm.costoUnitario),
+        sucursalId: porSucursal && movimientoForm.sucursalId ? Number(movimientoForm.sucursalId) : undefined,
       });
       toast.success('Movimiento de inventario registrado');
       setMovimientoForm(MOVIMIENTO_INICIAL);
@@ -563,7 +575,16 @@ export default function GestionProductos({ initialTab = 'catalogo' }) {
             Inventario
           </button>
         )}
+        {porSucursal && (
+          <button className={`prod-tab ${tab === 'sucursales' ? 'active' : ''}`} onClick={() => setTab('sucursales')}>
+            Por sucursal
+          </button>
+        )}
       </div>
+
+      {tab === 'sucursales' && porSucursal && (
+        <StockPorSucursal busqueda={busqueda} onCambio={() => cargar({ busquedaActual: busqueda })} />
+      )}
 
       {resumen && (
         <div className="prod-kpis">
@@ -689,6 +710,8 @@ export default function GestionProductos({ initialTab = 'catalogo' }) {
                 <option value="AJUSTE_NEGATIVO">Ajuste −</option>
                 <option value="VENTA_FACTURA">Venta factura</option>
                 <option value="VENTA_NOTA">Venta nota</option>
+                {porSucursal && <option value="TRANSFERENCIA_SALIDA">Transferencia (salida)</option>}
+                {porSucursal && <option value="TRANSFERENCIA_ENTRADA">Transferencia (entrada)</option>}
               </select>
               {movFiltroProducto && (
                 <span className="prod-filtro-chip">
@@ -733,6 +756,7 @@ export default function GestionProductos({ initialTab = 'catalogo' }) {
                   <th className="text-right">Cantidad</th>
                   <th className="text-right">Stock nuevo</th>
                   <th>Referencia</th>
+                  {porSucursal && <th>Sucursal</th>}
                 </tr>
               </thead>
               <tbody>
@@ -756,10 +780,11 @@ export default function GestionProductos({ initialTab = 'catalogo' }) {
                     <td className="text-right">{Number(movimiento.cantidad || 0).toFixed(2)}</td>
                     <td className="text-right">{Number(movimiento.stockNuevo || 0).toFixed(2)}</td>
                     <td style={{ fontSize: '.8rem', color: '#64748b' }}>{movimiento.referencia || '—'}</td>
+                    {porSucursal && <td style={{ fontSize: '.8rem' }}>{movimiento.sucursal?.nombre || '—'}</td>}
                   </tr>
                 ))}
                 {movFiltrados.length === 0 && (
-                  <tr><td colSpan="7" className="prod-empty">
+                  <tr><td colSpan={porSucursal ? 8 : 7} className="prod-empty">
                     {busqueda
                       ? `No hay movimientos de un producto que coincida con "${busqueda}".`
                       : movFiltroTipo ? 'No hay movimientos de ese tipo.' : 'No hay movimientos de inventario todavía.'}
@@ -1260,6 +1285,16 @@ export default function GestionProductos({ initialTab = 'catalogo' }) {
                   <option value="AJUSTE_NEGATIVO">Ajuste negativo</option>
                 </select>
               </label>
+              {porSucursal && sucursalesInv.length > 0 && (
+                <label>
+                  <span>Sucursal</span>
+                  <select value={movimientoForm.sucursalId}
+                    onChange={(e) => setMovimientoForm((prev) => ({ ...prev, sucursalId: e.target.value }))}>
+                    <option value="">La de la caja de este equipo</option>
+                    {sucursalesInv.map((s) => <option key={s.id} value={s.id}>{s.nombre}</option>)}
+                  </select>
+                </label>
+              )}
               <label>
                 <span>Cantidad</span>
                 <input type="number" min="0.001" step="0.001" value={movimientoForm.cantidad}

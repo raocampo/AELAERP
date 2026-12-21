@@ -4,6 +4,7 @@ const prisma = require('../config/prisma');
 const { proteger, autorizarPermiso } = require('../middleware/auth');
 const { asegurarConfiguracionSistemaEmpresa } = require('../utils/configuracionSistema');
 const { aplicarMovimientoInventario } = require('../utils/inventario');
+const { sucursalPrincipal, stockPorSucursal } = require('../utils/stockSucursal');
 
 router.use(proteger);
 
@@ -74,11 +75,12 @@ router.get('/resumen', permitirVerInventario, validarInventarioHabilitado, async
 // GET /api/inventario/movimientos/exportar/csv — descarga CSV de movimientos
 router.get('/movimientos/exportar/csv', permitirVerInventario, validarInventarioHabilitado, async (req, res) => {
   try {
-    const { productoId, tipo, fechaDesde, fechaHasta } = req.query;
+    const { productoId, tipo, fechaDesde, fechaHasta, sucursalId } = req.query;
     const where = { empresaId: req.empresa.id };
 
     if (productoId) where.productoId = parseInt(productoId, 10);
     if (tipo) where.tipo = tipo;
+    if (sucursalId) where.sucursalId = parseInt(sucursalId, 10);
     if (fechaDesde || fechaHasta) {
       where.createdAt = {};
       if (fechaDesde) where.createdAt.gte = new Date(fechaDesde);
@@ -96,6 +98,7 @@ router.get('/movimientos/exportar/csv', permitirVerInventario, validarInventario
       include: {
         producto: { select: { codigoPrincipal: true, nombre: true } },
         usuario: { select: { nombre: true } },
+        sucursal: { select: { nombre: true } },
       },
     });
 
@@ -109,7 +112,7 @@ router.get('/movimientos/exportar/csv', permitirVerInventario, validarInventario
     const headers = [
       'ID', 'Fecha', 'Codigo Producto', 'Producto',
       'Tipo', 'Cantidad', 'Stock Anterior', 'Stock Nuevo',
-      'Costo Unitario', 'Referencia', 'Observacion', 'Usuario',
+      'Costo Unitario', 'Referencia', 'Observacion', 'Usuario', 'Sucursal',
     ];
 
     const rows = items.map((r) => [
@@ -117,7 +120,7 @@ router.get('/movimientos/exportar/csv', permitirVerInventario, validarInventario
       r.producto?.codigoPrincipal || '', r.producto?.nombre || '',
       r.tipo, fmtNum(r.cantidad), fmtNum(r.stockAnterior), fmtNum(r.stockNuevo),
       fmtNum(r.costoUnitario, 4), r.referencia || '', r.observacion || '',
-      r.usuario?.nombre || '',
+      r.usuario?.nombre || '', r.sucursal?.nombre || '',
     ].map(esc).join(','));
 
     const csv = [headers.map(esc).join(','), ...rows].join('\r\n');
@@ -134,10 +137,11 @@ router.get('/movimientos/exportar/csv', permitirVerInventario, validarInventario
 
 router.get('/movimientos', permitirVerInventario, validarInventarioHabilitado, async (req, res) => {
   try {
-    const { productoId, tipo, busqueda, limit = 100 } = req.query;
+    const { productoId, tipo, busqueda, limit = 100, sucursalId } = req.query;
     const where = { empresaId: req.empresa.id };
     if (productoId) where.productoId = parseInt(productoId, 10);
     if (tipo) where.tipo = tipo;
+    if (sucursalId) where.sucursalId = parseInt(sucursalId, 10);
     // Búsqueda por nombre/código del producto — el mismo cuadro "Buscar por
     // código o nombre" de arriba de la pantalla filtraba el Catálogo/Lista
     // pero no esta tabla, dando la falsa impresión de que "no filtra" nada.
@@ -155,6 +159,7 @@ router.get('/movimientos', permitirVerInventario, validarInventarioHabilitado, a
       include: {
         producto: { select: { id: true, codigoPrincipal: true, nombre: true } },
         usuario: { select: { id: true, nombre: true } },
+        sucursal: { select: { id: true, nombre: true } },
       },
       orderBy: { createdAt: 'desc' },
       take: parseInt(limit, 10),
@@ -183,6 +188,11 @@ router.post('/eliminar-todo', permitirEliminarInventario, validarInventarioHabil
     let stockReiniciado = 0;
     let noEliminadosPorReferencias = 0;
 
+    // Stock por sucursal: el reinicio deja todo en la Matriz (que tiene el
+    // resto) y la pone en 0 — si no, la Matriz quedaría en negativo.
+    const principal = await sucursalPrincipal(prisma, req.empresa.id);
+    await prisma.stock_sucursal.deleteMany({ where: { empresaId: req.empresa.id } });
+
     for (const producto of productos) {
       if (eliminarProductos) {
         try {
@@ -206,6 +216,7 @@ router.post('/eliminar-todo', permitirEliminarInventario, validarInventarioHabil
             deltaCantidad: delta,
             referencia: 'RESET-INVENTARIO',
             observacion: 'Reinicio masivo de inventario',
+            ...(principal ? { sucursalId: principal.id } : {}),
           });
         });
       }
@@ -235,7 +246,7 @@ router.post('/eliminar-todo', permitirEliminarInventario, validarInventarioHabil
 
 router.post('/movimientos', permitirGestionarInventario, validarInventarioHabilitado, async (req, res) => {
   try {
-    const { productoId, tipo, cantidad, referencia, observacion, costoUnitario } = req.body || {};
+    const { productoId, tipo, cantidad, referencia, observacion, costoUnitario, sucursalId } = req.body || {};
     const cantidadNum = Number(cantidad || 0);
     if (!productoId || cantidadNum <= 0) {
       return res.status(400).json({ success: false, mensaje: 'productoId y cantidad son requeridos' });
@@ -255,12 +266,129 @@ router.post('/movimientos', permitirGestionarInventario, validarInventarioHabili
       referencia,
       observacion,
       costoUnitario,
+      // Sucursales fase 3: ajuste en una sucursal elegida (si no, la de la caja).
+      ...(sucursalId ? { sucursalId: parseInt(sucursalId, 10) } : {}),
     });
 
     res.status(201).json({ success: true, data, mensaje: 'Movimiento de inventario registrado' });
   } catch (error) {
     console.error('POST /inventario/movimientos:', error);
     res.status(400).json({ success: false, mensaje: error.message || 'No se pudo registrar el movimiento de inventario' });
+  }
+});
+
+// ─── Sucursales fase 3: stock por sucursal y transferencias ───────────────
+
+async function validarSucursales(req, res, next) {
+  if (!req.configuracionSistema?.sucursalesHabilitado) {
+    return res.status(403).json({ success: false, mensaje: 'Active el módulo de Sucursales para ver el stock por sucursal' });
+  }
+  next();
+}
+
+// GET /api/inventario/stock-sucursales?busqueda=&page=&limit=&soloConStock=
+router.get('/stock-sucursales', permitirVerInventario, validarInventarioHabilitado, validarSucursales, async (req, res) => {
+  try {
+    const { busqueda = '', page = 1, limit = 50 } = req.query;
+    const take = Math.min(Math.max(parseInt(limit, 10) || 50, 1), 200);
+    const pagina = Math.max(parseInt(page, 10) || 1, 1);
+    const where = {
+      empresaId: req.empresa.id,
+      activo: true,
+      inventariable: true,
+      ...(busqueda ? {
+        OR: [
+          { codigoPrincipal: { contains: String(busqueda), mode: 'insensitive' } },
+          { codigoAuxiliar: { contains: String(busqueda), mode: 'insensitive' } },
+          { nombre: { contains: String(busqueda), mode: 'insensitive' } },
+        ],
+      } : {}),
+    };
+    const [productos, total] = await Promise.all([
+      prisma.productos_servicios.findMany({
+        where,
+        orderBy: { nombre: 'asc' },
+        skip: (pagina - 1) * take,
+        take,
+        select: { id: true, codigoPrincipal: true, nombre: true, unidadMedida: true, stockActual: true, stockMinimo: true },
+      }),
+      prisma.productos_servicios.count({ where }),
+    ]);
+    const { sucursales, porProducto } = await stockPorSucursal(prisma, req.empresa.id, productos);
+    res.json({
+      success: true,
+      data: {
+        sucursales,
+        items: productos.map((p) => ({
+          ...p,
+          stockActual: Number(p.stockActual),
+          stockMinimo: Number(p.stockMinimo || 0),
+          porSucursal: Object.fromEntries(porProducto.get(p.id) || []),
+        })),
+        total,
+        page: pagina,
+      },
+    });
+  } catch (error) {
+    console.error('GET /inventario/stock-sucursales:', error);
+    res.status(500).json({ success: false, mensaje: 'No se pudo cargar el stock por sucursal' });
+  }
+});
+
+// POST /api/inventario/transferencias — mueve stock entre sucursales (el
+// total de la empresa no cambia). Dos movimientos con la misma referencia.
+router.post('/transferencias', permitirGestionarInventario, validarInventarioHabilitado, validarSucursales, async (req, res) => {
+  try {
+    const { productoId, desdeSucursalId, haciaSucursalId, cantidad, observacion } = req.body || {};
+    const cant = Number(cantidad || 0);
+    const desde = parseInt(desdeSucursalId, 10);
+    const hacia = parseInt(haciaSucursalId, 10);
+    if (!productoId || !(cant > 0) || !desde || !hacia) {
+      return res.status(400).json({ success: false, mensaje: 'Producto, sucursales de origen y destino y cantidad son requeridos' });
+    }
+    if (desde === hacia) {
+      return res.status(400).json({ success: false, mensaje: 'La sucursal de origen y la de destino deben ser distintas' });
+    }
+    const sucursales = await prisma.sucursales.findMany({
+      where: { empresaId: req.empresa.id, id: { in: [desde, hacia] } },
+      select: { id: true, nombre: true, activo: true },
+    });
+    const porId = Object.fromEntries(sucursales.map((s) => [s.id, s]));
+    if (!porId[desde] || !porId[hacia]) return res.status(404).json({ success: false, mensaje: 'Sucursal no encontrada' });
+    if (!porId[hacia].activo) return res.status(400).json({ success: false, mensaje: `La sucursal ${porId[hacia].nombre} está inactiva` });
+
+    const referencia = `TRF-${Date.now().toString(36).toUpperCase()}`;
+    const nota = String(observacion || '').trim().slice(0, 300);
+    const data = await prisma.$transaction(async (tx) => {
+      const comun = {
+        tx,
+        empresaId: req.empresa.id,
+        productoId,
+        usuarioId: req.usuario.id,
+        referencia,
+        metadata: { transferencia: { desdeSucursalId: desde, haciaSucursalId: hacia } },
+      };
+      const salida = await aplicarMovimientoInventario({
+        ...comun,
+        tipo: 'TRANSFERENCIA_SALIDA',
+        deltaCantidad: -cant,
+        sucursalId: desde,
+        observacion: `Transferencia a ${porId[hacia].nombre}${nota ? ` — ${nota}` : ''}`,
+      });
+      if (!salida) throw Object.assign(new Error('El producto no lleva control de stock'), { status: 400 });
+      const entrada = await aplicarMovimientoInventario({
+        ...comun,
+        tipo: 'TRANSFERENCIA_ENTRADA',
+        deltaCantidad: cant,
+        sucursalId: hacia,
+        observacion: `Transferencia desde ${porId[desde].nombre}${nota ? ` — ${nota}` : ''}`,
+      });
+      return { referencia, salida: salida.movimiento, entrada: entrada.movimiento };
+    });
+    res.status(201).json({ success: true, data, mensaje: `Transferencia ${referencia} registrada` });
+  } catch (error) {
+    console.error('POST /inventario/transferencias:', error.message);
+    res.status(400).json({ success: false, mensaje: error.message || 'No se pudo registrar la transferencia' });
   }
 });
 

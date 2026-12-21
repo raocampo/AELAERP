@@ -317,6 +317,91 @@ test('sucursales fase 2: una caja diaria por caja física (cabecera X-Caja-Id), 
   }
 });
 
+test('sucursales fase 3: stock por sucursal, venta en la caja de la sucursal, anulación y transferencia', async () => {
+  const cfg = await prisma.configuracion_sistema.findFirst({ where: { empresaId: ctx.empresa.id } });
+  await prisma.configuracion_sistema.update({
+    where: { id: cfg.id },
+    data: { inventarioHabilitado: true, sucursalesHabilitado: true, cajaDiariaHabilitada: true, permitirStockNegativo: false },
+  });
+  try {
+    const { cliente } = ctx;
+    const prod = await prisma.productos_servicios.create({
+      data: { empresaId: ctx.empresa.id, codigoPrincipal: 'TOR10', nombre: 'Tornillo', precioUnitario: 5, inventariable: true, stockActual: 10, costoUnitario: 2, activo: true, tarifaIva: 15 },
+    });
+    // Caja de la Matriz y una sucursal nueva con su punto de venta y caja.
+    const activas = await call(T, 'GET', '/cajas/activas');
+    const cajaMatriz = activas.j.data[0];
+    const suc = await call(T, 'POST', '/sucursales', { nombre: 'Sucursal Sur', establecimiento: '002' });
+    assert.equal(suc.s, 201, JSON.stringify(suc.j));
+    const sur = suc.j.data;
+    const pto = await call(T, 'POST', '/puntos-emision', { sucursalId: sur.id, puntoEmision: '001' });
+    assert.ok([200, 201].includes(pto.s), JSON.stringify(pto.j));
+    const ptoId = pto.j.data?.id ?? pto.j.punto?.id;
+    const caja = await call(T, 'POST', '/cajas', { puntoEmisionId: ptoId, nombre: 'Caja Sur' });
+    assert.equal(caja.s, 201, JSON.stringify(caja.j));
+    const cajaSur = caja.j.data;
+    const en = (c) => ({ 'X-Caja-Id': String(c.id) });
+    const stock = async () => {
+      const r = await call(T, 'GET', '/inventario/stock-sucursales?busqueda=TOR10');
+      assert.equal(r.s, 200, JSON.stringify(r.j));
+      const it = r.j.data.items[0];
+      const matriz = r.j.data.sucursales.find((s) => s.esMatriz);
+      return { total: it.stockActual, matriz: it.porSucursal[matriz.id], sur: it.porSucursal[sur.id] ?? 0, matrizId: matriz.id };
+    };
+
+    let s = await stock();
+    assert.deepEqual([s.total, s.matriz, s.sur], [10, 10, 0], 'el stock que existía queda en la Matriz');
+
+    // Transferencia Matriz → Sur.
+    let r = await call(T, 'POST', '/inventario/transferencias', { productoId: prod.id, desdeSucursalId: s.matrizId, haciaSucursalId: sur.id, cantidad: 4 });
+    assert.equal(r.s, 201, JSON.stringify(r.j));
+    s = await stock();
+    assert.deepEqual([s.total, s.matriz, s.sur], [10, 6, 4]);
+    r = await call(T, 'POST', '/inventario/transferencias', { productoId: prod.id, desdeSucursalId: sur.id, haciaSucursalId: s.matrizId, cantidad: 5 });
+    assert.equal(r.s, 400, 'no se transfiere más de lo que hay en la sucursal');
+    assert.match(r.j.mensaje, /Sucursal Sur/);
+
+    // Venta en la caja de la Sucursal Sur: descuenta de Sur.
+    const factura = (cantidad) => ({
+      tipoIdentificacionComprador: '04', identificacionComprador: cliente.identificacion, razonSocialComprador: cliente.razonSocial, clienteId: cliente.id,
+      detalles: [{ codigoPrincipal: 'TOR10', descripcion: 'Tornillo', cantidad, precioUnitario: 5, descuento: 0, ivaPorcentaje: 15 }],
+      pagos: [{ formaPago: '01', total: Number((cantidad * 5 * 1.15).toFixed(2)), plazo: 0, unidadTiempo: 'dias' }],
+    });
+    r = await call(T, 'POST', '/facturas', factura(3), en(cajaSur));
+    assert.equal(r.s, 201, JSON.stringify(r.j));
+    const facturaId = r.j.data.id;
+    s = await stock();
+    assert.deepEqual([s.total, s.matriz, s.sur], [7, 6, 1]);
+    const mov = await prisma.movimientos_inventario.findFirst({ where: { productoId: prod.id, tipo: 'VENTA_FACTURA' } });
+    assert.equal(mov.sucursalId, sur.id);
+
+    // En Sur queda 1: vender 2 ahí no se puede, aunque la empresa tenga 7.
+    r = await call(T, 'POST', '/facturas', factura(2), en(cajaSur));
+    assert.ok(r.s >= 400, 'sin stock en la sucursal');
+    s = await stock();
+    assert.deepEqual([s.total, s.matriz, s.sur], [7, 6, 1], 'el intento fallido no movió nada');
+
+    // Se anula desde la caja de la Matriz: el stock vuelve a Sur (donde se vendió).
+    r = await call(T, 'POST', `/facturas/${facturaId}/anular`, { motivo: 'Prueba CI sucursales' }, en(cajaMatriz));
+    assert.equal(r.s, 200, JSON.stringify(r.j));
+    s = await stock();
+    assert.deepEqual([s.total, s.matriz, s.sur], [10, 6, 4]);
+
+    // Ajuste manual en una sucursal elegida.
+    r = await call(T, 'POST', '/inventario/movimientos', { productoId: prod.id, tipo: 'AJUSTE_NEGATIVO', cantidad: 1, sucursalId: sur.id });
+    assert.equal(r.s, 201, JSON.stringify(r.j));
+    s = await stock();
+    assert.deepEqual([s.total, s.matriz, s.sur], [9, 6, 3]);
+
+    const movs = await call(T, 'GET', `/inventario/movimientos?productoId=${prod.id}&sucursalId=${sur.id}`);
+    assert.equal(movs.s, 200);
+    assert.ok(movs.j.data.every((m) => m.sucursal?.id === sur.id));
+    assert.equal(movs.j.data.length, 4); // entrada por transferencia, venta, anulación, ajuste
+  } finally {
+    await prisma.configuracion_sistema.update({ where: { id: cfg.id }, data: { sucursalesHabilitado: false } });
+  }
+});
+
 test('todos los asientos generados cuadran', async () => {
   const asientos = await prisma.asientos_contables.findMany({ where: { empresaId: ctx.empresa.id }, include: { detalles: true } });
   assert.ok(asientos.length > 0);

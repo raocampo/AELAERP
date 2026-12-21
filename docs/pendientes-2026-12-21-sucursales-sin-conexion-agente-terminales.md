@@ -127,3 +127,50 @@ Antes solo el POS (facturas y notas de venta) funcionaba sin internet. Al revisa
 **Límites:**
 - Lo pendiente vive en **ese** navegador: si se borran los datos del navegador antes de sincronizar, se pierde. La Ayuda lo advierte.
 - La app móvil no usa esta cola.
+
+## 4. Sucursales, fase 3: stock por sucursal
+
+**Modelo (migración `20261229000000_stock_por_sucursal`, sin mover datos):**
+- `productos_servicios.stockActual` sigue siendo el **total** de la empresa. Ninguna pantalla ni reporte existente cambia.
+- La tabla nueva `stock_sucursal` (producto, sucursal, cantidad) guarda el stock de cada sucursal **que no es la Matriz**.
+- La Matriz tiene **el resto**: el total menos la suma de las demás. Por eso:
+  - el stock que ya existía queda en la Matriz sin migrar nada;
+  - los movimientos sin sucursal (app móvil, tareas internas) van a la Matriz;
+  - el total nunca se descuadra.
+  - Esto funciona porque la Matriz no se puede cambiar ni desactivar.
+- `movimientos_inventario.sucursalId` registra dónde ocurrió cada movimiento.
+- Si la empresa no tenía una sucursal marcada como Matriz (empresas antiguas), se marca la del establecimiento de la configuración SRI o se crea, igual que hace Puntos de emisión. Así una sucursal recién creada nunca queda como principal. La prueba de integración encontró este caso.
+
+**Lógica, toda en `aplicarMovimientoInventario` (`utils/stockSucursal.js`):**
+- La sucursal sale de la caja física del request (`X-Caja-Id` → caja → punto de emisión → sucursal), igual que la caja diaria de la fase 2. Ventas, compras, Buzón SRI, taller, equipos, bajas e importación quedan cubiertos sin tocar cada ruta.
+- Los tipos `ANULACION_*` y `DEVOLUCION_*` vuelven a la sucursal del movimiento original (misma referencia y producto), aunque se anule desde otra caja.
+- Con «no permitir stock negativo», se controla el stock **de la sucursal**. La comprobación se hace antes de escribir, así que un rechazo no deja nada a medias aunque no haya transacción.
+- El reinicio masivo de inventario borra el stock por sucursal (todo vuelve a la Matriz) antes de dejar todo en 0.
+
+**Rutas:**
+- `GET /api/inventario/stock-sucursales?busqueda=&page=`: productos con control de stock y cantidad por sucursal.
+- `POST /api/inventario/transferencias`: dos movimientos, `TRANSFERENCIA_SALIDA` y `TRANSFERENCIA_ENTRADA`, con la misma referencia `TRF-…`. El total no cambia.
+- `POST /inventario/movimientos` acepta `sucursalId`.
+- La lista de movimientos y el CSV traen la sucursal y aceptan `?sucursalId`.
+
+**Pantalla:**
+- **Productos → Por sucursal**: una tabla con una columna por sucursal (la Matriz marcada con ★ y los negativos en rojo) y el botón **⇄ Transferir**, que indica lo disponible en el origen.
+- «Registrar movimiento» tiene un selector de sucursal.
+- Movimientos tiene una columna Sucursal y filtros de transferencia.
+- La Ayuda (Sucursales) incluye «Stock por sucursal».
+
+**Pruebas:** integración contra PostgreSQL con:
+- todo en la Matriz al empezar;
+- transferencia, y el rechazo de una transferencia mayor a lo disponible;
+- factura en la caja de la sucursal, que descuenta de ella;
+- venta sin stock en la sucursal, rechazada sin mover nada;
+- anulación desde la caja de la Matriz, con el stock de vuelta en la sucursal;
+- ajuste por sucursal;
+- filtro de movimientos.
+
+La migración se aplicó dos veces sin avisos, y `prisma migrate diff` no muestra diferencias.
+
+**Queda para después:**
+- El POS y las búsquedas de productos muestran el stock **total**; mostrar el de la sucursal de la caja queda para la fase 4 (reportes).
+- El stock mínimo es por producto, no por sucursal.
+- La app móvil no envía `X-Caja-Id`, así que registra en la Matriz.
