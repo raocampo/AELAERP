@@ -234,6 +234,18 @@ La migración se aplicó dos veces sin avisos, y `prisma migrate diff` no muestr
 
 **Verificación y lo que falta:**
 - `tsc` sin errores, y las pruebas web y del servidor pasan.
-- El código nativo (Kotlin/Java) **no se pudo compilar aquí** (no hay Android SDK). Se valida al generar el APK con EAS: `cd mobile && npm run build:apk`.
+- El código nativo (Kotlin/Java) no se podía compilar en el equipo local (no hay Android SDK) y EAS no tiene sesión iniciada. Por eso se agregó el workflow **`.github/workflows/app-android.yml`** (commit `a456169`).
+  - Compila la app en GitHub Actions **sin cuenta de EAS**: `npm ci`, `tsc`, `expo prebuild` y `gradlew assembleRelease` para arm64-v8a y armeabi-v7a (Sunmi V2 es de 32 bits).
+  - Corre solo con cada push que toque `mobile/**`, o a mano desde Actions.
+  - **Primera compilación: correcta (2026-12-21, unos 10 minutos).** Los módulos nativos `aela-terminal` (SDK Sunmi, DataWedge, Bluetooth) y `aela-impresora-red` compilaron sin errores.
+- **APK de pruebas** (siempre la última versión): **https://github.com/raocampo/AELAERP/releases/download/app-android/aela-app.apk** (unos 54 MB).
+  - También queda como artefacto del run, durante 14 días.
+  - Está firmado con la clave de depuración de la plantilla, así que sirve **solo para pruebas**. Antes de instalarlo hay que desinstalar otra AELA instalada desde EAS o la tienda, porque Android no deja reemplazar una app con otra firma.
+  - Para publicar en Play Store sigue haciendo falta EAS (`npm run build:android`), o bien una clave propia configurada como secreto del repositorio.
+- **Qué se puede probar en un celular común:**
+  - que la app funcione como antes;
+  - que Configuración → Terminal detecte el equipo;
+  - la impresora Bluetooth ESC/POS emparejada (Imprimir prueba y un recibo del POS).
+  - En un celular que no es Sunmi, «Interna Sunmi» aparece como «No detectada», y es lo esperado.
 - **Falta probarlo en equipos reales:** una Sunmi (V2/V2s/T2), una Zebra (TC21/TC26/TC52) y una impresora Bluetooth ESC/POS de 58 mm.
 - Si DataWedge de algún modelo no acepta `PLUGIN_CONFIG` con varios plugins (versiones anteriores a la 6.9), hay que configurar el perfil a mano en la app DataWedge: perfil para el paquete `com.corpsimtelec.aela`, salida Intent con acción `com.corpsimtelec.aela.SCAN` en modo broadcast, y salida de teclado apagada.
