@@ -78,3 +78,52 @@ Se adelantó al modo sin conexión porque reescribe las mismas rutas y la misma 
 **No cambia:**
 - la numeración SRI, que ya era por punto de emisión desde julio;
 - la app móvil, que no envía `X-Caja-Id` y por eso registra en la primera caja activa.
+
+## 3. Modo sin conexión en Compras y Caja Diaria
+
+Antes solo el POS (facturas y notas de venta) funcionaba sin internet. Al revisar la cola aparecieron además fallas que afectaban también al POS.
+
+**Arreglos en la cola (`utils/syncQueue.js`, `utils/offlineDB.js`, `utils/offlineUtils.js`):**
+- **Sesión vencida:** la cola reenviaba con el token guardado al encolar. Si vencía mientras no había internet, todo daba 401 para siempre.
+  - Ahora reenvía con la sesión **actual**, pero con la empresa (`X-Tenant-Slug`) y la caja (`X-Caja-Id`) de cuando se registró.
+  - Ante un 401 se detiene, avisa y vuelve a intentar al iniciar sesión (Layout llama a `procesarCola` al montar).
+- **Errores invisibles:** si el servidor rechazaba una operación, solo se contaba un intento. Ahora:
+  - se guarda el motivo;
+  - un 4xx (salvo 401, 408 y 429) queda «fallida» de inmediato, porque reintentarlo no lo arregla; un 5xx se reintenta hasta 5 veces;
+  - se emite `aela:sync-item-error` y el Layout muestra un aviso.
+- **Panel «Pendientes sin conexión»** (`Layout/ColaSinConexion.jsx`):
+  - se abre desde el aviso con el botón «Ver» o «Revisar»;
+  - lista cada operación con su estado y motivo;
+  - las rechazadas tienen **Reintentar** y **Descartar**.
+  - Los avisos separan pendientes de rechazadas y ya no dicen «venta(s)».
+- Nueva función `guardarParaSincronizar()`: encola sin volver a intentar el envío, para cuando axios ya falló por red. `esErrorDeRed()` distingue la falta de red (incluido el 503 «Offline» del service worker) de un error del servidor.
+
+**Caja Diaria:**
+- Guarda en el equipo el resumen de cada caja y fecha durante 7 días. Sin conexión lo muestra con un aviso amarillo.
+- La **apertura** y los **movimientos manuales** se guardan en el equipo y se listan como pendientes en un aviso azul. Al sincronizar, la pantalla se recarga.
+- El **cierre** pide conexión con un mensaje claro, porque el servidor suma las ventas del día.
+- Backend `POST /caja/movimientos`:
+  - acepta `idempotencyKey` y lo guarda en `metadata`;
+  - si llega repetido, devuelve el mismo movimiento con `200` y `yaExistia: true`, buscando con un filtro JSON de Prisma;
+  - la web lo envía siempre, con o sin conexión.
+- `POST /caja/apertura` repetida responde **409** (antes 400), y la cola la da por hecha.
+
+**Compras:**
+- Con internet, `utils/catalogosOffline.js` guarda **proveedores y productos activos** (hasta 5000 de cada uno) por empresa durante 7 días, y como mucho los descarga una vez por hora.
+- Sin conexión, la búsqueda de proveedor, el escáner o código de producto y la cédula/RUC usan esa copia. La búsqueda ignora tildes, exige todas las palabras y pone el código exacto primero.
+- Al guardar sin conexión, la compra queda en el equipo. La pantalla de éxito dice «Compra guardada sin conexión» y explica que inventario, productos y caja se actualizan al sincronizar.
+  - Si llega dos veces, el servidor responde 409 (mismo proveedor y número) y la cola la da por enviada.
+- Leer el XML, consultar la autorización o buscar un RUC nuevo en el SRI dicen que necesitan conexión.
+
+**Limpieza:**
+- Se eliminó `backend/routes/sync.js` (`/api/sync/flush` y `/estado`). Nadie lo llamaba: ni la web, ni el celular, ni el service worker.
+- Además creaba registros con campos del body sin validar: un riesgo para la integridad de los datos.
+
+**Pruebas:**
+- `offlineUtils.test.js` (7): búsqueda sin tildes, error de red frente a error del servidor, errores definitivos, cabeceras de reenvío y caché por empresa.
+- Integración contra PostgreSQL: apertura repetida devuelve 409 y el movimiento con la misma llave se guarda una sola vez.
+- Revisado con capturas: caja sin conexión con datos guardados, movimiento encolado con su llave y `X-Caja-Id`, y panel de pendientes y rechazadas.
+
+**Límites:**
+- Lo pendiente vive en **ese** navegador: si se borran los datos del navegador antes de sincronizar, se pierde. La Ayuda lo advierte.
+- La app móvil no usa esta cola.

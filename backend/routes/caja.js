@@ -117,7 +117,9 @@ router.post('/apertura', permitirGestionarCaja, validarCajaHabilitada, async (re
     }
 
     if (caja.aperturaRegistrada) {
-      return res.status(400).json({ success: false, mensaje: 'La apertura de caja ya fue registrada para este día' });
+      // 409: si la apertura se registró sin conexión y se reintenta, la cola
+      // (frontend/src/utils/syncQueue.js) la da por hecha en vez de fallida.
+      return res.status(409).json({ success: false, mensaje: 'La apertura de caja ya fue registrada para este día' });
     }
 
     const actualizada = await prisma.cajas_diarias.update({
@@ -155,7 +157,7 @@ router.post('/apertura', permitirGestionarCaja, validarCajaHabilitada, async (re
 
 router.post('/movimientos', permitirGestionarCaja, validarCajaHabilitada, async (req, res) => {
   try {
-    const { tipo, monto, descripcion, categoria, fecha, referencia } = req.body || {};
+    const { tipo, monto, descripcion, categoria, fecha, referencia, idempotencyKey } = req.body || {};
     if (!['INGRESO', 'EGRESO'].includes(tipo)) {
       return res.status(400).json({ success: false, mensaje: 'Tipo de movimiento inválido' });
     }
@@ -163,6 +165,18 @@ router.post('/movimientos', permitirGestionarCaja, validarCajaHabilitada, async 
     const montoNum = Number(monto || 0);
     if (montoNum <= 0) {
       return res.status(400).json({ success: false, mensaje: 'El monto debe ser mayor a 0' });
+    }
+
+    // Movimiento registrado sin conexión y reintentado: si ya llegó (se perdió
+    // solo la respuesta), devolver el mismo en vez de duplicarlo.
+    const clave = idempotencyKey ? String(idempotencyKey).slice(0, 64) : null;
+    if (clave) {
+      const yaExiste = await prisma.caja_movimientos.findFirst({
+        where: { empresaId: req.empresa.id, metadata: { path: ['idempotencyKey'], equals: clave } },
+      });
+      if (yaExiste) {
+        return res.status(200).json({ success: true, data: { movimiento: yaExiste, yaExistia: true }, mensaje: 'El movimiento ya estaba registrado' });
+      }
     }
 
     const cajaFisicaId = cajaPedida(req);
@@ -181,6 +195,7 @@ router.post('/movimientos', permitirGestionarCaja, validarCajaHabilitada, async 
       categoria: categoria || 'MANUAL',
       referencia: referencia || null,
       cajaFisicaId,
+      ...(clave ? { metadata: { idempotencyKey: clave } } : {}),
     });
 
     const data = await obtenerCajaConResumen({ empresaId: req.empresa.id, fecha: fecha || new Date(), cajaFisicaId });

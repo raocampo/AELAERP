@@ -16,10 +16,12 @@ import {
   eliminarOperacion,
   marcarError,
   contarPendientes,
+  listarOperaciones,
   guardarEnCache,
   leerDeCache,
 } from './offlineDB';
 import { headersConTenant } from '../services/api';
+import { cabecerasParaReenvio, errorDefinitivo, mensajeDeRespuesta } from './offlineUtils';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5600/api';
 
@@ -80,16 +82,32 @@ export async function apiOffline(url, {
     }
   }
 
-  // Sin conexión → encolar (con el mismo X-Tenant-Slug ya resuelto, para que
-  // procesarCola() lo reenvíe tal cual cuando vuelva la red).
+  return guardarParaSincronizar(url, { method, body, entidad, descripcion, respuestaOptimista, headers });
+}
+
+/**
+ * Guarda la operación en la cola local sin intentar enviarla (cuando la
+ * petición normal ya falló por falta de conexión). Con la misma empresa
+ * (X-Tenant-Slug) y caja (X-Caja-Id) de este momento.
+ */
+export async function guardarParaSincronizar(url, {
+  method = 'POST',
+  body = null,
+  entidad = 'general',
+  descripcion = '',
+  respuestaOptimista = null,
+  headers = null,
+} = {}) {
+  const urlCompleta = url.startsWith('http') ? url : `${API_BASE}${url}`;
   const pendienteId = await encolarOperacion({
     url: urlCompleta,
     method,
     body,
-    headers,
+    headers: headers || headersConTenant({ 'Content-Type': 'application/json' }),
     entidad,
     descripcion,
   });
+  window.dispatchEvent(new CustomEvent('aela:sync-encolado', { detail: { pendienteId, entidad } }));
 
   // Registrar para Background Sync si el navegador lo soporta
   if ('serviceWorker' in navigator && 'SyncManager' in window) {
@@ -151,7 +169,9 @@ export async function procesarCola() {
       try {
         const resp = await fetch(op.url, {
           method:  op.method,
-          headers: op.headers,
+          // Sesión actual (el token de cuando se encoló pudo vencer mientras no
+          // había internet), con la empresa y la caja de cuando se registró.
+          headers: cabecerasParaReenvio(op.headers, headersConTenant()),
           body:    op.body ? JSON.stringify(op.body) : undefined,
         });
 
@@ -166,10 +186,21 @@ export async function procesarCola() {
           window.dispatchEvent(new CustomEvent('aela:sync-item-ok', {
             detail: { pendienteId: op.id, entidad: op.entidad, data: data?.data || null },
           }));
+        } else if (resp.status === 401) {
+          // Sesión vencida: se deja en la cola y se reintenta al volver a
+          // iniciar sesión (Layout llama procesarCola al montar).
+          window.dispatchEvent(new CustomEvent('aela:sync-sesion'));
+          break;
         } else {
-          // Error del servidor (400, 422, etc.) → no reintentar
-          await marcarError(op.id);
-          console.warn(`[SyncQueue] ✗ Op #${op.id} error ${resp.status}`);
+          // El servidor la rechazó: se guarda el motivo y se avisa. Un 4xx no
+          // se reintenta solo (queda «fallida» para revisarla); un 5xx sí.
+          const data = await resp.json().catch(() => null);
+          const mensaje = mensajeDeRespuesta(data, resp.status);
+          await marcarError(op.id, { mensaje, definitivo: errorDefinitivo(resp.status) });
+          console.warn(`[SyncQueue] ✗ Op #${op.id} error ${resp.status}: ${mensaje}`);
+          window.dispatchEvent(new CustomEvent('aela:sync-item-error', {
+            detail: { pendienteId: op.id, entidad: op.entidad, descripcion: op.descripcion, mensaje },
+          }));
         }
       } catch {
         // Error de red → quedó sin internet de nuevo, parar
@@ -192,6 +223,13 @@ export async function procesarCola() {
 /** Cuántos registros hay pendientes de sync */
 export async function pendientesLocales() {
   return contarPendientes();
+}
+
+/** { pendientes, fallidas } de la cola local (para los avisos del menú). */
+export async function resumenCola() {
+  const ops = await listarOperaciones();
+  const fallidas = ops.filter((o) => o.estado === 'fallido').length;
+  return { pendientes: ops.length - fallidas, fallidas };
 }
 
 // ─── Escuchar mensajes del Service Worker ───────────────────

@@ -8,6 +8,9 @@ import { toInputFecha, hoyLocal } from '../../utils/fecha';
 import DropZone from '../shared/DropZone';
 import BotonEscaner from '../shared/BotonEscaner';
 import { useLectorCodigo } from '../../context/useLectorCodigo';
+import { guardarParaSincronizar } from '../../utils/syncQueue';
+import { precargarCatalogos, buscarEnCatalogo } from '../../utils/catalogosOffline';
+import { esErrorDeRed } from '../../utils/offlineUtils';
 import './FormCompra.css';
 
 const FORMAS_PAGO = [
@@ -121,6 +124,10 @@ export default function FormCompra() {
   const [detalles, setDetalles] = useState([detalleVacio()]);
   const [codigoScanner, setCodigoScanner] = useState('');
 
+  // Modo sin conexión: con internet se guarda una copia de proveedores y
+  // productos en este equipo para poder buscarlos si se cae la conexión.
+  useEffect(() => { precargarCatalogos(); }, []);
+
   useEffect(() => {
     let ignore = false;
     const termino = proveedorBusqueda.trim();
@@ -140,8 +147,9 @@ export default function FormCompra() {
       try {
         const res = await api.get('/proveedores/buscar', { params: { q: termino } });
         if (!ignore) setProveedoresSugeridos(res.data?.data || []);
-      } catch {
-        if (!ignore) setProveedoresSugeridos([]);
+      } catch (error) {
+        const local = esErrorDeRed(error) ? await buscarEnCatalogo('proveedores', termino) : [];
+        if (!ignore) setProveedoresSugeridos(local);
       } finally {
         if (!ignore) setBuscandoProveedorMaestro(false);
       }
@@ -262,6 +270,15 @@ export default function FormCompra() {
         setMensajeSRI('No se pudo obtener información — ingresa los datos manualmente');
       }
     } catch (err) {
+      if (esErrorDeRed(err)) {
+        const [local] = await buscarEnCatalogo('proveedores', limpio, 1);
+        if (local && local.identificacion === limpio) {
+          aplicarProveedorSeleccionado(local, 'Sin conexión: proveedor tomado de la copia guardada en este equipo');
+        } else {
+          setMensajeSRI('Sin conexión — no se puede consultar el SRI; ingresa los datos del proveedor manualmente');
+        }
+        return;
+      }
       const msg = err.response?.data?.mensaje;
       setMensajeSRI(msg || 'Error al consultar el SRI — ingresa los datos manualmente');
     } finally {
@@ -346,8 +363,14 @@ export default function FormCompra() {
     const codigo = String(typeof codigoLeido === 'string' ? codigoLeido : codigoScanner).trim();
     if (!codigo) return;
     try {
-      const res = await api.get('/productos/buscar', { params: { q: codigo } });
-      const items = res.data?.data || [];
+      let items;
+      try {
+        const res = await api.get('/productos/buscar', { params: { q: codigo } });
+        items = res.data?.data || [];
+      } catch (error) {
+        if (!esErrorDeRed(error)) throw error;
+        items = await buscarEnCatalogo('productos', codigo);
+      }
       const exacto = items.find((p) =>
         String(p.codigoPrincipal || '').trim().toUpperCase() === codigo.toUpperCase() ||
         String(p.codigoAuxiliar || '').trim().toUpperCase() === codigo.toUpperCase()
@@ -423,7 +446,9 @@ export default function FormCompra() {
       aplicarImportacion(res.data?.data, 'XML');
       toast.success('XML cargado correctamente');
     } catch (error) {
-      toast.error(error.response?.data?.mensaje || 'No se pudo leer el XML');
+      toast.error(esErrorDeRed(error)
+        ? 'Leer el XML necesita conexión. Sin internet puede registrar la compra a mano.'
+        : (error.response?.data?.mensaje || 'No se pudo leer el XML'));
     } finally {
       setImportando(false);
       event.target.value = '';
@@ -442,7 +467,9 @@ export default function FormCompra() {
       aplicarImportacion(res.data?.data, 'AUTORIZACION');
       toast.success('Autorización recuperada correctamente');
     } catch (error) {
-      toast.error(error.response?.data?.mensaje || 'No se pudo consultar la autorización SRI');
+      toast.error(esErrorDeRed(error)
+        ? 'Consultar la autorización en el SRI necesita conexión. Sin internet puede registrar la compra a mano.'
+        : (error.response?.data?.mensaje || 'No se pudo consultar la autorización SRI'));
     } finally {
       setImportando(false);
     }
@@ -503,8 +530,9 @@ export default function FormCompra() {
     }
 
     setLoading(true);
+    let payload = null;
     try {
-      const payload = {
+      payload = {
         proveedorId: form.proveedorId,
         tipoIdentificacionProveedor: form.tipoIdentificacionProveedor,
         identificacionProveedor: form.identificacionProveedor.trim(),
@@ -565,7 +593,26 @@ export default function FormCompra() {
       setResumenGuardado(res.data?.resumen || null);
       toast.success('Factura de compra registrada');
     } catch (error) {
-      toast.error(error.response?.data?.mensaje || 'No se pudo registrar la compra');
+      if (payload && esErrorDeRed(error)) {
+        // Sin conexión: se guarda en este equipo y se envía al volver el
+        // internet. Si llegara dos veces, el servidor la rechaza (409: misma
+        // factura del mismo proveedor) y la cola la da por enviada.
+        await guardarParaSincronizar('/compras', {
+          body: payload,
+          entidad: 'compra',
+          descripcion: `Compra ${payload.numeroFactura} · ${payload.razonSocialProveedor}`,
+        });
+        setGuardado({
+          numeroFactura: payload.numeroFactura,
+          razonSocialProveedor: payload.razonSocialProveedor,
+          importeTotal: totalGeneral,
+          sinConexion: true,
+        });
+        setResumenGuardado(null);
+        toast.success('Sin conexión: la compra quedó guardada en este equipo.');
+      } else {
+        toast.error(error.response?.data?.mensaje || 'No se pudo registrar la compra');
+      }
     } finally {
       setLoading(false);
     }
@@ -575,17 +622,25 @@ export default function FormCompra() {
     return (
       <div className="compra-page">
         <div className="compra-success">
-          <div className="compra-success-icon">✓</div>
-          <h1>Compra registrada</h1>
+          <div className="compra-success-icon">{guardado.sinConexion ? '⏳' : '✓'}</div>
+          <h1>{guardado.sinConexion ? 'Compra guardada sin conexión' : 'Compra registrada'}</h1>
           <p>{guardado.numeroFactura} · {guardado.razonSocialProveedor}</p>
           <strong>{new Intl.NumberFormat('es-EC', { style: 'currency', currency: 'USD' }).format(Number(guardado.importeTotal || 0))}</strong>
 
+          {guardado.sinConexion ? (
+            <p className="compra-helper-text">
+              Quedó guardada en este equipo y se enviará sola al volver el internet; entonces se
+              actualizarán el inventario, los productos y la caja. Si el servidor la rechaza, aparecerá
+              un aviso en rojo arriba para revisarla.
+            </p>
+          ) : (
           <div className="compra-success-grid">
             <span>Productos creados: <strong>{resumenGuardado?.productosCreados || 0}</strong></span>
             <span>Productos actualizados: <strong>{resumenGuardado?.productosActualizados || 0}</strong></span>
             <span>Movimientos de inventario: <strong>{resumenGuardado?.movimientosInventario || 0}</strong></span>
             <span>Egreso en caja: <strong>{resumenGuardado?.egresoCajaRegistrado ? 'Sí' : 'No'}</strong></span>
           </div>
+          )}
 
           <div className="compra-header-actions">
             <button className="btn-secondary" onClick={() => navigate('/compras')}>Ver compras</button>

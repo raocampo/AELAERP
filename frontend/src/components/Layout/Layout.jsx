@@ -22,7 +22,9 @@ import NotificacionesCampana from './NotificacionesCampana';
 import VincularCelular from './VincularCelular';
 import LectorCodigoProvider from '../../context/LectorCodigoProvider';
 import api from '../../services/api';
-import { procesarCola, pendientesLocales } from '../../utils/syncQueue';
+import toast from 'react-hot-toast';
+import { procesarCola, resumenCola } from '../../utils/syncQueue';
+import ColaSinConexion from './ColaSinConexion';
 import './Layout.css';
 
 /** ErrorBoundary local para el Outlet — captura errores de módulos sin romper el layout */
@@ -277,6 +279,8 @@ export default function Layout() {
   const [mostrarCambiarPassword, setMostrarCambiarPassword] = useState(false);
   const [offline, setOffline]       = useState(!navigator.onLine);
   const [pendientesSync, setPendientesSync] = useState(0);
+  const [fallidasSync, setFallidasSync]     = useState(0);
+  const [verCola, setVerCola]               = useState(false);
   const [sincronizando, setSincronizando]   = useState(false);
   const [swUpdate, setSwUpdate]     = useState(false);
   const [trialExpirado, setTrialExpirado] = useState(false);
@@ -342,7 +346,9 @@ export default function Layout() {
     setGruposAbiertos((prev) => ({ ...prev, [id]: !prev[id] }));
 
   useEffect(() => {
-    const actualizarPendientes = () => { pendientesLocales().then(setPendientesSync).catch(() => {}); };
+    const actualizarPendientes = () => {
+      resumenCola().then((r) => { setPendientesSync(r.pendientes); setFallidasSync(r.fallidas); }).catch(() => {});
+    };
     const onOnline    = () => { setOffline(false); actualizarPendientes(); };
     const onOffline   = () => { setOffline(true); actualizarPendientes(); };
     const onSwUpdate  = () => setSwUpdate(true);
@@ -350,6 +356,11 @@ export default function Layout() {
     const onPlanVenc  = (e) => setPlanVencido({ mensaje: e.detail?.mensaje });
     const onSyncItemOk = () => actualizarPendientes();
     const onSyncComplete = () => { setSincronizando(false); actualizarPendientes(); };
+    const onSyncError = (e) => {
+      toast.error(`No se pudo sincronizar «${e.detail?.descripcion || 'una operación'}»: ${e.detail?.mensaje || ''}`, { duration: 8000 });
+      actualizarPendientes();
+    };
+    const onSyncSesion = () => toast.error('Su sesión venció: vuelva a iniciar sesión para enviar lo registrado sin conexión.', { id: 'sync-sesion' });
     window.addEventListener('online',              onOnline);
     window.addEventListener('offline',             onOffline);
     window.addEventListener('aela:sw-update',      onSwUpdate);
@@ -357,7 +368,12 @@ export default function Layout() {
     window.addEventListener('aela:plan-vencido',   onPlanVenc);
     window.addEventListener('aela:sync-item-ok',   onSyncItemOk);
     window.addEventListener('aela:sync-complete',  onSyncComplete);
+    window.addEventListener('aela:sync-item-error', onSyncError);
+    window.addEventListener('aela:sync-sesion',    onSyncSesion);
+    window.addEventListener('aela:sync-encolado',  actualizarPendientes);
     actualizarPendientes();
+    // Al entrar (p. ej. tras volver a iniciar sesión) enviar lo que quedó en cola.
+    if (navigator.onLine) procesarCola();
     return () => {
       window.removeEventListener('online',              onOnline);
       window.removeEventListener('offline',             onOffline);
@@ -366,6 +382,9 @@ export default function Layout() {
       window.removeEventListener('aela:plan-vencido',   onPlanVenc);
       window.removeEventListener('aela:sync-item-ok',   onSyncItemOk);
       window.removeEventListener('aela:sync-complete',  onSyncComplete);
+      window.removeEventListener('aela:sync-item-error', onSyncError);
+      window.removeEventListener('aela:sync-sesion',    onSyncSesion);
+      window.removeEventListener('aela:sync-encolado',  actualizarPendientes);
     };
   }, []);
 
@@ -373,7 +392,10 @@ export default function Layout() {
     setSincronizando(true);
     await procesarCola();
     setSincronizando(false);
-    pendientesLocales().then(setPendientesSync).catch(() => {});
+    resumenCola().then((r) => { setPendientesSync(r.pendientes); setFallidasSync(r.fallidas); }).catch(() => {});
+  };
+  const refrescarCola = () => {
+    resumenCola().then((r) => { setPendientesSync(r.pendientes); setFallidasSync(r.fallidas); }).catch(() => {});
   };
 
   const handleLogout = () => {
@@ -653,21 +675,32 @@ export default function Layout() {
       {/* ── BANNER OFFLINE ── */}
       {offline && (
         <div className="banner-offline" role="status">
-          Sin conexión — Puedes seguir trabajando (Facturas y Notas de Venta desde el POS se guardan
-          localmente). {pendientesSync > 0 && `${pendientesSync} pendiente(s) de sincronizar. `}
+          Sin conexión — Puede seguir trabajando: ventas del POS, compras y movimientos de caja se guardan
+          en este equipo. {pendientesSync > 0 && `${pendientesSync} pendiente(s) de sincronizar. `}
           Se enviarán automáticamente al volver el internet.
+          {pendientesSync > 0 && <button className="banner-offline-btn" onClick={() => setVerCola(true)}>Ver</button>}
         </div>
       )}
 
       {/* ── BANNER PENDIENTES DE SINCRONIZAR (ya en línea, cola sin vaciar) ── */}
       {!offline && pendientesSync > 0 && (
         <div className="banner-offline banner-offline--sync" role="status">
-          {pendientesSync} venta(s) guardada(s) localmente pendiente(s) de sincronizar.
+          {pendientesSync} operación(es) guardada(s) en este equipo pendiente(s) de sincronizar.
           <button className="banner-offline-btn" onClick={sincronizarAhora} disabled={sincronizando}>
             {sincronizando ? 'Sincronizando...' : 'Sincronizar ahora'}
           </button>
+          <button className="banner-offline-btn" onClick={() => setVerCola(true)}>Ver</button>
         </div>
       )}
+
+      {/* ── BANNER RECHAZADAS AL SINCRONIZAR ── */}
+      {fallidasSync > 0 && (
+        <div className="banner-offline banner-offline--error" role="alert">
+          {fallidasSync} operación(es) registrada(s) sin conexión no se pudieron sincronizar.
+          <button className="banner-offline-btn" onClick={() => setVerCola(true)}>Revisar</button>
+        </div>
+      )}
+      {verCola && <ColaSinConexion onClose={() => { setVerCola(false); refrescarCola(); }} onCambio={refrescarCola} />}
 
       {/* ── TOAST ACTUALIZACIÓN SW ── */}
       {swUpdate && (

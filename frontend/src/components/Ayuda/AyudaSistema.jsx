@@ -335,7 +335,7 @@ const SECCIONES = [
   {
     id: 'modo-offline',
     icono: '📴',
-    titulo: 'Trabajar sin internet (modo offline del POS)',
+    titulo: 'Trabajar sin internet (POS, Compras y Caja Diaria)',
     contenido: (
       <div className="ayuda-contenido">
         <p>Si se corta el internet del negocio, puedes seguir vendiendo desde el <strong>POS</strong> (Facturas y Notas de Venta) sin interrupción.</p>
@@ -350,8 +350,26 @@ const SECCIONES = [
           <li>En cuanto vuelve la señal, todas se envían solas al servidor y recién ahí obtienen su número real y la autorización del SRI.</li>
         </ol>
 
+        <h4>Compras sin internet</h4>
+        <ul>
+          <li>Mientras hay internet, AELA guarda en el equipo una copia de sus <strong>proveedores y productos</strong> (se renueva cada hora al abrir Compras). Sin conexión, las búsquedas usan esa copia.</li>
+          <li>Al guardar sin conexión la compra queda en el equipo y se envía sola al volver el internet; recién entonces se actualizan inventario, productos y caja.</li>
+          <li>Leer el XML, consultar la autorización o buscar un RUC nuevo en el SRI sí necesitan conexión: sin internet, registre la compra a mano.</li>
+          <li>Si la misma compra llegara dos veces, el servidor la reconoce (mismo proveedor y número de factura) y no la duplica.</li>
+        </ul>
+
+        <h4>Caja Diaria sin internet</h4>
+        <ul>
+          <li>Se muestran los últimos datos de la caja guardados en el equipo (de los últimos 7 días que se abrió esa caja).</li>
+          <li>Puede registrar la <strong>apertura</strong> y <strong>movimientos manuales</strong>: se envían al volver el internet, con la fecha y la caja en que se registraron, y nunca se duplican.</li>
+          <li>El <strong>cierre</strong> necesita conexión, porque el servidor suma todas las ventas del día.</li>
+        </ul>
+
+        <h4>Si algo no se pudo enviar</h4>
+        <p>Arriba aparece un aviso en rojo. Pulse <strong>Revisar</strong>: verá cada operación con el motivo (por ejemplo, «La caja del día se encuentra cerrada»). Corrija la causa y pulse <strong>Reintentar</strong>, o <strong>Descartar</strong> si ya no corresponde. Si la sesión venció mientras no había internet, basta con volver a iniciar sesión: lo pendiente se envía solo.</p>
+
         <div className="ayuda-nota ayuda-nota-warning">
-          ⚠️ Esto cubre solo Facturas y Notas de Venta desde el POS. Compras y Caja Diaria todavía necesitan conexión en el momento.
+          ⚠️ Lo pendiente se guarda en <strong>ese</strong> navegador y equipo: no borre los datos del navegador ni cambie de equipo hasta que se sincronice.
         </div>
         <div className="ayuda-nota">
           💡 Ninguna factura electrónica puede quedar autorizada por el SRI sin internet — eso requiere de todos modos una conexión en tiempo real con el SRI. Lo que hace este modo es no perder la venta mientras tanto, y mandarla automáticamente apenas vuelva la señal.

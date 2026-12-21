@@ -109,8 +109,12 @@ export async function eliminarOperacion(id) {
   });
 }
 
-/** Marcar operación con error (incrementar intentos) */
-export async function marcarError(id) {
+/**
+ * Marcar operación con error (incrementar intentos). Con `definitivo` (el
+ * servidor la rechazó: datos inválidos, caja cerrada…) pasa a 'fallido' de
+ * inmediato; si no, tras 5 intentos. Guarda el mensaje para mostrarlo.
+ */
+export async function marcarError(id, { mensaje = null, definitivo = false } = {}) {
   const db = await abrirDB();
   return new Promise((resolve, reject) => {
     const tx    = db.transaction('pending_ops', 'readwrite');
@@ -120,7 +124,39 @@ export async function marcarError(id) {
       const op = getReq.result;
       if (!op) { resolve(); return; }
       op.intentos += 1;
-      if (op.intentos >= 5) op.estado = 'fallido';
+      if (mensaje) op.error = mensaje;
+      if (definitivo || op.intentos >= 5) op.estado = 'fallido';
+      const putReq = store.put(op);
+      putReq.onsuccess = () => resolve();
+      putReq.onerror   = () => reject(putReq.error);
+    };
+    getReq.onerror = () => reject(getReq.error);
+  });
+}
+
+/** Todas las operaciones guardadas (pendientes y fallidas), las más antiguas primero. */
+export async function listarOperaciones() {
+  const db = await abrirDB();
+  return new Promise((resolve, reject) => {
+    const tx    = db.transaction('pending_ops', 'readonly');
+    const req   = tx.objectStore('pending_ops').index('by_timestamp').getAll();
+    req.onsuccess = () => resolve(req.result);
+    req.onerror   = () => reject(req.error);
+  });
+}
+
+/** Volver a poner una operación fallida en la cola (el usuario corrigió la causa). */
+export async function reintentarOperacion(id) {
+  const db = await abrirDB();
+  return new Promise((resolve, reject) => {
+    const tx    = db.transaction('pending_ops', 'readwrite');
+    const store = tx.objectStore('pending_ops');
+    const getReq = store.get(id);
+    getReq.onsuccess = () => {
+      const op = getReq.result;
+      if (!op) { resolve(); return; }
+      op.estado = 'pendiente';
+      op.intentos = 0;
       const putReq = store.put(op);
       putReq.onsuccess = () => resolve();
       putReq.onerror   = () => reject(putReq.error);

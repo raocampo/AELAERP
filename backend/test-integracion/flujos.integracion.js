@@ -266,9 +266,16 @@ test('sucursales fase 2: una caja diaria por caja física (cabecera X-Caja-Id), 
 
     assert.equal((await call(T, 'POST', '/caja/apertura', { montoApertura: 10 }, en(caja1))).s, 201);
     assert.equal((await call(T, 'POST', '/caja/apertura', { montoApertura: 20 }, en(caja2))).s, 201);
-    // La apertura de la caja 2 no pisa la de la caja 1.
-    assert.equal((await call(T, 'POST', '/caja/apertura', { montoApertura: 5 }, en(caja1))).s, 400);
-    assert.equal((await call(T, 'POST', '/caja/movimientos', { tipo: 'INGRESO', monto: 5 }, en(caja2))).s, 201);
+    // La apertura de la caja 2 no pisa la de la caja 1. Repetida: 409 (la cola
+    // sin conexión la da por hecha).
+    assert.equal((await call(T, 'POST', '/caja/apertura', { montoApertura: 5 }, en(caja1))).s, 409);
+    // Movimiento registrado sin conexión y reenviado dos veces: se guarda una sola vez.
+    const mov = { tipo: 'INGRESO', monto: 5, idempotencyKey: 'offline-mov-1' };
+    assert.equal((await call(T, 'POST', '/caja/movimientos', mov, en(caja2))).s, 201);
+    const repetido = await call(T, 'POST', '/caja/movimientos', mov, en(caja2));
+    assert.equal(repetido.s, 200, JSON.stringify(repetido.j));
+    assert.equal(repetido.j.data.yaExistia, true);
+    assert.equal(await prisma.caja_movimientos.count({ where: { metadata: { path: ['idempotencyKey'], equals: 'offline-mov-1' } } }), 1);
 
     const r2 = await call(T, 'GET', '/caja/resumen', null, en(caja2));
     assert.equal(r2.j.data.caja.cajaFisicaId, caja2.id);

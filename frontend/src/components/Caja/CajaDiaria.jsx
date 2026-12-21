@@ -4,6 +4,9 @@ import api from '../../services/api';
 import { useAuth } from '../../context/useAuth';
 import SelectorPuntoVenta from '../shared/SelectorPuntoVenta';
 import { formatFechaCorta, hoyLocal } from '../../utils/fecha';
+import { guardarParaSincronizar } from '../../utils/syncQueue';
+import { guardarEnCache, leerDeCache, listarOperaciones } from '../../utils/offlineDB';
+import { esErrorDeRed, claveCacheEmpresa } from '../../utils/offlineUtils';
 import './CajaDiaria.css';
 
 const MOVIMIENTO_INICIAL = {
@@ -15,6 +18,10 @@ const MOVIMIENTO_INICIAL = {
 };
 
 const ESTADOS_TABLERO = { ABIERTA: 'Abierta', CERRADA: 'Cerrada', SIN_MOVIMIENTOS: 'Sin movimientos' };
+
+// Modo sin conexión: la última caja vista se guarda 7 días en este equipo.
+const TTL_CACHE_CAJA = 7 * 24 * 3600;
+const claveCacheCaja = (fecha) => claveCacheEmpresa(`caja:${localStorage.getItem('aela_caja_activa') || 'general'}:${fecha}`);
 
 export default function CajaDiaria() {
   // Sucursales fase 2: con el módulo activo, cada caja física tiene su caja
@@ -37,25 +44,49 @@ export default function CajaDiaria() {
   const [cierre, setCierre] = useState({ montoCierreReal: '', observacionesCierre: '' });
   const [cargando, setCargando] = useState(true);
   const [guardando, setGuardando] = useState(false);
+  // Sin conexión: datos guardados (o null) y lo registrado que falta enviar.
+  const [sinConexion, setSinConexion] = useState(null);
+  const [pendientesCaja, setPendientesCaja] = useState([]);
+
+  const cargarPendientes = useCallback(() => {
+    listarOperaciones()
+      .then((ops) => setPendientesCaja(ops.filter((o) => String(o.entidad).startsWith('caja_') && o.estado === 'pendiente')))
+      .catch(() => setPendientesCaja([]));
+  }, []);
+
+  const aplicarDatos = (data, hist) => {
+    setResumen(data);
+    setHistorial(hist);
+    if (data?.resumen?.totalEsperado !== undefined) {
+      setCierre((prev) => ({
+        ...prev,
+        montoCierreReal: prev.montoCierreReal || String(data.resumen.totalEsperado ?? ''),
+      }));
+    }
+  };
 
   const cargar = useCallback(async () => {
     setCargando(true);
+    cargarPendientes();
     try {
       const [resumenRes, historialRes] = await Promise.all([
         api.get('/caja/resumen', { params: { fecha } }),
         api.get('/caja/historial'),
       ]);
       const data = resumenRes.data?.data || null;
-      setResumen(data);
-      setHistorial(historialRes.data?.data || []);
-      if (data?.resumen?.totalEsperado !== undefined) {
-        setCierre((prev) => ({
-          ...prev,
-          montoCierreReal: prev.montoCierreReal || String(data.resumen.totalEsperado ?? ''),
-        }));
-      }
+      const hist = historialRes.data?.data || [];
+      aplicarDatos(data, hist);
+      setSinConexion(null);
+      guardarEnCache(claveCacheCaja(fecha), { resumen: data, historial: hist }, TTL_CACHE_CAJA).catch(() => {});
     } catch (error) {
-      toast.error(error.response?.data?.mensaje || 'No se pudo cargar la caja diaria');
+      if (esErrorDeRed(error)) {
+        const guardado = await leerDeCache(claveCacheCaja(fecha)).catch(() => null);
+        setSinConexion({ guardado: Boolean(guardado) });
+        if (guardado) aplicarDatos(guardado.resumen, guardado.historial || []);
+        else { setResumen(null); setHistorial([]); }
+      } else {
+        toast.error(error.response?.data?.mensaje || 'No se pudo cargar la caja diaria');
+      }
     } finally {
       setCargando(false);
     }
@@ -66,6 +97,24 @@ export default function CajaDiaria() {
   useEffect(() => {
     cargar();
   }, [cargar]);
+
+  // Al volver la conexión y enviarse lo pendiente, mostrar los datos reales.
+  useEffect(() => {
+    const alSincronizar = () => cargar();
+    window.addEventListener('aela:sync-complete', alSincronizar);
+    window.addEventListener('aela:sync-encolado', cargarPendientes);
+    return () => {
+      window.removeEventListener('aela:sync-complete', alSincronizar);
+      window.removeEventListener('aela:sync-encolado', cargarPendientes);
+    };
+  }, [cargar, cargarPendientes]);
+
+  /** Sin conexión: guarda la operación en este equipo para enviarla después. */
+  const guardarSinConexion = async (url, body, entidad, descripcion) => {
+    await guardarParaSincronizar(url, { body, entidad, descripcion });
+    toast.success('Sin conexión: quedó guardado en este equipo y se enviará al volver el internet.', { duration: 6000 });
+    cargarPendientes();
+  };
 
   const cargarTablero = useCallback(async () => {
     try {
@@ -107,17 +156,24 @@ export default function CajaDiaria() {
   const registrarApertura = async (e) => {
     e.preventDefault();
     setGuardando(true);
+    const body = {
+      fecha,
+      montoApertura: Number(apertura.montoApertura || 0),
+      observacionesApertura: apertura.observacionesApertura || undefined,
+    };
     try {
-      await api.post('/caja/apertura', {
-        fecha,
-        montoApertura: Number(apertura.montoApertura || 0),
-        observacionesApertura: apertura.observacionesApertura || undefined,
-      });
+      await api.post('/caja/apertura', body);
       toast.success('Apertura de caja registrada');
       setApertura({ montoApertura: '', observacionesApertura: '' });
       await cargar();
     } catch (error) {
-      toast.error(error.response?.data?.mensaje || 'No se pudo registrar la apertura');
+      if (esErrorDeRed(error)) {
+        await guardarSinConexion('/caja/apertura', body, 'caja_apertura',
+          `Apertura ${formatFechaCorta(fecha)} · $${body.montoApertura.toFixed(2)}`);
+        setApertura({ montoApertura: '', observacionesApertura: '' });
+      } else {
+        toast.error(error.response?.data?.mensaje || 'No se pudo registrar la apertura');
+      }
     } finally {
       setGuardando(false);
     }
@@ -126,17 +182,26 @@ export default function CajaDiaria() {
   const registrarMovimiento = async (e) => {
     e.preventDefault();
     setGuardando(true);
+    // La llave evita duplicarlo si se reintenta (ver POST /caja/movimientos).
+    const body = {
+      ...movimientoForm,
+      fecha,
+      monto: Number(movimientoForm.monto || 0),
+      idempotencyKey: crypto.randomUUID(),
+    };
     try {
-      await api.post('/caja/movimientos', {
-        ...movimientoForm,
-        fecha,
-        monto: Number(movimientoForm.monto || 0),
-      });
+      await api.post('/caja/movimientos', body);
       toast.success('Movimiento de caja registrado');
       setMovimientoForm(MOVIMIENTO_INICIAL);
       await cargar();
     } catch (error) {
-      toast.error(error.response?.data?.mensaje || 'No se pudo registrar el movimiento');
+      if (esErrorDeRed(error)) {
+        await guardarSinConexion('/caja/movimientos', body, 'caja_movimiento',
+          `${body.tipo === 'INGRESO' ? 'Ingreso' : 'Egreso'} $${body.monto.toFixed(2)}${body.descripcion ? ` · ${body.descripcion}` : ''}`);
+        setMovimientoForm(MOVIMIENTO_INICIAL);
+      } else {
+        toast.error(error.response?.data?.mensaje || 'No se pudo registrar el movimiento');
+      }
     } finally {
       setGuardando(false);
     }
@@ -154,7 +219,9 @@ export default function CajaDiaria() {
       toast.success('Caja cerrada correctamente');
       await cargar();
     } catch (error) {
-      toast.error(error.response?.data?.mensaje || 'No se pudo cerrar la caja');
+      toast.error(esErrorDeRed(error)
+        ? 'El cierre de caja necesita conexión: el servidor debe sumar todas las ventas del día. Inténtelo al volver el internet.'
+        : (error.response?.data?.mensaje || 'No se pudo cerrar la caja'));
     } finally {
       setGuardando(false);
     }
@@ -184,6 +251,24 @@ export default function CajaDiaria() {
           <input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
         </div>
       </div>
+
+      {sinConexion && (
+        <div className="cash-offline" role="status">
+          <strong>Sin conexión.</strong>{' '}
+          {sinConexion.guardado
+            ? 'Se muestran los últimos datos guardados en este equipo; pueden no incluir lo más reciente.'
+            : 'No hay datos guardados de esta caja para esta fecha.'}{' '}
+          Puede registrar la apertura y movimientos: se enviarán al volver el internet. El cierre necesita conexión.
+        </div>
+      )}
+      {pendientesCaja.length > 0 && (
+        <div className="cash-offline cash-offline--pendientes" role="status">
+          <strong>{pendientesCaja.length} registrado(s) sin conexión, pendiente(s) de enviar:</strong>
+          <ul>
+            {pendientesCaja.map((op) => <li key={op.id}>{op.descripcion}</li>)}
+          </ul>
+        </div>
+      )}
 
       {cargando ? (
         <div className="cash-empty">Cargando caja...</div>
