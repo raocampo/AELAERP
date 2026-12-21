@@ -717,8 +717,8 @@ export default function ATS() {
           <span>
             ⚠️ Hay <strong>{data.cedulaNoAprobada.cantidad}</strong> compra(s) facturada(s) a cédula que el contador revisó
             y NO aprobó para la declaración (a diferencia de las que aún esperan revisión). Por defecto el ATS las reporta
-            igual — es lo correcto, informan al SRI que la transacción existió. Si estás seguro de que estas específicas
-            no deben reportarse, actívalo aquí y vuelve a generar:
+            igual — es lo correcto, informan al SRI que la transacción existió. Si está seguro de que estas específicas
+            no deben reportarse, actívelo aquí y vuelva a generar:
           </span>
           <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap' }}>
             <input type="checkbox" checked={excluirCedula} onChange={(e) => setExcluirCedula(e.target.checked)} />

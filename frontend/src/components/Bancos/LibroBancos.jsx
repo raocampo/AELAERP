@@ -121,7 +121,7 @@ export default function LibroBancos() {
   };
 
   const contabilizarPendientes = async () => {
-    if (!contabilizandoCuentaId) { alert('Selecciona la cuenta contrapartida'); return; }
+    if (!contabilizandoCuentaId) { alert('Seleccione la cuenta contrapartida'); return; }
     setContabilizando(true);
     try {
       const r = await api.post(`/bancos/${cuentaId}/contabilizar-pendientes`, { cuentaContrapartidaId: contabilizandoCuentaId });
@@ -216,7 +216,7 @@ export default function LibroBancos() {
             <h2>Contabilizar movimientos pendientes</h2>
             <p style={{ fontSize: '0.88rem', color: 'var(--color-text-muted, #64748b)', marginBottom: '1rem' }}>
               Se crearán asientos contables para los <strong>{pendientesSinAsiento}</strong> movimientos del período
-              que aún no tienen asiento. Selecciona la cuenta contrapartida (gastos, ingresos, cuentas por pagar, etc.).
+              que aún no tienen asiento. Seleccione la cuenta contrapartida (gastos, ingresos, cuentas por pagar, etc.).
             </p>
             <div className="form-group">
               <label>Cuenta contrapartida *</label>
@@ -431,7 +431,7 @@ export default function LibroBancos() {
                   <td style={{ textAlign: 'center' }} title={m.asientoId ? `Asiento #${m.asientoId}` : 'Sin asiento contable'}>
                     {m.asientoId
                       ? <span style={{ color: '#16a34a', fontSize: '0.9rem' }}>📒</span>
-                      : <span style={{ color: '#f59e0b', fontSize: '0.9rem' }} title="Sin asiento — usa Contabilizar">⚠</span>}
+                      : <span style={{ color: '#f59e0b', fontSize: '0.9rem' }} title="Sin asiento — use Contabilizar">⚠</span>}
                   </td>
                   <td style={{ fontSize: '0.8rem', fontWeight: 600, whiteSpace: 'nowrap' }}>{m.numero || '—'}</td>
                   <td>{formatFechaCorta(m.fecha)}</td>

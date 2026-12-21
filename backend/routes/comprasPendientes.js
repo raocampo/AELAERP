@@ -56,7 +56,7 @@ router.post('/:id/asignar', async (req, res) => {
     const { productoId, unidadesEquivalentes, recordarCodigo = true } = req.body || {};
 
     if (!productoId) {
-      return res.status(400).json({ success: false, mensaje: 'Debes indicar el producto a asignar' });
+      return res.status(400).json({ success: false, mensaje: 'Debe indicar el producto a asignar' });
     }
     const factor = Math.max(1, parseInt(unidadesEquivalentes ?? 1, 10) || 1);
 

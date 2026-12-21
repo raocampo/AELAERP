@@ -235,7 +235,7 @@ export default function FormNotaVenta() {
         if (c.direccion) setDireccion(c.direccion);
         if (!email) setEmail(c.email || '');
         if (res.data.requiereDatosManuales) {
-          setMensajeSRI(res.data.mensaje || 'Identificación válida en SRI, completa los datos manualmente');
+          setMensajeSRI(res.data.mensaje || 'Identificación válida en SRI, complete los datos manualmente');
         } else {
           const fuente = res.data.fuente === 'sri'
             ? 'Encontrado en SRI'
@@ -247,9 +247,9 @@ export default function FormNotaVenta() {
       } else if (res.data.servicioNoDisponible) {
         setMensajeSRI(res.data.mensaje || 'No fue posible consultar el SRI en este momento');
       } else if (res.data.encontrado === false) {
-        setMensajeSRI(res.data.mensaje || 'No encontrado — ingresa los datos manualmente');
+        setMensajeSRI(res.data.mensaje || 'No encontrado — ingrese los datos manualmente');
       } else {
-        setMensajeSRI('No encontrado — ingresa los datos manualmente');
+        setMensajeSRI('No encontrado — ingrese los datos manualmente');
       }
     } catch {
       setMensajeSRI('Error al consultar SRI');
@@ -355,7 +355,7 @@ export default function FormNotaVenta() {
     e.preventDefault();
     if (!identificacion || !razonSocial) return toast.error('Faltan datos del cliente');
     if (detalles.some(d => !d.descripcion || !d.precioUnitario)) {
-      return toast.error('Completa descripción y precio en todos los ítems');
+      return toast.error('Complete descripción y precio en todos los ítems');
     }
     if (totales.total <= 0) return toast.error('El total debe ser mayor a 0');
     if (pagos.length > 1 && !pagosCuadran) {
@@ -364,7 +364,7 @@ export default function FormNotaVenta() {
         : `Las formas de pago suman $${Math.abs(restantePago).toFixed(2)} de más`);
     }
     if (pagos.some((p) => requiereBanco({ formaPago: p.formaPago }) && !p.bancoId)) {
-      return toast.error('Selecciona la cuenta bancaria para cada pago con transferencia, tarjeta o app móvil');
+      return toast.error('Seleccione la cuenta bancaria para cada pago con transferencia, tarjeta o app móvil');
     }
     const errorSeries = errorSeriesCarrito(detalles, moduloEquipos, codigosSerie);
     if (errorSeries) return toast.error(errorSeries);
@@ -405,7 +405,7 @@ export default function FormNotaVenta() {
 
       if (editando) {
         await api.put(`/notas-venta/${id}`, payload);
-        toast.success('Nota de venta actualizada — ya puedes reimprimirla');
+        toast.success('Nota de venta actualizada — ya puede reimprimirla');
         navigate(`/notas-venta/${id}`);
       } else {
         await api.post('/notas-venta', payload);
@@ -507,7 +507,7 @@ export default function FormNotaVenta() {
                 value={busqProd}
                 onChange={e => buscarProducto(e.target.value)}
                 onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); buscarPorScanner(); } }}
-                placeholder="Escanea o busca un producto del catálogo por código o nombre"
+                placeholder="Escanee o busque un producto del catálogo por código o nombre"
                 className="fnv-busq-input"
               />
               {prodDropOpen && prodResults.length > 0 && (

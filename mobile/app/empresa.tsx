@@ -35,7 +35,7 @@ export default function EmpresaScreen() {
 
   const handleConfirmar = async () => {
     if (!seleccionada) {
-      Alert.alert('Selecciona una empresa', 'Debes elegir la empresa con la que vas a trabajar.');
+      Alert.alert('Seleccione una empresa', 'Debe elegir la empresa con la que va a trabajar.');
       return;
     }
     setConfirmando(true);
@@ -72,8 +72,8 @@ export default function EmpresaScreen() {
         <Ionicons name="business-outline" size={22} color="#1e40af" />
         <Text style={s.instruccionTxt}>
           {lista.length > 1
-            ? 'Selecciona la empresa con la que vas a trabajar'
-            : 'Confirma tu empresa para continuar'}
+            ? 'Seleccione la empresa con la que va a trabajar'
+            : 'Confirme su empresa para continuar'}
         </Text>
       </View>
 

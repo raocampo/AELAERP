@@ -184,7 +184,7 @@ export default function GestionClientes() {
 
       if (d.success && d.data) {
         if (d.requiereDatosManuales) {
-          toast('Identificación válida en SRI. Completa los datos manualmente.', { icon: 'ℹ️' });
+          toast('Identificación válida en SRI. Complete los datos manualmente.', { icon: 'ℹ️' });
           setForm((prev) => ({ ...prev, ...d.data }));
         } else {
           toast.success(d.fuente === 'bd' ? 'Cliente encontrado en BD' : 'Datos cargados desde SRI');
@@ -199,7 +199,7 @@ export default function GestionClientes() {
           }));
         }
       } else if (d.servicioNoDisponible) {
-        toast('SRI no disponible. Ingresa los datos manualmente.', { icon: '⚠️' });
+        toast('SRI no disponible. Ingrese los datos manualmente.', { icon: '⚠️' });
       } else if (d.encontrado === false) {
         toast('Identificación no encontrada en SRI.', { icon: '⚠️' });
       }
@@ -319,7 +319,7 @@ export default function GestionClientes() {
       <div className="clientes-header">
         <div>
           <h1>Clientes</h1>
-          <p>Gestiona tu base de clientes con consulta automática al catastro del SRI.</p>
+          <p>Gestione su base de clientes con consulta automática al catastro del SRI.</p>
         </div>
         <div style={{ display: 'flex', gap: '8px' }}>
           <button className="btn-secondary" onClick={abrirImport}>Importar Excel</button>
@@ -436,7 +436,7 @@ export default function GestionClientes() {
           <div className="clientes-loading">Cargando...</div>
         ) : clientes.length === 0 ? (
           <div className="clientes-empty">
-            {busqueda ? 'No se encontraron clientes con ese criterio.' : 'No hay clientes registrados. Crea el primero.'}
+            {busqueda ? 'No se encontraron clientes con ese criterio.' : 'No hay clientes registrados. Cree el primero.'}
           </div>
         ) : (
           <div className="clientes-table-wrap">
@@ -550,7 +550,7 @@ export default function GestionClientes() {
 
               <div style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '12px', background: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
                 <div style={{ flex: 1 }}>
-                  <div style={{ fontWeight: 600, fontSize: '0.9rem', color: '#1e293b', marginBottom: '2px' }}>Paso 1 — Descarga la plantilla</div>
+                  <div style={{ fontWeight: 600, fontSize: '0.9rem', color: '#1e293b', marginBottom: '2px' }}>Paso 1 — Descargue la plantilla</div>
                   <div style={{ fontSize: '0.82rem', color: '#64748b' }}>Incluye ejemplos de formato para RUC, cédula y pasaporte</div>
                 </div>
                 <button className="btn-secondary" onClick={descargarPlantilla}>
@@ -560,11 +560,11 @@ export default function GestionClientes() {
 
               {!importResult ? (
                 <div style={{ padding: '12px', background: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
-                  <div style={{ fontWeight: 600, fontSize: '0.9rem', color: '#1e293b', marginBottom: '10px' }}>Paso 2 — Sube tu archivo Excel</div>
+                  <div style={{ fontWeight: 600, fontSize: '0.9rem', color: '#1e293b', marginBottom: '10px' }}>Paso 2 — Suba su archivo Excel</div>
                   <DropZone
                     accept=".xlsx,.xls"
                     icon="📊"
-                    label="Arrastra o selecciona el archivo Excel"
+                    label="Arrastre o seleccione el archivo Excel"
                     sublabel="Acepta .xlsx o .xls"
                     disabled={importando}
                     onChange={([f]) => { if (f) handleImportExcel({ target: { files: [f] } }); }}

@@ -236,7 +236,7 @@ export default function FormCompra() {
   const consultarSRIProveedor = async (idParam) => {
     const limpio = (idParam ?? form.identificacionProveedor).trim();
     if (!/^\d{10}$/.test(limpio) && !/^\d{13}$/.test(limpio)) {
-      if (limpio.length > 0) setMensajeSRI('Ingresa 10 dígitos (cédula) o 13 dígitos (RUC)');
+      if (limpio.length > 0) setMensajeSRI('Ingrese 10 dígitos (cédula) o 13 dígitos (RUC)');
       return;
     }
 
@@ -257,17 +257,17 @@ export default function FormCompra() {
           actualizarForm('direccionProveedor', c.direccion || '');
         }
         if (d.requiereDatosManuales) {
-          setMensajeSRI('Identificación válida — completa los datos del proveedor manualmente');
+          setMensajeSRI('Identificación válida — complete los datos del proveedor manualmente');
         } else {
           const fuente = d.fuente === 'sri' ? 'SRI' : d.fuente === 'empresa-local' ? 'sistema' : 'BD';
           setMensajeSRI(`✓ Encontrado en ${fuente}: ${c.razonSocial}`);
         }
       } else if (d.servicioNoDisponible) {
-        setMensajeSRI('SRI no disponible — ingresa los datos del proveedor manualmente');
+        setMensajeSRI('SRI no disponible — ingrese los datos del proveedor manualmente');
       } else if (d.encontrado === false) {
-        setMensajeSRI('No encontrado en SRI — ingresa los datos manualmente');
+        setMensajeSRI('No encontrado en SRI — ingrese los datos manualmente');
       } else {
-        setMensajeSRI('No se pudo obtener información — ingresa los datos manualmente');
+        setMensajeSRI('No se pudo obtener información — ingrese los datos manualmente');
       }
     } catch (err) {
       if (esErrorDeRed(err)) {
@@ -275,12 +275,12 @@ export default function FormCompra() {
         if (local && local.identificacion === limpio) {
           aplicarProveedorSeleccionado(local, 'Sin conexión: proveedor tomado de la copia guardada en este equipo');
         } else {
-          setMensajeSRI('Sin conexión — no se puede consultar el SRI; ingresa los datos del proveedor manualmente');
+          setMensajeSRI('Sin conexión — no se puede consultar el SRI; ingrese los datos del proveedor manualmente');
         }
         return;
       }
       const msg = err.response?.data?.mensaje;
-      setMensajeSRI(msg || 'Error al consultar el SRI — ingresa los datos manualmente');
+      setMensajeSRI(msg || 'Error al consultar el SRI — ingrese los datos manualmente');
     } finally {
       setBuscandoSRI(false);
     }
@@ -377,7 +377,7 @@ export default function FormCompra() {
       );
       if (exacto) { agregarLineaDesdeProducto(exacto); return; }
       if (items.length === 1) { agregarLineaDesdeProducto(items[0]); return; }
-      if (items.length > 1) { toast('Varios productos coinciden — usa un código más específico'); return; }
+      if (items.length > 1) { toast('Varios productos coinciden — use un código más específico'); return; }
       setCodigoScanner('');
       setCodigoNuevo(codigo); // abre "Crear producto" con el código ya cargado
     } catch {
@@ -457,7 +457,7 @@ export default function FormCompra() {
 
   const importarAutorizacion = async () => {
     if (!claveAcceso.trim()) {
-      toast.error('Ingresa la clave de acceso o autorización');
+      toast.error('Ingrese la clave de acceso o autorización');
       return;
     }
 
@@ -517,15 +517,15 @@ export default function FormCompra() {
     event.preventDefault();
 
     if (!form.identificacionProveedor.trim() || !form.razonSocialProveedor.trim()) {
-      toast.error('Completa los datos del proveedor');
+      toast.error('Complete los datos del proveedor');
       return;
     }
     if (!form.numeroFactura.trim()) {
-      toast.error('Ingresa el número de factura de compra');
+      toast.error('Ingrese el número de factura de compra');
       return;
     }
     if (detalles.length === 0) {
-      toast.error('Debes registrar al menos una línea');
+      toast.error('Debe registrar al menos una línea');
       return;
     }
 
@@ -656,7 +656,7 @@ export default function FormCompra() {
       <div className="compra-header">
         <div>
           <h1>Nueva factura de compra</h1>
-          <p>Registra compras manuales o precargadas desde XML/autorización, con actualización opcional del catálogo e inventario.</p>
+          <p>Registre compras manuales o precargadas desde XML/autorización, con actualización opcional del catálogo e inventario.</p>
         </div>
         <div className="compra-header-actions">
           <button className="btn-secondary" onClick={() => navigate('/compras')}>Volver al listado</button>
@@ -669,7 +669,7 @@ export default function FormCompra() {
           <div className="compra-section-header">
             <div>
               <h2>Precarga</h2>
-              <p>Usa XML o clave de acceso del SRI para completar proveedor, factura y detalle.</p>
+              <p>Use XML o clave de acceso del SRI para completar proveedor, factura y detalle.</p>
             </div>
           </div>
 
@@ -679,7 +679,7 @@ export default function FormCompra() {
               <DropZone
                 accept=".xml,text/xml"
                 icon="📄"
-                label="Arrastra o selecciona el XML"
+                label="Arrastre o seleccione el XML"
                 sublabel="Factura de compra .xml"
                 disabled={importando}
                 onChange={([f]) => { if (f) importarXml({ target: { files: [f] } }); }}

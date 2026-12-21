@@ -43,9 +43,9 @@ export default function NuevoProductoScreen() {
   const [guardando, setGuardar] = useState(false);
 
   const guardar = async () => {
-    if (!codigo.trim()) { Alert.alert('Campo requerido', 'Ingresa el código del producto.'); return; }
-    if (!nombre.trim()) { Alert.alert('Campo requerido', 'Ingresa el nombre del producto.'); return; }
-    if (!precio.trim() || isNaN(parseFloat(precio))) { Alert.alert('Campo requerido', 'Ingresa un precio válido.'); return; }
+    if (!codigo.trim()) { Alert.alert('Campo requerido', 'Ingrese el código del producto.'); return; }
+    if (!nombre.trim()) { Alert.alert('Campo requerido', 'Ingrese el nombre del producto.'); return; }
+    if (!precio.trim() || isNaN(parseFloat(precio))) { Alert.alert('Campo requerido', 'Ingrese un precio válido.'); return; }
 
     setGuardar(true);
     try {
@@ -165,7 +165,7 @@ export default function NuevoProductoScreen() {
         <View style={s.switchRow}>
           <View>
             <Text style={s.switchLbl}>Controlar inventario</Text>
-            <Text style={s.switchSub}>Activa el seguimiento de stock</Text>
+            <Text style={s.switchSub}>Active el seguimiento de stock</Text>
           </View>
           <Switch
             value={inventariable}

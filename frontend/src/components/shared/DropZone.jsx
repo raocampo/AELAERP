@@ -62,7 +62,7 @@ export default function DropZone({
     ? fileList.length === 1
       ? fileList[0].name
       : `${fileList.length} archivos seleccionados`
-    : (label || 'Haz clic o arrastra un archivo aquí');
+    : (label || 'Haga clic o arrastre un archivo aquí');
 
   return (
     <div
@@ -107,7 +107,7 @@ export default function DropZone({
 
       {!disabled && (
         <span className="dropzone__hint">
-          {dragging ? 'Suelta aquí ↓' : 'clic o arrastra'}
+          {dragging ? 'Suelte aquí ↓' : 'clic o arrastra'}
         </span>
       )}
     </div>

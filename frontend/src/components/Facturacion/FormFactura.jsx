@@ -140,7 +140,7 @@ const ModalPago = ({ inicial, onGuardar, onCerrar }) => {
       toast.error('El valor del pago debe ser mayor a 0'); return;
     }
     if (requiereBanco({ uid: pago.uid }) && !pago.bancoId) {
-      toast.error('Selecciona la cuenta bancaria para este pago'); return;
+      toast.error('Seleccione la cuenta bancaria para este pago'); return;
     }
     const entry = FORMAS_PAGO_SRI.find(f => f.uid === pago.uid);
     const pagoFinal = {
@@ -414,7 +414,7 @@ const FormFactura = () => {
     const faltantes = [!c.email && 'email', !c.telefono && 'teléfono', !c.direccion && 'dirección'].filter(Boolean);
     setMensajeSRI(
       faltantes.length > 0
-        ? `✓ Cliente cargado. Faltan: ${faltantes.join(', ')} — completa los campos y se guardarán al emitir.`
+        ? `✓ Cliente cargado. Faltan: ${faltantes.join(', ')} — complete los campos y se guardarán al emitir.`
         : '✓ Cliente cargado.'
     );
   };
@@ -460,14 +460,14 @@ const FormFactura = () => {
           setMensajeSRI(`✓ Encontrado en ${fuente}: ${c.razonSocial || limpio}${(!c.email || !c.telefono) ? ' — puede completar email/teléfono, se actualizarán.' : ''}`);
         }
       } else if (res.data.servicioNoDisponible) {
-        setMensajeSRI('⚠ SRI no disponible — ingresa los datos manualmente: se registrará como nuevo cliente al emitir.');
+        setMensajeSRI('⚠ SRI no disponible — ingrese los datos manualmente: se registrará como nuevo cliente al emitir.');
       } else if (res.data.encontrado === false) {
-        setMensajeSRI('⚠ No encontrado en SRI — ingresa los datos manualmente: se registrará como nuevo cliente al emitir.');
+        setMensajeSRI('⚠ No encontrado en SRI — ingrese los datos manualmente: se registrará como nuevo cliente al emitir.');
       } else {
-        setMensajeSRI('⚠ No encontrado en SRI — ingresa los datos manualmente: se registrará como nuevo cliente al emitir.');
+        setMensajeSRI('⚠ No encontrado en SRI — ingrese los datos manualmente: se registrará como nuevo cliente al emitir.');
       }
     } catch {
-      setMensajeSRI('Error al consultar SRI — ingresa los datos manualmente');
+      setMensajeSRI('Error al consultar SRI — ingrese los datos manualmente');
     } finally {
       setBuscandoSRI(false);
     }
@@ -626,12 +626,12 @@ const FormFactura = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!idComprador || !razonSocial) return toast.error('Faltan datos del cliente');
-    if (detalles.length === 0) return toast.error('Agrega al menos un ítem a la factura');
+    if (detalles.length === 0) return toast.error('Agregue al menos un ítem a la factura');
     if (errorIva) return toast.error(errorIva);
     if (detalles.some(d => !d.descripcion || !d.precioUnitario)) {
-      return toast.error('Completa la descripción y precio de todos los ítems');
+      return toast.error('Complete la descripción y precio de todos los ítems');
     }
-    if (pagos.length === 0) return toast.error('Agrega al menos una forma de pago');
+    if (pagos.length === 0) return toast.error('Agregue al menos una forma de pago');
     if (sectorTransporte && !placaVehiculo.trim()) {
       return toast.error('La placa del vehículo es obligatoria (sector transporte comercial)');
     }
@@ -730,7 +730,7 @@ const FormFactura = () => {
           padding: '10px 16px', marginBottom: 16, color: '#5b21b6', fontSize: 14,
           display: 'flex', alignItems: 'center', gap: 8,
         }}>
-          📋 Convirtiendo proforma a factura — los datos han sido pre-llenados. Revisa y completa la forma de pago.
+          📋 Convirtiendo proforma a factura — los datos han sido pre-llenados. Revise y complete la forma de pago.
         </div>
       )}
 
@@ -903,7 +903,7 @@ const FormFactura = () => {
 
             {detalles.length === 0 ? (
               <div className="fact-det-empty">
-                No existen productos — busca arriba o agrega una línea manualmente
+                No existen productos — busque arriba o agregue una línea manualmente
               </div>
             ) : (
               detalles.map((det, idx) => {

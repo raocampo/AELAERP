@@ -46,8 +46,8 @@ function ModalMenuQR({ mesa, onClose }) {
         <h2>📋 Menú Digital{mesa ? ` — ${mesa.nombre}` : ''}</h2>
         <p style={{ color: '#64748b', fontSize: '.85rem', marginTop: -8 }}>
           {mesa
-            ? `Imprime este código y pégalo en ${mesa.nombre} — el cliente ve el menú y puede llamar al mesero desde ahí, sin instalar nada.`
-            : 'Imprime este código y pégalo en las mesas — tus clientes lo escanean con la cámara de su celular y ven el menú al instante, sin instalar nada.'}
+            ? `Imprima este código y péguelo en ${mesa.nombre} — el cliente ve el menú y puede llamar al mesero desde ahí, sin instalar nada.`
+            : 'Imprima este código y péguelo en las mesas — sus clientes lo escanean con la cámara de su celular y ven el menú al instante, sin instalar nada.'}
         </p>
         {qrUrl ? (
           <img src={qrUrl} alt="QR del menú digital" style={{ display: 'block', margin: '0 auto', width: 220, height: 220 }} />
@@ -184,7 +184,7 @@ export default function MapaMesas() {
       <div className="rest-header">
         <div>
           <h1>🍽️ Mesas</h1>
-          <p>Toca una mesa libre para abrirla, o una ocupada para ver/editar su pedido.</p>
+          <p>Toque una mesa libre para abrirla, o una ocupada para ver/editar su pedido.</p>
         </div>
         <div className="rest-header-actions">
           <button className="btn-secondary" onClick={() => setModalQR(true)}>📋 Menú Digital (QR)</button>

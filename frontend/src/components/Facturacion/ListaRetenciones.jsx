@@ -320,7 +320,7 @@ export default function ListaRetenciones() {
           <div className="ret-modal" style={{ maxWidth: 640 }} onClick={e => e.stopPropagation()}>
             <h3>Editar retención {modalEditar.numeroRetencion}</h3>
             <p style={{ fontSize: '0.85rem', color: '#64748b' }}>
-              Solo se puede editar mientras no esté autorizada por el SRI. Al guardar, deberás
+              Solo se puede editar mientras no esté autorizada por el SRI. Al guardar, deberá
               usar &quot;Reenviar&quot; para volver a firmarla y enviarla.
             </p>
             <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: '0.5rem' }}>

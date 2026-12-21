@@ -79,7 +79,7 @@ export default function NuevoPedidoScreen() {
   }, 0), [carrito]);
 
   const enviarPedido = async () => {
-    if (carrito.length === 0) { Alert.alert('Carrito vacío', 'Agrega al menos un producto.'); return; }
+    if (carrito.length === 0) { Alert.alert('Carrito vacío', 'Agregue al menos un producto.'); return; }
     setEnviando(true);
     try {
       const res = await api.post('/vendedor/pedidos', {
@@ -161,7 +161,7 @@ export default function NuevoPedidoScreen() {
         ListEmptyComponent={
           <View style={s.emptyCarrito}>
             <Ionicons name="clipboard-outline" size={48} color="#cbd5e1" />
-            <Text style={s.emptyCarritoTxt}>Pedido vacío — busca un producto</Text>
+            <Text style={s.emptyCarritoTxt}>Pedido vacío — busque un producto</Text>
           </View>
         }
         renderItem={({ item }) => (

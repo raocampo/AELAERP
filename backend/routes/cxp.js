@@ -229,7 +229,7 @@ router.post('/pagos', autorizarPermiso('cxp.gestionar'), async (req, res) => {
 
     const cajaChicaIdNum = metodoPago === 'caja_chica' ? parseIntSafe(cajaChicaId) : null;
     if (metodoPago === 'caja_chica' && !cajaChicaIdNum) {
-      return res.status(400).json({ success: false, mensaje: 'Selecciona el fondo de caja chica' });
+      return res.status(400).json({ success: false, mensaje: 'Seleccione el fondo de caja chica' });
     }
 
     const pago = await db.$transaction(async (tx) => {

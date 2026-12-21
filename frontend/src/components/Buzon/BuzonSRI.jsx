@@ -329,7 +329,7 @@ export default function BuzonSRI() {
       const siguenFallando = actualizados.filter((r) => r.estado === 'error' && r.conectividad).length;
       const recuperadas = txtResultados.filter((r) => r.estado === 'error' && r.conectividad).length - siguenFallando;
       if (recuperadas > 0) toast.success(`${recuperadas} documento(s) recuperado(s) tras el reintento`);
-      else if (siguenFallando > 0) toast('El SRI sigue sin responder para esos documentos. Puedes reintentar de nuevo.', { icon: '🔄' });
+      else if (siguenFallando > 0) toast('El SRI sigue sin responder para esos documentos. Puede reintentar de nuevo.', { icon: '🔄' });
     } catch (err) {
       toast.error(err.response?.data?.mensaje || 'Error al reintentar');
     } finally {
@@ -364,7 +364,7 @@ export default function BuzonSRI() {
 
   const importarSeleccionadosTxt = async () => {
     const items = [...txtSeleccionados].map((clave) => ({ clave }));
-    if (items.length === 0) { toast.error('Selecciona al menos un documento'); return; }
+    if (items.length === 0) { toast.error('Seleccione al menos un documento'); return; }
     setTxtImportando(true);
     try {
       const data = await importarEnLotes(items, opciones, setTxtProgreso);
@@ -385,7 +385,7 @@ export default function BuzonSRI() {
   };
 
   const importarXml = async () => {
-    if (archivosXml.length === 0) { toast.error('Selecciona uno o más archivos XML'); return; }
+    if (archivosXml.length === 0) { toast.error('Seleccione uno o más archivos XML'); return; }
     setImportandoXml(true);
     setProgresoXml('Subiendo archivos...');
     try {
@@ -419,7 +419,7 @@ export default function BuzonSRI() {
 
   const consultarClaves = async () => {
     const claves = parsearClaves();
-    if (claves.length === 0) { toast.error('Ingresa al menos una clave de acceso válida (49 dígitos)'); return; }
+    if (claves.length === 0) { toast.error('Ingrese al menos una clave de acceso válida (49 dígitos)'); return; }
     setConsultando(true);
     setAvisoSri(null);
     setAutoReintentoHecho(false);
@@ -459,7 +459,7 @@ export default function BuzonSRI() {
       const siguenFallando = actualizados.filter((r) => r.estado === 'error' && r.conectividad).length;
       const recuperadas = resultadosConsulta.filter((r) => r.estado === 'error' && r.conectividad).length - siguenFallando;
       if (recuperadas > 0) toast.success(`${recuperadas} documento(s) recuperado(s) tras el reintento`);
-      else if (siguenFallando > 0) toast('El SRI sigue sin responder para esos documentos. Puedes reintentar de nuevo.', { icon: '🔄' });
+      else if (siguenFallando > 0) toast('El SRI sigue sin responder para esos documentos. Puede reintentar de nuevo.', { icon: '🔄' });
     } catch (err) {
       toast.error(err.response?.data?.mensaje || 'Error al reintentar');
     } finally {
@@ -491,7 +491,7 @@ export default function BuzonSRI() {
 
   const importarSeleccionados = async () => {
     const items = [...seleccionados].map((clave) => ({ clave }));
-    if (items.length === 0) { toast.error('Selecciona al menos un documento'); return; }
+    if (items.length === 0) { toast.error('Seleccione al menos un documento'); return; }
     setImportando(true);
     try {
       const data = await importarEnLotes(items, opciones, setProgresoImport);
@@ -509,7 +509,7 @@ export default function BuzonSRI() {
   const reiniciar = () => { setTextareaClaves(''); setResultadosConsulta([]); setSeleccionados(new Set()); setResumenImport(null); setAvisoSri(null); setPaso(1); };
 
   const importarZip = async () => {
-    if (!archivoZip) { toast.error('Selecciona un archivo ZIP o RAR'); return; }
+    if (!archivoZip) { toast.error('Seleccione un archivo ZIP o RAR'); return; }
     setImportandoZip(true);
     setProgresoZip('Subiendo archivo...');
     try {
@@ -532,9 +532,9 @@ export default function BuzonSRI() {
 
   // ── Handlers descarga automática ─────────────────────────
   const dmConsultar = async () => {
-    if (!dmIdentificacion.trim()) { toast.error('Ingresa tu RUC o cédula del portal SRI'); return; }
-    if (!dmPassword.trim())       { toast.error('Ingresa tu clave del portal SRI'); return; }
-    if (!dmFechaDesde || !dmFechaHasta) { toast.error('Selecciona el rango de fechas'); return; }
+    if (!dmIdentificacion.trim()) { toast.error('Ingrese su RUC o cédula del portal SRI'); return; }
+    if (!dmPassword.trim())       { toast.error('Ingrese su clave del portal SRI'); return; }
+    if (!dmFechaDesde || !dmFechaHasta) { toast.error('Seleccione el rango de fechas'); return; }
     setDmConsultando(true);
     setDmProgreso('Iniciando...');
     try {
@@ -560,11 +560,11 @@ export default function BuzonSRI() {
         toast.error(msg || 'Credenciales del portal SRI incorrectas.', { duration: 7000 });
       } else if (/timeout|tiempo.*espera|no respondió/i.test(msg)) {
         toast.error(
-          msg + ' Alternativamente, descarga el ZIP desde srienlinea.sri.gob.ec y usa "Importar ZIP".',
+          msg + ' Alternativamente, descargue el ZIP desde srienlinea.sri.gob.ec y use "Importar ZIP".',
           { duration: 9000 }
         );
       } else {
-        toast.error(msg || 'Error al consultar el portal SRI. Intenta de nuevo o usa "Importar ZIP".');
+        toast.error(msg || 'Error al consultar el portal SRI. Intente de nuevo o use "Importar ZIP".');
       }
     } finally {
       setDmConsultando(false);
@@ -583,7 +583,7 @@ export default function BuzonSRI() {
 
   const dmImportar = async () => {
     const items = [...dmSeleccionados].map((clave) => ({ clave }));
-    if (items.length === 0) { toast.error('Selecciona al menos un documento'); return; }
+    if (items.length === 0) { toast.error('Seleccione al menos un documento'); return; }
     setDmImportando(true);
     try {
       const res = await api.post('/buzon/importar', { items, opciones });
@@ -607,11 +607,11 @@ export default function BuzonSRI() {
 
   const generarScript = (tokenId) =>
     `(function(){var c=[...new Set((document.body.innerText.match(/\\d{49}/g)||[]))];` +
-    `if(!c.length){alert('No se encontraron comprobantes en esta página. Realiza la consulta en el portal SRI primero.');return;}` +
+    `if(!c.length){alert('No se encontraron comprobantes en esta página. Realice la consulta en el portal SRI primero.');return;}` +
     `navigator.sendBeacon('${_BACKEND}/api/buzon/sri/sync/${tokenId}/recibir',` +
     `new Blob([new URLSearchParams({payload:JSON.stringify({claves:c})}).toString()],` +
     `{type:'application/x-www-form-urlencoded'}));` +
-    `alert('✅ '+c.length+' comprobante(s) enviado(s) a AELA. Regresa al sistema.');})()`;
+    `alert('✅ '+c.length+' comprobante(s) enviado(s) a AELA. Regrese al sistema.');})()`;
 
   const dmIniciarSync = async () => {
     setSyncFase('generando');
@@ -644,7 +644,7 @@ export default function BuzonSRI() {
           if (status === 'expirado') {
             clearInterval(iv);
             setSyncFase('error');
-            setSyncError('La sesión expiró (30 min). Genera un nuevo script.');
+            setSyncError('La sesión expiró (30 min). Genere un nuevo script.');
           }
         } catch { /* continuar polling */ }
       }, 3000);
@@ -688,14 +688,14 @@ export default function BuzonSRI() {
       <div className="buzon-header">
         <div>
           <h1>📥 Buzón SRI</h1>
-          <p>Importa documentos electrónicos recibidos: facturas de proveedores, retenciones de clientes, notas de crédito y débito.</p>
+          <p>Importe documentos electrónicos recibidos: facturas de proveedores, retenciones de clientes, notas de crédito y débito.</p>
         </div>
         <div style={{ display: 'flex', gap: '.5rem' }}>
           <button
             className="btn-secondary"
             onClick={ejecutarDiagnostico}
             disabled={corrDiagnostico}
-            title="Verifica la conexión con el portal SRI y el estado de Chrome"
+            title="Verifique la conexión con el portal SRI y el estado de Chrome"
           >
             {corrDiagnostico ? '⏳ Verificando…' : '🔍 Diagnóstico SRI'}
           </button>
@@ -739,10 +739,10 @@ export default function BuzonSRI() {
               if (portalOk && chromeOk)
                 return '✅ Portal SRI accesible y Chrome listo — la descarga automática debería funcionar.';
               if (portalOk && !chromeOk)
-                return '🟡 Portal SRI accesible pero Chrome no está disponible en el servidor. Usa "Importar TXT del SRI".';
+                return '🟡 Portal SRI accesible pero Chrome no está disponible en el servidor. Use "Importar TXT del SRI".';
               if (!portalOk)
-                return '🔴 No se puede acceder al portal SRI. Usa "Importar TXT del SRI" o "Importar ZIP".';
-              return '🟡 Estado parcial — prueba la descarga automática.';
+                return '🔴 No se puede acceder al portal SRI. Use "Importar TXT del SRI" o "Importar ZIP".';
+              return '🟡 Estado parcial — pruebe la descarga automática.';
             })()}
           </div>
           <button className="btn-secondary" style={{ marginTop: '.5rem', fontSize: '.8rem' }} onClick={() => setDiagnostico(null)}>Cerrar</button>
@@ -786,8 +786,8 @@ export default function BuzonSRI() {
               {/* ── MODO AUTOMÁTICO ── */}
               {!syncModo && (<>
                 <p className="buzon-step-hint">
-                  Ingresa tus credenciales del portal <strong>srienlinea.sri.gob.ec</strong>. AELA se conecta,
-                  consulta los comprobantes recibidos e importa los nuevos. Tu contraseña nunca se almacena.
+                  Ingrese sus credenciales del portal <strong>srienlinea.sri.gob.ec</strong>. AELA se conecta,
+                  consulta los comprobantes recibidos e importa los nuevos. Su contraseña nunca se almacena.
                 </p>
                 <div className="buzon-form-grid">
                   <div className="buzon-form-field">
@@ -830,7 +830,7 @@ export default function BuzonSRI() {
                 </div>
                 <div style={{ marginTop: '1.25rem', padding: '10px 14px', background: '#f8fafc', borderRadius: 8, border: '1px solid #e2e8f0', fontSize: '.8rem', color: '#64748b' }}>
                   🔒 Tus credenciales se usan solo para esta consulta y no se guardan.
-                  Si prefieres, usa{' '}
+                  Si prefiere, use{' '}
                   <button className="buzon-link-btn" onClick={() => { setSyncModo(true); setSyncFase('idle'); }}>
                     🌐 Conectar desde portal SRI
                   </button>{' '}o{' '}
@@ -844,7 +844,7 @@ export default function BuzonSRI() {
                   {syncFase === 'idle' && (
                     <>
                       <p className="buzon-step-hint">
-                        Tú inicias sesión en el portal SRI en <strong>tu propio navegador</strong> y ejecutas
+                        Usted inicia sesión en el portal SRI en <strong>su propio navegador</strong> y ejecuta
                         un mini-script en la consola (F12) que envía las claves de acceso directamente a AELA.
                         Sin compartir contraseñas. Sin restricciones de IP.
                       </p>
@@ -862,7 +862,7 @@ export default function BuzonSRI() {
                       <div className="buzon-sync-paso">
                         <span className="buzon-sync-num">1</span>
                         <div>
-                          <strong>Abre el portal SRI</strong>
+                          <strong>Abra el portal SRI</strong>
                           <a className="buzon-sync-link" href="https://srienlinea.sri.gob.ec/comprobantes-electronicos-internet/pages/consultas/recibidos/comprobantesRecibidos.jsf"
                             target="_blank" rel="noopener noreferrer">
                             Abrir Comprobantes Recibidos ↗
@@ -871,12 +871,12 @@ export default function BuzonSRI() {
                       </div>
                       <div className="buzon-sync-paso">
                         <span className="buzon-sync-num">2</span>
-                        <div><strong>Inicia sesión</strong> si te lo pide, luego selecciona el período y haz clic en <em>Consultar</em>.</div>
+                        <div><strong>Inicie sesión</strong> si se lo pide, luego seleccione el período y haga clic en <em>Consultar</em>.</div>
                       </div>
                       <div className="buzon-sync-paso">
                         <span className="buzon-sync-num">3</span>
                         <div>
-                          <strong>Abre la consola del navegador</strong> con <kbd>F12</kbd> → pestaña <em>Consola</em> y pega este script:
+                          <strong>Abra la consola del navegador</strong> con <kbd>F12</kbd> → pestaña <em>Consola</em> y pegue este script:
                           <div className="buzon-sync-script-wrap">
                             <code className="buzon-sync-script">{generarScript(syncToken)}</code>
                             <button className="buzon-sync-copy"
@@ -885,7 +885,7 @@ export default function BuzonSRI() {
                             </button>
                           </div>
                           <p className="buzon-sync-nota">
-                            El script busca los números de 49 dígitos (claves de acceso) en la página y los envía a AELA. No accede a tu contraseña ni a datos personales.
+                            El script busca los números de 49 dígitos (claves de acceso) en la página y los envía a AELA. No accede a su contraseña ni a datos personales.
                           </p>
                         </div>
                       </div>
@@ -1034,8 +1034,8 @@ export default function BuzonSRI() {
         <div className="buzon-card">
           {paso === 1 && (
             <div className="buzon-step">
-              <h2 className="buzon-step-title">Paso 1 — Ingresa las claves de acceso</h2>
-              <p className="buzon-step-hint">Pega las claves de acceso (49 dígitos) de los documentos recibidos, una por línea o separadas por comas. Máximo 50 por lote.</p>
+              <h2 className="buzon-step-title">Paso 1 — Ingrese las claves de acceso</h2>
+              <p className="buzon-step-hint">Pegue las claves de acceso (49 dígitos) de los documentos recibidos, una por línea o separadas por comas. Máximo 50 por lote.</p>
               <textarea
                 className="buzon-textarea"
                 rows={8}
@@ -1174,18 +1174,18 @@ export default function BuzonSRI() {
             <div className="buzon-step">
               <h2 className="buzon-step-title">Importar desde archivo TXT del portal SRI</h2>
               <p className="buzon-step-hint">
-                Descarga el reporte de comprobantes recibidos desde <strong>srienlinea.sri.gob.ec</strong> en formato TXT o CSV.
+                Descargue el reporte de comprobantes recibidos desde <strong>srienlinea.sri.gob.ec</strong> en formato TXT o CSV.
                 AELA extrae todas las claves de acceso, verifica cuáles ya están registradas y solo importa las nuevas.
               </p>
 
               <div className="buzon-txt-instrucciones">
                 <h4>¿Cómo obtener el archivo TXT del SRI?</h4>
                 <ol>
-                  <li>Ingresa a <strong>srienlinea.sri.gob.ec</strong> con tu RUC y contraseña.</li>
-                  <li>Ve a <strong>Comprobantes Electrónicos → Documentos Recibidos</strong>.</li>
-                  <li>Filtra por rango de fechas y tipo de documento.</li>
-                  <li>Haz clic en <strong>Descargar reporte</strong> (TXT / CSV).</li>
-                  <li>Sube ese archivo aquí.</li>
+                  <li>Ingrese a <strong>srienlinea.sri.gob.ec</strong> con su RUC y contraseña.</li>
+                  <li>Vaya a <strong>Comprobantes Electrónicos → Documentos Recibidos</strong>.</li>
+                  <li>Filtre por rango de fechas y tipo de documento.</li>
+                  <li>Haga clic en <strong>Descargar reporte</strong> (TXT / CSV).</li>
+                  <li>Suba ese archivo aquí.</li>
                 </ol>
                 <div className="buzon-txt-nota">
                   💡 Acepta <code>.txt</code>, <code>.csv</code> o <code>.prn</code>.
@@ -1196,7 +1196,7 @@ export default function BuzonSRI() {
               <DropZone
                 accept=".txt,.csv,.prn,text/plain,text/csv"
                 icon="📄"
-                label="Arrastra o selecciona el archivo TXT / CSV del SRI"
+                label="Arrastre o seleccione el archivo TXT / CSV del SRI"
                 sublabel="Acepta .txt  .csv  .prn — sin límite de claves"
                 files={archivoTxt ? [archivoTxt] : []}
                 onChange={([f]) => { setArchivoTxt(f || null); setTxtInfo(null); if (f) leerTxt(f); }}
@@ -1380,11 +1380,11 @@ export default function BuzonSRI() {
         <div className="buzon-card">
           <div className="buzon-step">
             <h2 className="buzon-step-title">Importar desde ZIP o RAR</h2>
-            <p className="buzon-step-hint">Sube un archivo <strong>.zip</strong> o <strong>.rar</strong> con los XMLs descargados del portal SRI. Sin límite práctico de archivos — se procesan en background.</p>
+            <p className="buzon-step-hint">Suba un archivo <strong>.zip</strong> o <strong>.rar</strong> con los XMLs descargados del portal SRI. Sin límite práctico de archivos — se procesan en background.</p>
             <DropZone
               accept=".zip,.rar"
               icon="🗜️"
-              label="Arrastra o selecciona el archivo ZIP o RAR"
+              label="Arrastre o seleccione el archivo ZIP o RAR"
               sublabel="Acepta .zip o .rar con XMLs del portal SRI"
               files={archivoZip ? [archivoZip] : []}
               onChange={([f]) => { setArchivoZip(f || null); setResumenZip(null); }}
@@ -1439,14 +1439,14 @@ export default function BuzonSRI() {
           <div className="buzon-step">
             <h2 className="buzon-step-title">Importar archivos XML</h2>
             <p className="buzon-step-hint">
-              Sube uno o varios archivos <strong>.xml</strong> descargados individualmente desde el portal SRI.
+              Suba uno o varios archivos <strong>.xml</strong> descargados individualmente desde el portal SRI.
               Admite facturas, liquidaciones, retenciones y notas de crédito/débito. Sin límite práctico de archivos.
             </p>
             <DropZone
               accept=".xml"
               multiple
               icon="📋"
-              label="Arrastra o selecciona archivos XML"
+              label="Arrastre o seleccione archivos XML"
               sublabel="Acepta múltiples .xml del portal SRI"
               files={archivosXml}
               onChange={(fs) => { setArchivosXml(fs); setResumenXml(null); }}

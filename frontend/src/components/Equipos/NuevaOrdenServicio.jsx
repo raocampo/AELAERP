@@ -368,7 +368,7 @@ export default function NuevaOrdenServicio() {
                   </label>
                   <label className="eqp-campo"><span>P/N (número de parte)</span>
                     <input className="eqp-mono" value={nuevoEquipo.pn} onChange={(e) => setNuevoEquipo({ ...nuevoEquipo, pn: e.target.value })} onBlur={buscarPorPn} placeholder="Opcional" />
-                    <small>Si ya se registró antes, completa el modelo.</small>
+                    <small>Si ya se registró antes, complete el modelo.</small>
                   </label>
                 </div>
                 <div className="eqp-grid">

@@ -668,7 +668,7 @@ export default function DetalleOrdenServicio() {
               </label>
             ))}
           </div>
-          <p className="eqp-muted">En el diálogo de impresión elija el mismo tamaño de papel{datosModal.formato === 'A4_MEDIA' ? ' (A4)' : ' (A5)'} y «Márgenes: ninguno». Este computador recordará el formato elegido; el formato por defecto está en Configuración del sistema → Equipos.</p>
+          <p className="eqp-muted">En el diálogo de impresión elija el mismo tamaño de papel{datosModal.formato === 'A4_MEDIA' ? ' (A4)' : ' (A5)'} y «Márgenes: ninguno». Este computador recordará el formato elegido; el formato por defecto está en Configuración del sistema → Módulos → Equipos.</p>
         </Modal>
       )}
       {modal === 'etiqueta' && (

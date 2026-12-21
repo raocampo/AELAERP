@@ -154,7 +154,7 @@ export default function ComandaMesa() {
     const itemsACobrar = indices
       ? comanda.items.filter((_, i) => indices.includes(i))
       : pendientes;
-    if (indices && itemsACobrar.length === 0) return toast.error('Selecciona al menos un ítem para dividir la cuenta');
+    if (indices && itemsACobrar.length === 0) return toast.error('Seleccione al menos un ítem para dividir la cuenta');
 
     navigate('/pos', {
       state: {
@@ -230,7 +230,7 @@ export default function ComandaMesa() {
 
         <div className="rest-comanda-items">
           {comanda.items.length === 0 ? (
-            <div className="rest-empty">Busca un producto arriba para agregarlo al pedido.</div>
+            <div className="rest-empty">Busque un producto arriba para agregarlo al pedido.</div>
           ) : (
             <>
               {filasEditables.map(({ it: item, idx }) => (

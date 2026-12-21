@@ -26,7 +26,7 @@ const EJEMPLOS = [
 const ACCIONES = [
   ['📝', 'Preparar proformas', 'Arma una cotización con productos del catálogo o líneas libres. Queda en borrador para editarla, enviarla o facturarla.'],
   ['💵', 'Registrar cobros', 'Registra un abono o el pago total de una factura (efectivo, transferencia o tarjeta) con su recibo y asiento contable.'],
-  ['📧', 'Enviar proformas por correo', 'Envía una proforma con su PDF al correo del cliente o a otro que indiques (también al crearla).'],
+  ['📧', 'Enviar proformas por correo', 'Envía una proforma con su PDF al correo del cliente o a otro que indique (también al crearla).'],
   ['✅', 'Aprobar compras para la declaración', 'El check del contador por proveedor o por fechas: las compras a cédula pasan a contar en el F104/F101.'],
   ['🧾', 'Facturar una proforma', 'Emite la factura electrónica real (va al SRI) desde una proforma: muestra ambiente, totales, forma de pago, stock y correo antes de confirmar.'],
 ];
@@ -97,7 +97,7 @@ async function copiar(texto, aviso = 'Copiado') {
     await navigator.clipboard.writeText(texto);
     toast.success(aviso);
   } catch {
-    toast.error('No se pudo copiar: selecciona el texto y cópialo a mano');
+    toast.error('No se pudo copiar: seleccione el texto y cópielo a mano');
   }
 }
 
@@ -163,19 +163,19 @@ export default function AsistenteIA() {
       <header className="ia-header">
         <h1>🤖 Asistente IA</h1>
         <p>
-          Conecta AELA con tu asistente de inteligencia artificial (Claude, ChatGPT, Cursor u otro compatible con
+          Conecte AELA con su asistente de inteligencia artificial (Claude, ChatGPT, Cursor u otro compatible con
           <strong> MCP</strong>) y pregúntale por tus ventas, cobros, inventario o compras en lenguaje natural.
         </p>
         <div className="ia-seguridad">
-          🔒 <strong>Tú tienes el control:</strong> por defecto la clave es de <strong>solo lectura</strong>. Si activas
+          🔒 <strong>Usted tiene el control:</strong> por defecto la clave es de <strong>solo lectura</strong>. Si activas
           las acciones, el asistente puede <em>preparar</em> proformas, cobros, envíos por correo y aprobaciones de
-          compras, pero nada se ejecuta hasta que tú lo confirmas en la conversación. Nunca puede emitir ni anular facturas. Ve y hace solo lo que tu rol permite, en la empresa
-          activa al crear la clave, y puedes revocarla cuando quieras.
+          compras, pero nada se ejecuta hasta que usted lo confirma en la conversación. Nunca puede emitir ni anular facturas. Ve y hace solo lo que su rol permite, en la empresa
+          activa al crear la clave, y puede revocarla cuando quiera.
         </div>
       </header>
 
       <section className="ia-card">
-        <h2>1. Crea tu clave</h2>
+        <h2>1. Cree su clave</h2>
         <form className="ia-crear" onSubmit={crear}>
           <input value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={80}
             placeholder="Nombre para reconocerla (ej. Claude en mi laptop)" />
@@ -185,7 +185,7 @@ export default function AsistenteIA() {
           <input type="checkbox" checked={permiteAcciones} onChange={(e) => setPermiteAcciones(e.target.checked)} />
           <span>
             <strong>Permitir acciones con confirmación</strong> — el asistente podrá preparar proformas, registrar cobros, enviar proformas por correo y aprobar compras para la declaración.
-            Antes de hacer algo te mostrará el resumen y esperará tu “sí”.
+            Antes de hacer algo le mostrará el resumen y esperará su “sí”.
           </span>
         </label>
 
@@ -196,13 +196,13 @@ export default function AsistenteIA() {
               <code>{nueva.token}</code>
               <button type="button" className="btn-secondary" onClick={() => copiar(nueva.token, 'Clave copiada')}>Copiar</button>
             </div>
-            <small>Trátala como una contraseña: quien la tenga puede consultar los datos de tu empresa.</small>
+            <small>Trátala como una contraseña: quien la tenga puede consultar los datos de su empresa.</small>
           </div>
         )}
       </section>
 
       <section className="ia-card">
-        <h2>2. Configura tu asistente</h2>
+        <h2>2. Configure su asistente</h2>
         <div className="ia-codigo-linea">
           <span>Dirección del servidor:</span>
           <code>{urlMcp}</code>
@@ -218,16 +218,16 @@ export default function AsistenteIA() {
         </div>
         <p className="ia-ayuda">
           {cliente === 'claude-code' && 'Ejecuta este comando en la terminal (una sola vez).'}
-          {cliente === 'claude-desktop' && 'En Claude Desktop: Configuración → Desarrollador → Editar configuración, y agrega esto a claude_desktop_config.json (requiere Node.js). Reinicia Claude.'}
-          {cliente === 'cursor' && 'Agrega esto en .cursor/mcp.json (Cursor) o en la configuración MCP de tu editor/cliente que acepte servidores por URL con encabezados.'}
-          {!nueva && ' Reemplaza <TU_CLAVE> por la clave que creaste.'}
+          {cliente === 'claude-desktop' && 'En Claude Desktop: Configuración → Desarrollador → Editar configuración, y agrega esto a claude_desktop_config.json (requiere Node.js). Reinicie Claude.'}
+          {cliente === 'cursor' && 'Agregue esto en .cursor/mcp.json (Cursor) o en la configuración MCP de su editor/cliente que acepte servidores por URL con encabezados.'}
+          {!nueva && ' Reemplaza <TU_CLAVE> por la clave que creó.'}
         </p>
         <pre className="ia-config">{config}</pre>
         <button type="button" className="btn-secondary" onClick={() => copiar(config, 'Configuración copiada')}>📋 Copiar configuración</button>
       </section>
 
       <section className="ia-card">
-        <h2>3. Pregunta</h2>
+        <h2>3. Pregunte</h2>
         <ul className="ia-ejemplos">
           {EJEMPLOS.map((e) => <li key={e}>“{e}”</li>)}
         </ul>
@@ -252,8 +252,8 @@ export default function AsistenteIA() {
           ))}
         </div>
         <ol className="ia-pasos">
-          <li>El asistente <strong>prepara</strong> la operación y te muestra el resumen (cliente, líneas, totales o factura, monto y saldo).</li>
-          <li>Tú respondes <strong>“sí”</strong> (o pides cambios). Sin tu confirmación no se crea nada; el código vence en 15 minutos.</li>
+          <li>El asistente <strong>prepara</strong> la operación y le muestra el resumen (cliente, líneas, totales o factura, monto y saldo).</li>
+          <li>Usted responde <strong>“sí”</strong> (o pide cambios). Sin su confirmación no se crea nada; el código vence en 15 minutos.</li>
           <li>Se ejecuta <strong>una sola vez</strong>, con la misma lógica de AELA, y queda en la auditoría y en el historial de abajo.</li>
         </ol>
       </section>
@@ -285,7 +285,7 @@ export default function AsistenteIA() {
       <section className="ia-card">
         <h2>Mis claves activas</h2>
         {cargando ? <p>Cargando…</p> : claves.length === 0 ? (
-          <p className="ia-vacio">Todavía no tienes claves. Crea una arriba para conectar tu asistente.</p>
+          <p className="ia-vacio">Todavía no tiene claves. Cree una arriba para conectar su asistente.</p>
         ) : (
           <table className="ia-tabla">
             <thead><tr><th>Nombre</th><th>Clave</th><th>Alcance</th><th>Creada</th><th>Último uso</th><th>Consultas</th><th /></tr></thead>

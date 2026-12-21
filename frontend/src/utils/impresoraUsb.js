@@ -49,7 +49,7 @@ async function prepararDispositivo(device) {
 /** Pide al usuario elegir un dispositivo USB (diálogo nativo del navegador) y lo prepara para imprimir. */
 export async function conectarImpresoraUSB() {
   if (!usbDisponible()) {
-    throw new Error('Este navegador no soporta impresión USB (WebUSB). Usa Chrome, Edge u Opera.');
+    throw new Error('Este navegador no soporta impresión USB (WebUSB). Use Chrome, Edge u Opera.');
   }
   const device = await navigator.usb.requestDevice({ filters: [] });
   return prepararDispositivo(device);
@@ -68,7 +68,7 @@ export async function enviarBufferUSB(arrayBuffer) {
   if (!dispositivo) {
     const reconectado = await reconectarImpresoraUSB();
     if (!reconectado) {
-      throw new Error('No hay ninguna impresora USB conectada. Ve a Configuración del Sistema → Impresión y conéctala.');
+      throw new Error('No hay ninguna impresora USB conectada. Vaya a Configuración del Sistema → Impresión y conéctela.');
     }
   }
 

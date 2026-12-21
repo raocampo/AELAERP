@@ -12,7 +12,7 @@ const MENSAJES = {
   bancosHabilitado: 'El módulo de Bancos está deshabilitado en la configuración del sistema',
   restauranteHabilitado: 'El módulo de Mesas y Comandas está deshabilitado en la configuración del sistema',
   equiposHabilitado: 'El módulo de Equipos y Servicio Técnico está deshabilitado en la configuración del sistema',
-  vendedorHabilitado: 'El módulo de Agente Vendedor no está disponible en tu plan actual',
+  vendedorHabilitado: 'El módulo de Agente Vendedor no está disponible en su plan actual',
 };
 
 const requiereModulo = (campo, mensajePersonalizado = null) => async (req, res, next) => {

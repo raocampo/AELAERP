@@ -49,7 +49,7 @@ export default function CambiarEmpresaScreen() {
     if (result.success) {
       router.replace('/(tabs)/configuracion');
     } else {
-      Alert.alert('Error', 'No se pudo cambiar de empresa. Intenta de nuevo.');
+      Alert.alert('Error', 'No se pudo cambiar de empresa. Intente de nuevo.');
     }
   };
 

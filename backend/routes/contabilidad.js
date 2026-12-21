@@ -837,7 +837,7 @@ async function cerrarEjercicioAnual(empresaId, anio, usuarioId) {
   const filasPatrimonio = await construirJerarquiaContable(empresaId, ['PATRIMONIO'], { hasta: fin.toISOString() });
   const cuentaResultado = filasPatrimonio.find((f) => f.aceptaMovimiento && /utilidad|resultado/i.test(f.nombre));
   if (!cuentaResultado) {
-    const err = new Error('No se encontró una cuenta de patrimonio para el resultado del ejercicio (ej. "Utilidad del Ejercicio") que acepte movimiento. Créala en el Plan de Cuentas antes de cerrar.');
+    const err = new Error('No se encontró una cuenta de patrimonio para el resultado del ejercicio (ej. "Utilidad del Ejercicio") que acepte movimiento. Créela en el Plan de Cuentas antes de cerrar.');
     err.status = 400;
     throw err;
   }
@@ -935,7 +935,7 @@ async function abrirEjercicioSiguiente(empresaId, anioCerrado, usuarioId) {
   const filasPatrimonio = await construirJerarquiaContable(empresaId, ['PATRIMONIO'], {});
   const candidatosAcumulado = filasPatrimonio.filter((f) => f.aceptaMovimiento && /acumulad/i.test(f.nombre));
   if (!candidatosAcumulado.length) {
-    const err = new Error('No se encontró una cuenta de patrimonio "Resultados/Ganancias Acumuladas" que acepte movimiento. Créala en el Plan de Cuentas antes de abrir el ejercicio.');
+    const err = new Error('No se encontró una cuenta de patrimonio "Resultados/Ganancias Acumuladas" que acepte movimiento. Créela en el Plan de Cuentas antes de abrir el ejercicio.');
     err.status = 400;
     throw err;
   }
@@ -1557,7 +1557,7 @@ router.delete('/centros-costo/:id', async (req, res) => {
       where: { centroCostoId: id },
     });
     if (tieneMovimientos > 0) {
-      return res.status(400).json({ success: false, mensaje: 'No se puede eliminar un centro de costo con movimientos contables. Desactívalo en su lugar.' });
+      return res.status(400).json({ success: false, mensaje: 'No se puede eliminar un centro de costo con movimientos contables. Desactívelo en su lugar.' });
     }
 
     await prisma.centros_costo.delete({ where: { id } });

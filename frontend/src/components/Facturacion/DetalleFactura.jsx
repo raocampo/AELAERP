@@ -160,10 +160,10 @@ const DetalleFactura = () => {
 
   const emitirNC = async () => {
     const detallesFiltrados = ncDetalles.filter(d => d.incluir);
-    if (!ncMotivo) return toast.error('Escribe el motivo de la Nota de Crédito');
-    if (!detallesFiltrados.length) return toast.error('Selecciona al menos un ítem');
+    if (!ncMotivo) return toast.error('Escriba el motivo de la Nota de Crédito');
+    if (!detallesFiltrados.length) return toast.error('Seleccione al menos un ítem');
     const malaCantidad = detallesFiltrados.find(d => !(Number(d.cantidad) > 0) || Number(d.cantidad) > Number(d.cantidadOriginal));
-    if (malaCantidad) return toast.error(`Revisa la cantidad de "${malaCantidad.descripcion}" (máximo ${malaCantidad.cantidadOriginal})`);
+    if (malaCantidad) return toast.error(`Revise la cantidad de "${malaCantidad.descripcion}" (máximo ${malaCantidad.cantidadOriginal})`);
     setEnviandoNC(true);
     try {
       const res = await api.post('/facturas/notas-credito', {
@@ -188,7 +188,7 @@ const DetalleFactura = () => {
   };
 
   const anularFactura = async () => {
-    if (!motivoAnular.trim()) return toast.error('Escribe el motivo de anulación');
+    if (!motivoAnular.trim()) return toast.error('Escriba el motivo de anulación');
     setAnulando(true);
     try {
       const body = { motivo: motivoAnular };
@@ -584,7 +584,7 @@ const DetalleFactura = () => {
               <p>📄 Nota de Crédito emitida: <strong>{ncAnulacion.numeroNC}</strong></p>
               <p style={{ color: '#64748b', fontSize: '0.85rem', marginTop: 6 }}>
                 La NC está pendiente de firma y envío al SRI.
-                Ve al <strong>Buzón SRI</strong> para enviarla y obtener la autorización.
+                Vaya al <strong>Buzón SRI</strong> para enviarla y obtener la autorización.
               </p>
             </div>
             <div className="modal-actions">
@@ -604,7 +604,7 @@ const DetalleFactura = () => {
             <h3>📝 Emitir Nota de Crédito</h3>
             <p className="nc-desc">
               La NC se emite contra la factura <strong>{factura.numeroFactura}</strong>.
-              Selecciona los ítems a acreditar y escribe el motivo.
+              Seleccione los ítems a acreditar y escriba el motivo.
             </p>
 
             <div className="nc-field">

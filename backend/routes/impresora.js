@@ -123,7 +123,7 @@ router.post('/recibo/:tipo/:id', async (req, res) => {
     if (!cfg?.impresoraHabilitada || !cfg?.impresoraIp) {
       return res.status(400).json({
         success: false,
-        mensaje: 'Impresora no configurada. Ve a Configuración → Impresora.',
+        mensaje: 'Impresora no configurada. Vaya a Configuración → Impresora.',
       });
     }
 
@@ -214,7 +214,7 @@ router.post('/etiquetas/preview', async (req, res) => {
   try {
     const { productos = [] } = req.body || {};
     if (!Array.isArray(productos) || productos.length === 0) {
-      return res.status(400).json({ success: false, mensaje: 'Debes indicar al menos un producto' });
+      return res.status(400).json({ success: false, mensaje: 'Debe indicar al menos un producto' });
     }
 
     const ids = productos.map((p) => parseInt(p.productoId, 10)).filter(Boolean);
@@ -249,7 +249,7 @@ router.post('/etiquetas/preview', async (req, res) => {
 async function construirBufferEtiquetas(req, anchoDefault) {
   const { productos = [], ancho } = req.body || {};
   if (!Array.isArray(productos) || productos.length === 0) {
-    const err = new Error('Debes indicar al menos un producto');
+    const err = new Error('Debe indicar al menos un producto');
     err.status = 400;
     throw err;
   }
@@ -293,7 +293,7 @@ router.post('/etiquetas/imprimir', async (req, res) => {
     if (!cfg?.impresoraHabilitada || !cfg?.impresoraIp) {
       return res.status(400).json({
         success: false,
-        mensaje: 'Impresora no configurada. Ve a Configuración → Impresora.',
+        mensaje: 'Impresora no configurada. Vaya a Configuración → Impresora.',
       });
     }
 
@@ -321,7 +321,7 @@ router.post('/etiquetas/generar', async (req, res) => {
     if (!cfg?.impresoraHabilitada) {
       return res.status(400).json({
         success: false,
-        mensaje: 'Impresora no habilitada. Ve a Configuración → Impresora.',
+        mensaje: 'Impresora no habilitada. Vaya a Configuración → Impresora.',
       });
     }
 
@@ -353,7 +353,7 @@ router.post('/recibo/:tipo/:id/generar', async (req, res) => {
     if (!cfg?.impresoraHabilitada && !paraTerminal) {
       return res.status(400).json({
         success: false,
-        mensaje: 'Impresora no habilitada. Ve a Configuración → Impresora.',
+        mensaje: 'Impresora no habilitada. Vaya a Configuración → Impresora.',
       });
     }
 

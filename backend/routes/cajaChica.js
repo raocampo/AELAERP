@@ -55,7 +55,7 @@ async function resolverPagoFondo(tx, { metodoPago, bancoId, chequeId, cuentaCont
     return { metodoPago: 'efectivo', bancoId: null, chequeId: null, cuentaContrapartidaId: cuentaContrapartidaFondo };
   }
   const bancoIdNum = parseIntSafe(bancoId);
-  if (!bancoIdNum) throw Object.assign(new Error('Selecciona el banco'), { status: 400 });
+  if (!bancoIdNum) throw Object.assign(new Error('Seleccione el banco'), { status: 400 });
   const banco = await tx.bancos.findFirst({ where: { id: bancoIdNum, empresaId } });
   if (!banco) throw Object.assign(new Error('Banco no encontrado'), { status: 404 });
   return {
@@ -192,7 +192,7 @@ router.delete('/tipos-gasto/:id', autorizarPermiso('cajaChica.gestionar'), async
 
     const enUso = await db.movimientos_caja_chica.count({ where: { tipoGastoCajaChicaId: id } });
     if (enUso > 0) {
-      return res.status(400).json({ success: false, mensaje: 'Hay vales con este tipo de gasto — desactívalo en su lugar' });
+      return res.status(400).json({ success: false, mensaje: 'Hay vales con este tipo de gasto — desactívelo en su lugar' });
     }
 
     await db.tipo_gasto_caja_chica.delete({ where: { id } });

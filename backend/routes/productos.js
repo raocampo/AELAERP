@@ -31,7 +31,7 @@ function validarCodigosNoCientificos(res, { codigoPrincipal, codigoAuxiliar }) {
   const campo = pareceNotacionCientifica(codigoPrincipal) ? 'Código principal' : pareceNotacionCientifica(codigoAuxiliar) ? 'Código auxiliar' : null;
   if (!campo) return true;
   res.status(400).json({
-    error: `${campo} inválido: parece un número en notación científica (ej. "7.80223E+12"), probablemente pegado desde una celda de Excel sin formato de Texto. Pega el código completo como texto.`,
+    error: `${campo} inválido: parece un número en notación científica (ej. "7.80223E+12"), probablemente pegado desde una celda de Excel sin formato de Texto. Pegue el código completo como texto.`,
   });
   return false;
 }
@@ -180,7 +180,7 @@ router.get('/exportar/excel', permitirVerProductos, async (req, res) => {
 router.post('/importacion/excel', permitirGestionarProductos, checkLimiteProductos, upload.single('archivo'), async (req, res) => {
   try {
     if (!req.file?.buffer) {
-      return res.status(400).json({ success: false, mensaje: 'Debes adjuntar un archivo Excel' });
+      return res.status(400).json({ success: false, mensaje: 'Debe adjuntar un archivo Excel' });
     }
 
     const filas = leerFilasDesdeExcel(req.file.buffer);
@@ -221,7 +221,7 @@ router.post('/importacion/excel', permitirGestionarProductos, checkLimiteProduct
 router.post('/importacion/xml', permitirGestionarProductos, upload.single('archivo'), async (req, res) => {
   try {
     if (!req.file?.buffer) {
-      return res.status(400).json({ success: false, mensaje: 'Debes adjuntar un archivo XML' });
+      return res.status(400).json({ success: false, mensaje: 'Debe adjuntar un archivo XML' });
     }
 
     const xml = req.file.buffer.toString('utf8');
@@ -522,7 +522,7 @@ router.post('/:id/fusionar', permitirGestionarProductos, async (req, res) => {
 
     const destinoId = parseInt(productoDestinoId, 10);
     if (!destinoId) {
-      return res.status(400).json({ success: false, mensaje: 'Debes indicar el producto destino (el que sobrevive)' });
+      return res.status(400).json({ success: false, mensaje: 'Debe indicar el producto destino (el que sobrevive)' });
     }
     if (destinoId === origenId) {
       return res.status(400).json({ success: false, mensaje: 'El producto origen y destino no pueden ser el mismo' });

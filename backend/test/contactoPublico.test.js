@@ -115,7 +115,7 @@ test('acuse al visitante: texto fijo, sin repetir mensaje ni empresa', async () 
   const acuse = enviados.find((c) => c.to === 'ana@ejemplo.com');
   assert.ok(acuse, 'debe enviarse el acuse');
   assert.equal(acuse.replyTo, process.env.CONTACTO_DESTINO || 'ventas@corpsimtelec.com');
-  assert.match(acuse.subject, /Recibimos tu solicitud/);
+  assert.match(acuse.subject, /Recibimos su solicitud/);
   assert.match(acuse.text, /^Hola Anascript,/);
   assert.ok(acuse.text.includes('AELA ERP para el Plan Negocio ($55/mes).'));
   for (const t of [acuse.text, acuse.html, acuse.subject]) {
@@ -159,13 +159,13 @@ test('correo a ventas trae respuesta sugerida y enlace con la plantilla prellena
   await enviar(valido);
   const c = enviados[0];
   assert.match(c.text, /Respuesta sugerida/);
-  assert.ok(c.text.includes('Hola Ana,\n\nGracias por tu interés en AELA ERP y en el Plan Negocio ($55/mes).'));
-  assert.match(c.text, /punto de venta y llevar tu inventario/);
+  assert.ok(c.text.includes('Hola Ana,\n\nGracias por su interés en AELA ERP y en el Plan Negocio ($55/mes).'));
+  assert.match(c.text, /punto de venta y llevar su inventario/);
   assert.ok(c.html.includes('Responder con esta plantilla'));
   const { mailto } = ruta._interno.armarRespuestaSugerida({ nombre: 'Ana Prueba', email: 'ana@ejemplo.com', plan: 'Negocio ($55/mes)' });
   const u = new URL(mailto);
   assert.equal(u.protocol, 'mailto:');
   assert.equal(decodeURIComponent(u.pathname), 'ana@ejemplo.com');
-  assert.equal(u.searchParams.get('subject'), 'Tu demostración de AELA ERP');
+  assert.equal(u.searchParams.get('subject'), 'Su demostración de AELA ERP');
   assert.match(u.searchParams.get('body'), /^Hola Ana,/);
 });

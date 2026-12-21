@@ -192,7 +192,7 @@ export default function GestionUsuarios() {
       <div className="usuarios-header">
         <div className="usuarios-header-info">
           <h1>👥 Gestión de Usuarios</h1>
-          <p>Crea usuarios con nombre de acceso propio. El correo es opcional.</p>
+          <p>Cree usuarios con nombre de acceso propio. El correo es opcional.</p>
         </div>
         <button className="btn-primary" onClick={abrirNuevo}>+ Nuevo Usuario</button>
       </div>
@@ -261,7 +261,7 @@ export default function GestionUsuarios() {
                     name="password"
                     value={form.password}
                     onChange={handleChange}
-                    placeholder={editando ? 'Déjala vacía para conservar la actual' : 'Mínimo 8 caracteres'}
+                    placeholder={editando ? 'Déjela vacía para conservar la actual' : 'Mínimo 8 caracteres'}
                     required={!editando}
                   />
                 </div>
@@ -343,7 +343,7 @@ export default function GestionUsuarios() {
                 pero está asignado a otra empresa.
               </p>
               <p style={{ margin: '0.75rem 0 0', fontSize: '0.88rem', color: '#64748b' }}>
-                ¿Deseas reasignarlo a la empresa actual? El usuario mantendrá su contraseña y podrá iniciar sesión normalmente.
+                ¿Desea reasignarlo a la empresa actual? El usuario mantendrá su contraseña y podrá iniciar sesión normalmente.
               </p>
             </div>
             <div className="usu-modal-footer">
@@ -389,7 +389,7 @@ export default function GestionUsuarios() {
                       <div>
                         <strong>{item.nombre}</strong>
                         {item.id === usuario?.id && (
-                          <div className="usuarios-sesion-label">● Tu sesión</div>
+                          <div className="usuarios-sesion-label">● Su sesión</div>
                         )}
                       </div>
                     </div>

@@ -147,7 +147,7 @@ export default function TiposEquipo() {
       <div className="eqp-header">
         <div>
           <h1>⚙️ Tipos de equipo</h1>
-          <p>Define qué se registra de cada equipo según tu negocio: IMEI para celulares, serie para computadoras, características y meses de garantía.</p>
+          <p>Defina qué se registra de cada equipo según su negocio: IMEI para celulares, serie para computadoras, características y meses de garantía.</p>
         </div>
         <div className="eqp-acciones">
           <select value={plantilla} onChange={(e) => setPlantilla(e.target.value)} style={{ padding: '8px 10px', border: '1px solid #cbd5e1', borderRadius: 8 }}>

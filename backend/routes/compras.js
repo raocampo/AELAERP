@@ -1002,7 +1002,7 @@ router.post('/:id/conciliar-xml', async (req, res) => {
     res.json({ success: true, conciliada: Boolean(resultado.importes), mensaje: resultado.mensaje });
   } catch (error) {
     if (['P2025', 'P2034'].includes(error.code)) {
-      return res.status(409).json({ success: false, mensaje: 'La compra o el asiento cambió durante la conciliación. Vuelve a revisar el registro' });
+      return res.status(409).json({ success: false, mensaje: 'La compra o el asiento cambió durante la conciliación. Vuelva a revisar el registro' });
     }
     console.error('POST /compras/:id/conciliar-xml:', error);
     res.status(500).json({ success: false, mensaje: 'No se pudo conciliar la compra con el XML' });
@@ -1048,7 +1048,7 @@ router.post('/backfill-receptor-ruc', async (req, res) => {
 router.post('/importar/xml', soloFull, upload.single('archivo'), async (req, res) => {
   try {
     if (!req.file?.buffer) {
-      return res.status(400).json({ success: false, mensaje: 'Debes adjuntar un archivo XML' });
+      return res.status(400).json({ success: false, mensaje: 'Debe adjuntar un archivo XML' });
     }
 
     const xml = req.file.buffer.toString('utf8');
@@ -1337,7 +1337,7 @@ router.post('/', async (req, res) => {
     const detallesNormalizados = lineas.map((linea, index) =>
       normalizarDetalle(linea, index, coincideXml ? documentoXml.detalles[index] : null));
     if (detallesNormalizados.length === 0) {
-      return res.status(400).json({ success: false, mensaje: 'Debes incluir al menos una línea de detalle' });
+      return res.status(400).json({ success: false, mensaje: 'Debe incluir al menos una línea de detalle' });
     }
 
     const totales = coincideXml ? { ...documentoXml.totales } : detallesNormalizados.reduce((acc, detalle) => {
@@ -2291,10 +2291,10 @@ router.post('/:id/registrar-inventario', autorizarPermiso('compras.gestionar'), 
     //  4. Genuinamente no había nada que hacer.
     const partesCaveat = [];
     if (yaEnRevision > 0) {
-      partesCaveat.push(`${yaEnRevision} línea(s) esperando tu confirmación en Compras → Ítems por revisar`);
+      partesCaveat.push(`${yaEnRevision} línea(s) esperando su confirmación en Compras → Ítems por revisar`);
     }
     if (ignoradosPrevios > 0) {
-      partesCaveat.push(`${ignoradosPrevios} línea(s) descartada(s) anteriormente (ignoradas) — ve a Ítems por revisar si quieres reconsiderarlas`);
+      partesCaveat.push(`${ignoradosPrevios} línea(s) descartada(s) anteriormente (ignoradas) — ve a Ítems por revisar si quiere reconsiderarlas`);
     }
 
     let mensaje;
@@ -2305,7 +2305,7 @@ router.post('/:id/registrar-inventario', autorizarPermiso('compras.gestionar'), 
     } else if (partesCaveat.length > 0) {
       mensaje = partesCaveat.join('; ');
     } else if (errores.length > 0) {
-      mensaje = `${errores.length} línea(s) no coinciden con ningún producto del catálogo y no se creó ninguno — marca "Crear productos no encontrados en el catálogo" e inténtalo de nuevo.`;
+      mensaje = `${errores.length} línea(s) no coinciden con ningún producto del catálogo y no se creó ninguno — marca "Crear productos no encontrados en el catálogo" e inténtelo de nuevo.`;
     } else {
       mensaje = 'No se encontraron productos inventariables pendientes de integrar en esta compra';
     }

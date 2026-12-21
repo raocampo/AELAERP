@@ -38,7 +38,7 @@ export default function ComprobantePublico() {
       );
       setFactura(res.data?.data || null);
     } catch (err) {
-      setError(err.response?.data?.mensaje || 'No se pudo realizar la búsqueda. Intenta de nuevo.');
+      setError(err.response?.data?.mensaje || 'No se pudo realizar la búsqueda. Intente de nuevo.');
     } finally {
       setBuscando(false);
     }
@@ -61,17 +61,17 @@ export default function ComprobantePublico() {
       document.body.removeChild(a);
       setTimeout(() => URL.revokeObjectURL(url), 10000);
     } catch {
-      setError(`No se pudo descargar el ${tipo.toUpperCase()}. Intenta de nuevo.`);
+      setError(`No se pudo descargar el ${tipo.toUpperCase()}. Intente de nuevo.`);
     }
   };
 
   return (
     <div className="cp-page">
       <div className="cp-card">
-        <h1>🧾 Descarga tu factura</h1>
+        <h1>🧾 Descargue su factura</h1>
         <p className="cp-subtitulo">
-          Ingresa tu RUC o cédula (el mismo con el que te facturaron) y el número
-          de factura (basta con el secuencial, ej. 234) para descargar tu
+          Ingrese su RUC o cédula (el mismo con el que le facturaron) y el número
+          de factura (basta con el secuencial, ej. 234) para descargar su
           comprobante en PDF o XML.
         </p>
 

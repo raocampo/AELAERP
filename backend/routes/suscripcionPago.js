@@ -43,10 +43,10 @@ router.get('/info', proteger, async (req, res) => {
     if (!tenant) return res.status(404).json({ success: false, mensaje: 'Tenant no encontrado' });
 
     const pagosDisponibles = [
-      { id: 'transferencia', label: 'Transferencia bancaria',   descripcion: 'Transfiere a nuestra cuenta y envíanos el comprobante.',    icono: '🏦' },
-      { id: 'payphone',      label: 'PayPhone',                  descripcion: 'Paga desde la app PayPhone o con tu tarjeta.',              icono: '📱', activo: !!process.env.PAYPHONE_API_TOKEN },
+      { id: 'transferencia', label: 'Transferencia bancaria',   descripcion: 'Transfiere a nuestra cuenta y envíenos el comprobante.',    icono: '🏦' },
+      { id: 'payphone',      label: 'PayPhone',                  descripcion: 'Pague desde la app PayPhone o con su tarjeta.',              icono: '📱', activo: !!process.env.PAYPHONE_API_TOKEN },
       { id: 'stripe',        label: 'Tarjeta de crédito/débito', descripcion: 'Pago seguro con Visa, Mastercard o American Express.',      icono: '💳', activo: !!process.env.STRIPE_SECRET_KEY },
-      { id: 'paypal',        label: 'PayPal',                    descripcion: 'Paga con tu cuenta PayPal.',                               icono: '🅿', activo: !!process.env.PAYPAL_CLIENT_ID },
+      { id: 'paypal',        label: 'PayPal',                    descripcion: 'Pague con su cuenta PayPal.',                               icono: '🅿', activo: !!process.env.PAYPAL_CLIENT_ID },
     ];
 
     res.json({
@@ -106,7 +106,7 @@ router.post('/transferencia', proteger, async (req, res) => {
 
     res.status(201).json({
       success: true,
-      mensaje: 'Tu solicitud de pago fue registrada. El equipo la verificará en 24 horas hábiles y activará tu plan.',
+      mensaje: 'Su solicitud de pago fue registrada. El equipo la verificará en 24 horas hábiles y activará su plan.',
       data:    { id: solicitud.id, estado: solicitud.estado },
     });
   } catch (err) {
@@ -170,7 +170,7 @@ router.post('/payphone', proteger, async (req, res) => {
     if (!ppRes.ok) {
       const errBody = await ppRes.text();
       console.error('[payphone] Error al crear pago:', errBody);
-      return res.status(502).json({ success: false, mensaje: 'PayPhone rechazó la solicitud. Intenta de nuevo.' });
+      return res.status(502).json({ success: false, mensaje: 'PayPhone rechazó la solicitud. Intente de nuevo.' });
     }
 
     const ppData = await ppRes.json();
@@ -338,7 +338,7 @@ function _cuentasBancarias() {
     {
       banco:   process.env.BANCO_NOMBRE       || 'Banco Pichincha',
       tipo:    process.env.BANCO_TIPO         || 'Cuenta Corriente',
-      numero:  process.env.BANCO_NUMERO       || 'Configura BANCO_NUMERO en .env',
+      numero:  process.env.BANCO_NUMERO       || 'Configure BANCO_NUMERO en .env',
       titular: process.env.BANCO_TITULAR      || 'CorpSimtelec S.A.',
       ruc:     process.env.BANCO_RUC          || '',
     },

@@ -712,7 +712,7 @@ router.get('/cobros/importar/plantilla', autorizarPermiso('cxc.ver'), (req, res)
 router.post('/cobros/importar', autorizarPermiso('cxc.gestionar'), _upload.single('archivo'), async (req, res) => {
   try {
     if (!req.file?.buffer) {
-      return res.status(400).json({ success: false, mensaje: 'Adjunta un archivo Excel (.xlsx / .xls / .csv)' });
+      return res.status(400).json({ success: false, mensaje: 'Adjunte un archivo Excel (.xlsx / .xls / .csv)' });
     }
 
     const db = req.prisma;

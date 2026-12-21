@@ -66,7 +66,7 @@ router.post('/', async (req, res) => {
       if (totalSucursales >= req.empresa.maxSucursales) {
         return res.status(403).json({
           success: false,
-          mensaje: `Tu plan permite un máximo de ${req.empresa.maxSucursales} sucursal(es) activa(s). Contacta a soporte para ampliar el límite.`,
+          mensaje: `Su plan permite un máximo de ${req.empresa.maxSucursales} sucursal(es) activa(s). Contacte a soporte para ampliar el límite.`,
           limite: req.empresa.maxSucursales,
         });
       }
@@ -136,7 +136,7 @@ router.delete('/:id', async (req, res) => {
     if (sucursal.puntosEmision.length > 0) {
       return res.status(400).json({
         success: false,
-        mensaje: 'Esta sucursal tiene puntos de venta activos — desactívalos primero',
+        mensaje: 'Esta sucursal tiene puntos de venta activos — desactívelos primero',
       });
     }
 

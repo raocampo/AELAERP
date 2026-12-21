@@ -1764,7 +1764,7 @@ async function generarRIDEFactura(factura, configSri, outputPath, opciones = {})
     // para que quien reciba el papel/PDF sepa dónde volver a descargarlo.
     if (opciones.enlacePublico) {
       doc.fontSize(6).font('Helvetica-Bold').fillColor('#555555')
-         .text(`Descarga tu factura en: ${opciones.enlacePublico}`, ML, bottomY + 9, { width: W, align: 'center' });
+         .text(`Descargue su factura en: ${opciones.enlacePublico}`, ML, bottomY + 9, { width: W, align: 'center' });
     }
 
     doc.end();
@@ -2101,7 +2101,7 @@ async function generarReciboPOS(factura, configSri, outputPath, opciones = {}) {
     if (opciones.enlacePublico) {
       y += 9;
       doc.fontSize(5.5).font('Helvetica-Bold').fillColor('#000000')
-         .text(`Descarga tu factura: ${opciones.enlacePublico}`, ML, y, { width: W, align: 'center' });
+         .text(`Descargue su factura: ${opciones.enlacePublico}`, ML, y, { width: W, align: 'center' });
     }
 
     doc.end();

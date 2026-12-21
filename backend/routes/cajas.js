@@ -81,7 +81,7 @@ router.post('/', autorizarPermiso('sucursales.gestionar'), async (req, res) => {
     const puntoEmisionId = parseInt(req.body?.puntoEmisionId, 10);
     const nombre = limpiarNombre(req.body?.nombre);
 
-    if (!puntoEmisionId) return res.status(400).json({ success: false, mensaje: 'Debes indicar el punto de emisión' });
+    if (!puntoEmisionId) return res.status(400).json({ success: false, mensaje: 'Debe indicar el punto de emisión' });
     if (!nombre) return res.status(400).json({ success: false, mensaje: 'El nombre de la caja es requerido' });
 
     const punto = await prisma.puntos_emision.findFirst({ where: { id: puntoEmisionId, empresaId } });
@@ -92,7 +92,7 @@ router.post('/', autorizarPermiso('sucursales.gestionar'), async (req, res) => {
       if (totalCajas >= req.empresa.maxCajas) {
         return res.status(403).json({
           success: false,
-          mensaje: `Tu plan permite un máximo de ${req.empresa.maxCajas} caja(s) activa(s). Contacta a soporte para ampliar el límite.`,
+          mensaje: `Su plan permite un máximo de ${req.empresa.maxCajas} caja(s) activa(s). Contacte a soporte para ampliar el límite.`,
           limite: req.empresa.maxCajas,
         });
       }
@@ -153,7 +153,7 @@ router.delete('/:id', autorizarPermiso('sucursales.gestionar'), async (req, res)
     if (otrasActivas === 0) {
       return res.status(400).json({
         success: false,
-        mensaje: 'No puedes desactivar la última caja activa de este punto de emisión',
+        mensaje: 'No puede desactivar la última caja activa de este punto de emisión',
       });
     }
 

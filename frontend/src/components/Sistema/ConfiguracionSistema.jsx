@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import api from '../../services/api';
 import { useAuth } from '../../context/useAuth';
 import { capacidadesModulos } from '../../utils/sistema';
 import { usbDisponible, conectarImpresoraUSB, reconectarImpresoraUSB, enviarBufferUSB } from '../../utils/impresoraUsb';
-import AgenteImpresion from './AgenteImpresion';
+import Utilitarios from './Utilitarios';
 import './ConfiguracionSistema.css';
 
 const IMPRESORA_INICIAL = {
@@ -91,6 +92,15 @@ const FORM_INICIAL = {
   },
 };
 
+const PESTANAS = [
+  { id: 'general', icono: '🏢', label: 'General' },
+  { id: 'ventas', icono: '🛒', label: 'Ventas y caja' },
+  { id: 'modulos', icono: '🧩', label: 'Módulos' },
+  { id: 'inventario', icono: '📦', label: 'Inventario' },
+  { id: 'impresion', icono: '🖨️', label: 'Impresión' },
+  { id: 'utilitarios', icono: '🧰', label: 'Utilitarios' },
+];
+
 export default function ConfiguracionSistema() {
   const { sistema, setSistema, recargarSistema, empresa } = useAuth();
   const [form, setForm] = useState(FORM_INICIAL);
@@ -98,6 +108,11 @@ export default function ConfiguracionSistema() {
   const [cargando, setCargando] = useState(true);
   const [probandoSmtp, setProbandoSmtp] = useState(false);
   const [smtpAbierto, setSmtpAbierto] = useState(false);
+  // Pestañas (2026-12-21): antes eran 15 recuadros seguidos en una sola
+  // página. La pestaña queda en la URL (?seccion=…) para poder enlazarla.
+  const [params, setParams] = useSearchParams();
+  const pestana = PESTANAS.some((p) => p.id === params.get('seccion')) ? params.get('seccion') : 'general';
+  const irA = (id) => setParams(id === 'general' ? {} : { seccion: id }, { replace: true });
   const [nuevoPrefijo, setNuevoPrefijo] = useState('');
 
   // Impresora térmica ESC/POS — configuración propia, guardada vía
@@ -272,13 +287,32 @@ export default function ConfiguracionSistema() {
       <div className="syscfg-header">
         <div>
           <h1>Configuración del Sistema</h1>
-          <p>Ajusta los módulos y preferencias operativas de tu empresa.</p>
+          <p>Ajuste los módulos y preferencias operativas de su empresa.</p>
         </div>
       </div>
 
+      <nav className="syscfg-tabs" role="tablist" aria-label="Secciones de la configuración">
+        {PESTANAS.map((p) => (
+          <button
+            key={p.id}
+            type="button"
+            role="tab"
+            aria-selected={pestana === p.id}
+            className={`syscfg-tab ${pestana === p.id ? 'activa' : ''}`}
+            onClick={() => irA(p.id)}
+          >
+            <span aria-hidden="true">{p.icono}</span> {p.label}
+          </button>
+        ))}
+      </nav>
+
+      {pestana === 'utilitarios' && <Utilitarios impCfg={impCfg} />}
+
+      {pestana !== 'utilitarios' && (
       <form className="syscfg-grid" onSubmit={handleSubmit}>
 
         {/* ── Plan activo (solo lectura) ─────────────────────────────────── */}
+        {pestana === 'general' && (
         <section className="syscfg-card syscfg-card-wide">
           <h2>Plan del sistema</h2>
           <div className="syscfg-plan-activo" style={{ '--plan-color': planInfo.color }}>
@@ -296,12 +330,14 @@ export default function ConfiguracionSistema() {
             <div className="syscfg-plan-activo-lock">
               <span className="syscfg-lock-icon">🔒</span>
               <p>El plan es gestionado por el administrador del sistema.</p>
-              <p>Para realizar un cambio de plan, contacta a soporte.</p>
+              <p>Para realizar un cambio de plan, contacte a soporte.</p>
             </div>
           </div>
         </section>
+        )}
 
         {/* ── Modo de operación ─────────────────────────────────────────── */}
+        {pestana === 'general' && (
         <section className="syscfg-card">
           <h2>Modo de operación</h2>
           {planActual === 'pro' ? (
@@ -333,7 +369,7 @@ export default function ConfiguracionSistema() {
                 </label>
               </div>
               <p className="syscfg-note" style={{ marginTop: '0.6rem' }}>
-                Puedes cambiar el modo en cualquier momento. En multiempresa aparece el selector de empresa en el menú lateral.
+                Puede cambiar el modo en cualquier momento. En multiempresa aparece el selector de empresa en el menú lateral.
               </p>
             </div>
           ) : (
@@ -347,8 +383,10 @@ export default function ConfiguracionSistema() {
             </div>
           )}
         </section>
+        )}
 
         {/* ── Caja ──────────────────────────────────────────────────────── */}
+        {pestana === 'ventas' && (
         <section className="syscfg-card">
           <h2>Caja</h2>
           <label className="syscfg-field">
@@ -367,7 +405,7 @@ export default function ConfiguracionSistema() {
               onChange={(e) => actualizar('cajaDiariaHabilitada', e.target.checked)}
               disabled={!caps.cajaDiariaHabilitada}
             />
-            <span>Habilitar caja diaria{!caps.cajaDiariaHabilitada ? ' — no incluido en tu plan' : ''}</span>
+            <span>Habilitar caja diaria{!caps.cajaDiariaHabilitada ? ' — no incluido en su plan' : ''}</span>
           </label>
           <label className="syscfg-check">
             <input
@@ -379,8 +417,10 @@ export default function ConfiguracionSistema() {
             <span>Cierre de caja obligatorio</span>
           </label>
         </section>
+        )}
 
         {/* ── POS ───────────────────────────────────────────────────────── */}
+        {pestana === 'ventas' && (
         <section className="syscfg-card">
           <h2>Punto de Venta (POS)</h2>
           <label className="syscfg-check">
@@ -390,7 +430,7 @@ export default function ConfiguracionSistema() {
               onChange={(e) => actualizar('posHabilitado', e.target.checked)}
               disabled={!caps.posHabilitado}
             />
-            <span>Habilitar módulo POS{!caps.posHabilitado ? ' — no incluido en tu plan' : ''}</span>
+            <span>Habilitar módulo POS{!caps.posHabilitado ? ' — no incluido en su plan' : ''}</span>
           </label>
           <label className="syscfg-field">
             <span>Documento predeterminado en POS</span>
@@ -404,14 +444,16 @@ export default function ConfiguracionSistema() {
             </select>
           </label>
         </section>
+        )}
 
         {/* ── Sucursales y Puntos de Venta ─────────────────────────────── */}
+        {pestana === 'ventas' && (
         <section className="syscfg-card">
           <h2>Sucursales y Puntos de Venta</h2>
           <p className="syscfg-note">
             Para negocios con más de una sucursal, o más de una caja registradora
-            emitiendo bajo el mismo punto de emisión SRI. Si tu negocio tiene una
-            sola caja, déjalo desactivado — no cambia nada en tu flujo actual.
+            emitiendo bajo el mismo punto de emisión SRI. Si su negocio tiene una
+            sola caja, déjelo desactivado — no cambia nada en su flujo actual.
           </p>
           <label className="syscfg-check">
             <input
@@ -422,15 +464,17 @@ export default function ConfiguracionSistema() {
             <span>Habilitar Sucursales y Puntos de Venta (multi-caja)</span>
           </label>
         </section>
+        )}
 
         {/* ── Compras de importación ───────────────────────────────────── */}
+        {pestana === 'modulos' && (
         <section className="syscfg-card">
           <h2>Compras de Importación</h2>
           <p className="syscfg-note">
             Para clientes que importan mercadería del exterior: registra el DIM/DAU,
             FOB/flete/seguro, DAI, FODINFA, ICE, IVA e ISD de importación, con el
             asiento contable correcto (proveedor del exterior + tributos aduaneros
-            por separado). Si tu negocio no importa, déjalo desactivado.
+            por separado). Si su negocio no importa, déjelo desactivado.
           </p>
           <label className="syscfg-check">
             <input
@@ -441,14 +485,16 @@ export default function ConfiguracionSistema() {
             <span>Habilitar Compras de Importación (DIM/DAU)</span>
           </label>
         </section>
+        )}
 
         {/* ── Mesas y Comandas (restaurante) ───────────────────────────── */}
+        {pestana === 'modulos' && (
         <section className="syscfg-card">
           <h2>Mesas y Comandas</h2>
           <p className="syscfg-note">
             Para negocios de restaurante: mapa de mesas, toma de pedidos y
-            envío a cocina antes de cobrar. Si tu negocio no es un
-            restaurante, déjalo desactivado.
+            envío a cocina antes de cobrar. Si su negocio no es un
+            restaurante, déjelo desactivado.
           </p>
           <label className="syscfg-check">
             <input
@@ -473,15 +519,17 @@ export default function ConfiguracionSistema() {
             </label>
           )}
         </section>
+        )}
 
         {/* ── Equipos y Servicio Técnico ───────────────────────────────── */}
+        {pestana === 'modulos' && (
         <section className="syscfg-card">
           <h2>Equipos y Servicio Técnico</h2>
           <p className="syscfg-note">
             Para negocios que venden o reparan equipos (celulares, computadoras,
             impresoras, electrodomésticos): control por IMEI o serie, historial de
-            cada equipo, garantías y taller con órdenes de servicio. Si tu negocio
-            no lo necesita, déjalo desactivado.
+            cada equipo, garantías y taller con órdenes de servicio. Si su negocio
+            no lo necesita, déjelo desactivado.
           </p>
           <label className="syscfg-check">
             <input
@@ -589,8 +637,10 @@ export default function ConfiguracionSistema() {
             </div>
           )}
         </section>
+        )}
 
         {/* ── Impresión y kiosko ────────────────────────────────────────── */}
+        {pestana === 'impresion' && (
         <section className="syscfg-card">
           <h2>Impresión y kiosko</h2>
           <p className="syscfg-note">
@@ -618,7 +668,7 @@ export default function ConfiguracionSistema() {
             <h3>Impresora térmica (etiquetas y cajón de dinero)</h3>
             <p className="syscfg-note">
               El recibo principal del POS ya se imprime por PDF con cualquier
-              impresora instalada en tu equipo — esto es solo para las
+              impresora instalada en su equipo — esto es solo para las
               etiquetas con código de barras y el cajón de dinero, que
               necesitan comandos directos a la impresora.
             </p>
@@ -635,7 +685,7 @@ export default function ConfiguracionSistema() {
               </select>
               {!usbDisponible() && (
                 <span className="syscfg-hint">
-                  Este navegador no soporta impresión por USB (WebUSB) — usa Chrome, Edge u Opera para esa opción.
+                  Este navegador no soporta impresión por USB (WebUSB) — use Chrome, Edge u Opera para esa opción.
                 </span>
               )}
             </label>
@@ -670,8 +720,8 @@ export default function ConfiguracionSistema() {
                   {usbInfo ? `Conectada: ${usbInfo.nombre}` : 'No conectada en esta sesión'}
                 </span>
                 <p className="syscfg-hint">
-                  El navegador te pedirá elegir el dispositivo la primera vez — después lo recuerda
-                  automáticamente en este equipo/navegador. Si no aparece en la lista, revisa que el
+                  El navegador le pedirá elegir el dispositivo la primera vez — después lo recuerda
+                  automáticamente en este equipo/navegador. Si no aparece en la lista, revise que el
                   cable esté conectado y que Windows no la tenga bloqueada con su propio driver.
                 </p>
               </div>
@@ -712,11 +762,14 @@ export default function ConfiguracionSistema() {
 
           {/* ── Agente de impresión: impresoras de red del local ── */}
           {(impCfg.impresoraModo === 'red' || (form.restauranteHabilitado && impCfg.impresoraCocinaHabilitada)) && (
-            <AgenteImpresion
-              ip={impCfg.impresoraModo === 'red' ? impCfg.impresoraIp : impCfg.impresoraCocinaIp}
-              puerto={impCfg.impresoraModo === 'red' ? impCfg.impresoraPuerto : impCfg.impresoraCocinaPuerto}
-              puedeConfigurar
-            />
+            <div className="syscfg-subsection">
+              <h3>Agente de impresión</h3>
+              <p className="syscfg-note">
+                Para imprimir en la impresora de red desde cualquier equipo (otro computador, tablet o celular fuera de la WiFi),
+                instale el agente en un computador del local.
+              </p>
+              <button type="button" className="btn-secondary" onClick={() => irA('utilitarios')}>🧰 Ir a Utilitarios</button>
+            </div>
           )}
 
           {/* ── Impresora de cocina (módulo Mesas y Comandas) ── */}
@@ -726,7 +779,7 @@ export default function ConfiguracionSistema() {
               <p className="syscfg-note">
                 Equipo físico aparte, ubicado en cocina — imprime el ticket cada vez
                 que un mesero envía un pedido, sin precios ni totales. Si no la
-                configuras, igual puedes usar Mesas y Comandas, pero tendrás que
+                configura, igual puede usar Mesas y Comandas, pero tendrá que
                 avisar a cocina de otra forma.
               </p>
               <label className="syscfg-check">
@@ -765,8 +818,10 @@ export default function ConfiguracionSistema() {
             </div>
           )}
         </section>
+        )}
 
         {/* ── Inventario ────────────────────────────────────────────────── */}
+        {pestana === 'inventario' && (
         <section className="syscfg-card">
           <h2>Inventario</h2>
           <label className="syscfg-check">
@@ -776,7 +831,7 @@ export default function ConfiguracionSistema() {
               onChange={(e) => actualizar('inventarioHabilitado', e.target.checked)}
               disabled={!caps.inventarioHabilitado}
             />
-            <span>Habilitar control de inventario{!caps.inventarioHabilitado ? ' — no incluido en tu plan' : ''}</span>
+            <span>Habilitar control de inventario{!caps.inventarioHabilitado ? ' — no incluido en su plan' : ''}</span>
           </label>
           <label className="syscfg-check">
             <input
@@ -821,67 +876,71 @@ export default function ConfiguracionSistema() {
             <button type="button" className="btn-secondary" onClick={agregarPrefijo}>Agregar</button>
           </div>
         </section>
+        )}
 
         {/* ── Módulos avanzados ─────────────────────────────────────────── */}
+        {pestana === 'modulos' && (
         <section className="syscfg-card">
           <h2>Módulos avanzados</h2>
           <label className="syscfg-check">
             <input type="checkbox" checked={form.facturacionHabilitada}
               onChange={(e) => actualizar('facturacionHabilitada', e.target.checked)}
               disabled={!caps.facturacionHabilitada} />
-            <span>Facturación (Facturas, Notas de Venta, Notas de Débito, Guías de Remisión){!caps.facturacionHabilitada ? ' — no incluido en tu plan' : ''}</span>
+            <span>Facturación (Facturas, Notas de Venta, Notas de Débito, Guías de Remisión){!caps.facturacionHabilitada ? ' — no incluido en su plan' : ''}</span>
           </label>
           <label className="syscfg-check">
             <input type="checkbox" checked={form.comprasHabilitadas}
               onChange={(e) => actualizar('comprasHabilitadas', e.target.checked)}
               disabled={!caps.comprasHabilitadas} />
-            <span>Compras{!caps.comprasHabilitadas ? ' — no incluido en tu plan' : ''}</span>
+            <span>Compras{!caps.comprasHabilitadas ? ' — no incluido en su plan' : ''}</span>
           </label>
           <label className="syscfg-check">
             <input type="checkbox" checked={form.buzonSriHabilitado}
               onChange={(e) => actualizar('buzonSriHabilitado', e.target.checked)}
               disabled={!caps.buzonSriHabilitado} />
-            <span>Buzón SRI{!caps.buzonSriHabilitado ? ' — no incluido en tu plan' : ''}</span>
+            <span>Buzón SRI{!caps.buzonSriHabilitado ? ' — no incluido en su plan' : ''}</span>
           </label>
           <label className="syscfg-check">
             <input type="checkbox" checked={form.retencionesHabilitadas}
               onChange={(e) => actualizar('retencionesHabilitadas', e.target.checked)}
               disabled={!caps.retencionesHabilitadas} />
-            <span>Retenciones{!caps.retencionesHabilitadas ? ' — no incluido en tu plan' : ''}</span>
+            <span>Retenciones{!caps.retencionesHabilitadas ? ' — no incluido en su plan' : ''}</span>
           </label>
           <label className="syscfg-check">
             <input type="checkbox" checked={form.liquidacionesHabilitadas}
               onChange={(e) => actualizar('liquidacionesHabilitadas', e.target.checked)}
               disabled={!caps.liquidacionesHabilitadas} />
-            <span>Liquidaciones de compra{!caps.liquidacionesHabilitadas ? ' — no incluido en tu plan' : ''}</span>
+            <span>Liquidaciones de compra{!caps.liquidacionesHabilitadas ? ' — no incluido en su plan' : ''}</span>
           </label>
           <label className="syscfg-check">
             <input type="checkbox" checked={form.atsHabilitado}
               onChange={(e) => actualizar('atsHabilitado', e.target.checked)}
               disabled={!caps.atsHabilitado} />
-            <span>ATS{!caps.atsHabilitado ? ' — no incluido en tu plan' : ''}</span>
+            <span>ATS{!caps.atsHabilitado ? ' — no incluido en su plan' : ''}</span>
           </label>
           <label className="syscfg-check">
             <input type="checkbox" checked={form.tributarioHabilitado}
               onChange={(e) => actualizar('tributarioHabilitado', e.target.checked)}
               disabled={!caps.tributarioHabilitado} />
-            <span>Tributario (Declaraciones, Retenciones recibidas, Reportes){!caps.tributarioHabilitado ? ' — no incluido en tu plan' : ''}</span>
+            <span>Tributario (Declaraciones, Retenciones recibidas, Reportes){!caps.tributarioHabilitado ? ' — no incluido en su plan' : ''}</span>
           </label>
           <label className="syscfg-check">
             <input type="checkbox" checked={form.contabilidadHabilitada}
               onChange={(e) => actualizar('contabilidadHabilitada', e.target.checked)}
               disabled={!caps.contabilidadHabilitada} />
-            <span>Contabilidad (incluye CxC, CxP, Caja Chica){!caps.contabilidadHabilitada ? ' — no incluido en tu plan' : ''}</span>
+            <span>Contabilidad (incluye CxC, CxP, Caja Chica){!caps.contabilidadHabilitada ? ' — no incluido en su plan' : ''}</span>
           </label>
           <label className="syscfg-check">
             <input type="checkbox" checked={form.bancosHabilitado}
               onChange={(e) => actualizar('bancosHabilitado', e.target.checked)}
               disabled={!caps.bancosHabilitado} />
-            <span>Bancos{!caps.bancosHabilitado ? ' — no incluido en tu plan' : ''}</span>
+            <span>Bancos{!caps.bancosHabilitado ? ' — no incluido en su plan' : ''}</span>
           </label>
         </section>
+        )}
 
         {/* ── Agente Vendedor ───────────────────────────────────────────── */}
+        {pestana === 'modulos' && (
         <section className="syscfg-card">
           <h2>Agente Vendedor</h2>
           <label className="syscfg-check">
@@ -890,7 +949,7 @@ export default function ConfiguracionSistema() {
               disabled={!caps.vendedorHabilitado} />
             <span>
               Habilitar Agente Vendedor (cartera de clientes, pedidos, cobros en ruta)
-              {!caps.vendedorHabilitado ? ' — no incluido en tu plan' : ''}
+              {!caps.vendedorHabilitado ? ' — no incluido en su plan' : ''}
             </span>
           </label>
           {form.vendedorHabilitado && caps.vendedorHabilitado && (
@@ -922,8 +981,10 @@ export default function ConfiguracionSistema() {
             </div>
           )}
         </section>
+        )}
 
         {/* ── Talento Humano ────────────────────────────────────────────── */}
+        {pestana === 'modulos' && (
         <section className="syscfg-card">
           <h2>Talento Humano</h2>
           <label className="syscfg-check">
@@ -935,7 +996,7 @@ export default function ConfiguracionSistema() {
             />
             <span>
               Habilitar Talento Humano (RRHH, Nómina, Ausencias)
-              {!caps.talentoHumanoHabilitado ? ' — no incluido en tu plan' : ''}
+              {!caps.talentoHumanoHabilitado ? ' — no incluido en su plan' : ''}
             </span>
           </label>
           <div className="syscfg-row" style={{ marginTop: '1rem' }}>
@@ -975,8 +1036,10 @@ export default function ConfiguracionSistema() {
             </div>
           </div>
         </section>
+        )}
 
         {/* ── SMTP / Correo (colapsible) ─────────────────────────────────── */}
+        {pestana === 'general' && (
         <section className="syscfg-card syscfg-card-wide">
           <button
             type="button"
@@ -993,7 +1056,7 @@ export default function ConfiguracionSistema() {
               <p className="syscfg-note" style={{ marginBottom: '.75rem' }}>
                 El correo electrónico se configura a nivel del servidor (variables de entorno en Railway).
                 Todos los tenants comparten el mismo servidor de envío. Para verificar que funciona,
-                usa el botón de prueba.
+                use el botón de prueba.
               </p>
               <code className="syscfg-code-block">
                 SMTP_HOST = smtp.gmail.com<br />
@@ -1012,13 +1075,15 @@ export default function ConfiguracionSistema() {
                 {probandoSmtp ? '⏳ Enviando...' : '✉️ Enviar email de prueba'}
               </button>
               <small className="syscfg-hint" style={{ display: 'block', marginTop: '.4rem' }}>
-                El email de prueba se envía a tu correo registrado en el sistema.
+                El email de prueba se envía a su correo registrado en el sistema.
               </small>
             </div>
           )}
         </section>
+        )}
 
         {/* ── Resumen ───────────────────────────────────────────────────── */}
+        {pestana === 'general' && (
         <section className="syscfg-card syscfg-card-wide">
           <h2>Resumen</h2>
           <div className="syscfg-badges">
@@ -1033,6 +1098,7 @@ export default function ConfiguracionSistema() {
             ))}
           </div>
         </section>
+        )}
 
         <div className="syscfg-actions">
           <button type="submit" className="btn-primary" disabled={guardando}>
@@ -1040,6 +1106,7 @@ export default function ConfiguracionSistema() {
           </button>
         </div>
       </form>
+      )}
     </div>
   );
 }

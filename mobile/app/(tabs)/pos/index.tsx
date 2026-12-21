@@ -104,7 +104,7 @@ export default function PosScreen() {
   const total = tipoDocumento === 'factura' ? totalConIva : subtotal;
 
   const irACheckout = () => {
-    if (carrito.length === 0) { Alert.alert('Carrito vacío', 'Agrega al menos un producto.'); return; }
+    if (carrito.length === 0) { Alert.alert('Carrito vacío', 'Agregue al menos un producto.'); return; }
     router.push({
       pathname: '/(tabs)/pos/checkout',
       params: {
@@ -246,7 +246,7 @@ export default function PosScreen() {
         ListEmptyComponent={
           <View style={s.emptyCarrito}>
             <Ionicons name="cart-outline" size={48} color="#cbd5e1" />
-            <Text style={s.emptyCarritoTxt}>Carrito vacío — busca o escanea un producto</Text>
+            <Text style={s.emptyCarritoTxt}>Carrito vacío — busque o escanee un producto</Text>
           </View>
         }
         renderItem={({ item }) => (

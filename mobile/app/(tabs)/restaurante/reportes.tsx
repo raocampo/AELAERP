@@ -48,7 +48,7 @@ export default function ReportesScreen() {
   if (sinPermiso) {
     return (
       <SafeAreaView style={s.safe} edges={['bottom']}>
-        <View style={s.centro}><Text style={s.vacioTxt}>No tienes permiso para ver los reportes.</Text></View>
+        <View style={s.centro}><Text style={s.vacioTxt}>No tiene permiso para ver los reportes.</Text></View>
       </SafeAreaView>
     );
   }
@@ -100,7 +100,7 @@ export default function ReportesScreen() {
         />
       ) : !equilibrio?.configurado ? (
         <View style={s.centro}>
-          <Text style={s.vacioTxt}>{equilibrio?.mensaje || 'Configura tus costos fijos mensuales en Configuración.'}</Text>
+          <Text style={s.vacioTxt}>{equilibrio?.mensaje || 'Configure sus costos fijos mensuales en Configuración.'}</Text>
         </View>
       ) : !equilibrio?.puntoEquilibrioVentas ? (
         <View style={s.centro}>

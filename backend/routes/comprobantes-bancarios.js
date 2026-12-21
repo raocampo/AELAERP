@@ -585,7 +585,7 @@ router.put('/:id', autorizarPermiso('bancos.gestionar'), async (req, res) => {
     } = req.body;
 
     if (!motivoEdicion || !motivoEdicion.trim()) {
-      return res.status(400).json({ success: false, mensaje: 'Debes indicar el motivo de la corrección' });
+      return res.status(400).json({ success: false, mensaje: 'Debe indicar el motivo de la corrección' });
     }
     if (!fecha) return res.status(400).json({ success: false, mensaje: 'La fecha es requerida' });
 
@@ -620,7 +620,7 @@ router.put('/:id', autorizarPermiso('bancos.gestionar'), async (req, res) => {
         const evaluacion = await evaluarDatosAsiento({ tx, empresaId, cuentaBancariaId: cbId, cuentas });
         if (!evaluacion.ok) {
           throw Object.assign(
-            new Error(`No se puede guardar: ${evaluacion.motivo}. El asiento contable actual se mantiene sin cambios hasta que completes esos datos.`),
+            new Error(`No se puede guardar: ${evaluacion.motivo}. El asiento contable actual se mantiene sin cambios hasta que complete esos datos.`),
             { status: 400 },
           );
         }

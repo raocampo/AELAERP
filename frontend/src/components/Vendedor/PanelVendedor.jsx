@@ -59,7 +59,7 @@ export default function PanelVendedor() {
       <div style={{ marginBottom: '1.5rem' }}>
         <h1 style={{ margin: '0 0 .25rem' }}>👋 Hola, {usuario?.nombre}</h1>
         <p style={{ margin: 0, color: 'var(--color-text-muted,#64748b)' }}>
-          Este es tu panel de Agente Vendedor. Para tomar pedidos o registrar cobros en la calle, usa la app móvil de AELA.
+          Este es su panel de Agente Vendedor. Para tomar pedidos o registrar cobros en la calle, use la app móvil de AELA.
         </p>
       </div>
 
@@ -106,7 +106,7 @@ export default function PanelVendedor() {
           {clientesFiltrados.length === 0 ? (
             <div style={{ padding: '2rem', textAlign: 'center', background: '#f8fafc', border: '1px dashed #cbd5e1', borderRadius: '.6rem' }}>
               <p style={{ margin: 0, color: '#94a3b8' }}>
-                {busqueda ? 'Sin resultados' : 'Todavía no tienes clientes asignados'}
+                {busqueda ? 'Sin resultados' : 'Todavía no tiene clientes asignados'}
               </p>
             </div>
           ) : (

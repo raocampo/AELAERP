@@ -700,7 +700,7 @@ async function obtenerXmlDesdeAutorizacion(claveAcceso) {
   const error = new Error(
     textosMensajes.length > 0
       ? `SRI: ${textosMensajes.join('; ')}`
-      : `Comprobante no encontrado en el SRI${detalle}. Verifica que la clave sea correcta y que el portal esté disponible.`
+      : `Comprobante no encontrado en el SRI${detalle}. Verifique que la clave sea correcta y que el portal esté disponible.`
   );
   // sriEstado === null significa que NINGÚN ambiente devolvió una respuesta
   // real (ni encontrado ni "no autorizado") — el SRI nunca contestó de

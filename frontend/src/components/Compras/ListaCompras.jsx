@@ -537,7 +537,7 @@ export default function ListaCompras() {
             {autoClasificando ? 'Clasificando…' : '⚡ Auto-clasificar'}
           </button>
           <button className="btn-secondary" onClick={marcarReceptorRucCedula} disabled={marcandoReceptor}
-            title="Revisa el XML original de cada compra para saber si llegó dirigida al RUC (deducible) o a una cédula personal (no válida para declaraciones)">
+            title="Revise el XML original de cada compra para saber si llegó dirigida al RUC (deducible) o a una cédula personal (no válida para declaraciones)">
             {marcandoReceptor ? 'Revisando…' : '🪪 Marcar RUC/Cédula'}
           </button>
           <button className="btn-secondary" onClick={() => navigate('/compras/notas-credito')} title="Ver notas de crédito emitidas por proveedores (tipo 04 del SRI)">
@@ -710,9 +710,9 @@ export default function ListaCompras() {
         ) : items.length === 0 ? (
           <div className="compras-empty">
             {filtros.tipoGasto && filtros.tipoGasto !== 'SIN_CLASIFICAR'
-              ? `No hay facturas clasificadas como "${TIPO_GASTO_OPCIONES.find(o => o.value === filtros.tipoGasto)?.label || filtros.tipoGasto}". Haz clic en el ícono ✏ de la columna Tipo Gasto para clasificar las facturas.`
+              ? `No hay facturas clasificadas como "${TIPO_GASTO_OPCIONES.find(o => o.value === filtros.tipoGasto)?.label || filtros.tipoGasto}". Haga clic en el ícono ✏ de la columna Tipo Gasto para clasificar las facturas.`
               : filtros.tipoGasto === 'SIN_CLASIFICAR' ? 'No hay facturas sin clasificar. ¡Todo está categorizado!'
-              : 'No hay facturas de compra registradas todavía. Puedes empezar con una carga manual, XML o autorización SRI.'
+              : 'No hay facturas de compra registradas todavía. Puede empezar con una carga manual, XML o autorización SRI.'
             }
           </div>
         ) : (

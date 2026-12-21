@@ -278,3 +278,43 @@ La migración se aplicó dos veces sin avisos, y `prisma migrate diff` no muestr
 - **Corrección:** la flecha «→» se veía como «ʼn» en el celular. En los textos de la app se cambió por «/» o «a».
 - **Verificación:** `tsc` sin errores y 445/445 pruebas del servidor. El APK se recompila solo con este push, en el mismo enlace.
 - **Falta probar en el celular:** recibir un equipo, tomar fotos, cambiar de estado y enviar el WhatsApp.
+
+## 8. Trato de «usted», Configuración por pestañas y Utilitarios
+
+Pedido: unificar el trato a «usted» en todo el sistema, ordenar Configuración del Sistema (era un solo recuadro largo) y crear un apartado «Utilitarios» para las descargas.
+
+### Configuración del Sistema por pestañas
+- `ConfiguracionSistema.jsx`: pestañas General, Ventas y caja, Módulos, Inventario, Impresión y Utilitarios. La pestaña activa va en la URL (`?seccion=utilitarios`), así se puede enlazar y sobrevive a recargar.
+  - **General**: plan, modo de trabajo, correo y resumen.
+  - **Ventas y caja**: caja diaria, POS y sucursales.
+  - **Módulos**: importación, mesas, equipos, módulos avanzados, vendedor y talento humano.
+  - **Inventario** e **Impresión**: lo de siempre.
+- El botón Guardar se oculta en Utilitarios (allí no hay nada que guardar).
+
+### Utilitarios (`Sistema/Utilitarios.jsx`)
+- **Agente de impresión**:
+  - descarga del `.exe` de Windows (release `agente-impresion`) y del `.cjs` para Mac/Linux;
+  - estado del agente y su configuración usando la IP de la impresora de red o de cocina;
+  - si no hay IP, indica que primero se configure en la pestaña Impresión.
+- **App AELA para Android**: descarga del APK de pruebas (release `app-android`), pasos de instalación y aviso de desinstalar otra versión firmada distinta.
+- En la pestaña Impresión, el recuadro del agente se cambió por un aviso con botón «Ir a Utilitarios».
+- La Ayuda tiene la sección «Configuración del Sistema — pestañas y Utilitarios», y las rutas de la Ayuda se actualizaron (Ventas y caja, Impresión, Módulos → Equipos, Módulos → Mesas y Comandas).
+
+### Trato de «usted»
+- Se convirtieron a «usted» los textos que ve el usuario en la web, la app móvil y los mensajes del servidor:
+  - errores de la API y avisos de plan o suscripción;
+  - correos de bienvenida, de contacto y de demostración;
+  - RIDE («Descargue su factura»);
+  - mensajes del SRI, del buzón y de la impresora.
+- Se dejaron como están:
+  - las instrucciones internas del asistente de IA (`mcpServidor.js`, `mcpAcciones.js`, `routes/mcp.js`) y los ejemplos de preguntas que el usuario le escribe al asistente;
+  - descripciones en tercera persona de botones y campos («Acepta .xlsx», «Imprime por WiFi», «Vuelve a leer el XML…»);
+  - sustantivos («Consulta de IMEI», «Copia del cliente», «Marca»);
+  - estados («Espera aprobación», «Espera repuesto»);
+  - los registros internos (`console.log`).
+- **Página pública (landing)**: no se tocó. Es texto de marketing y conviene decidir el tono aparte.
+- Prueba ajustada: `test/contactoPublico.test.js` (asunto y textos del acuse en «usted»).
+- Verificación:
+  - backend 445/445 pruebas;
+  - frontend 78/78, eslint sin errores, build OK;
+  - app: `tsc` sin errores.

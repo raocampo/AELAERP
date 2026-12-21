@@ -51,7 +51,7 @@ export default function CocinaScreen() {
       <SafeAreaView style={s.safe} edges={['bottom']}>
         <View style={s.centro}>
           <Ionicons name="lock-closed-outline" size={48} color="#cbd5e1" />
-          <Text style={s.vacioTxt}>No tienes permiso para ver la cola de cocina.</Text>
+          <Text style={s.vacioTxt}>No tiene permiso para ver la cola de cocina.</Text>
         </View>
       </SafeAreaView>
     );

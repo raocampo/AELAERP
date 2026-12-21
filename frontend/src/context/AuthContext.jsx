@@ -177,7 +177,7 @@ export function AuthProvider({ children }) {
     setSistema(null);
     setEmpresasDisponibles([]);
     if (porInactividad) {
-      toast('Sesión cerrada por inactividad. Vuelve a iniciar sesión.', { icon: '🔒', duration: 6000 });
+      toast('Sesión cerrada por inactividad. Vuelva a iniciar sesión.', { icon: '🔒', duration: 6000 });
       // Redirigir al portal del tenant, no al portal genérico de CorpSimtelec
       const destino = slug ? `/${slug}` : '/login';
       window.location.assign(destino);
@@ -225,7 +225,7 @@ export function AuthProvider({ children }) {
 
     timerAviso.current = setTimeout(() => {
       toastAvisoId.current = toast(
-        'Tu sesión se cerrará en 5 minutos por inactividad.',
+        'Su sesión se cerrará en 5 minutos por inactividad.',
         { icon: '⏰', duration: 5 * 60 * 1000 }
       );
     }, ADVERTENCIA_MS);

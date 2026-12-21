@@ -79,8 +79,8 @@ function ModalAsignar({ item, productoPreseleccionado, onClose, onAsignado }) {
       <div className="dc-modal" onClick={(e) => e.stopPropagation()}>
         <h3>Asignar a producto existente</h3>
         <p style={{ marginTop: 0, color: '#64748b', fontSize: '0.85rem' }}>
-          La factura dice <strong>"{item.descripcion}"</strong> (código {item.codigoPrincipal}) — elige a cuál
-          producto de tu catálogo corresponde.
+          La factura dice <strong>"{item.descripcion}"</strong> (código {item.codigoPrincipal}) — elija a cuál
+          producto de su catálogo corresponde.
         </p>
 
         {!productoElegido ? (
@@ -295,10 +295,10 @@ export default function ObsequiosPendientes() {
         <div>
           <h1>Ítems de compra por revisar</h1>
           <p>
-            Ítems de detalle de una compra que necesitan tu confirmación antes de afectar el inventario:
+            Ítems de detalle de una compra que necesitan su confirmación antes de afectar el inventario:
             regalos/combos facturados a $0.00 sin emparejar, y posibles productos duplicados (nombre parecido
-            a uno que ya tienes en catálogo, ej. "cable #8 THHN" vs "cable # 8 color verde"). Asigna al
-            producto correcto, ignora, o crea uno nuevo si de verdad corresponde.
+            a uno que ya tiene en catálogo, ej. "cable #8 THHN" vs "cable # 8 color verde"). Asigne al
+            producto correcto, ignore, o cree uno nuevo si de verdad corresponde.
           </p>
         </div>
         <div className="compras-header-actions">
@@ -375,7 +375,7 @@ export default function ObsequiosPendientes() {
                       {item.estado === 'PENDIENTE' || item.estado === 'IGNORADO' ? (
                         <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', alignItems: 'center' }}>
                           {item.estado === 'IGNORADO' && (
-                            <span className="compras-muted" title="Puedes reconsiderarlo con los botones de al lado">🚫 Ignorado —</span>
+                            <span className="compras-muted" title="Puede reconsiderarlo con los botones de al lado">🚫 Ignorado —</span>
                           )}
                           {item.productoSugerido && (
                             <button className="btn-primary" onClick={() => usarSugerido(item)}>

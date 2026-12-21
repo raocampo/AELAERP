@@ -476,7 +476,7 @@ export default function FormProforma() {
             <div className="prf-field">
               <label>Fecha de emisión</label>
               <input type="date" value={fechaEmision} onChange={e => setFechaEmision(e.target.value)} />
-              <span className="prf-hint">La proforma no es un documento oficial del SRI — puedes usar cualquier fecha</span>
+              <span className="prf-hint">La proforma no es un documento oficial del SRI — puede usar cualquier fecha</span>
             </div>
             <div className="prf-field">
               <label>Válida desde</label>

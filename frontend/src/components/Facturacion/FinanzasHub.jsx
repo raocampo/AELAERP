@@ -104,7 +104,7 @@ const modulos = [
   {
     titulo: 'Catálogo de Productos',
     icono: '📦',
-    descripcion: 'Catálogo reutilizable de productos y servicios. Asigna precios y tarifa de IVA para agilizar la emisión.',
+    descripcion: 'Catálogo reutilizable de productos y servicios. Asigne precios y tarifa de IVA para agilizar la emisión.',
     ruta: '/productos',
     color: '#0369a1',
     permiso: 'productos.ver',

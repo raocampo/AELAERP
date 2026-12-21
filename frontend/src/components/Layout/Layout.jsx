@@ -716,10 +716,10 @@ export default function Layout() {
         <div className="modal-trial-expirado-overlay">
           <div className="modal-trial-expirado">
             <div className="modal-trial-icon">⏰</div>
-            <h2>Tu período de prueba ha terminado</h2>
+            <h2>Su período de prueba ha terminado</h2>
             <p>
-              El período de 15 días de prueba de tu plan <strong>{empresa?.plan?.toUpperCase()}</strong> ha vencido.
-              Contacta a soporte para activar tu suscripción y continuar usando AELA.
+              El período de 15 días de prueba de su plan <strong>{empresa?.plan?.toUpperCase()}</strong> ha vencido.
+              Contacte a soporte para activar su suscripción y continuar usando AELA.
             </p>
             <a
               href="mailto:soporte@aela.ec?subject=Activar suscripción AELA"
@@ -737,9 +737,9 @@ export default function Layout() {
         <div className="modal-trial-expirado-overlay">
           <div className="modal-trial-expirado">
             <div className="modal-trial-icon">📅</div>
-            <h2>Tu suscripción ha vencido</h2>
+            <h2>Su suscripción ha vencido</h2>
             <p>
-              {planVencido.mensaje || 'Tu plan ha vencido. Por favor renueva tu suscripción para continuar usando AELA.'}
+              {planVencido.mensaje || 'Su plan ha vencido. Por favor, renueve su suscripción para continuar usando AELA.'}
             </p>
             <a
               href="mailto:soporte@aela.ec?subject=Renovar suscripción AELA"
@@ -802,7 +802,7 @@ function TrialBanner({ empresa }) {
         <strong>Prueba {planName}</strong> — {dias > 0
           ? `${dias} día${dias !== 1 ? 's' : ''} restante${dias !== 1 ? 's' : ''}`
           : 'último día'}
-        . Contáctanos para activar tu suscripción.
+        . Contáctenos para activar su suscripción.
       </span>
     </div>
   );

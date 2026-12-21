@@ -375,16 +375,16 @@ router.get('/estadisticas', proteger, async (req, res) => {
     if (configSriRimpe?.negocioPopular) {
       const LIMITE = 20000;
       if (ingresosAnio > LIMITE) {
-        alertaRimpe = { nivel: 'error', mensaje: `Tus ingresos de ${añoEC} ($${ingresosAnio.toFixed(2)}) superaron el tope de RIMPE Negocio Popular ($${LIMITE.toLocaleString()}) — deberías recategorizarte a RIMPE Emprendedor. Consulta a tu contador.` };
+        alertaRimpe = { nivel: 'error', mensaje: `Sus ingresos de ${añoEC} ($${ingresosAnio.toFixed(2)}) superaron el tope de RIMPE Negocio Popular ($${LIMITE.toLocaleString()}) — debería recategorizarse a RIMPE Emprendedor. Consulte a su contador.` };
       } else if (ingresosAnio > LIMITE * 0.8) {
-        alertaRimpe = { nivel: 'warn', mensaje: `Tus ingresos de ${añoEC} ($${ingresosAnio.toFixed(2)}) están cerca del tope de RIMPE Negocio Popular ($${LIMITE.toLocaleString()}).` };
+        alertaRimpe = { nivel: 'warn', mensaje: `Sus ingresos de ${añoEC} ($${ingresosAnio.toFixed(2)}) están cerca del tope de RIMPE Negocio Popular ($${LIMITE.toLocaleString()}).` };
       }
     } else if (configSriRimpe?.contribuyenteRimpe) {
       const LIMITE = 300000;
       if (ingresosAnio > LIMITE) {
-        alertaRimpe = { nivel: 'error', mensaje: `Tus ingresos de ${añoEC} ($${ingresosAnio.toFixed(2)}) superaron el tope de RIMPE ($${LIMITE.toLocaleString()}) — deberías recategorizarte a Régimen General. Consulta a tu contador.` };
+        alertaRimpe = { nivel: 'error', mensaje: `Sus ingresos de ${añoEC} ($${ingresosAnio.toFixed(2)}) superaron el tope de RIMPE ($${LIMITE.toLocaleString()}) — debería recategorizarse a Régimen General. Consulte a su contador.` };
       } else if (ingresosAnio > LIMITE * 0.8) {
-        alertaRimpe = { nivel: 'warn', mensaje: `Tus ingresos de ${añoEC} ($${ingresosAnio.toFixed(2)}) están cerca del tope de RIMPE ($${LIMITE.toLocaleString()}).` };
+        alertaRimpe = { nivel: 'warn', mensaje: `Sus ingresos de ${añoEC} ($${ingresosAnio.toFixed(2)}) están cerca del tope de RIMPE ($${LIMITE.toLocaleString()}).` };
       }
     }
 
@@ -398,7 +398,7 @@ router.get('/estadisticas', proteger, async (req, res) => {
         ? ` Obligado a llevar contabilidad: ${cambioSri.despues?.obligadoContabilidad ? 'SÍ' : 'NO'}.` : '';
       alertaRegimenSri = {
         nivel: 'info',
-        mensaje: `El ${f} AELA detectó en el SRI un cambio en tu RUC y actualizó la configuración: ${cambioSri.antes?.regimen} → ${cambioSri.despues?.regimen}.${contab} Tus comprobantes ya salen con el régimen correcto.`,
+        mensaje: `El ${f} AELA detectó en el SRI un cambio en su RUC y actualizó la configuración: ${cambioSri.antes?.regimen} → ${cambioSri.despues?.regimen}.${contab} Sus comprobantes ya salen con el régimen correcto.`,
       };
     }
 
@@ -477,7 +477,7 @@ router.post('/', proteger, soloAdmin, async (req, res) => {
       if (conteo >= 1) {
         return res.status(403).json({
           success: false,
-          mensaje: 'Tu plan PRO está configurado como monoempresa. Solo puedes tener una empresa. Contacta a soporte para habilitar multiempresa.',
+          mensaje: 'Su plan PRO está configurado como monoempresa. Solo puede tener una empresa. Contacte a soporte para habilitar multiempresa.',
           codigo: 'LIMITE_MONOEMPRESA',
         });
       }
@@ -625,7 +625,7 @@ router.get('/:id/usuarios', proteger, soloAdmin, async (req, res) => {
     if (!esAdminMacro) {
       const rol = await rolEnEmpresa(req.prisma, req.usuario.id, usuarioBase?.empresaId, usuarioBase?.rol, empresaId);
       if (!rol || !tienePermiso(rol, 'usuarios.gestionar')) {
-        return res.status(403).json({ success: false, mensaje: 'No tienes permisos de administrador en esta empresa' });
+        return res.status(403).json({ success: false, mensaje: 'No tiene permisos de administrador en esta empresa' });
       }
     }
 
@@ -722,7 +722,7 @@ router.delete('/:id/usuarios/:usuarioId', proteger, soloAdmin, async (req, res) 
     if (usuario?.empresaId === empresaId) {
       return res.status(400).json({
         success: false,
-        mensaje: 'No se puede quitar el acceso a la empresa principal del usuario. Cambia su empresa por defecto primero.',
+        mensaje: 'No se puede quitar el acceso a la empresa principal del usuario. Cambie su empresa por defecto primero.',
       });
     }
 

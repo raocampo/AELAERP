@@ -66,7 +66,7 @@ const PagosEspeciales = () => {
         ? { anio: anioGenerar }
         : { tipo: tipoGenerar, anio: anioGenerar };
       await api.post(path, body);
-      toast.success('Corrida generada en BORRADOR — revisa el detalle antes de pagar');
+      toast.success('Corrida generada en BORRADOR — revise el detalle antes de pagar');
       setModalGenerar(false);
       cargar();
     } catch (err) {

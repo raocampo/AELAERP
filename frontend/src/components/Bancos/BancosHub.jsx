@@ -129,7 +129,7 @@ function ModalCuenta({ cuenta, onClose, onSaved, bancosCompleto = true }) {
                 </select>
                 <small style={{ color: 'var(--color-text-muted, #64748b)', fontSize: '0.78rem' }}>
                   {cuentasContables.length === 0
-                    ? 'No hay cuentas disponibles que acepten movimiento. Crea primero la cuenta del banco en Contabilidad → Plan de Cuentas.'
+                    ? 'No hay cuentas disponibles que acepten movimiento. Cree primero la cuenta del banco en Contabilidad → Plan de Cuentas.'
                     : 'Enlaza esta cuenta bancaria con su cuenta contable en el Plan de Cuentas para que los movimientos y conciliaciones se reflejen correctamente en la contabilidad.'}
                 </small>
               </div>
@@ -410,7 +410,7 @@ function TabMovimientos({ cuenta, initialTipo = '' }) {
       {!cuenta.cuentaContableId && (
         <div style={{ padding: '8px 12px', background: '#fffbeb', border: '1px solid #f59e0b', borderRadius: 6, marginBottom: '0.75rem', fontSize: '0.84rem', color: '#92400e' }}>
           ⚠️ Esta cuenta bancaria no tiene una cuenta contable vinculada — los movimientos no generarán asientos contables.
-          Edita la cuenta bancaria y asigna su <strong>Cuenta Contable</strong>.
+          Edite la cuenta bancaria y asigne su <strong>Cuenta Contable</strong>.
         </div>
       )}
       {saldo && (
@@ -694,7 +694,7 @@ export default function BancosHub() {
           <div className="bancos-empty-icon">🔒</div>
           <p>Esta función requiere el módulo completo de Bancos (plan Medium o superior).</p>
           <p style={{ fontSize: '0.85rem', color: 'var(--color-text-muted, #64748b)' }}>
-            Tu plan actual solo incluye el registro básico de cuentas bancarias, para asociarlas a pagos con transferencia/tarjeta/app en el POS.
+            Su plan actual solo incluye el registro básico de cuentas bancarias, para asociarlas a pagos con transferencia/tarjeta/app en el POS.
           </p>
         </div>
       </div>
@@ -812,7 +812,7 @@ export default function BancosHub() {
                 <p style={{ margin: '0.25rem 0 0', fontSize: '0.8rem' }}>
                   {cuentaSeleccionada.cuentaContable
                     ? <span style={{ color: 'var(--color-text-muted, #64748b)' }}>📎 Cuenta contable: {cuentaSeleccionada.cuentaContable.codigo} — {cuentaSeleccionada.cuentaContable.nombre}</span>
-                    : <span style={{ color: 'var(--color-warning, #b45309)' }}>⚠ Sin cuenta contable vinculada — edítala para enlazarla al Plan de Cuentas</span>}
+                    : <span style={{ color: 'var(--color-warning, #b45309)' }}>⚠ Sin cuenta contable vinculada — edítela para enlazarla al Plan de Cuentas</span>}
                 </p>
               </div>
 

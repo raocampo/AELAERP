@@ -115,7 +115,7 @@ export default function ReportesRestaurante() {
       ) : (
         <div className="rest-equilibrio">
           {!equilibrio?.configurado ? (
-            <div className="rest-empty">{equilibrio?.mensaje || 'Configura tus costos fijos mensuales en Configuración del Sistema → Mesas y Comandas.'}</div>
+            <div className="rest-empty">{equilibrio?.mensaje || 'Configure sus costos fijos mensuales en Configuración del Sistema → Módulos → Mesas y Comandas.'}</div>
           ) : !equilibrio?.puntoEquilibrioVentas ? (
             <div className="rest-empty">{equilibrio?.mensaje || 'No hay suficiente información para calcular el punto de equilibrio.'}</div>
           ) : (

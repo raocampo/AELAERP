@@ -226,7 +226,7 @@ router.put('/:id', proteger, soloAdmin, async (req, res) => {
 
     if (activo !== undefined) {
       if (actual.id === req.usuario.id && activo === false) {
-        return res.status(400).json({ success: false, mensaje: 'No puedes desactivar tu propio usuario' });
+        return res.status(400).json({ success: false, mensaje: 'No puede desactivar su propio usuario' });
       }
       data.activo = Boolean(activo);
     }

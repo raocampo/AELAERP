@@ -178,7 +178,7 @@ export default function PuntoVenta() {
     if (tipoId === '07') return;
     const esRUC = /^\d{13}$/.test(limpio);
     if (!/^\d{10}$/.test(limpio) && !esRUC) {
-      if (limpio.length > 0) setMensajeSRI('Ingresa 10 dígitos (cédula) o 13 dígitos (RUC)');
+      if (limpio.length > 0) setMensajeSRI('Ingrese 10 dígitos (cédula) o 13 dígitos (RUC)');
       return;
     }
     // Corrige el tipo de identificación según la longitud del número YA (sin
@@ -203,7 +203,7 @@ export default function PuntoVenta() {
         setTelefono(c.telefono || '');
         if (d.requiereDatosManuales) {
           setClienteIdBD(null);
-          setMensajeSRI('Identificación válida — completa los datos del cliente');
+          setMensajeSRI('Identificación válida — complete los datos del cliente');
           setShowModalCliente(true);
         } else {
           setClienteIdBD(c.id || null);
@@ -214,23 +214,23 @@ export default function PuntoVenta() {
           });
           const incompleto = !c.direccion || !c.email || !c.telefono;
           if (incompleto) {
-            setMensajeSRI('⚠ Datos incompletos — completa los campos faltantes');
+            setMensajeSRI('⚠ Datos incompletos — complete los campos faltantes');
             setShowModalCliente(true);
           } else {
             setMensajeSRI('');
           }
         }
       } else if (d.servicioNoDisponible) {
-        setMensajeSRI('SRI no disponible — ingresa los datos manualmente');
+        setMensajeSRI('SRI no disponible — ingrese los datos manualmente');
       } else if (d.encontrado === false) {
-        setMensajeSRI('No encontrado en SRI — ingresa los datos manualmente');
+        setMensajeSRI('No encontrado en SRI — ingrese los datos manualmente');
       } else {
-        setMensajeSRI('No se pudo obtener información — ingresa los datos manualmente');
+        setMensajeSRI('No se pudo obtener información — ingrese los datos manualmente');
       }
     } catch (err) {
       const msg = err.response?.data?.mensaje;
       const debug = err.response?.data?.debug;
-      setMensajeSRI((msg || 'Error al consultar el SRI') + (debug ? ` [${debug}]` : ' — ingresa los datos manualmente'));
+      setMensajeSRI((msg || 'Error al consultar el SRI') + (debug ? ` [${debug}]` : ' — ingrese los datos manualmente'));
     } finally {
       setBuscandoSRI(false);
     }
@@ -544,7 +544,7 @@ export default function PuntoVenta() {
       if (items.length > 1) {
         setBusqueda(codigo);
         setResultados(items);
-        toast('Se encontraron varios productos. Selecciona uno del listado.');
+        toast('Se encontraron varios productos. Seleccione uno del listado.');
         return;
       }
 
@@ -661,7 +661,7 @@ export default function PuntoVenta() {
   const emitirDocumento = async () => {
     if (errorIva) return toast.error(errorIva);
     if (carrito.length === 0) {
-      toast.error('Agrega al menos un producto al carrito');
+      toast.error('Agregue al menos un producto al carrito');
       return;
     }
     const lineaSinDescripcion = carrito.find((item) => !String(item.descripcion || '').trim());
@@ -672,8 +672,8 @@ export default function PuntoVenta() {
       // mandaba al cajero a buscar una línea manual que no existía.
       toast.error(
         lineaSinDescripcion.manual
-          ? 'Todas las líneas del carrito necesitan una descripción (revisa las líneas manuales)'
-          : `El producto con código "${lineaSinDescripcion.codigoPrincipal || '(sin código)'}" no tiene nombre en el catálogo — corrígelo en Gestión de Productos`
+          ? 'Todas las líneas del carrito necesitan una descripción (revise las líneas manuales)'
+          : `El producto con código "${lineaSinDescripcion.codigoPrincipal || '(sin código)'}" no tiene nombre en el catálogo — corríjalo en Gestión de Productos`
       );
       return;
     }
@@ -712,7 +712,7 @@ export default function PuntoVenta() {
       return;
     }
     if (pagos.some((p) => requiereBanco(tipoDocumento === 'factura' ? { uid: p.formaPago } : { formaPago: p.formaPago }) && !p.bancoId)) {
-      toast.error('Selecciona la cuenta bancaria para cada pago con transferencia, tarjeta o app móvil');
+      toast.error('Seleccione la cuenta bancaria para cada pago con transferencia, tarjeta o app móvil');
       return;
     }
 
@@ -1081,7 +1081,7 @@ export default function PuntoVenta() {
                   agregarProductoPorCodigo();
                 }
               }}
-              placeholder="Escanea o escribe el código de barras / código del producto"
+              placeholder="Escanee o escriba el código de barras / código del producto"
             />
             <button type="button" className="btn-secondary" onClick={() => agregarProductoPorCodigo()}>
               Agregar por código
@@ -1108,7 +1108,7 @@ export default function PuntoVenta() {
             <input
               value={busqueda}
               onChange={(e) => setBusqueda(e.target.value)}
-              placeholder="Busca manualmente por código, auxiliar o nombre"
+              placeholder="Busque manualmente por código, auxiliar o nombre"
             />
             {resultados.length > 0 && (
               <div className="pos-search-drop">
@@ -1197,7 +1197,7 @@ export default function PuntoVenta() {
                   </tr>
                 ))}
                 {carrito.length === 0 && (
-                  <tr><td colSpan={tipoDocumento === 'factura' ? 8 : 7} className="pos-empty">Agrega productos para comenzar una venta.</td></tr>
+                  <tr><td colSpan={tipoDocumento === 'factura' ? 8 : 7} className="pos-empty">Agregue productos para comenzar una venta.</td></tr>
                 )}
               </tbody>
             </table>
@@ -1242,7 +1242,7 @@ export default function PuntoVenta() {
           <div className="recibo-icono">👤</div>
           <h2 style={{ marginBottom: 4 }}>Datos del cliente</h2>
           <p style={{ fontSize: 13, color: '#64748b', marginBottom: 16 }}>
-            Completa los campos faltantes. Se guardarán al emitir el documento.
+            Complete los campos faltantes. Se guardarán al emitir el documento.
           </p>
           <div className="pos-form" style={{ textAlign: 'left', gridTemplateColumns: '1fr 1fr' }}>
             <label className="full">

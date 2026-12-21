@@ -292,7 +292,7 @@ export default function Dashboard() {
             ))}
           </div>
           <p className="dash-note">
-            Activa o desactiva módulos desde{' '}
+            Active o desactive módulos desde{' '}
             <Link to="/configuracion-sistema" style={{ color: '#0f766e' }}>Configuración del Sistema</Link>.
           </p>
         </section>

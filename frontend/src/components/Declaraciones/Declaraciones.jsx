@@ -485,7 +485,7 @@ function CreditoAnteriorSection({ anio, mes, resultado, onRecargar }) {
     const montoAdq = parseFloat(valorAdq);
     const montoRet = parseFloat(valorRet);
     if (Number.isNaN(montoAdq) || montoAdq < 0 || Number.isNaN(montoRet) || montoRet < 0) {
-      setMsg('Ingresa montos válidos (0 o mayor) en ambos campos.');
+      setMsg('Ingrese montos válidos (0 o mayor) en ambos campos.');
       return;
     }
     setGuardando(true);
@@ -507,7 +507,7 @@ function CreditoAnteriorSection({ anio, mes, resultado, onRecargar }) {
     <section className="decl-seccion">
       <h3>Crédito tributario arrastrado del mes anterior</h3>
       <p className="decl-seccion-hint">
-        Ingresa el saldo a favor que arrastras de tu última declaración real ante el SRI, separado por casillero
+        Ingrese el saldo a favor que arrastra de su última declaración real ante el SRI, separado por casillero
         — el 605 arrastra el 615 y el 606 arrastra el 617 de la declaración de {MESES[mes - 1]} {anio} anterior.
         Este sistema no lo calcula encadenando meses automáticamente, se guarda una vez por período.
       </p>

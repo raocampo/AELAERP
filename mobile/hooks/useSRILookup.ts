@@ -25,7 +25,7 @@ export function useSRILookup() {
     const esRuc    = /^\d{13}$/.test(limpio);
 
     if (!esCedula && !esRuc) {
-      if (limpio.length > 0) setMensaje('Ingresa 10 dígitos (cédula) o 13 dígitos (RUC)');
+      if (limpio.length > 0) setMensaje('Ingrese 10 dígitos (cédula) o 13 dígitos (RUC)');
       return;
     }
 
@@ -44,11 +44,11 @@ export function useSRILookup() {
           telefono:    c.telefono    || '',
           clienteId:   c.id          ?? null,
         });
-        setMensaje(d.requiereDatosManuales ? 'Completa los datos del cliente' : '');
+        setMensaje(d.requiereDatosManuales ? 'Complete los datos del cliente' : '');
       } else if (d.servicioNoDisponible) {
-        setMensaje('SRI no disponible — ingresa los datos manualmente');
+        setMensaje('SRI no disponible — ingrese los datos manualmente');
       } else {
-        setMensaje('No encontrado — ingresa los datos manualmente');
+        setMensaje('No encontrado — ingrese los datos manualmente');
       }
     } catch {
       setMensaje('Error al consultar el SRI');

@@ -7,7 +7,7 @@ export default function SelectorIvaFactura({ value, fechaEmision, onChange, styl
   return (
     <select className="iva-factura-selector" value={value} onChange={onChange} style={style}
       aria-label="IVA del ítem" aria-invalid={!disponible}
-      title={disponible ? 'Tarifa de IVA' : 'Selecciona una tarifa vigente para esta factura'}>
+      title={disponible ? 'Tarifa de IVA' : 'Seleccione una tarifa vigente para esta factura'}>
       {!disponible && <option value={value} disabled>{value}% (no disponible)</option>}
       {opciones.map((opcion) => <option key={opcion.valor} value={opcion.valor}>{opcion.label}</option>)}
     </select>

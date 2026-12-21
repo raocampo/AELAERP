@@ -102,7 +102,7 @@ export default function ImportarComprasHistoricas() {
       <div className="ifh-header">
         <h1 className="ifh-titulo">Importar Facturas de Compra Históricas</h1>
         <p className="ifh-subtitulo">
-          Carga compras/gastos a proveedores de años anteriores desde Excel para llevar la contabilidad completa en AELA.
+          Cargue compras/gastos a proveedores de años anteriores desde Excel para llevar la contabilidad completa en AELA.
         </p>
       </div>
 
@@ -119,28 +119,28 @@ export default function ImportarComprasHistoricas() {
             <div className="ifh-info-item">
               <span className="ifh-info-num">1</span>
               <div>
-                <strong>Descarga la plantilla Excel</strong>
+                <strong>Descargue la plantilla Excel</strong>
                 <p>Contiene columnas predefinidas con ejemplos y una hoja de instrucciones detallada.</p>
               </div>
             </div>
             <div className="ifh-info-item">
               <span className="ifh-info-num">2</span>
               <div>
-                <strong>Llena tus datos históricos</strong>
-                <p>Una fila por factura de compra. Necesitas proveedor, número de factura, fecha y montos.</p>
+                <strong>Llene sus datos históricos</strong>
+                <p>Una fila por factura de compra. Necesita proveedor, número de factura, fecha y montos.</p>
               </div>
             </div>
             <div className="ifh-info-item">
               <span className="ifh-info-num">3</span>
               <div>
-                <strong>Carga y revisa la vista previa</strong>
-                <p>AELA valida cada fila y te muestra los errores antes de importar nada.</p>
+                <strong>Cargue y revise la vista previa</strong>
+                <p>AELA valida cada fila y le muestra los errores antes de importar nada.</p>
               </div>
             </div>
             <div className="ifh-info-item">
               <span className="ifh-info-num">4</span>
               <div>
-                <strong>Confirma la importación</strong>
+                <strong>Confirme la importación</strong>
                 <p>Solo se importan las filas válidas. Cada una genera su asiento contable en el Libro Diario.</p>
               </div>
             </div>
@@ -192,7 +192,7 @@ export default function ImportarComprasHistoricas() {
             ) : (
               <>
                 <span className="ifh-dropzone-icon">📂</span>
-                <span>Haz clic o arrastra tu archivo aquí</span>
+                <span>Haga clic o arrastre su archivo aquí</span>
               </>
             )}
           </div>
@@ -335,7 +335,7 @@ export default function ImportarComprasHistoricas() {
                       <td>
                         {r.asientoOk
                           ? <span className="ifh-badge ifh-badge-autorizado" title="Se generó el asiento de compra en el Libro Diario">✓ Enlazada</span>
-                          : <span className="ifh-badge ifh-badge-historico" title="No se pudo generar el asiento contable — revisa el Plan de Cuentas o crea el asiento manualmente en Contabilidad">⚠ Sin asiento</span>
+                          : <span className="ifh-badge ifh-badge-historico" title="No se pudo generar el asiento contable — revise el Plan de Cuentas o cree el asiento manualmente en Contabilidad">⚠ Sin asiento</span>
                         }
                       </td>
                     </tr>

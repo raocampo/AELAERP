@@ -245,7 +245,7 @@ export default function DetalleCompra() {
 
   const confirmarAnulacion = async () => {
     if (!motivoAnulacion.trim()) {
-      toast.error('Debes ingresar el motivo de anulación');
+      toast.error('Debe ingresar el motivo de anulación');
       return;
     }
     setAnulando(true);
@@ -557,7 +557,7 @@ export default function DetalleCompra() {
                 <>
                   <p style={{ fontSize: '.78rem', color: '#64748b', margin: '0 0 .4rem' }}>
                     Destilda una línea si NO debe sumar stock (ej. una muestra, un ítem dañado, o algo que no
-                    manejas en inventario) — igual quedará vinculada al producto del catálogo.
+                    maneja en inventario) — igual quedará vinculada al producto del catálogo.
                   </p>
                   <div style={{ background: '#f8fafc', borderRadius: '.5rem', padding: '.6rem .75rem', marginBottom: '.75rem', maxHeight: 220, overflowY: 'auto' }}>
                     {pendientesIntegrar.map((d, i) => {
@@ -768,7 +768,7 @@ export default function DetalleCompra() {
                 </label>
               </div>
               <p style={{ fontSize: '.78rem', color: '#64748b', marginBottom: '.75rem' }}>
-                Cambia uno y el otro se calcula automáticamente. Al guardar se actualiza el catálogo de productos.
+                Cambie uno y el otro se calcula automáticamente. Al guardar se actualiza el catálogo de productos.
               </p>
               <div className="dc-modal-actions">
                 <button className="btn-secondary" onClick={() => setModalItemPvp(false)} disabled={guardandoItemPvp}>Cancelar</button>
@@ -793,7 +793,7 @@ export default function DetalleCompra() {
             <div className="dc-modal" style={{ maxWidth: 560 }} onClick={(e) => e.stopPropagation()}>
               <h3>Cuenta contable de gasto</h3>
               <p style={{ fontSize: '.85rem', color: '#64748b', marginBottom: '.75rem' }}>
-                Elige la cuenta que se debitará al generar el asiento automático de esta compra.
+                Elija la cuenta que se debitará al generar el asiento automático de esta compra.
                 Por defecto usa "Compras Locales" (configuración global).
               </p>
               <input
@@ -1152,7 +1152,7 @@ export default function DetalleCompra() {
 
         {retenciones.length === 0 ? (
           <p className="detalle-compra-muted">
-            Cuando emitas una retención desde esta compra, aparecerá aquí con su número, estado y valor retenido.
+            Cuando emita una retención desde esta compra, aparecerá aquí con su número, estado y valor retenido.
           </p>
         ) : (
           <div className="detalle-compra-ret-list">

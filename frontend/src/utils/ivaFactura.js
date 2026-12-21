@@ -21,5 +21,5 @@ export function errorIvaFactura(detalles, fechaEmision) {
   ));
   if (indice === -1) return '';
   const detalle = detalles[indice];
-  return `El ítem ${indice + 1} (${detalle.codigoPrincipal || detalle.descripcion || 'sin código'}) tiene IVA ${detalle.ivaPorcentaje}%, no disponible para la fecha de emisión. Selecciona la tarifa que corresponde a la venta (15% si aplica la tarifa general) y revisa el total antes de emitir.`;
+  return `El ítem ${indice + 1} (${detalle.codigoPrincipal || detalle.descripcion || 'sin código'}) tiene IVA ${detalle.ivaPorcentaje}%, no disponible para la fecha de emisión. Seleccione la tarifa que corresponde a la venta (15% si aplica la tarifa general) y revise el total antes de emitir.`;
 }

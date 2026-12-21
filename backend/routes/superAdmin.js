@@ -349,7 +349,7 @@ router.delete('/tenants/:id', verificarSuperAdmin, async (req, res) => {
     if (!tenant) return res.status(404).json({ success: false, mensaje: 'Tenant no encontrado' });
 
     if (req.body?.confirmarSlug !== tenant.slug) {
-      return res.status(400).json({ success: false, mensaje: 'Escribe el slug exacto del tenant para confirmar' });
+      return res.status(400).json({ success: false, mensaje: 'Escriba el slug exacto del tenant para confirmar' });
     }
 
     let vacio = true;
@@ -369,7 +369,7 @@ router.delete('/tenants/:id', verificarSuperAdmin, async (req, res) => {
     if (!vacio) {
       return res.status(409).json({
         success: false,
-        mensaje: `El tenant "${tenant.slug}" ya tiene usuarios o empresas registradas — no se puede eliminar. Usa "Suspender" en su lugar.`,
+        mensaje: `El tenant "${tenant.slug}" ya tiene usuarios o empresas registradas — no se puede eliminar. Use "Suspender" en su lugar.`,
       });
     }
 

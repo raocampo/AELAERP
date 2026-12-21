@@ -73,13 +73,13 @@ router.post('/test-email', proteger, autorizarPermiso('sistema.configurar'), asy
   if (!smtpHost) {
     return res.status(400).json({
       success: false,
-      mensaje: 'SMTP no configurado. Agrega las variables SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM en las variables de entorno del servidor.',
+      mensaje: 'SMTP no configurado. Agregue las variables SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM en las variables de entorno del servidor.',
     });
   }
 
   const destino = req.usuario?.email || req.body?.email;
   if (!destino) {
-    return res.status(400).json({ success: false, mensaje: 'No hay correo de destino. Tu usuario no tiene email registrado.' });
+    return res.status(400).json({ success: false, mensaje: 'No hay correo de destino. Su usuario no tiene email registrado.' });
   }
 
   try {
@@ -108,7 +108,7 @@ router.post('/test-email', proteger, autorizarPermiso('sistema.configurar'), asy
     console.error('[test-email]', err.message);
     res.status(500).json({
       success: false,
-      mensaje: `Error SMTP: ${err.message}. Verifica host, puerto, usuario y contraseña.`,
+      mensaje: `Error SMTP: ${err.message}. Verifique host, puerto, usuario y contraseña.`,
     });
   }
 });

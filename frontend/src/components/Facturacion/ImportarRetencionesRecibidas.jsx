@@ -113,28 +113,28 @@ export default function ImportarRetencionesRecibidas({ onImportado }) {
             <div className="ifh-info-item">
               <span className="ifh-info-num">1</span>
               <div>
-                <strong>Descarga la plantilla Excel</strong>
-                <p>Tiene las mismas columnas que exporta el SRI en "Comprobantes recibidos" — si ya tienes ese archivo, úsalo directo.</p>
+                <strong>Descargue la plantilla Excel</strong>
+                <p>Tiene las mismas columnas que exporta el SRI en "Comprobantes recibidos" — si ya tiene ese archivo, úselo directo.</p>
               </div>
             </div>
             <div className="ifh-info-item">
               <span className="ifh-info-num">2</span>
               <div>
                 <strong>Una fila por comprobante</strong>
-                <p>Necesitas la clave de acceso (49 dígitos), el agente de retención, la fecha y al menos un valor retenido (Renta o IVA).</p>
+                <p>Necesita la clave de acceso (49 dígitos), el agente de retención, la fecha y al menos un valor retenido (Renta o IVA).</p>
               </div>
             </div>
             <div className="ifh-info-item">
               <span className="ifh-info-num">3</span>
               <div>
-                <strong>Carga y revisa la vista previa</strong>
-                <p>AELA valida cada fila y te muestra los errores antes de importar nada.</p>
+                <strong>Cargue y revise la vista previa</strong>
+                <p>AELA valida cada fila y le muestra los errores antes de importar nada.</p>
               </div>
             </div>
             <div className="ifh-info-item">
               <span className="ifh-info-num">4</span>
               <div>
-                <strong>Confirma la importación</strong>
+                <strong>Confirme la importación</strong>
                 <p>Solo se importan las filas válidas. Cada una genera su asiento contable en el Libro Diario.</p>
               </div>
             </div>
@@ -181,7 +181,7 @@ export default function ImportarRetencionesRecibidas({ onImportado }) {
             ) : (
               <>
                 <span className="ifh-dropzone-icon">📂</span>
-                <span>Haz clic o arrastra tu archivo aquí</span>
+                <span>Haga clic o arrastre su archivo aquí</span>
               </>
             )}
           </div>

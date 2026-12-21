@@ -47,10 +47,10 @@ export default function CobrarScreen() {
 
   const enviar = async () => {
     const montoNum = Number(monto);
-    if (!(montoNum > 0)) { Alert.alert('Monto inválido', 'Ingresa un monto mayor a cero.'); return; }
+    if (!(montoNum > 0)) { Alert.alert('Monto inválido', 'Ingrese un monto mayor a cero.'); return; }
     if (montoNum > saldo + 0.01) { Alert.alert('Monto excede el saldo', `El saldo pendiente es $${saldo.toFixed(2)}.`); return; }
     if (metodoPago === 'transferencia' && !bancoId) {
-      Alert.alert('Banco requerido', 'Selecciona la cuenta bancaria donde se depositó la transferencia.');
+      Alert.alert('Banco requerido', 'Seleccione la cuenta bancaria donde se depositó la transferencia.');
       return;
     }
     setEnviando(true);

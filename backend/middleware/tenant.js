@@ -121,7 +121,7 @@ async function resolverTenant(req, res, next) {
     if (tenant.estado === 'suspendido') {
       return res.status(402).json({
         success: false,
-        mensaje: 'Tu cuenta está suspendida. Por favor contacta a soporte.',
+        mensaje: 'Su cuenta está suspendida. Por favor contacta a soporte.',
         codigo: 'TENANT_SUSPENDIDO',
       });
     }
@@ -129,7 +129,7 @@ async function resolverTenant(req, res, next) {
     if (tenant.estado === 'vencido') {
       return res.status(402).json({
         success: false,
-        mensaje: 'Tu plan ha vencido. Por favor renueva tu suscripción.',
+        mensaje: 'Su plan ha vencido. Por favor, renueve su suscripción.',
         codigo: 'PLAN_VENCIDO',
       });
     }
@@ -139,7 +139,7 @@ async function resolverTenant(req, res, next) {
       _actualizarEstadoVencido(tenant, slug, 'vencido');
       return res.status(402).json({
         success: false,
-        mensaje: 'Tu período de prueba ha vencido. Contacta a soporte para activar tu plan.',
+        mensaje: 'Su período de prueba ha vencido. Contacte a soporte para activar su plan.',
         codigo: 'TRIAL_EXPIRADO',
       });
     }
@@ -149,7 +149,7 @@ async function resolverTenant(req, res, next) {
       _actualizarEstadoVencido(tenant, slug, 'vencido');
       return res.status(402).json({
         success: false,
-        mensaje: 'Tu suscripción ha vencido. Por favor renueva tu plan.',
+        mensaje: 'Su suscripción ha vencido. Por favor, renueve su plan.',
         codigo: 'PLAN_VENCIDO',
       });
     }
@@ -157,7 +157,7 @@ async function resolverTenant(req, res, next) {
     if (tenant.estado === 'provisioning') {
       return res.status(503).json({
         success: false,
-        mensaje: 'Tu cuenta está siendo configurada. Intenta en unos minutos.',
+        mensaje: 'Su cuenta está siendo configurada. Intente en unos minutos.',
         codigo: 'TENANT_PROVISIONING',
       });
     }
@@ -165,7 +165,7 @@ async function resolverTenant(req, res, next) {
     if (tenant.estado === 'error') {
       return res.status(503).json({
         success: false,
-        mensaje: 'Hubo un problema al configurar tu cuenta. Contacta a soporte en info@corpsimtelec.com.',
+        mensaje: 'Hubo un problema al configurar su cuenta. Contacte a soporte en info@corpsimtelec.com.',
         codigo: 'TENANT_ERROR',
       });
     }

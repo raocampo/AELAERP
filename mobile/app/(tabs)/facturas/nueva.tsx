@@ -90,7 +90,7 @@ export default function NuevaFacturaScreen() {
   }, 0);
 
   const emitir = async () => {
-    if (carrito.length === 0) { Alert.alert('Carrito vacío', 'Agrega al menos un producto.'); return; }
+    if (carrito.length === 0) { Alert.alert('Carrito vacío', 'Agregue al menos un producto.'); return; }
     if (tipoId !== '07' && !identificacion.trim()) { Alert.alert('Identificación requerida'); return; }
     setEmitiendo(true);
     try {

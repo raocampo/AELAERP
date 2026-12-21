@@ -310,7 +310,7 @@ export default function GestionProductos({ initialTab = 'catalogo' }) {
   };
 
   const eliminarProducto = async (id) => {
-    if (!window.confirm('¿Deseas eliminar este producto?')) return;
+    if (!window.confirm('¿Desea eliminar este producto?')) return;
     try {
       await api.delete(`/productos/${id}`);
       toast.success('Producto eliminado');
@@ -474,7 +474,7 @@ export default function GestionProductos({ initialTab = 'catalogo' }) {
 
   const ejecutarImportacionArchivo = async (endpoint, archivo, origenLabel) => {
     if (!archivo) {
-      toast.error(`Selecciona un archivo ${origenLabel}`);
+      toast.error(`Seleccione un archivo ${origenLabel}`);
       return;
     }
 
@@ -504,7 +504,7 @@ export default function GestionProductos({ initialTab = 'catalogo' }) {
 
   const importarDesdeAutorizacion = async () => {
     if (!claveAcceso.trim()) {
-      toast.error('Ingresa la clave de acceso o número de autorización');
+      toast.error('Ingrese la clave de acceso o número de autorización');
       return;
     }
 
@@ -810,7 +810,7 @@ export default function GestionProductos({ initialTab = 'catalogo' }) {
             <div className="prod-import-stack">
               <div className="prod-import-box">
                 <h3>1. Plantilla Excel</h3>
-                <p>Descarga una plantilla lista para cargar productos desde otro sistema o desde un archivo propio.</p>
+                <p>Descargue una plantilla lista para cargar productos desde otro sistema o desde un archivo propio.</p>
                 <button type="button" className="btn-secondary" onClick={descargarPlantilla}>
                   Descargar plantilla Excel
                 </button>
@@ -820,14 +820,14 @@ export default function GestionProductos({ initialTab = 'catalogo' }) {
                 <h3>2. Importar desde Excel</h3>
                 <p>Soporta columnas comunes como código, nombre, precio, costo, IVA, stock y producto inventariable.</p>
                 <p style={{ color: '#64748b', fontSize: '.82rem' }}>
-                  Vuelve a subir la misma plantilla cuando quieras actualizar precios, costos o stock: los productos se
+                  Vuelva a subir la misma plantilla cuando quiera actualizar precios, costos o stock: los productos se
                   emparejan por <strong>código</strong> y se actualizan sin duplicarse — los que no aparecen en el
                   archivo quedan intactos.
                 </p>
                 <DropZone
                   accept=".xlsx,.xls,.csv"
                   icon="📊"
-                  label="Arrastra o selecciona el archivo Excel"
+                  label="Arrastre o seleccione el archivo Excel"
                   sublabel="Acepta .xlsx  .xls  .csv"
                   files={archivoExcel ? [archivoExcel] : []}
                   onChange={([f]) => setArchivoExcel(f || null)}
@@ -839,12 +839,12 @@ export default function GestionProductos({ initialTab = 'catalogo' }) {
 
               <div className="prod-import-box">
                 <h3>3. Importar desde XML de compra</h3>
-                <p>Carga el XML de una factura de compra y AELA tomará los detalles para crear o actualizar productos.</p>
+                <p>Cargue el XML de una factura de compra y AELA tomará los detalles para crear o actualizar productos.</p>
                 <p><strong>El precio del XML será el costo de compra.</strong> Define el % de utilidad para calcular el precio de venta automáticamente.</p>
                 <DropZone
                   accept=".xml,text/xml,application/xml"
                   icon="📄"
-                  label="Arrastra o selecciona el XML de compra"
+                  label="Arrastre o seleccione el XML de compra"
                   sublabel="Factura de compra .xml"
                   files={archivoXml ? [archivoXml] : []}
                   onChange={([f]) => setArchivoXml(f || null)}
@@ -856,7 +856,7 @@ export default function GestionProductos({ initialTab = 'catalogo' }) {
 
               <div className="prod-import-box">
                 <h3>4. Importar desde autorización SRI</h3>
-                <p>Pega la clave de acceso o número de autorización del comprobante y AELA intentará recuperar el XML autorizado.</p>
+                <p>Pegue la clave de acceso o número de autorización del comprobante y AELA intentará recuperar el XML autorizado.</p>
                 <input
                   value={claveAcceso}
                   onChange={(e) => setClaveAcceso(e.target.value)}
@@ -918,7 +918,7 @@ export default function GestionProductos({ initialTab = 'catalogo' }) {
                   {resultadoImportacion.codigosDesambiguados?.length > 0 && (
                     <div style={{ background: '#fffbeb', border: '1px solid #fde68a', borderRadius: '10px', padding: '.75rem 1rem', fontSize: '.85rem' }}>
                       <strong>⚠ {resultadoImportacion.codigosDesambiguados.length} código(s) repetido(s) en el archivo con nombres distintos</strong> —
-                      se les asignó un código nuevo para no perder ninguno. Verifica y corrige el código real cuando lo tengas.
+                      se les asignó un código nuevo para no perder ninguno. Verifique y corrija el código real cuando lo tenga.
                       <ul style={{ margin: '.5rem 0 0', paddingLeft: '1.2rem' }}>
                         {resultadoImportacion.codigosDesambiguados.map((c, i) => (
                           <li key={i}>
@@ -960,14 +960,14 @@ export default function GestionProductos({ initialTab = 'catalogo' }) {
                   </div>
                   {hayMas && (
                     <p style={{ fontSize: '.82rem', color: '#64748b', padding: '.5rem 0 0', textAlign: 'center' }}>
-                      Mostrando {LIMITE_IMP} de {todosItems.length} productos importados. Ve a <strong>Lista</strong> para verlos todos.
+                      Mostrando {LIMITE_IMP} de {todosItems.length} productos importados. Vaya a <strong>Lista</strong> para verlos todos.
                     </p>
                   )}
                 </div>
               );
             })() : (
               <div className="prod-empty">
-                Aquí verás el resumen de la última importación de productos desde Excel, XML o autorización del SRI.
+                Aquí verá el resumen de la última importación de productos desde Excel, XML o autorización del SRI.
               </div>
             )}
           </section>
@@ -1079,7 +1079,7 @@ export default function GestionProductos({ initialTab = 'catalogo' }) {
                       value={form.unidadesPorPaquete}
                       onChange={(e) => setForm((prev) => ({ ...prev, unidadesPorPaquete: e.target.value }))}
                     />
-                    <small>El proveedor lo vende empacado (ej. funda de 10) pero el stock siempre se lleva en unidades sueltas. Deja en 1 si no aplica.</small>
+                    <small>El proveedor lo vende empacado (ej. funda de 10) pero el stock siempre se lleva en unidades sueltas. Deje en 1 si no aplica.</small>
                   </label>
                   {Number(form.unidadesPorPaquete) > 1 && (
                     <>
@@ -1095,7 +1095,7 @@ export default function GestionProductos({ initialTab = 'catalogo' }) {
                         <span>Precio de venta del paquete completo</span>
                         <input
                           type="number" min="0" step="0.01"
-                          placeholder="Déjalo vacío si no se vende el paquete entero"
+                          placeholder="Déjelo vacío si no se vende el paquete entero"
                           value={form.precioPaquete}
                           onChange={(e) => setForm((prev) => ({ ...prev, precioPaquete: e.target.value }))}
                         />
@@ -1338,7 +1338,7 @@ export default function GestionProductos({ initialTab = 'catalogo' }) {
             <div className="prod-modal-body">
               <p style={{ marginTop: 0, color: '#64748b', fontSize: '0.85rem' }}>
                 <strong>{modalFusion.codigoPrincipal}</strong> — {modalFusion.nombre} quedará <strong>inactivo</strong> y
-                su código quedará vinculado al producto que elijas: la próxima compra con ese código ya irá directo
+                su código quedará vinculado al producto que elija: la próxima compra con ese código ya irá directo
                 a él, sin volver a crear un duplicado.
               </p>
 
@@ -1350,7 +1350,7 @@ export default function GestionProductos({ initialTab = 'catalogo' }) {
                   <>
                     <input
                       autoFocus
-                      placeholder="Buscar por código o nombre (o elige una sugerencia abajo)..."
+                      placeholder="Buscar por código o nombre (o elija una sugerencia abajo)..."
                       value={fusionBusqueda}
                       onChange={(e) => setFusionBusqueda(e.target.value)}
                       style={{

@@ -5,7 +5,7 @@ function normalizarTelefonoContacto(valor, etiqueta = 'El teléfono') {
   if (valor === undefined || valor === null) return null;
   const texto = typeof valor === 'string' ? valor.trim() : null;
   if (texto === null || [...texto].length > MAX_TELEFONO_CONTACTO) {
-    const error = new Error(`${etiqueta} debe ser texto de hasta ${MAX_TELEFONO_CONTACTO} caracteres. Puedes separar varios números con punto y coma.`);
+    const error = new Error(`${etiqueta} debe ser texto de hasta ${MAX_TELEFONO_CONTACTO} caracteres. Puede separar varios números con punto y coma.`);
     error.code = 'TELEFONO_CONTACTO_INVALIDO';
     throw error;
   }

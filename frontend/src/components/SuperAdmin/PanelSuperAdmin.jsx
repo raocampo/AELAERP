@@ -160,7 +160,7 @@ function ModalEditar({ tenant, onGuardar, onCerrar }) {
             {!form.esTrial && (
               <small className="sa-hint-block">
                 Con un plan pago (no trial) el estado se calcula solo a partir de la fecha de
-                vencimiento. Para suspender o reactivar usa el botón "⏸ Suspender" / "▶ Activar"
+                vencimiento. Para suspender o reactivar use el botón "⏸ Suspender" / "▶ Activar"
                 de la lista, no este selector.
               </small>
             )}
@@ -187,7 +187,7 @@ function ModalEditar({ tenant, onGuardar, onCerrar }) {
             </label>
             <small className="sa-hint-block">
               Desmarcado: el cliente ve los módulos del plan {PLAN_LABELS[form.plan]} (comportamiento
-              normal). Marcado: elige exactamente qué módulos ve este cliente, sin importar el plan
+              normal). Marcado: elija exactamente qué módulos ve este cliente, sin importar el plan
               — para vender combos como "solo Contabilidad" o "solo Tributario + Buzón SRI".
             </small>
 
@@ -336,7 +336,7 @@ function ModalCrearTenant({ api, onCrear, onCerrar }) {
         setMensajeSri(`✓ Encontrada (${s.fuente === 'local' ? 'catastro local' : 'SRI en línea'}): ${s.razonSocial}`);
         return;
       }
-      setMensajeSri('No se encontró en el catastro ni en el SRI — completa los datos a mano.');
+      setMensajeSri('No se encontró en el catastro ni en el SRI — complete los datos a mano.');
     } catch (err) {
       setMensajeSri(err.message || 'No se pudo consultar el SRI.');
     } finally {
@@ -391,7 +391,7 @@ function ModalCrearTenant({ api, onCrear, onCerrar }) {
             </label>
             <small className="sa-hint-block">
               Desmarcado: el cliente ve los módulos del plan elegido arriba (comportamiento normal).
-              Marcado: elige exactamente qué módulos ve este cliente desde el inicio.
+              Marcado: elija exactamente qué módulos ve este cliente desde el inicio.
             </small>
 
             {modulosPersonalizados && (
@@ -1226,7 +1226,7 @@ export default function PanelSuperAdmin() {
             </div>
             <div className="sa-modal-body">
               <p style={{ marginBottom: 8, fontSize: 13, color: 'var(--text-secondary)' }}>
-                Guarda esta key en un lugar seguro. No se mostrará de nuevo con el valor completo.
+                Guarde esta key en un lugar seguro. No se mostrará de nuevo con el valor completo.
                 El cliente debe enviarla en el header <code>X-API-Key</code> de cada request.
               </p>
               <div className="sa-apikey-display">

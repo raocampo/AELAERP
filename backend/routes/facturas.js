@@ -712,7 +712,7 @@ router.post('/configuracion/certificado', permitirConfigurarSri, uploadCert.sing
     // Validar el cert ANTES de guardar — si la clave es incorrecta, rechazar con 400
     const certInfoPreview = getCertInfo({ certificadoP12Data: certB64, claveCertificado: req.body.clave || '' });
     if (certInfoPreview.estado === 'CLAVE_INCORRECTA') {
-      return res.status(400).json({ ok: false, error: 'La contraseña del certificado es incorrecta. Verifica la clave del .p12.' });
+      return res.status(400).json({ ok: false, error: 'La contraseña del certificado es incorrecta. Verifique la clave del .p12.' });
     }
     if (certInfoPreview.estado === 'ERROR_PARSEO') {
       return res.status(400).json({ ok: false, error: `El archivo .p12 no se pudo leer: ${certInfoPreview.error || 'formato inválido'}` });
@@ -737,7 +737,7 @@ router.post('/configuracion/certificado', permitirConfigurarSri, uploadCert.sing
       const empresa   = normalize(config.razonSocial);
       const mismatch  = certWords.length > 0 && !certWords.some(w => empresa.includes(w));
       if (mismatch) {
-        advertencia = `El CN del certificado "${certInfo.cn}" no coincide con la empresa "${config.razonSocial}". Verifica que subiste el .p12 correcto.`;
+        advertencia = `El CN del certificado "${certInfo.cn}" no coincide con la empresa "${config.razonSocial}". Verifique que subió el .p12 correcto.`;
       }
     }
 
@@ -1127,7 +1127,7 @@ async function emitirFacturaVenta({ empresaId, usuario, tenantSlug = null, req =
     if (err.code === 'IVA_FACTURA_INVALIDO' || err.code === 'TELEFONO_CONTACTO_INVALIDO') {
       err.status = 400;
     } else if (err.code === 'P2000') {
-      throw errorFactura('Uno de los datos de la factura supera el tamaño permitido. Revisa los datos del comprador.');
+      throw errorFactura('Uno de los datos de la factura supera el tamaño permitido. Revise los datos del comprador.');
     } else if (/Stock insuficiente|Producto no encontrado/.test(err.message || '')) {
       err.status = 400;
     }
@@ -1242,7 +1242,7 @@ async function emitirFacturaVentaInterno({ empresaId, usuario, tenantSlug, req, 
         throw errorFactura('La placa del vehículo es obligatoria para empresas del sector transporte comercial (Res. SRI NAC-DGERCGC26-00000024).');
       }
       if (!/^[A-Z0-9]{5,8}$/.test(placaVehiculoNormalizada)) {
-        throw errorFactura('Formato de placa inválido. Usa solo letras y números, sin espacios (ej. PCM4567).');
+        throw errorFactura('Formato de placa inválido. Use solo letras y números, sin espacios (ej. PCM4567).');
       }
     }
 
@@ -2717,7 +2717,7 @@ async function importarFilas(db, req, filas, etiquetaAuditoria) {
 router.get('/importar/xml-instrucciones', (_req, res) => {
   res.json({
     ok: true,
-    texto: 'Sube los XML autorizados de tus facturas de venta (descargados de srienlinea.sri.gob.ec, '
+    texto: 'Suba los XML autorizados de sus facturas de venta (descargados de srienlinea.sri.gob.ec, '
       + 'sueltos o en un .zip), o pega sus claves de acceso. Sirven también las facturas de hoy.',
   });
 });

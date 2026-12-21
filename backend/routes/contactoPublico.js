@@ -43,11 +43,11 @@ function limiteContacto(req, res, next) {
     porIp.set(ip, { n: 1, hasta: ahora + VENTANA_IP_MS });
     if (porIp.size > 5000) for (const [k, v] of porIp) if (ahora > v.hasta) porIp.delete(k);
   } else if (++c.n > MAX_POR_IP) {
-    return res.status(429).json({ ok: false, error: 'Ya recibimos varias solicitudes desde tu conexión. Intenta de nuevo en unos minutos o escríbenos por WhatsApp.' });
+    return res.status(429).json({ ok: false, error: 'Ya recibimos varias solicitudes desde su conexión. Intente de nuevo en unos minutos o escríbanos por WhatsApp.' });
   }
   if (ahora > global.hasta) global = { n: 0, hasta: ahora + VENTANA_GLOBAL_MS };
   if (++global.n > MAX_GLOBAL) {
-    return res.status(429).json({ ok: false, error: 'En este momento no podemos recibir más solicitudes. Escríbenos por WhatsApp.' });
+    return res.status(429).json({ ok: false, error: 'En este momento no podemos recibir más solicitudes. Escríbanos por WhatsApp.' });
   }
   return next();
 }
@@ -70,8 +70,8 @@ function validarSolicitud(body = {}) {
     plan: linea(body.plan, LIMITES.plan),
     mensaje: parrafo(body.mensaje, LIMITES.mensaje),
   };
-  if (datos.nombre.length < 2) return { error: 'Escribe tu nombre.' };
-  if (!EMAIL_RE.test(datos.email)) return { error: 'Escribe un correo electrónico válido.' };
+  if (datos.nombre.length < 2) return { error: 'Escriba su nombre.' };
+  if (!EMAIL_RE.test(datos.email)) return { error: 'Escriba un correo electrónico válido.' };
   if (datos.telefono && !/^[0-9+()\-\s.]{6,40}$/.test(datos.telefono)) return { error: 'El teléfono solo puede tener números, espacios y los signos + ( ) -.' };
   return { datos };
 }
@@ -84,12 +84,12 @@ const HERRAMIENTAS = `${WEB}/herramientas.html`;
 
 // Planes de la página web (valores del formulario) y qué resaltar en la demo.
 const PLANES = {
-  'Lite (gratis)': 'emitir tus facturas electrónicas y usar el punto de venta básico sin costo',
-  'Esencial ($35/mes)': 'facturar, preparar tus declaraciones y el ATS',
-  'Negocio ($55/mes)': 'facturar, vender desde el punto de venta y llevar tu inventario',
+  'Lite (gratis)': 'emitir sus facturas electrónicas y usar el punto de venta básico sin costo',
+  'Esencial ($35/mes)': 'facturar, preparar sus declaraciones y el ATS',
+  'Negocio ($55/mes)': 'facturar, vender desde el punto de venta y llevar su inventario',
   'Completo ($85/mes)': 'facturar, llevar la contabilidad completa y la nómina',
-  'Contador Directo ($35/año)': 'atender a los clientes de tu despacho contable desde una sola cuenta',
-  'No sé todavía, quiero asesoría': 'elegir el plan que mejor se ajusta a tu negocio',
+  'Contador Directo ($35/año)': 'atender a los clientes de su despacho contable desde una sola cuenta',
+  'No sé todavía, quiero asesoría': 'elegir el plan que mejor se ajusta a su negocio',
 };
 // Plan para mencionar por nombre (solo si es uno de la lista y no es "No sé").
 const planConocido = (plan) => (PLANES[plan] && !plan.startsWith('No sé') ? plan : '');
@@ -104,18 +104,18 @@ function primerNombre(nombre) {
 function armarRespuestaSugerida(d) {
   const nombre = primerNombre(d.nombre);
   const plan = planConocido(d.plan);
-  const enfoque = PLANES[d.plan] || 'facturar electrónicamente y organizar tu negocio';
-  const asunto = 'Tu demostración de AELA ERP';
+  const enfoque = PLANES[d.plan] || 'facturar electrónicamente y organizar su negocio';
+  const asunto = 'Su demostración de AELA ERP';
   const texto = [
     `Hola${nombre ? ` ${nombre}` : ''},`,
     '',
-    `Gracias por tu interés en AELA ERP${plan ? ` y en el Plan ${plan}` : ''}.`,
+    `Gracias por su interés en AELA ERP${plan ? ` y en el Plan ${plan}` : ''}.`,
     '',
-    `Te propongo una demostración de 30 minutos por videollamada para mostrarte cómo ${enfoque}, con ejemplos de tu propio negocio.`,
+    `Le propongo una demostración de 30 minutos por videollamada para mostrarle cómo ${enfoque}, con ejemplos de su propio negocio.`,
     '',
-    '¿Qué día y hora te quedan mejor esta semana? También podemos coordinar por WhatsApp.',
+    '¿Qué día y hora le quedan mejor esta semana? También podemos coordinar por WhatsApp.',
     '',
-    `Mientras tanto, puedes crear tu cuenta gratis y probar la facturación electrónica: ${REGISTRO}`,
+    `Mientras tanto, puede crear su cuenta gratis y probar la facturación electrónica: ${REGISTRO}`,
     '',
     'Saludos,',
     'Equipo AELA ERP',
@@ -131,31 +131,31 @@ function armarAcuse(d) {
   const nombre = primerNombre(d.nombre);
   const plan = planConocido(d.plan);
   const saludo = `Hola${nombre ? ` ${nombre}` : ''},`;
-  const recibido = `Recibimos tu solicitud de demostración de AELA ERP${plan ? ` para el Plan ${plan}` : ''}.`;
+  const recibido = `Recibimos su solicitud de demostración de AELA ERP${plan ? ` para el Plan ${plan}` : ''}.`;
   const texto = [
     saludo,
     '',
     recibido,
-    'Un asesor te contactará en máximo 1 día hábil, por WhatsApp o por este correo, para coordinar la demostración.',
+    'Un asesor le contactará en máximo 1 día hábil, por WhatsApp o por este correo, para coordinar la demostración.',
     '',
-    `Si prefieres adelantar, escríbenos por WhatsApp: ${WHATSAPP} (${WHATSAPP_URL}).`,
-    `Mientras tanto, puedes usar gratis nuestras herramientas del SRI: ${HERRAMIENTAS}`,
+    `Si prefiere adelantar, escríbanos por WhatsApp: ${WHATSAPP} (${WHATSAPP_URL}).`,
+    `Mientras tanto, puede usar gratis nuestras herramientas del SRI: ${HERRAMIENTAS}`,
     '',
     'Saludos,',
     'Equipo AELA ERP',
     '',
-    'Si no hiciste esta solicitud, ignora este correo.',
+    'Si no hizo esta solicitud, ignore este correo.',
   ].join('\n');
   const html = `<div style="font-family:Arial,sans-serif;font-size:15px;color:#1e293b;max-width:560px;line-height:1.5">
 <h2 style="color:#7c3aed;margin:0 0 16px">AELA ERP</h2>
 <p>${escapar(saludo)}</p>
-<p>${escapar(recibido)}<br>Un asesor te contactará en <strong>máximo 1 día hábil</strong>, por WhatsApp o por este correo, para coordinar la demostración.</p>
+<p>${escapar(recibido)}<br>Un asesor le contactará en <strong>máximo 1 día hábil</strong>, por WhatsApp o por este correo, para coordinar la demostración.</p>
 <p style="margin:24px 0"><a href="${WHATSAPP_URL}" style="background:#16a34a;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;font-weight:bold">Escribir por WhatsApp</a></p>
-<p>Mientras tanto, puedes usar gratis nuestras <a href="${HERRAMIENTAS}" style="color:#7c3aed">herramientas del SRI</a> (consulta de RUC, clave de acceso y más).</p>
+<p>Mientras tanto, puede usar gratis nuestras <a href="${HERRAMIENTAS}" style="color:#7c3aed">herramientas del SRI</a> (consulta de RUC, clave de acceso y más).</p>
 <p>Saludos,<br><strong>Equipo AELA ERP</strong><br>WhatsApp: ${WHATSAPP}</p>
-<p style="margin-top:28px;font-size:12px;color:#94a3b8">Si no hiciste esta solicitud, ignora este correo.</p>
+<p style="margin-top:28px;font-size:12px;color:#94a3b8">Si no hizo esta solicitud, ignore este correo.</p>
 </div>`;
-  return { asunto: 'Recibimos tu solicitud de demostración — AELA ERP', texto, html };
+  return { asunto: 'Recibimos su solicitud de demostración — AELA ERP', texto, html };
 }
 
 // ¿Se puede enviar el acuse a este correo? (uno cada 24 h)
@@ -184,9 +184,9 @@ function armarCorreo(d) {
     ...filas.map(([k, v]) => `${k}: ${v}`),
     ...(d.mensaje ? ['', 'Mensaje:', d.mensaje] : []),
     '',
-    'Responde este correo para contestarle directamente al interesado.',
+    'Responda este correo para contestarle directamente al interesado.',
     '',
-    '--- Respuesta sugerida (cópiala y ajústala) ---',
+    '--- Respuesta sugerida (cópiela y ajústela) ---',
     '',
     sugerida.texto,
   ].join('\n');
@@ -199,7 +199,7 @@ ${d.mensaje ? `<p style="margin:16px 0 4px;color:#64748b">Mensaje:</p><p style="
 <p style="white-space:pre-wrap;margin:0 0 16px">${escapar(sugerida.texto)}</p>
 <a href="${escapar(sugerida.mailto)}" style="background:#7c3aed;color:#fff;padding:9px 16px;border-radius:6px;text-decoration:none;font-weight:bold">Responder con esta plantilla</a>
 </div>
-<p style="margin-top:20px;font-size:12px;color:#94a3b8">Enviado desde el formulario de la página web. Responde este correo para contestarle directamente.</p>
+<p style="margin-top:20px;font-size:12px;color:#94a3b8">Enviado desde el formulario de la página web. Responda este correo para contestarle directamente.</p>
 </div>`;
   return {
     asunto: `Solicitud de demo: ${d.nombre}${d.empresa ? ` (${d.empresa})` : ''}`.slice(0, 200),
@@ -211,7 +211,7 @@ ${d.mensaje ? `<p style="margin:16px 0 4px;color:#64748b">Mensaje:</p><p style="
 router.post('/', limiteContacto, async (req, res) => {
   // Campo trampa: las personas no lo ven; los robots suelen llenarlo.
   if (linea(req.body?.sitio_web, 200)) {
-    return res.json({ ok: true, mensaje: 'Recibimos tu solicitud. Te contactaremos pronto.' });
+    return res.json({ ok: true, mensaje: 'Recibimos su solicitud. Le contactaremos pronto.' });
   }
   const { error, datos } = validarSolicitud(req.body);
   if (error) return res.status(400).json({ ok: false, error });
@@ -228,7 +228,7 @@ router.post('/', limiteContacto, async (req, res) => {
     });
   } catch (err) {
     console.error('[contacto] No se pudo enviar la solicitud:', err.message);
-    return res.status(502).json({ ok: false, error: 'No pudimos enviar tu solicitud en este momento. Escríbenos por WhatsApp.' });
+    return res.status(502).json({ ok: false, error: 'No pudimos enviar su solicitud en este momento. Escríbanos por WhatsApp.' });
   }
   // Acuse al visitante. Si falla, la solicitud ya llegó a ventas: solo se registra.
   if (puedeAcusar(datos.email)) {
@@ -246,7 +246,7 @@ router.post('/', limiteContacto, async (req, res) => {
       console.error('[contacto] No se pudo enviar el acuse de recibo:', err.message);
     }
   }
-  return res.json({ ok: true, mensaje: 'Recibimos tu solicitud. Te contactaremos pronto.' });
+  return res.json({ ok: true, mensaje: 'Recibimos su solicitud. Le contactaremos pronto.' });
 });
 
 // Para las pruebas.

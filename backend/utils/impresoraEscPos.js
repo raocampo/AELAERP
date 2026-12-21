@@ -363,7 +363,7 @@ async function abrirCajon(ip, puerto = 9100, destino = null) {
  * Prueba de conexión (envía init + feed, no imprime texto).
  */
 async function probarConexion(ip, puerto = 9100, destino = null) {
-  if (!ip) throw new Error('Ingresa la IP de la impresora');
+  if (!ip) throw new Error('Ingrese la IP de la impresora');
   const buf = Buffer.concat([CMD.INIT, CMD.FEED_1]);
   await enviarTCP(ip, puerto, buf, 5000, destino);
 }

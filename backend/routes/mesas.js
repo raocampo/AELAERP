@@ -216,7 +216,7 @@ router.delete('/:id', autorizarPermiso('mesas.administrar'), async (req, res) =>
     if (tieneHistorial > 0) {
       return res.status(400).json({
         success: false,
-        mensaje: 'Esta mesa ya tiene comandas registradas — desactívala en vez de eliminarla',
+        mensaje: 'Esta mesa ya tiene comandas registradas — desactívela en vez de eliminarla',
       });
     }
 
@@ -411,7 +411,7 @@ router.post('/comandas/:id/enviar-cocina', autorizarPermiso(P_TOMAR), async (req
         impreso = true;
       } else {
         motivo = 'NO_CONFIGURADA';
-        mensajeImpresion = 'Pedido guardado. No tienes una impresora de cocina configurada — avisa a cocina de otra forma.';
+        mensajeImpresion = 'Pedido guardado. No tiene una impresora de cocina configurada — avisa a cocina de otra forma.';
       }
     } catch (errImpresion) {
       motivo = 'ERROR_IMPRESION';
@@ -738,7 +738,7 @@ router.get('/reportes/punto-equilibrio', autorizarPermiso(P_REPORTES), async (re
       return res.json({
         success: true,
         configurado: false,
-        mensaje: 'Configura tus costos fijos mensuales (arriendo, sueldos administrativos, servicios) para calcular el punto de equilibrio.',
+        mensaje: 'Configure sus costos fijos mensuales (arriendo, sueldos administrativos, servicios) para calcular el punto de equilibrio.',
       });
     }
     if (ventasNetas <= 0) {
@@ -761,7 +761,7 @@ router.get('/reportes/punto-equilibrio', autorizarPermiso(P_REPORTES), async (re
         costosFijosMensuales,
         ratioCostoVariable,
         margenContribucion,
-        mensaje: 'El costo variable iguala o supera el precio de venta en este período — revisa tus precios o costos antes de fiarte del punto de equilibrio.',
+        mensaje: 'El costo variable iguala o supera el precio de venta en este período — revise sus precios o costos antes de fiarte del punto de equilibrio.',
       });
     }
 

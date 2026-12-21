@@ -40,7 +40,7 @@ export default function PagarSuscripcion() {
     setEnviando(true);
     try {
       if (formaSel === 'transferencia') {
-        if (!refTransf.trim()) { alert('Ingresa el número de comprobante de la transferencia'); setEnviando(false); return; }
+        if (!refTransf.trim()) { alert('Ingrese el número de comprobante de la transferencia'); setEnviando(false); return; }
         const r = await api.post('/suscripcion-pago/transferencia', { plan: planSel, periodo: periodoSel, referencia: refTransf, monto: precioActual });
         setResultado({ tipo: 'transferencia', mensaje: r.data.mensaje });
         setPaso('confirmado');
@@ -64,7 +64,7 @@ export default function PagarSuscripcion() {
     <div className="suscr-wrapper">
       <div className="suscr-header">
         <h1>Suscripción y Pagos</h1>
-        <p>Gestiona tu plan y forma de pago</p>
+        <p>Gestione su plan y forma de pago</p>
       </div>
 
       {/* Estado actual */}
@@ -109,7 +109,7 @@ export default function PagarSuscripcion() {
         <>
           {/* Selector de plan */}
           <div className="suscr-section">
-            <h2>1. Elige tu plan</h2>
+            <h2>1. Elija su plan</h2>
             <div className="suscr-planes">
               {['medium', 'pro'].map(p => (
                 <button
@@ -161,7 +161,7 @@ export default function PagarSuscripcion() {
           </button>
 
           {precioActual === 0 && planSel && (
-            <p className="suscr-hint">El plan seleccionado no tiene costo. Contacta a soporte para activarlo.</p>
+            <p className="suscr-hint">El plan seleccionado no tiene costo. Contacte a soporte para activarlo.</p>
           )}
         </>
       ) : (
@@ -205,7 +205,7 @@ export default function PagarSuscripcion() {
                 </div>
               ))}
               <p className="suscr-instr">
-                Realiza la transferencia por <strong>${precioActual} USD</strong> e ingresa el número de comprobante:
+                Realice la transferencia por <strong>${precioActual} USD</strong> e ingrese el número de comprobante:
               </p>
               <input
                 type="text"
@@ -229,7 +229,7 @@ export default function PagarSuscripcion() {
           {formaSel === 'stripe' && (
             <div className="suscr-section">
               <p className="suscr-instr">
-                Próximamente disponible. Por ahora usa transferencia bancaria o PayPhone.
+                Próximamente disponible. Por ahora use transferencia bancaria o PayPhone.
               </p>
             </div>
           )}
@@ -237,7 +237,7 @@ export default function PagarSuscripcion() {
           {formaSel === 'paypal' && (
             <div className="suscr-section">
               <p className="suscr-instr">
-                Próximamente disponible. Por ahora usa transferencia bancaria o PayPhone.
+                Próximamente disponible. Por ahora use transferencia bancaria o PayPhone.
               </p>
             </div>
           )}

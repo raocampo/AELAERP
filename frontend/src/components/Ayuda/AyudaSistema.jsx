@@ -18,13 +18,13 @@ const SECCIONES = [
 
         <h4>Crear una nueva empresa</h4>
         <ol>
-          <li>Ve a <strong>Administración → Empresas</strong> (solo visible para administradores).</li>
-          <li>Haz clic en <strong>+ Nueva Empresa</strong>.</li>
+          <li>Vaya a <strong>Administración → Empresas</strong> (solo visible para administradores).</li>
+          <li>Haga clic en <strong>+ Nueva Empresa</strong>.</li>
           <li>Completa: <em>RUC, Razón Social, Nombre Comercial, Dirección, Plan, Tipo de contribuyente</em> (Persona Natural o Jurídica).</li>
-          <li>Si es Persona Jurídica, completa opcionalmente <strong>Representante Legal</strong> y <strong>Contadora/Contador</strong> (esta última se identifica con <strong>RUC</strong>, no cédula).</li>
-          <li>Marca <strong>Empresa matriz</strong> si es la empresa raíz, o selecciona su <strong>Empresa matriz</strong> si es una filial.</li>
+          <li>Si es Persona Jurídica, complete opcionalmente <strong>Representante Legal</strong> y <strong>Contadora/Contador</strong> (esta última se identifica con <strong>RUC</strong>, no cédula).</li>
+          <li>Marque <strong>Empresa matriz</strong> si es la empresa raíz, o seleccione su <strong>Empresa matriz</strong> si es una filial.</li>
           <li>Activa <strong>Crear configuración SRI</strong> si la empresa necesita facturación electrónica.</li>
-          <li>Guarda. El sistema crea automáticamente la estructura de datos para esa empresa (plan de cuentas base, configuración del sistema).</li>
+          <li>Guarde. El sistema crea automáticamente la estructura de datos para esa empresa (plan de cuentas base, configuración del sistema).</li>
         </ol>
 
         <h4>Planes disponibles</h4>
@@ -43,16 +43,16 @@ const SECCIONES = [
 
         <h4>Cambiar de empresa activa</h4>
         <ol>
-          <li>En el sidebar, bajo <strong>"Modo multiempresa"</strong>, haz clic en el nombre de la empresa activa.</li>
-          <li>Selecciona la empresa a la que quieres cambiar. El sistema recarga con los datos, permisos y plan de cuentas de esa empresa.</li>
-          <li>Todo lo que hagas después (facturas, compras, asientos contables) queda registrado en la empresa activa, no en tu empresa base.</li>
+          <li>En el sidebar, bajo <strong>"Modo multiempresa"</strong>, haga clic en el nombre de la empresa activa.</li>
+          <li>Seleccione la empresa a la que quiere cambiar. El sistema recarga con los datos, permisos y plan de cuentas de esa empresa.</li>
+          <li>Todo lo que haga después (facturas, compras, asientos contables) queda registrado en la empresa activa, no en su empresa base.</li>
         </ol>
 
         <h4>Asignar usuarios a una empresa</h4>
         <ol>
           <li>En <strong>Administración → Empresas</strong>, expande la empresa.</li>
-          <li>Usa el panel <strong>"Usuarios de esta empresa"</strong> para vincular usuarios existentes (del pool de tu empresa base) o crear nuevos.</li>
-          <li>Asigna el rol que tendrá ese usuario específicamente en esa empresa (puede ser distinto a su rol base).</li>
+          <li>Use el panel <strong>"Usuarios de esta empresa"</strong> para vincular usuarios existentes (del pool de su empresa base) o crear nuevos.</li>
+          <li>Asigne el rol que tendrá ese usuario específicamente en esa empresa (puede ser distinto a su rol base).</li>
         </ol>
 
         <div className="ayuda-nota">
@@ -111,7 +111,7 @@ const SECCIONES = [
 
         <h4>¿Cómo funciona?</h4>
         <ul>
-          <li>A los <strong>25 minutos</strong> de inactividad aparece una advertencia: <em>"Tu sesión se cerrará en 5 minutos por inactividad."</em></li>
+          <li>A los <strong>25 minutos</strong> de inactividad aparece una advertencia: <em>"Su sesión se cerrará en 5 minutos por inactividad."</em></li>
           <li>Cualquier movimiento del mouse, clic, tecla o scroll reinicia el contador.</li>
           <li>Al cerrarse, el sistema muestra el mensaje <strong>"Sesión cerrada por inactividad"</strong> y redirige al login.</li>
         </ul>
@@ -139,8 +139,8 @@ const SECCIONES = [
         <h4>Solución manual (si el error persiste)</h4>
         <ol>
           <li>Presiona <strong>Ctrl + Shift + R</strong> (Windows/Linux) o <strong>Cmd + Shift + R</strong> (Mac) para forzar recarga sin caché.</li>
-          <li>O abre las herramientas del desarrollador → Aplicación → Almacenamiento → Limpiar datos del sitio.</li>
-          <li>Vuelve a iniciar sesión.</li>
+          <li>O abra las herramientas del desarrollador → Aplicación → Almacenamiento → Limpiar datos del sitio.</li>
+          <li>Vuelva a iniciar sesión.</li>
         </ol>
       </div>
     ),
@@ -151,7 +151,7 @@ const SECCIONES = [
     titulo: 'Configuración SRI y facturación electrónica',
     contenido: (
       <div className="ayuda-contenido">
-        <p>Para emitir comprobantes electrónicos válidos ante el SRI de Ecuador, configura la empresa en <strong>Configuración → SRI</strong>.</p>
+        <p>Para emitir comprobantes electrónicos válidos ante el SRI de Ecuador, configure la empresa en <strong>Configuración → SRI</strong>.</p>
 
         <h4>Datos necesarios</h4>
         <ul>
@@ -164,7 +164,7 @@ const SECCIONES = [
 
         <h4>Proceso de autorización</h4>
         <ol>
-          <li>El sistema genera el XML del comprobante firmado con tu certificado.</li>
+          <li>El sistema genera el XML del comprobante firmado con su certificado.</li>
           <li>Envía al web service del SRI (pruebas o producción).</li>
           <li>Recibe el número de autorización y lo guarda en el comprobante.</li>
           <li>Genera el RIDE (PDF) para entregar al cliente.</li>
@@ -184,13 +184,13 @@ const SECCIONES = [
       <div className="ayuda-contenido">
         <h4>Pasos para emitir una factura</h4>
         <ol>
-          <li>Ve a <strong>Ventas → Facturas → + Nueva Factura</strong>.</li>
-          <li>Busca el cliente por nombre, RUC o cédula. Si no existe, créalo en el momento.</li>
-          <li>Agrega los productos/servicios: escribe el código o descripción y selecciona del listado.</li>
-          <li>Ajusta cantidades, precios y descuentos si aplica.</li>
-          <li>Selecciona la forma de pago (efectivo, tarjeta, transferencia, etc.).</li>
-          <li>Haz clic en <strong>Firmar y enviar</strong>. El sistema envía al SRI y obtiene la autorización.</li>
-          <li>El RIDE (PDF) se genera automáticamente. Puedes enviarlo por email o imprimirlo.</li>
+          <li>Vaya a <strong>Ventas → Facturas → + Nueva Factura</strong>.</li>
+          <li>Busque el cliente por nombre, RUC o cédula. Si no existe, créelo en el momento.</li>
+          <li>Agregue los productos/servicios: escriba el código o descripción y seleccione del listado.</li>
+          <li>Ajuste cantidades, precios y descuentos si aplica.</li>
+          <li>Seleccione la forma de pago (efectivo, tarjeta, transferencia, etc.).</li>
+          <li>Haga clic en <strong>Firmar y enviar</strong>. El sistema envía al SRI y obtiene la autorización.</li>
+          <li>El RIDE (PDF) se genera automáticamente. Puede enviarlo por email o imprimirlo.</li>
         </ol>
         <h4>Estados de la factura</h4>
         <table className="ayuda-tabla">
@@ -199,7 +199,7 @@ const SECCIONES = [
             <tr><td>🟡 Pendiente</td><td>Guardada sin enviar al SRI</td></tr>
             <tr><td>🔵 Enviada</td><td>Enviada al SRI, esperando autorización</td></tr>
             <tr><td>🟢 Autorizada</td><td>Autorizada por el SRI — tiene validez legal</td></tr>
-            <tr><td>🔴 Rechazada</td><td>El SRI rechazó el comprobante — revisa los datos</td></tr>
+            <tr><td>🔴 Rechazada</td><td>El SRI rechazó el comprobante — revise los datos</td></tr>
             <tr><td>⚫ Anulada con NC</td><td>Venta anulada con nota de crédito: la factura sigue vigente en el SRI y se declara junto con la NC</td></tr>
             <tr><td>⚠️ Anular en el SRI</td><td>Venta anulada en AELA; falta anularla en el portal del SRI y confirmarlo</td></tr>
             <tr><td>⚫ Anulada en el SRI</td><td>Anulada en el portal del SRI y confirmada en AELA</td></tr>
@@ -216,7 +216,7 @@ const SECCIONES = [
           <tbody>
             <tr>
               <td><strong>Anulación en línea</strong> (la factura deja de existir como venta)</td>
-              <td>En el portal <strong>srienlinea.sri.gob.ec</strong>, con tu clave del SRI. En AELA eliges "Anularla en el portal del SRI" al anular y, después de hacerlo allí, pulsas <strong>"Confirmar anulación en el SRI"</strong> en el detalle de la factura.</td>
+              <td>En el portal <strong>srienlinea.sri.gob.ec</strong>, con su clave del SRI. En AELA elige "Anularla en el portal del SRI" al anular y, después de hacerlo allí, pulsa <strong>"Confirmar anulación en el SRI"</strong> en el detalle de la factura.</td>
               <td>Hasta el día 7 del mes siguiente a la emisión (el siguiente día hábil si cae en fin de semana o feriado). Las facturas <strong>no</strong> requieren aceptación del cliente (sí las notas de crédito, notas de débito y retenciones).</td>
             </tr>
             <tr>
@@ -253,16 +253,16 @@ const SECCIONES = [
 
         <h4>Activar el módulo</h4>
         <ol>
-          <li>Ve a <strong>Configuración del Sistema → Impresión y kiosko</strong>.</li>
-          <li>Activa <strong>"Habilitar Sucursales y Puntos de Venta (multi-caja)"</strong>. Si tu negocio tiene una sola caja, déjalo desactivado — no cambia nada en tu flujo actual.</li>
+          <li>Vaya a <strong>Configuración del Sistema → Ventas y caja</strong>.</li>
+          <li>Active <strong>"Habilitar Sucursales y Puntos de Venta (multi-caja)"</strong>. Si su negocio tiene una sola caja, déjelo desactivado — no cambia nada en su flujo actual.</li>
         </ol>
 
         <h4>Crear sucursales, puntos de emisión y cajas</h4>
         <ol>
-          <li>Ve a <strong>Configuración → Sucursales y Puntos de Venta</strong> (aparece en el menú solo si activaste el módulo).</li>
-          <li>Crea una sucursal nueva con su nombre y código de establecimiento (ej. 002).</li>
-          <li>Dentro de cada sucursal, agrega uno o más puntos de emisión.</li>
-          <li>Dentro de cada punto de emisión, agrega tantas cajas como necesites (ej. "Caja 1", "Caja 2").</li>
+          <li>Vaya a <strong>Configuración → Sucursales y Puntos de Venta</strong> (aparece en el menú solo si activó el módulo).</li>
+          <li>Cree una sucursal nueva con su nombre y código de establecimiento (ej. 002).</li>
+          <li>Dentro de cada sucursal, agregue uno o más puntos de emisión.</li>
+          <li>Dentro de cada punto de emisión, agregue tantas cajas como necesite (ej. "Caja 1", "Caja 2").</li>
         </ol>
 
         <p>Con más de una caja activa, aparece un selector <strong>"Caja:"</strong> en POS, Facturación, Guías de Remisión y Caja Diaria para elegir con cuál se está trabajando. Cada computador recuerda su caja.</p>
@@ -293,8 +293,30 @@ const SECCIONES = [
           💡 La primera vez que uses el sistema, ya tienes automáticamente una sucursal "Matriz" con una "Caja General" — no hace falta crear nada manualmente si no necesitas más de una.
         </div>
         <div className="ayuda-nota ayuda-nota-warning">
-          ⚠️ El código de establecimiento de una sucursal no se puede editar después de creada (afectaría la numeración SRI de documentos ya emitidos). Si te equivocaste al crearla y todavía no tiene documentos, elimínala y créala de nuevo con el código correcto.
+          ⚠️ El código de establecimiento de una sucursal no se puede editar después de creada (afectaría la numeración SRI de documentos ya emitidos). Si se equivocó al crearla y todavía no tiene documentos, elimínela y créela de nuevo con el código correcto.
         </div>
+      </div>
+    ),
+  },
+  {
+    id: 'configuracion-pestanas',
+    icono: '⚙️',
+    titulo: 'Configuración del Sistema — pestañas y Utilitarios',
+    contenido: (
+      <div className="ayuda-contenido">
+        <p>La Configuración del Sistema está ordenada en pestañas. Haga clic en la que necesite y solo se mostrará esa información:</p>
+        <table className="ayuda-tabla">
+          <thead><tr><th>Pestaña</th><th>Qué contiene</th></tr></thead>
+          <tbody>
+            <tr><td><strong>General</strong></td><td>Plan contratado, modo de trabajo, correo de envío y resumen de la configuración.</td></tr>
+            <tr><td><strong>Ventas y caja</strong></td><td>Caja diaria, punto de venta (POS) y sucursales.</td></tr>
+            <tr><td><strong>Módulos</strong></td><td>Importación, Mesas y Comandas, Equipos y Servicio Técnico, módulos avanzados, Agente Vendedor y Talento Humano.</td></tr>
+            <tr><td><strong>Inventario</strong></td><td>Control de inventario, ventas con stock negativo y prefijos de códigos.</td></tr>
+            <tr><td><strong>Impresión</strong></td><td>Impresora térmica (red o USB), impresora de cocina y kiosko.</td></tr>
+            <tr><td><strong>Utilitarios</strong></td><td>Descargas para el buen funcionamiento del sistema: el <strong>agente de impresión</strong> (.exe para Windows) y la <strong>app AELA para Android</strong> (APK).</td></tr>
+          </tbody>
+        </table>
+        <p>Puede enlazar directamente una pestaña: por ejemplo <code>/configuracion-sistema?seccion=utilitarios</code>.</p>
       </div>
     ),
   },
@@ -304,12 +326,12 @@ const SECCIONES = [
     titulo: 'Impresora térmica — Red o USB',
     contenido: (
       <div className="ayuda-contenido">
-        <p>El recibo principal del POS (PDF) ya se imprime con cualquier impresora instalada en tu computador, sin configuración adicional. Esta sección es para una <strong>impresora térmica dedicada</strong> (tipo caja registradora) — etiquetas de productos con código de barras, ticket rápido sin diálogo de impresión, y el cajón de dinero.</p>
+        <p>El recibo principal del POS (PDF) ya se imprime con cualquier impresora instalada en su computador, sin configuración adicional. Esta sección es para una <strong>impresora térmica dedicada</strong> (tipo caja registradora) — etiquetas de productos con código de barras, ticket rápido sin diálogo de impresión, y el cajón de dinero.</p>
 
         <h4>Configurar</h4>
         <ol>
-          <li>Ve a <strong>Configuración del Sistema → Impresión y kiosko</strong>.</li>
-          <li>En "Impresora térmica", elige el modo de conexión:</li>
+          <li>Vaya a <strong>Configuración del Sistema → Impresión</strong>.</li>
+          <li>En "Impresora térmica", elija el modo de conexión:</li>
         </ol>
         <table className="ayuda-tabla">
           <thead><tr><th>Modo</th><th>Cuándo usarlo</th></tr></thead>
@@ -319,8 +341,8 @@ const SECCIONES = [
           </tbody>
         </table>
         <ol start="3">
-          <li>En modo Red: ingresa la IP y el puerto (9100 por defecto).</li>
-          <li>En modo USB: haz clic en <strong>"Conectar impresora USB"</strong> — el navegador te pedirá elegir el dispositivo una sola vez, después lo recuerda solo.</li>
+          <li>En modo Red: ingrese la IP y el puerto (9100 por defecto).</li>
+          <li>En modo USB: haga clic en <strong>"Conectar impresora USB"</strong> — el navegador le pedirá elegir el dispositivo una sola vez, después lo recuerda solo.</li>
           <li>Usa <strong>"Probar impresión"</strong> para confirmar que funciona antes de usarla en una venta real.</li>
         </ol>
 
@@ -334,9 +356,10 @@ const SECCIONES = [
         <h4>Impresora de red desde cualquier equipo: Agente de impresión</h4>
         <p>AELA funciona en internet y no puede llegar directamente a una impresora con IP del local (por ejemplo 192.168.1.100). Para eso está el <strong>Agente de impresión</strong>: un programa pequeño que se instala en <strong>un</strong> computador del local que quede encendido. Desde ese momento cualquier computador, tablet o celular —en la web o en la app— imprime en la impresora de red.</p>
         <ol>
-          <li>En <strong>Config Sistema → Impresión y kiosko</strong>, en «Impresora térmica» elige <strong>Red (IP fija)</strong> y escribe la IP de la impresora (o activa la impresora de cocina): aparece el recuadro <strong>Agente de impresión</strong>. Ahí descarga <strong>aela-agente-impresion.exe</strong> y guárdalo en una carpeta fija. No hay que instalar Node.js ni nada más.</li>
-          <li>Pulsa <strong>"Generar clave del agente"</strong> y copia la clave.</li>
-          <li>Abre el programa con doble clic, pega la clave y responde «S» para que arranque solo con Windows. Deja la ventana abierta (minimizada).</li>
+          <li>En <strong>Config Sistema → Impresión</strong>, en «Impresora térmica» elija <strong>Red (IP fija)</strong> y escriba la IP de la impresora (o active la impresora de cocina).</li>
+          <li>En <strong>Config Sistema → Utilitarios</strong>, en <strong>Agente de impresión</strong>, descargue <strong>aela-agente-impresion.exe</strong> y guárdelo en una carpeta fija. No hay que instalar Node.js ni nada más.</li>
+          <li>Pulse <strong>"Generar clave del agente"</strong> y copie la clave.</li>
+          <li>Abra el programa con doble clic, pegue la clave y responda «S» para que arranque solo con Windows. Deje la ventana abierta (minimizada).</li>
           <li>Si Windows muestra «Windows protegió su PC»: <em>Más información → Ejecutar de todas formas</em> (el programa aún no tiene firma digital).</li>
           <li>En Mac o Linux se usa <code>aela-agente-impresion.cjs</code> con Node.js y el comando que aparece junto a la clave.</li>
         </ol>
@@ -364,14 +387,14 @@ const SECCIONES = [
     titulo: 'Trabajar sin internet (POS, Compras y Caja Diaria)',
     contenido: (
       <div className="ayuda-contenido">
-        <p>Si se corta el internet del negocio, puedes seguir vendiendo desde el <strong>POS</strong> (Facturas y Notas de Venta) sin interrupción.</p>
+        <p>Si se corta el internet del negocio, puede seguir vendiendo desde el <strong>POS</strong> (Facturas y Notas de Venta) sin interrupción.</p>
 
         <h4>Qué pasa exactamente</h4>
         <ol>
           <li>Facturas normalmente, sin hacer nada especial.</li>
-          <li>Si no hay conexión en ese momento, la venta se guarda en tu propio computador/tablet con la fecha y hora reales — no se pierde.</li>
-          <li>En vez del comprobante final, ves un aviso: <em>"Venta guardada en este dispositivo — se enviará al SRI cuando vuelva la conexión"</em>. Todavía no tiene número de factura, así que no se puede imprimir el ticket fiscal en ese momento.</li>
-          <li>Puedes seguir vendiendo normalmente — cada venta offline se va acumulando.</li>
+          <li>Si no hay conexión en ese momento, la venta se guarda en su propio computador/tablet con la fecha y hora reales — no se pierde.</li>
+          <li>En vez del comprobante final, ve un aviso: <em>"Venta guardada en este dispositivo — se enviará al SRI cuando vuelva la conexión"</em>. Todavía no tiene número de factura, así que no se puede imprimir el ticket fiscal en ese momento.</li>
+          <li>Puede seguir vendiendo normalmente — cada venta offline se va acumulando.</li>
           <li>Abajo de la pantalla aparece un aviso permanente con cuántas ventas están pendientes de sincronizar, y un botón <strong>"Sincronizar ahora"</strong>.</li>
           <li>En cuanto vuelve la señal, todas se envían solas al servidor y recién ahí obtienen su número real y la autorización del SRI.</li>
         </ol>
@@ -409,7 +432,7 @@ const SECCIONES = [
     titulo: 'Compras — Clasificación de gastos para el SRI',
     contenido: (
       <div className="ayuda-contenido">
-        <p>Clasificar tus facturas de compra es importante para la <strong>declaración del IVA</strong> y el cálculo de <strong>gastos deducibles</strong> en la declaración anual del Impuesto a la Renta.</p>
+        <p>Clasificar sus facturas de compra es importante para la <strong>declaración del IVA</strong> y el cálculo de <strong>gastos deducibles</strong> en la declaración anual del Impuesto a la Renta.</p>
 
         <h4>Categorías disponibles</h4>
         <table className="ayuda-tabla">
@@ -431,33 +454,33 @@ const SECCIONES = [
         <ol>
           <li>Al registrar una compra: campo <strong>"Tipo de gasto (deducción SRI)"</strong> en el formulario.</li>
           <li>En el listado de compras: clic en el ícono ✏ en la columna <strong>Tipo Gasto</strong> para clasificar sin abrir el detalle.</li>
-          <li>Usa el botón <strong>⚡ Auto-clasificar</strong> para que el sistema asigne categorías automáticamente basándose en el nombre del proveedor.</li>
+          <li>Use el botón <strong>⚡ Auto-clasificar</strong> para que el sistema asigne categorías automáticamente basándose en el nombre del proveedor.</li>
         </ol>
 
         <h4>Reporte por clasificación</h4>
-        <p>En <strong>Compras</strong>, debajo de los filtros, verás la tabla <strong>"Resumen por clasificación de gasto"</strong> con:</p>
+        <p>En <strong>Compras</strong>, debajo de los filtros, verá la tabla <strong>"Resumen por clasificación de gasto"</strong> con:</p>
         <ul>
           <li><strong>Base 0%</strong>: subtotal de compras sin IVA (tarifa 0%)</li>
           <li><strong>Base IVA</strong>: subtotal de compras con IVA (tarifa 15%)</li>
           <li><strong>IVA pagado</strong>: total de IVA en las compras visibles</li>
           <li><strong>Total</strong>: importe total incluyendo IVA</li>
         </ul>
-        <p>Haz clic en <strong>📊 Descargar resumen CSV</strong> para exportar este reporte. Filtra primero por fecha o tipo de gasto para obtener el reporte que necesitas para tu declaración.</p>
+        <p>Haga clic en <strong>📊 Descargar resumen CSV</strong> para exportar este reporte. Filtre primero por fecha o tipo de gasto para obtener el reporte que necesita para su declaración.</p>
 
         <div className="ayuda-nota">
-          💡 Para la declaración del IVA (Form 104): usa la columna <strong>Base IVA</strong> como "Compras gravadas" y la columna <strong>IVA pagado</strong> como "IVA en compras".
+          💡 Para la declaración del IVA (Form 104): use la columna <strong>Base IVA</strong> como "Compras gravadas" y la columna <strong>IVA pagado</strong> como "IVA en compras".
         </div>
 
-        <h4>RUC vs. Cédula — cuáles compras cuentan para tus declaraciones</h4>
-        <p>Una compra solo es deducible y genera crédito de IVA si el comprobante fue emitido a nombre del <strong>RUC</strong> de tu empresa. Si un proveedor te facturó a una <strong>cédula personal</strong> en vez de tu RUC, esa compra no es válida para declaraciones — el sistema la excluye automáticamente del F104/F101 y la marca con el badge <strong>"⚠️ A cédula"</strong> en el listado y en el detalle.</p>
-        <p>Para compras importadas antes del 12 de julio de 2026, usa el botón <strong>"🪪 Marcar RUC/Cédula"</strong> (junto a "Auto-clasificar") una sola vez — revisa el XML original de cada compra y las clasifica retroactivamente.</p>
+        <h4>RUC vs. Cédula — cuáles compras cuentan para sus declaraciones</h4>
+        <p>Una compra solo es deducible y genera crédito de IVA si el comprobante fue emitido a nombre del <strong>RUC</strong> de su empresa. Si un proveedor le facturó a una <strong>cédula personal</strong> en vez de su RUC, esa compra no es válida para declaraciones — el sistema la excluye automáticamente del F104/F101 y la marca con el badge <strong>"⚠️ A cédula"</strong> en el listado y en el detalle.</p>
+        <p>Para compras importadas antes del 12 de julio de 2026, use el botón <strong>"🪪 Marcar RUC/Cédula"</strong> (junto a "Auto-clasificar") una sola vez — revisa el XML original de cada compra y las clasifica retroactivamente.</p>
 
         <h4>Revisión del contador en lote (aprobar todas las de un proveedor)</h4>
         <ol>
-          <li>Escribe el <strong>RUC o el nombre del proveedor</strong> en el buscador (puedes sumar fechas, tipo de gasto o el filtro <strong>Declaración</strong>).</li>
-          <li>Arriba de la tabla verás cuántas facturas del filtro <strong>✅ cuentan</strong>, <strong>⏳ esperan el check</strong> y <strong>🚫 no cuentan</strong> (anuladas o gasto personal). Clic en cada contador para ver solo esas.</li>
-          <li>Marca la casilla del encabezado para seleccionar la página y luego <strong>"Seleccionar las N facturas del filtro"</strong> para tomarlas todas, aunque estén en varias páginas.</li>
-          <li>Elige la acción: <strong>✅ Aprobar para declaración</strong>, <strong>↩ Quitar aprobación</strong>, <strong>👤 Gasto personal</strong>, <strong>🏢 No es gasto personal</strong> o <strong>Clasificar</strong> por tipo de gasto.</li>
+          <li>Escriba el <strong>RUC o el nombre del proveedor</strong> en el buscador (puede sumar fechas, tipo de gasto o el filtro <strong>Declaración</strong>).</li>
+          <li>Arriba de la tabla verá cuántas facturas del filtro <strong>✅ cuentan</strong>, <strong>⏳ esperan el check</strong> y <strong>🚫 no cuentan</strong> (anuladas o gasto personal). Clic en cada contador para ver solo esas.</li>
+          <li>Marque la casilla del encabezado para seleccionar la página y luego <strong>"Seleccionar las N facturas del filtro"</strong> para tomarlas todas, aunque estén en varias páginas.</li>
+          <li>Elija la acción: <strong>✅ Aprobar para declaración</strong>, <strong>↩ Quitar aprobación</strong>, <strong>👤 Gasto personal</strong>, <strong>🏢 No es gasto personal</strong> o <strong>Clasificar</strong> por tipo de gasto.</li>
         </ol>
         <div className="ayuda-nota">
           💡 El check solo cambia las facturas a cédula (las emitidas al RUC ya cuentan) y nunca toca facturas anuladas. Cada acción en lote queda registrada en la auditoría. La columna <strong>Declaración</strong> muestra el estado de cada factura.
@@ -474,9 +497,9 @@ const SECCIONES = [
         <p>AELA se puede conectar con asistentes de inteligencia artificial compatibles con <strong>MCP</strong> (Model Context Protocol) para hacer preguntas en lenguaje natural: <em>“¿cuánto vendí este mes?”</em>, <em>“¿quién me debe más?”</em>, <em>“¿qué compras esperan el check del contador?”</em>.</p>
         <h4>Cómo conectarlo</h4>
         <ol>
-          <li>Ve a <strong>Configuración → 🤖 Asistente IA</strong> y crea una clave. Cópiala: solo se muestra una vez.</li>
-          <li>Elige tu asistente (Claude Code, Claude Desktop o Cursor/VS Code) y copia la configuración que te da la pantalla.</li>
-          <li>Pregunta. El asistente consulta AELA por ti y te responde con los datos reales.</li>
+          <li>Vaya a <strong>Configuración → 🤖 Asistente IA</strong> y cree una clave. Cópiela: solo se muestra una vez.</li>
+          <li>Elija su asistente (Claude Code, Claude Desktop o Cursor/VS Code) y copie la configuración que le da la pantalla.</li>
+          <li>Pregunte. El asistente consulta AELA por usted y le responde con los datos reales.</li>
         </ol>
         <h4>Qué puede consultar</h4>
         <ul>
@@ -493,11 +516,11 @@ const SECCIONES = [
           <li><strong>Registrar cobros</strong> de facturas (abono o total) en efectivo, transferencia o tarjeta, con su recibo y asiento contable.</li>
           <li><strong>Enviar proformas por correo</strong> con su PDF, al correo del cliente o a otro (también al momento de crearlas).</li>
           <li><strong>Aprobar compras para la declaración</strong> (check del contador) por proveedor o por fechas. Se aprueban exactamente las facturas del resumen que confirmaste.</li>
-          <li><strong>Facturar una proforma</strong>: emite la <strong>factura electrónica real</strong> (se firma y se envía al SRI) con una forma de pago por el total: efectivo, transferencia, tarjeta de crédito o débito (indicando la cuenta bancaria) o a crédito con días de plazo. Antes de confirmar te muestra el ambiente del SRI (pruebas o <strong>producción</strong>), el cliente, los totales, el correo al que irá la factura y avisos de stock o de proforma vencida. Requiere los permisos de emitir facturas y de convertir proformas. No factura a consumidor final por más de $50, ni si falta stock (salvo que tengas permitido el stock negativo), ni si la proforma cambió después de preparar. Una factura autorizada en producción solo se anula con nota de crédito o en el portal del SRI.</li>
+          <li><strong>Facturar una proforma</strong>: emite la <strong>factura electrónica real</strong> (se firma y se envía al SRI) con una forma de pago por el total: efectivo, transferencia, tarjeta de crédito o débito (indicando la cuenta bancaria) o a crédito con días de plazo. Antes de confirmar le muestra el ambiente del SRI (pruebas o <strong>producción</strong>), el cliente, los totales, el correo al que irá la factura y avisos de stock o de proforma vencida. Requiere los permisos de emitir facturas y de convertir proformas. No factura a consumidor final por más de $50, ni si falta stock (salvo que tenga permitido el stock negativo), ni si la proforma cambió después de preparar. Una factura autorizada en producción solo se anula con nota de crédito o en el portal del SRI.</li>
         </ul>
         <ol>
-          <li>El asistente <strong>prepara</strong> la operación y te muestra el resumen (no crea nada todavía).</li>
-          <li>Tú respondes <strong>"sí"</strong> o pides cambios. El código de confirmación vence en 15 minutos.</li>
+          <li>El asistente <strong>prepara</strong> la operación y le muestra el resumen (no crea nada todavía).</li>
+          <li>Usted responde <strong>"sí"</strong> o pide cambios. El código de confirmación vence en 15 minutos.</li>
           <li>Al confirmar se ejecuta <strong>una sola vez</strong>, con las mismas reglas de AELA (saldo, permisos, contabilidad).</li>
         </ol>
         <p>Todo queda en <strong>Acciones del asistente</strong> (en la misma pantalla) y en la auditoría.</p>
@@ -560,12 +583,12 @@ const SECCIONES = [
         <p>El módulo POS permite realizar ventas rápidas desde una interfaz optimizada para caja.</p>
         <h4>Cómo usar el POS</h4>
         <ol>
-          <li>Ve a <strong>POS</strong> desde el menú lateral.</li>
-          <li>Busca productos por código o descripción. Usa el escáner si tienes uno conectado, el botón <strong>📷 Cámara</strong> o tu celular como lector (<strong>📱 Lector celular</strong>).</li>
-          <li>Ajusta cantidades con los botones +/- o editando el campo directamente.</li>
-          <li>Selecciona el tipo de documento: <strong>Factura</strong> o <strong>Nota de Venta</strong>.</li>
-          <li>Si necesitas factura, ingresa el RUC/cédula del cliente. Para consumidor final deja en blanco.</li>
-          <li>Selecciona la forma de pago y haz clic en <strong>Cobrar</strong>.</li>
+          <li>Vaya a <strong>POS</strong> desde el menú lateral.</li>
+          <li>Busque productos por código o descripción. Use el escáner si tiene uno conectado, el botón <strong>📷 Cámara</strong> o su celular como lector (<strong>📱 Lector celular</strong>).</li>
+          <li>Ajuste cantidades con los botones +/- o editando el campo directamente.</li>
+          <li>Seleccione el tipo de documento: <strong>Factura</strong> o <strong>Nota de Venta</strong>.</li>
+          <li>Si necesita factura, ingrese el RUC/cédula del cliente. Para consumidor final déjelo en blanco.</li>
+          <li>Seleccione la forma de pago y haga clic en <strong>Cobrar</strong>.</li>
           <li>El comprobante se envía al SRI automáticamente si está en modo Producción.</li>
         </ol>
         <div className="ayuda-nota">
@@ -583,12 +606,12 @@ const SECCIONES = [
         <p>La Caja Diaria registra todos los movimientos de efectivo del día.</p>
         <h4>Flujo diario</h4>
         <ol>
-          <li><strong>Apertura:</strong> Al iniciar el día ve a <strong>Ventas → Caja Diaria → Abrir Caja</strong>. Ingresa el monto inicial en efectivo.</li>
-          <li><strong>Durante el día:</strong> Las ventas en efectivo del POS se registran automáticamente. Puedes agregar ingresos o egresos manuales (pago de servicios, gastos menores, etc.).</li>
-          <li><strong>Cierre:</strong> Al final del día haz clic en <strong>Cerrar Caja</strong>. El sistema muestra el resumen con el saldo calculado vs el saldo real contado.</li>
+          <li><strong>Apertura:</strong> Al iniciar el día vaya a <strong>Ventas → Caja Diaria → Abrir Caja</strong>. Ingrese el monto inicial en efectivo.</li>
+          <li><strong>Durante el día:</strong> Las ventas en efectivo del POS se registran automáticamente. Puede agregar ingresos o egresos manuales (pago de servicios, gastos menores, etc.).</li>
+          <li><strong>Cierre:</strong> Al final del día haga clic en <strong>Cerrar Caja</strong>. El sistema muestra el resumen con el saldo calculado vs el saldo real contado.</li>
         </ol>
         <div className="ayuda-nota ayuda-nota-warning">
-          ⚠️ Si el administrador configura "Cierre de caja obligatorio", no podrás emitir comprobantes al día siguiente sin cerrar la caja del día anterior.
+          ⚠️ Si el administrador configura "Cierre de caja obligatorio", no podrá emitir comprobantes al día siguiente sin cerrar la caja del día anterior.
         </div>
       </div>
     ),
@@ -599,18 +622,18 @@ const SECCIONES = [
     titulo: 'Buzón SRI — Importar facturas de compra',
     contenido: (
       <div className="ayuda-contenido">
-        <p>El <strong>Buzón SRI</strong> te permite descargar y registrar automáticamente las facturas electrónicas que tus proveedores te han enviado al SRI.</p>
+        <p>El <strong>Buzón SRI</strong> le permite descargar y registrar automáticamente las facturas electrónicas que sus proveedores le han enviado al SRI.</p>
 
         <h4>¿Qué es el Buzón SRI?</h4>
-        <p>Es el repositorio oficial del SRI donde se almacenan todos los comprobantes electrónicos emitidos a tu RUC (facturas, liquidaciones de compra, notas de crédito de proveedores, etc.).</p>
+        <p>Es el repositorio oficial del SRI donde se almacenan todos los comprobantes electrónicos emitidos a su RUC (facturas, liquidaciones de compra, notas de crédito de proveedores, etc.).</p>
 
         <h4>Cómo importar desde el Buzón SRI</h4>
         <ol>
-          <li>Ve a <strong>Compras → Buzón SRI</strong>.</li>
-          <li>Selecciona el rango de fechas que deseas importar.</li>
-          <li>Haz clic en <strong>Descargar del SRI</strong>. El sistema consulta el servicio web del SRI con tus credenciales.</li>
-          <li>Revisa los comprobantes encontrados. Los nuevos aparecerán marcados como <em>Pendientes</em>.</li>
-          <li>Haz clic en <strong>Importar seleccionados</strong> para registrarlos como compras en el sistema.</li>
+          <li>Vaya a <strong>Compras → Buzón SRI</strong>.</li>
+          <li>Seleccione el rango de fechas que desea importar.</li>
+          <li>Haga clic en <strong>Descargar del SRI</strong>. El sistema consulta el servicio web del SRI con sus credenciales.</li>
+          <li>Revise los comprobantes encontrados. Los nuevos aparecerán marcados como <em>Pendientes</em>.</li>
+          <li>Haga clic en <strong>Importar seleccionados</strong> para registrarlos como compras en el sistema.</li>
         </ol>
 
         <h4>Opciones al importar</h4>
@@ -624,23 +647,23 @@ const SECCIONES = [
         </table>
 
         <h4>Importación en lotes</h4>
-        <p>Si tienes muchos comprobantes pendientes, el sistema los procesa en <strong>lotes automáticos</strong> para evitar tiempos de espera excesivos. Verás una barra de progreso durante el procesamiento.</p>
+        <p>Si tiene muchos comprobantes pendientes, el sistema los procesa en <strong>lotes automáticos</strong> para evitar tiempos de espera excesivos. Verá una barra de progreso durante el procesamiento.</p>
 
         <h4>Comprobantes duplicados</h4>
         <p>El sistema verifica la <strong>clave de acceso</strong> de cada comprobante antes de importar. Si ya fue registrado anteriormente, lo omitirá automáticamente para evitar duplicados.</p>
 
         <h4>Qué se importa además de facturas</h4>
-        <p>El Buzón detecta el tipo de documento por su clave de acceso y lo registra en el módulo correcto: <strong>facturas y liquidaciones de compra</strong> → Compras, <strong>notas de crédito/débito recibidas</strong> y <strong>retenciones recibidas de tus clientes</strong> → visibles en la pestaña <strong>"Historial"</strong> del Buzón. Las facturas de compra generan además su <strong>asiento contable automático</strong>.</p>
+        <p>El Buzón detecta el tipo de documento por su clave de acceso y lo registra en el módulo correcto: <strong>facturas y liquidaciones de compra</strong> → Compras, <strong>notas de crédito/débito recibidas</strong> y <strong>retenciones recibidas de sus clientes</strong> → visibles en la pestaña <strong>"Historial"</strong> del Buzón. Las facturas de compra generan además su <strong>asiento contable automático</strong>.</p>
 
         <div className="ayuda-nota ayuda-nota-warning">
           ⚠️ Para usar el Buzón SRI necesitas tener configuradas tus <strong>credenciales SRI</strong> en <em>Configuración → SRI</em> (RUC y clave del portal contribuyente).
         </div>
 
         <h4>Importar desde archivo XML o ZIP</h4>
-        <p>También puedes cargar comprobantes manualmente con las pestañas <strong>"Importar XML"</strong> (varios archivos sueltos) o <strong>"Importar ZIP"</strong> (un comprimido con varios XML). Útil si el proveedor te envió los archivos por correo, o si el documento es demasiado antiguo para la vía automática (ver nota abajo).</p>
+        <p>También puede cargar comprobantes manualmente con las pestañas <strong>"Importar XML"</strong> (varios archivos sueltos) o <strong>"Importar ZIP"</strong> (un comprimido con varios XML). Útil si el proveedor le envió los archivos por correo, o si el documento es demasiado antiguo para la vía automática (ver nota abajo).</p>
 
         <div className="ayuda-nota ayuda-nota-warning">
-          ⚠️ <strong>Documentos de más de un año:</strong> las pestañas <strong>"Importar TXT"</strong> y <strong>"Por claves de acceso"</strong> consultan el servicio en línea del SRI, que solo tiene disponibles los comprobantes <strong>recientes</strong>. Si necesitas cargar facturas antiguas (por ejemplo, para corregir contabilidad de años anteriores), descarga los XML directamente desde <strong>srienlinea.sri.gob.ec</strong> y usa <strong>"Importar XML"</strong> o <strong>"Importar ZIP"</strong> — esa vía no depende de la fecha porque no vuelve a consultar al SRI.
+          ⚠️ <strong>Documentos de más de un año:</strong> las pestañas <strong>"Importar TXT"</strong> y <strong>"Por claves de acceso"</strong> consultan el servicio en línea del SRI, que solo tiene disponibles los comprobantes <strong>recientes</strong>. Si necesita cargar facturas antiguas (por ejemplo, para corregir contabilidad de años anteriores), descargue los XML directamente desde <strong>srienlinea.sri.gob.ec</strong> y usa <strong>"Importar XML"</strong> o <strong>"Importar ZIP"</strong> — esa vía no depende de la fecha porque no vuelve a consultar al SRI.
         </div>
       </div>
     ),
@@ -651,15 +674,15 @@ const SECCIONES = [
     titulo: 'Importar facturas históricas (contabilidad atrasada)',
     contenido: (
       <div className="ayuda-contenido">
-        <p>Si necesitas cargar facturas de <strong>ventas de años anteriores</strong> (por ejemplo, para poner al día la contabilidad de un cliente nuevo), usa este módulo en vez de emitir facturas una por una.</p>
+        <p>Si necesita cargar facturas de <strong>ventas de años anteriores</strong> (por ejemplo, para poner al día la contabilidad de un cliente nuevo), use este módulo en vez de emitir facturas una por una.</p>
 
         <h4>Cómo importar</h4>
         <ol>
-          <li>Ve a <strong>Ventas → Importar históricas</strong>.</li>
-          <li>Descarga la <strong>plantilla Excel</strong> desde el asistente.</li>
-          <li>Llena una fila por factura: fecha, tipo y número de identificación del cliente, razón social, subtotales, IVA, y opcionalmente <em>número de autorización</em> o <em>número de factura</em> originales.</li>
-          <li>Sube el archivo. El sistema muestra una <strong>vista previa</strong> con las filas válidas y los errores resaltados antes de importar nada.</li>
-          <li>Confirma la importación.</li>
+          <li>Vaya a <strong>Ventas → Importar históricas</strong>.</li>
+          <li>Descargue la <strong>plantilla Excel</strong> desde el asistente.</li>
+          <li>Llene una fila por factura: fecha, tipo y número de identificación del cliente, razón social, subtotales, IVA, y opcionalmente <em>número de autorización</em> o <em>número de factura</em> originales.</li>
+          <li>Suba el archivo. El sistema muestra una <strong>vista previa</strong> con las filas válidas y los errores resaltados antes de importar nada.</li>
+          <li>Confirme la importación.</li>
         </ol>
 
         <h4>Estados asignados automáticamente</h4>
@@ -691,7 +714,7 @@ const SECCIONES = [
     titulo: 'Inventario — Control de stock',
     contenido: (
       <div className="ayuda-contenido">
-        <p>El módulo de inventario lleva el <strong>control de entradas y salidas de stock</strong> de tus productos. Solo aplica a productos marcados como <em>Inventariables</em>.</p>
+        <p>El módulo de inventario lleva el <strong>control de entradas y salidas de stock</strong> de sus productos. Solo aplica a productos marcados como <em>Inventariables</em>.</p>
 
         <h4>¿Cómo se actualiza el inventario?</h4>
         <table className="ayuda-tabla">
@@ -707,20 +730,20 @@ const SECCIONES = [
 
         <h4>Registrar inventario en una compra existente</h4>
         <ol>
-          <li>Abre el <strong>Detalle de la compra</strong> que no tiene inventario registrado.</li>
-          <li>Haz clic en <strong>📦 Registrar en inventario</strong> (visible cuando la compra no tiene movimientos).</li>
-          <li>Opcionalmente selecciona un <strong>margen de utilidad</strong> para calcular el PVP de cada producto automáticamente.</li>
-          <li>Confirma. El sistema creará las entradas de stock y actualizará el PVP si seleccionaste un margen.</li>
+          <li>Abra el <strong>Detalle de la compra</strong> que no tiene inventario registrado.</li>
+          <li>Haga clic en <strong>📦 Registrar en inventario</strong> (visible cuando la compra no tiene movimientos).</li>
+          <li>Opcionalmente seleccione un <strong>margen de utilidad</strong> para calcular el PVP de cada producto automáticamente.</li>
+          <li>Confirme. El sistema creará las entradas de stock y actualizará el PVP si seleccionó un margen.</li>
         </ol>
 
         <h4>Producto escrito a mano en una venta</h4>
         <p>En el <strong>POS</strong>, <strong>Nueva factura</strong> y <strong>Nota de venta</strong>, una línea agregada a mano trae marcada la opción <strong>"Añadir al catálogo"</strong>: al emitir, se crea el producto (código, descripción, precio e IVA de la línea) para no volver a escribirlo. Si la línea no tiene código, AELA genera uno. Desmárcala para un cobro de una sola vez (por ejemplo, un flete). Con el inventario activo, el producto queda inventariable y la venta descuenta su stock; sin inventario, se guarda solo en el catálogo.</p>
 
         <h4>Productos inventariables</h4>
-        <p>Para que un producto participe en el control de stock, debe estar marcado como <strong>Inventariable</strong> en el catálogo de productos. Ve a <em>Productos → editar producto → activar "Es inventariable"</em>.</p>
+        <p>Para que un producto participe en el control de stock, debe estar marcado como <strong>Inventariable</strong> en el catálogo de productos. Vaya a <em>Productos → editar producto → activar "Es inventariable"</em>.</p>
 
         <h4>Stock mínimo y alertas</h4>
-        <p>Puedes configurar un <strong>stock mínimo</strong> por producto. Cuando el stock caiga por debajo de ese umbral, el producto aparecerá resaltado en los reportes de inventario.</p>
+        <p>Puede configurar un <strong>stock mínimo</strong> por producto. Cuando el stock caiga por debajo de ese umbral, el producto aparecerá resaltado en los reportes de inventario.</p>
 
         <div className="ayuda-nota">
           💡 El historial completo de movimientos (quién hizo qué, cuándo y por qué referencia) está disponible en <strong>Inventario → Movimientos</strong>.
@@ -734,34 +757,34 @@ const SECCIONES = [
     titulo: 'Equipos y Servicio Técnico (IMEI, garantías y taller)',
     contenido: (
       <div className="ayuda-contenido">
-        <p>Módulo opcional para negocios que <strong>venden o reparan equipos</strong>: celulares, computadoras, impresoras, electrodomésticos. Viene <strong>apagado</strong>; se activa por empresa en <em>Configuración del sistema → Equipos y Servicio Técnico</em>, igual que Mesas y Comandas. Si no se activa, no aparece en ningún menú.</p>
+        <p>Módulo opcional para negocios que <strong>venden o reparan equipos</strong>: celulares, computadoras, impresoras, electrodomésticos. Viene <strong>apagado</strong>; se activa por empresa en <em>Configuración del sistema → Módulos → Equipos y Servicio Técnico</em>, igual que Mesas y Comandas. Si no se activa, no aparece en ningún menú.</p>
 
         <h4>1. Tipos de equipo</h4>
-        <p>No hay que elegir un "rubro": un mismo negocio puede vender celulares, computadoras, impresoras y electrodomésticos. Al activar el módulo se crean solos cuatro tipos base (<em>Celulares y tablets</em> con IMEI, <em>Computadoras y laptops</em>, <em>Impresoras y electrodomésticos</em> y <em>Otros equipos</em>, con serie) y <strong>cada producto indica su tipo</strong> en Gestión de Productos. En <em>Equipos y Servicio Técnico → Tipos de equipo</em> puedes ajustarlos o crear más desde una plantilla: qué identificadores se piden (IMEI 1, IMEI 2, serie…), qué características se registran (capacidad, color, RAM…) y los meses de garantía para equipos nuevos y usados. El IMEI se valida: 15 dígitos con su dígito verificador.</p>
+        <p>No hay que elegir un "rubro": un mismo negocio puede vender celulares, computadoras, impresoras y electrodomésticos. Al activar el módulo se crean solos cuatro tipos base (<em>Celulares y tablets</em> con IMEI, <em>Computadoras y laptops</em>, <em>Impresoras y electrodomésticos</em> y <em>Otros equipos</em>, con serie) y <strong>cada producto indica su tipo</strong> en Gestión de Productos. En <em>Equipos y Servicio Técnico → Tipos de equipo</em> puede ajustarlos o crear más desde una plantilla: qué identificadores se piden (IMEI 1, IMEI 2, serie…), qué características se registran (capacidad, color, RAM…) y los meses de garantía para equipos nuevos y usados. El IMEI se valida: 15 dígitos con su dígito verificador.</p>
 
         <h4>2. Equipos (IMEI / serie)</h4>
         <ul>
           <li>Cada unidad física tiene su ficha. <strong>Ningún IMEI o serie se puede repetir</strong>, tampoco el IMEI 2.</li>
-          <li><strong>Stock propio:</strong> las unidades no se registran a mano en esta pantalla (sería repetir el producto). Entran desde <em>Compras</em> (botón <em>IMEI</em> de cada línea) o, para el stock que ya tienes, desde <em>Productos</em> (botón 📱 del producto): un IMEI o serie por renglón, hasta completar el stock.</li>
+          <li><strong>Stock propio:</strong> las unidades no se registran a mano en esta pantalla (sería repetir el producto). Entran desde <em>Compras</em> (botón <em>IMEI</em> de cada línea) o, para el stock que ya tiene, desde <em>Productos</em> (botón 📱 del producto): un IMEI o serie por renglón, hasta completar el stock.</li>
           <li><strong>Equipos de clientes:</strong> se registran solos al crear la orden de servicio.</li>
           <li><strong>Vendido:</strong> lo normal es vender con el IMEI en el POS, la factura o la nota de venta (ver el punto 3): la unidad queda vendida sola. <em>Cambiar estado → Vendido</em> en la ficha queda para casos especiales.</li>
           <li><strong>Cuadre con inventario:</strong> compara las unidades "En stock" de cada producto con su stock.</li>
-          <li>Busca por IMEI o serie con el lector de código de barras o con la cámara (📷).</li>
+          <li>Busque por IMEI o serie con el lector de código de barras o con la cámara (📷).</li>
           <li>El <strong>historial</strong> muestra todo lo que le pasó al equipo: ingreso, venta, entradas al taller, diagnósticos, entregas y notas.</li>
         </ul>
 
         <h4>3. IMEI en compras y ventas, con garantía en la factura</h4>
         <p>El <strong>Reglamento de Comprobantes de Venta (Art. 19 num. 2 y Art. 21 num. 1)</strong> exige que la factura y la nota de venta indiquen el <strong>número de serie</strong> de los bienes que lo tienen (el IMEI en los celulares). AELA lo pone en los <em>detalles adicionales</em> de cada ítem del comprobante electrónico (hasta 3 datos de 300 caracteres por ítem, según la ficha técnica del SRI).</p>
         <ol>
-          <li><strong>Producto:</strong> en Gestión de Productos marca <em>"Se vende con IMEI / número de serie"</em> y elige el tipo de equipo.</li>
-          <li><strong>Compra:</strong> en el detalle de la compra, cada línea de ese producto tiene el botón <em>IMEI 0/N</em>. Escanea o escribe un IMEI por renglón (dos IMEI del mismo equipo, en el mismo renglón separados por "/"). Cada unidad queda en stock con el costo de la compra.</li>
+          <li><strong>Producto:</strong> en Gestión de Productos marque <em>"Se vende con IMEI / número de serie"</em> y elija el tipo de equipo.</li>
+          <li><strong>Compra:</strong> en el detalle de la compra, cada línea de ese producto tiene el botón <em>IMEI 0/N</em>. Escanee o escriba un IMEI por renglón (dos IMEI del mismo equipo, en el mismo renglón separados por "/"). Cada unidad queda en stock con el costo de la compra.</li>
           <li><strong>Compras del buzón del SRI:</strong> las facturas importadas también piden sus IMEI, aunque la línea venga solo con el código del proveedor (AELA reconoce el producto por el código, el código auxiliar o el código recordado en <em>Ítems por revisar</em>). En <em>Equipos (IMEI / serie)</em> y en el <em>Buzón SRI</em> aparece un aviso con los equipos que faltan y el botón <em>Registrar IMEI</em>, para registrarlos sin abrir cada compra. Al asignar en <em>Ítems por revisar</em> un producto que se vende con IMEI, se abre la ventana para escanearlos en ese momento.</li>
-          <li><strong>Venta:</strong> al agregar el producto en el POS, la factura o la nota de venta se abre la ventana de IMEI: escanéalo o márcalo en la lista. En el POS también puedes <strong>escanear el IMEI directamente</strong> en el campo de código y se agrega el producto con ese IMEI. La cantidad de la línea es el número de IMEI elegidos.</li>
-          <li><strong>En el comprobante</strong> cada ítem lleva: <em>IMEI</em> (o <em>Serie</em>), <em>Garantía</em> ("12 meses, hasta 18/12/2027") y, si no es nuevo, <em>Condición</em> ("Reacondicionado grado A" — la Ley de Defensa del Consumidor, Art. 12, pide indicarlo en la factura). En la Información Adicional va el texto de la garantía: quién la otorga, qué cubre y dónde se hace efectiva (Art. 11). El texto se edita en <em>Configuración del sistema → Equipos</em>.</li>
+          <li><strong>Venta:</strong> al agregar el producto en el POS, la factura o la nota de venta se abre la ventana de IMEI: escanéelo o márquelo en la lista. En el POS también puede <strong>escanear el IMEI directamente</strong> en el campo de código y se agrega el producto con ese IMEI. La cantidad de la línea es el número de IMEI elegidos.</li>
+          <li><strong>En el comprobante</strong> cada ítem lleva: <em>IMEI</em> (o <em>Serie</em>), <em>Garantía</em> ("12 meses, hasta 18/12/2027") y, si no es nuevo, <em>Condición</em> ("Reacondicionado grado A" — la Ley de Defensa del Consumidor, Art. 12, pide indicarlo en la factura). En la Información Adicional va el texto de la garantía: quién la otorga, qué cubre y dónde se hace efectiva (Art. 11). El texto se edita en <em>Configuración del sistema → Módulos → Equipos</em>.</li>
           <li><strong>Al emitir</strong> la unidad queda <em>Vendida</em> al cliente, con fecha y garantía, y el documento enlazado en su historial. Un mismo IMEI no se puede vender dos veces (ni desde dos cajas a la vez).</li>
           <li><strong>Anular</strong> la factura o nota de venta devuelve la unidad a stock. Anular una compra da de baja sus unidades y libera los IMEI, salvo que alguna ya se haya vendido (entonces se bloquea).</li>
           <li><strong>Bajas de inventario por unidad:</strong> en <em>Inventario → Bajas de inventario</em>, al agregar un producto con IMEI se marcan (o se escanean) las unidades que salen; la cantidad sigue a las marcadas. Esas unidades quedan <em>De baja</em> con la baja enlazada en su historial y sus IMEI salen en el acta. Si se anula la baja, vuelven a stock. Si parte del stock aún no tiene IMEI registrado, esa parte puede salir sin marcar. Una unidad en stock ya no se da de baja desde su ficha: así el stock, el asiento y el acta cuadran.</li>
-          <li><strong>Devolución parcial con nota de crédito:</strong> en la factura, <em>Emitir Nota de Crédito</em> permite bajar la cantidad de cada línea y marcar los IMEI que el cliente devuelve. Esos equipos vuelven a stock (sin cliente ni garantía), suman al inventario y su IMEI va en la nota de crédito («IMEI devuelto»). Si es solo un descuento, no marques ningún IMEI.</li>
+          <li><strong>Devolución parcial con nota de crédito:</strong> en la factura, <em>Emitir Nota de Crédito</em> permite bajar la cantidad de cada línea y marcar los IMEI que el cliente devuelve. Esos equipos vuelven a stock (sin cliente ni garantía), suman al inventario y su IMEI va en la nota de crédito («IMEI devuelto»). Si es solo un descuento, no marque ningún IMEI.</li>
         </ol>
         <div className="ayuda-nota">
           Sin el módulo activo, o en ventas sin equipos, el comprobante sale exactamente igual que antes.
@@ -769,16 +792,16 @@ const SECCIONES = [
 
         <h4>4. Taller: órdenes de servicio</h4>
         <ol>
-          <li><strong>Nueva orden de servicio — cliente:</strong> búscalo por nombre, cédula o RUC; busca en tus clientes y en el catastro del SRI, para relacionarlo y no duplicarlo. Solo si no existe se abre la ventana para registrarlo (con su celular, para WhatsApp). Si luego se factura a otro nombre, eso se elige al cobrar.</li>
+          <li><strong>Nueva orden de servicio — cliente:</strong> búsquelo por nombre, cédula o RUC; busque en sus clientes y en el catastro del SRI, para relacionarlo y no duplicarlo. Solo si no existe se abre la ventana para registrarlo (con su celular, para WhatsApp). Si luego se factura a otro nombre, eso se elige al cobrar.</li>
           <li><strong>Equipo sin número de serie:</strong> si la etiqueta se borró o el equipo nunca la tuvo, usa «El equipo no tiene número de serie» (o marca la casilla al registrarlo). AELA genera un <strong>código interno</strong> (SS-…) que sale en la orden. Con <strong>🏷️ Etiqueta</strong> (en la orden o en la ficha del equipo) se imprime una <strong>etiqueta adhesiva</strong> con ese código en código de barras (Code 128) y el nombre del negocio, en impresora de etiquetas (50×25, 60×40, 80×50 o 100×50 mm) o normal; se pega en el equipo y la próxima vez basta con leerla con la pistola o la cámara.</li>
-          <li><strong>Marca «Clon (armado)» y modelo opcional:</strong> para computadoras armadas a mano elige la marca <em>Clon (armado)</em>; el modelo ya no es obligatorio en ningún equipo. En la orden impresa, WhatsApp, la página de consulta y el informe de garantía el equipo se muestra solo con su marca y modelo (sin el tipo, como «Computadoras y laptops»).</li>
+          <li><strong>Marque «Clon (armado)» y modelo opcional:</strong> para computadoras armadas a mano elija la marca <em>Clon (armado)</em>; el modelo ya no es obligatorio en ningún equipo. En la orden impresa, WhatsApp, la página de consulta y el informe de garantía el equipo se muestra solo con su marca y modelo (sin el tipo, como «Computadoras y laptops»).</li>
           <li><strong>Equipo:</strong> busca por número de serie o IMEI (también con «Leer código», que usa la cámara para leer el código de barras de la etiqueta). Si ya vino antes o se lo vendimos, aparece con su historial y el <strong>tiempo de garantía que le queda</strong>; si no, se activan los campos: tipo, marca (lista), modelo y P/N (si ese P/N ya se registró, completa el modelo).</li>
-          <li><strong>Trabajo:</strong> fecha y hora de recibido (ahora, editable), entrega estimada (hoy, 1, 2, 3 días, una semana u otra fecha, con hora), fallas comunes según el tipo (en <em>Mantenimiento</em>: preventivo o correctivo) más observaciones, accesorios, estado físico con <strong>fotos</strong>, clave o patrón y valor estimado. Imprime la <strong>orden</strong> (dos copias) para que el cliente firme: lleva los mismos datos que la orden de papel, con costo del servicio y del hardware y la nota de días de permanencia. <strong>Formato</strong> (en <em>Configuración del sistema → Equipos</em>): por defecto una hoja A4 con las dos copias, cada una en media hoja (tamaño A5) con línea de corte; o «A5», cada copia en su propia hoja A5 horizontal (para impresoras cargadas con papel A5).</li>
-          <li><strong>QR de consulta:</strong> la copia del cliente lleva un QR. Al escanearlo, el cliente ve en su celular, sin instalar nada ni iniciar sesión, en qué va su reparación (recibido, revisión, reparación, listo, entregado), el valor a pagar cuando está listo y hasta cuándo retirarlo, y puede imprimir o guardar en PDF su orden. La cédula y la serie salen ocultas en parte. Se activa o desactiva en <em>Configuración del sistema → Equipos</em> («Consulta en línea»).</li>
+          <li><strong>Trabajo:</strong> fecha y hora de recibido (ahora, editable), entrega estimada (hoy, 1, 2, 3 días, una semana u otra fecha, con hora), fallas comunes según el tipo (en <em>Mantenimiento</em>: preventivo o correctivo) más observaciones, accesorios, estado físico con <strong>fotos</strong>, clave o patrón y valor estimado. Imprime la <strong>orden</strong> (dos copias) para que el cliente firme: lleva los mismos datos que la orden de papel, con costo del servicio y del hardware y la nota de días de permanencia. <strong>Formato</strong> (en <em>Configuración del sistema → Módulos → Equipos</em>): por defecto una hoja A4 con las dos copias, cada una en media hoja (tamaño A5) con línea de corte; o «A5», cada copia en su propia hoja A5 horizontal (para impresoras cargadas con papel A5).</li>
+          <li><strong>QR de consulta:</strong> la copia del cliente lleva un QR. Al escanearlo, el cliente ve en su celular, sin instalar nada ni iniciar sesión, en qué va su reparación (recibido, revisión, reparación, listo, entregado), el valor a pagar cuando está listo y hasta cuándo retirarlo, y puede imprimir o guardar en PDF su orden. La cédula y la serie salen ocultas en parte. Se activa o desactiva en <em>Configuración del sistema → Módulos → Equipos</em> («Consulta en línea»).</li>
           <li><strong>Orden por WhatsApp:</strong> al registrar la orden, «Enviar la orden por WhatsApp» arma el mensaje con todos los datos de la orden y el enlace de consulta; en el chat el enlace aparece con una imagen de vista previa («Su orden de servicio en línea») para que el cliente lo reconozca. Los demás avisos también llevan el enlace.</li>
           <li><strong>Fotos:</strong> desde el computador o con el celular: «Tomar fotos con el celular» muestra un QR; el celular abre una página para tomar las fotos (sin iniciar sesión, vale 2 horas) y aparecen solas en la orden.</li>
           <li><strong>Diagnóstico y presupuesto:</strong> el técnico registra el diagnóstico, el servicio (mano de obra) y los repuestos (de productos). <strong>Bodega</strong> entrega cada repuesto al técnico con «Entregar desde bodega»: sale del inventario en ese momento, ligado a la orden, al cliente y al técnico; si no se usa, «Devolver a bodega».</li>
-          <li><strong>WhatsApp:</strong> «WhatsApp al cliente» arma el mensaje (recibido, hallazgo en la revisión, presupuesto, espera de repuesto, listo o libre) y lo abre en el WhatsApp de la empresa (WhatsApp Web o la aplicación). Cada aviso queda en el historial de la orden. El número de la empresa se configura en <em>Configuración del sistema → Equipos</em> y sale en la orden impresa.</li>
+          <li><strong>WhatsApp:</strong> «WhatsApp al cliente» arma el mensaje (recibido, hallazgo en la revisión, presupuesto, espera de repuesto, listo o libre) y lo abre en el WhatsApp de la empresa (WhatsApp Web o la aplicación). Cada aviso queda en el historial de la orden. El número de la empresa se configura en <em>Configuración del sistema → Módulos → Equipos</em> y sale en la orden impresa.</li>
           <li><strong>Garantía:</strong> «Consultar garantía» (en Órdenes de servicio) dice, por IMEI o serie, cuánto le queda, con qué factura se vendió y a qué proveedor se compró. En una orden de tipo Garantía, «Informe de garantía» imprime (o guarda en PDF) el informe para el importador o distribuidor, con las fotos.</li>
           <li><strong>Respuesta del cliente:</strong> registra quién aprobó o rechazó y por qué medio.</li>
           <li><strong>Reparación → Listo.</strong> El tablero muestra las órdenes por estado y avisa de equipos sin retirar.</li>
@@ -790,7 +813,7 @@ const SECCIONES = [
           <li>En <em>Equipos y Servicio Técnico → Trade-in (equipos usados)</em>, <strong>Nuevo trade-in</strong>: el cliente (con cédula o RUC, no consumidor final), el producto (debe venderse con IMEI / serie) y el IMEI o la serie del equipo.</li>
           <li><strong>Revisión:</strong> enciende, pantalla, batería, cámaras, biometría, audio, carga, botones, conectividad y <strong>cuenta liberada</strong> (iCloud / Google). Con la cuenta sin liberar no se puede recibir.</li>
           <li><strong>Verificación de robo:</strong> consulta el IMEI en la lista de equipos reportados (ARCOTEL / operadoras) y registra el resultado y la fuente. Un equipo <em>reportado</em> no se recibe.</li>
-          <li><strong>Declaración de procedencia:</strong> el cliente declara que el equipo es suyo y de origen lícito. El texto se edita en <em>Configuración del sistema → Equipos</em> y sale en el <strong>acta PDF</strong> que firma el cliente, con fotos del equipo.</li>
+          <li><strong>Declaración de procedencia:</strong> el cliente declara que el equipo es suyo y de origen lícito. El texto se edita en <em>Configuración del sistema → Módulos → Equipos</em> y sale en el <strong>acta PDF</strong> que firma el cliente, con fotos del equipo.</li>
           <li><strong>Valor acordado:</strong> el equipo entra al stock como <em>Usado</em> (o pasa a reacondicionamiento) con ese valor como costo, y el cliente queda con un <strong>saldo a favor</strong> por el mismo valor (anticipo de cliente).</li>
           <li><strong>Al facturar</strong> (POS o Facturación) al mismo cliente aparece «Equipo recibido en trade-in»: aplica el saldo como forma de pago <em>Compensación de deudas</em> (código 15 del SRI) y el resto se cobra normal. No suma al efectivo de la caja. Si se anula la factura, el saldo vuelve al cliente.</li>
           <li><strong>Liquidación de compra:</strong> si el vendedor no tiene RUC, desde el trade-in se emite la liquidación de compra electrónica (plan Medium o Pro, con liquidaciones activas).</li>
@@ -798,7 +821,7 @@ const SECCIONES = [
         </ol>
 
         <h4>6. Reacondicionamiento</h4>
-        <p>Desde la ficha de un equipo en stock, <strong>Reacondicionar</strong> lo pasa a <em>En reacondicionamiento</em> (no se puede vender). Agrega <strong>repuestos</strong> (salen del inventario a su costo) o <strong>servicios</strong> (mano de obra externa); todo suma al costo del equipo. Al terminar, elige el grado (A, B o C) y el equipo vuelve a stock como <em>Reacondicionado</em>.</p>
+        <p>Desde la ficha de un equipo en stock, <strong>Reacondicionar</strong> lo pasa a <em>En reacondicionamiento</em> (no se puede vender). Agregue <strong>repuestos</strong> (salen del inventario a su costo) o <strong>servicios</strong> (mano de obra externa); todo suma al costo del equipo. Al terminar, elige el grado (A, B o C) y el equipo vuelve a stock como <em>Reacondicionado</em>.</p>
         <div className="ayuda-nota">
           ⚠️ El tratamiento tributario del trade-in (forma de pago 15, IVA 0 % en la liquidación de compra, cuentas contables) conviene revisarlo con tu contador antes de usarlo.
         </div>
@@ -838,10 +861,10 @@ const SECCIONES = [
       <div className="ayuda-contenido">
         <h4>Imprimir etiquetas con código de barras</h4>
         <ol>
-          <li>Ve a <strong>Inventario → Etiquetas de Productos</strong>.</li>
-          <li>Busca el producto por código o nombre y agrégalo a la lista.</li>
-          <li>Indica cuántas copias necesitas de cada uno y el ancho de papel (58 o 80mm).</li>
-          <li>Haz clic en <strong>Imprimir</strong> — usa la impresora térmica configurada (ver sección "Impresora térmica").</li>
+          <li>Vaya a <strong>Inventario → Etiquetas de Productos</strong>.</li>
+          <li>Busque el producto por código o nombre y agréguelo a la lista.</li>
+          <li>Indique cuántas copias necesita de cada uno y el ancho de papel (58 o 80mm).</li>
+          <li>Haga clic en <strong>Imprimir</strong> — usa la impresora térmica configurada (ver sección "Impresora térmica").</li>
         </ol>
         <p>El código de barras que se imprime es el <strong>código auxiliar</strong> del producto (o el código principal si no tiene auxiliar) — el mismo que reconoce el lector de código de barras en POS, Facturación y Compras.</p>
 
@@ -860,22 +883,22 @@ const SECCIONES = [
     titulo: 'Tabla de Utilidades — Márgenes de ganancia',
     contenido: (
       <div className="ayuda-contenido">
-        <p>La <strong>Tabla de Utilidades</strong> define los márgenes de ganancia que usas para calcular el Precio de Venta al Público (PVP) de tus productos a partir del costo de compra.</p>
+        <p>La <strong>Tabla de Utilidades</strong> define los márgenes de ganancia que usa para calcular el Precio de Venta al Público (PVP) de sus productos a partir del costo de compra.</p>
 
         <h4>Fórmula</h4>
         <div style={{ background: '#f1f5f9', borderRadius: '.5rem', padding: '.6rem 1rem', fontFamily: 'monospace', marginBottom: '.75rem' }}>
           PVP = Costo × (1 + % Utilidad ÷ 100)
         </div>
-        <p>Ejemplo: Si el costo es <strong>$80</strong> y tu margen es <strong>25%</strong>, el PVP será <strong>$100</strong>.</p>
+        <p>Ejemplo: Si el costo es <strong>$80</strong> y su margen es <strong>25%</strong>, el PVP será <strong>$100</strong>.</p>
 
         <h4>Dónde configurarla</h4>
-        <p>Ve a <strong>Configuración → Tabla de Utilidades</strong>. Desde allí puedes crear, editar y eliminar márgenes. Puedes tener múltiples márgenes para distintas categorías de productos.</p>
+        <p>Vaya a <strong>Configuración → Tabla de Utilidades</strong>. Desde allí puede crear, editar y eliminar márgenes. Puede tener múltiples márgenes para distintas categorías de productos.</p>
 
         <h4>Cómo se usa al importar compras</h4>
         <ol>
-          <li>Importa o registra una factura de compra.</li>
-          <li>En el <strong>Detalle de la compra</strong>, haz clic en <strong>📦 Registrar en inventario</strong>.</li>
-          <li>En el modal, selecciona el margen de utilidad que aplica.</li>
+          <li>Importe o registre una factura de compra.</li>
+          <li>En el <strong>Detalle de la compra</strong>, haga clic en <strong>📦 Registrar en inventario</strong>.</li>
+          <li>En el modal, seleccione el margen de utilidad que aplica.</li>
           <li>El sistema calculará el PVP de cada producto y lo actualizará en el catálogo.</li>
         </ol>
 
@@ -903,23 +926,23 @@ const SECCIONES = [
       <div className="ayuda-contenido">
         <p>El Plan de Cuentas es la base de toda la contabilidad: cada asiento automático (facturas, compras, costo de ventas) necesita cuentas ya creadas para poder registrarse.</p>
 
-        <h4>Si tu plan de cuentas está vacío</h4>
-        <p>Ve a <strong>Contabilidad → Plan de Cuentas</strong>. El sistema detecta que no tienes cuentas y te ofrece dos opciones:</p>
+        <h4>Si su plan de cuentas está vacío</h4>
+        <p>Vaya a <strong>Contabilidad → Plan de Cuentas</strong>. El sistema detecta que no tiene cuentas y le ofrece dos opciones:</p>
         <ul>
           <li><strong>Plan AELA base</strong> — catálogo estándar simplificado, listo para empezar rápido.</li>
           <li><strong>Plan NIIF Supercias</strong> — las 308 cuentas del Catálogo Único de Cuentas oficial de la Superintendencia de Compañías del Ecuador, para empresas que deben reportar bajo NIIF.</li>
         </ul>
 
-        <h4>Importar tu propio plan desde Excel</h4>
+        <h4>Importar su propio plan desde Excel</h4>
         <ol>
-          <li>En la tarjeta <strong>"Importar plan de cuentas desde Excel"</strong>, descarga la plantilla o arrastra tu propio archivo.</li>
-          <li>El sistema detecta automáticamente la fila de encabezados aunque tu archivo tenga un título arriba, y reconoce formatos de otros sistemas contables (columnas como <code>Cod</code>, <code>Parent</code>, <code>Esdetalle</code>) convirtiéndolos al formato de AELA.</li>
-          <li>Revisa la vista previa: filas válidas vs. con error. Si todas fallan, el sistema te muestra qué columnas detectó en tu archivo para que compares con las esperadas.</li>
-          <li>Confirma la importación.</li>
+          <li>En la tarjeta <strong>"Importar plan de cuentas desde Excel"</strong>, descargue la plantilla o arrastre su propio archivo.</li>
+          <li>El sistema detecta automáticamente la fila de encabezados aunque su archivo tenga un título arriba, y reconoce formatos de otros sistemas contables (columnas como <code>Cod</code>, <code>Parent</code>, <code>Esdetalle</code>) convirtiéndolos al formato de AELA.</li>
+          <li>Revise la vista previa: filas válidas vs. con error. Si todas fallan, el sistema le muestra qué columnas detectó en su archivo para que compares con las esperadas.</li>
+          <li>Confirme la importación.</li>
         </ol>
 
         <h4>Reemplazar el plan completo</h4>
-        <p>Si tu plan de cuentas ya tiene cuentas pero sin movimientos contables aún, puedes <strong>reemplazarlo por completo</strong> al importar (marca la opción correspondiente): el sistema elimina las cuentas que no estén en tu Excel, respetando las que ya tienen movimientos (esas nunca se eliminan, quedan reportadas aparte).</p>
+        <p>Si su plan de cuentas ya tiene cuentas pero sin movimientos contables aún, puede <strong>reemplazarlo por completo</strong> al importar (marca la opción correspondiente): el sistema elimina las cuentas que no estén en su Excel, respetando las que ya tienen movimientos (esas nunca se eliminan, quedan reportadas aparte).</p>
 
         <div className="ayuda-nota ayuda-nota-warning">
           ⚠️ Si tu empresa ya tiene asientos contables registrados, el sistema restringe el reemplazo completo — solo permite agregar cuentas nuevas o eliminar cuentas sin movimientos, para no romper la contabilidad ya generada.
@@ -933,15 +956,15 @@ const SECCIONES = [
     titulo: 'Libro Diario y Libro Mayor',
     contenido: (
       <div className="ayuda-contenido">
-        <p>Ve a <strong>Contabilidad → Libro Diario</strong> para ver todos los asientos contables en orden cronológico, o <strong>Contabilidad → Libro Mayor</strong> para ver el movimiento acumulado de una cuenta específica.</p>
+        <p>Vaya a <strong>Contabilidad → Libro Diario</strong> para ver todos los asientos contables en orden cronológico, o <strong>Contabilidad → Libro Mayor</strong> para ver el movimiento acumulado de una cuenta específica.</p>
 
         <h4>Consultar el mayor de una cuenta</h4>
         <ol>
-          <li>En "Consulta de libro mayor", escribe parte del código o del nombre de la cuenta (ej. <em>"reten"</em>) en el buscador — se filtra mientras escribes, no hace falta el código exacto.</li>
-          <li>Elige un rango de fechas si quieres acotar el período (opcional).</li>
-          <li>Haz clic en <strong>Consultar</strong> para ver el detalle en pantalla, o <strong>PDF Servidor</strong> para descargarlo con el encabezado de tu empresa.</li>
+          <li>En "Consulta de libro mayor", escriba parte del código o del nombre de la cuenta (ej. <em>"reten"</em>) en el buscador — se filtra mientras escribe, no hace falta el código exacto.</li>
+          <li>Elija un rango de fechas si quiere acotar el período (opcional).</li>
+          <li>Haga clic en <strong>Consultar</strong> para ver el detalle en pantalla, o <strong>PDF Servidor</strong> para descargarlo con el encabezado de su empresa.</li>
         </ol>
-        <p>También puedes ejecutar la <strong>Mayorización por lote</strong> para ver de un vistazo el resumen (movimientos, debe, haber, saldo) de todas las cuentas con movimiento en el período.</p>
+        <p>También puede ejecutar la <strong>Mayorización por lote</strong> para ver de un vistazo el resumen (movimientos, debe, haber, saldo) de todas las cuentas con movimiento en el período.</p>
 
         <div className="ayuda-nota">
           💡 Cuando una cuenta tiene muchos movimientos, tanto la tabla en pantalla como el listado de mayorización se muestran paginados (50 registros por página) para que sigan siendo manejables.
@@ -955,14 +978,14 @@ const SECCIONES = [
     titulo: 'Configuración contable — a qué cuenta se contabilizan compras y ventas',
     contenido: (
       <div className="ayuda-contenido">
-        <p>Por defecto, el sistema contabiliza automáticamente cada compra y el costo de cada venta en cuentas genéricas predefinidas. Si tu contador prefiere usar cuentas propias del Plan de Cuentas de la empresa, puede configurarlas.</p>
+        <p>Por defecto, el sistema contabiliza automáticamente cada compra y el costo de cada venta en cuentas genéricas predefinidas. Si su contador prefiere usar cuentas propias del Plan de Cuentas de la empresa, puede configurarlas.</p>
 
         <h4>Cómo configurarlo</h4>
         <ol>
-          <li>Ve a <strong>Contabilidad → Plan de Cuentas</strong>.</li>
-          <li>Primero crea (si no existe) la cuenta que quieres usar — por ejemplo, una cuenta de gasto específica como <em>"Gastos de Oficina"</em>.</li>
-          <li>En la tarjeta <strong>"Configuración de asientos automáticos — Compras y Ventas"</strong>, selecciona esa cuenta en el campo correspondiente.</li>
-          <li>Guarda. Desde ese momento, todas las compras (manuales y las importadas por el Buzón SRI) y el costo de las ventas se contabilizan en las cuentas que elegiste.</li>
+          <li>Vaya a <strong>Contabilidad → Plan de Cuentas</strong>.</li>
+          <li>Primero cree (si no existe) la cuenta que quiere usar — por ejemplo, una cuenta de gasto específica como <em>"Gastos de Oficina"</em>.</li>
+          <li>En la tarjeta <strong>"Configuración de asientos automáticos — Compras y Ventas"</strong>, seleccione esa cuenta en el campo correspondiente.</li>
+          <li>Guarde. Desde ese momento, todas las compras (manuales y las importadas por el Buzón SRI) y el costo de las ventas se contabilizan en las cuentas que eligió.</li>
         </ol>
 
         <h4>Qué se puede configurar</h4>
@@ -990,13 +1013,13 @@ const SECCIONES = [
     titulo: 'Bancos — cuentas bancarias, movimientos y cheques',
     contenido: (
       <div className="ayuda-contenido">
-        <p>El módulo de Bancos (disponible en planes Medium y Pro) lleva el registro de tus cuentas bancarias, sus movimientos y los cheques emitidos.</p>
+        <p>El módulo de Bancos (disponible en planes Medium y Pro) lleva el registro de sus cuentas bancarias, sus movimientos y los cheques emitidos.</p>
 
         <h4>Crear una cuenta bancaria</h4>
         <ol>
-          <li>Ve a <strong>Contabilidad → Bancos → + Nueva Cuenta</strong>.</li>
-          <li>Completa nombre descriptivo, institución bancaria, tipo (Corriente/Ahorros), número de cuenta y saldo inicial.</li>
-          <li><strong>Vincula la cuenta contable:</strong> selecciona en el campo "Cuenta contable" la cuenta de tu Plan de Cuentas que representa este banco (debe estar creada primero en Contabilidad → Plan de Cuentas, tipo Activo).</li>
+          <li>Vaya a <strong>Contabilidad → Bancos → + Nueva Cuenta</strong>.</li>
+          <li>Complete nombre descriptivo, institución bancaria, tipo (Corriente/Ahorros), número de cuenta y saldo inicial.</li>
+          <li><strong>Vincule la cuenta contable:</strong> seleccione en el campo "Cuenta contable" la cuenta de su Plan de Cuentas que representa este banco (debe estar creada primero en Contabilidad → Plan de Cuentas, tipo Activo).</li>
         </ol>
 
         <div className="ayuda-nota ayuda-nota-warning">
@@ -1017,21 +1040,21 @@ const SECCIONES = [
     titulo: 'Cuentas por Cobrar y por Pagar',
     contenido: (
       <div className="ayuda-contenido">
-        <p>Llevan el control de qué facturas de venta y compras aún no se han cobrado/pagado, y de los abonos parciales o totales que vas registrando.</p>
+        <p>Llevan el control de qué facturas de venta y compras aún no se han cobrado/pagado, y de los abonos parciales o totales que va registrando.</p>
 
         <h4>¿Se alimenta solo, o hay que crear algo?</h4>
-        <p>La pestaña <strong>"Vigentes"</strong> se alimenta automáticamente: cualquier factura de venta autorizada (o compra no anulada) con saldo pendiente aparece ahí sola, sin que tengas que crear nada manualmente. El saldo se calcula al vuelo: <em>total de la factura/compra − suma de cobros/pagos registrados</em>.</p>
-        <p>Lo único que registras manualmente es el <strong>momento en que efectivamente te pagan (o pagas)</strong>:</p>
+        <p>La pestaña <strong>"Vigentes"</strong> se alimenta automáticamente: cualquier factura de venta autorizada (o compra no anulada) con saldo pendiente aparece ahí sola, sin que tenga que crear nada manualmente. El saldo se calcula al vuelo: <em>total de la factura/compra − suma de cobros/pagos registrados</em>.</p>
+        <p>Lo único que registra manualmente es el <strong>momento en que efectivamente le pagan (o usted paga)</strong>:</p>
         <ol>
-          <li>Ve a <strong>Contabilidad → Cuentas por Cobrar</strong> (o <strong>Cuentas por Pagar</strong>).</li>
-          <li>En la pestaña <strong>Vigentes</strong>, busca la factura/compra y haz clic en <strong>Registrar cobro</strong> (o <strong>Registrar pago</strong>).</li>
-          <li>Ingresa el monto (puede ser parcial), fecha, método de pago y banco si aplica.</li>
+          <li>Vaya a <strong>Contabilidad → Cuentas por Cobrar</strong> (o <strong>Cuentas por Pagar</strong>).</li>
+          <li>En la pestaña <strong>Vigentes</strong>, busque la factura/compra y haga clic en <strong>Registrar cobro</strong> (o <strong>Registrar pago</strong>).</li>
+          <li>Ingrese el monto (puede ser parcial), fecha, método de pago y banco si aplica.</li>
           <li>Al guardar, el sistema genera el asiento contable automáticamente y recalcula el saldo. Si queda en $0, la factura pasa a la pestaña <strong>Canceladas</strong>.</li>
         </ol>
-        <p>Si te equivocaste al registrar un cobro/pago, ve a <strong>Historial</strong> y usa <strong>Anular</strong> — la factura vuelve a Vigentes con su saldo correcto y se genera el asiento de reverso.</p>
+        <p>Si se equivocó al registrar un cobro/pago, vaya a <strong>Historial</strong> y use <strong>Anular</strong> — la factura vuelve a Vigentes con su saldo correcto y se genera el asiento de reverso.</p>
 
         <h4>Recibo de cobro imprimible</h4>
-        <p>Al registrar un cobro en Cuentas por Cobrar, el recibo en PDF se abre automáticamente en una pestaña nueva. También puedes volver a generarlo cuando quieras con el botón <strong>"🧾 Recibo"</strong> en cada fila de <strong>Historial de cobros</strong> — incluye los datos de tu empresa, el cliente, la factura, la forma de pago y el saldo pendiente actualizado.</p>
+        <p>Al registrar un cobro en Cuentas por Cobrar, el recibo en PDF se abre automáticamente en una pestaña nueva. También puede volver a generarlo cuando quiera con el botón <strong>"🧾 Recibo"</strong> en cada fila de <strong>Historial de cobros</strong> — incluye los datos de su empresa, el cliente, la factura, la forma de pago y el saldo pendiente actualizado.</p>
 
         <h4>Cheques recibidos y tarjetas de crédito</h4>
         <p>Dentro de Cuentas por Cobrar hay una pestaña <strong>Cheques</strong> para darle seguimiento a cheques de clientes (número, banco, estado: Pendiente/Depositado/Protestado/Anulado). Dentro de Cuentas por Pagar hay una pestaña <strong>Tarjetas de crédito</strong> para registrar cargos y pagos de las tarjetas corporativas, con su propio libro de movimientos.</p>
@@ -1054,11 +1077,11 @@ const SECCIONES = [
         <p>Distinta de la <strong>Caja Diaria</strong> (que registra las ventas del POS): la Caja Chica es un fondo fijo para gastos menores de oficina (papelería, taxis, cafetería, etc.), con su propio ciclo de reposición.</p>
         <h4>Flujo</h4>
         <ol>
-          <li>Crea la caja chica con un <strong>monto fijo inicial</strong> (ej. $100) y su cuenta contable asociada.</li>
+          <li>Cree la caja chica con un <strong>monto fijo inicial</strong> (ej. $100) y su cuenta contable asociada.</li>
           <li>Registra <strong>vales de gasto</strong> a medida que se usa el efectivo, cada uno con su comprobante de respaldo.</li>
-          <li>Cuando el efectivo disponible baja, haz una <strong>reposición</strong>: el sistema calcula cuánto hay que reponer para volver al monto fijo, y genera el asiento contable de todos los gastos acumulados desde la última reposición.</li>
-          <li>Si necesitas aumentar o disminuir el fondo fijo permanentemente, usa <strong>Incrementar</strong>/<strong>Disminuir</strong> en vez de una reposición normal.</li>
-          <li>Al cerrar definitivamente una caja chica, usa <strong>Liquidar</strong>.</li>
+          <li>Cuando el efectivo disponible baja, haga una <strong>reposición</strong>: el sistema calcula cuánto hay que reponer para volver al monto fijo, y genera el asiento contable de todos los gastos acumulados desde la última reposición.</li>
+          <li>Si necesita aumentar o disminuir el fondo fijo permanentemente, use <strong>Incrementar</strong>/<strong>Disminuir</strong> en vez de una reposición normal.</li>
+          <li>Al cerrar definitivamente una caja chica, use <strong>Liquidar</strong>.</li>
         </ol>
         <div className="ayuda-nota">
           💡 Cada vale de gasto se contabiliza individualmente al momento de la reposición — no antes — para reflejar el gasto real solo cuando se confirma.
@@ -1069,23 +1092,23 @@ const SECCIONES = [
   {
     id: 'retenciones-recibidas',
     icono: '📄',
-    titulo: 'Retenciones Recibidas — comprobantes que te emiten tus clientes',
+    titulo: 'Retenciones Recibidas — comprobantes que le emiten sus clientes',
     contenido: (
       <div className="ayuda-contenido">
-        <p>Cuando un cliente que es <strong>agente de retención</strong> (contribuyente especial, entidad pública, sociedad obligada a llevar contabilidad, etc.) te paga una factura, está obligado a retenerte un porcentaje de Renta y/o IVA y entregarte un <strong>comprobante de retención</strong> en vez de pagarte ese monto en efectivo — porque ese dinero lo remite él directamente al SRI a tu nombre.</p>
+        <p>Cuando un cliente que es <strong>agente de retención</strong> (contribuyente especial, entidad pública, sociedad obligada a llevar contabilidad, etc.) le paga una factura, está obligado a retenerte un porcentaje de Renta y/o IVA y entregarte un <strong>comprobante de retención</strong> en vez de pagarte ese monto en efectivo — porque ese dinero lo remite él directamente al SRI a su nombre.</p>
 
         <h4>Cómo llegan al sistema</h4>
-        <p>No se crean manualmente: se importan automáticamente junto con el resto de documentos desde <strong>Compras → Buzón SRI</strong> (el Buzón detecta que es un comprobante tipo 07 dirigido a tu RUC y lo guarda aquí). Revísalas en <strong>Tributario → Retenciones recibidas</strong>.</p>
+        <p>No se crean manualmente: se importan automáticamente junto con el resto de documentos desde <strong>Compras → Buzón SRI</strong> (el Buzón detecta que es un comprobante tipo 07 dirigido a su RUC y lo guarda aquí). Revíselas en <strong>Tributario → Retenciones recibidas</strong>.</p>
 
         <h4>¿Para qué sirven además de tenerlas archivadas?</h4>
-        <p>El monto de <strong>IVA</strong> retenido en estos comprobantes es un <strong>crédito a tu favor</strong> que reduce el IVA que debes pagar en tu declaración mensual (Formulario 104) — ver la sección <strong>"Declaraciones Tributarias"</strong> más abajo. El monto de <strong>Renta</strong> retenido es un anticipo de tu Impuesto a la Renta anual.</p>
+        <p>El monto de <strong>IVA</strong> retenido en estos comprobantes es un <strong>crédito a su favor</strong> que reduce el IVA que debe pagar en su declaración mensual (Formulario 104) — ver la sección <strong>"Declaraciones Tributarias"</strong> más abajo. El monto de <strong>Renta</strong> retenido es un anticipo de su Impuesto a la Renta anual.</p>
 
         <div className="ayuda-nota ayuda-nota-warning">
           ⚠️ No confundir con <strong>Retenciones (emitidas)</strong> en el menú Compras: esas son las que TÚ le retienes a TUS proveedores, y se declaran aparte en el Formulario 103 — no reducen tu propio IVA a pagar.
         </div>
 
-        <h4>Si ves montos en $0.00</h4>
-        <p>Los comprobantes de retención del SRI existen en dos formatos (schema v1.0.0 y v2.0.0) según el sistema que use cada agente de retención. Si importaste comprobantes antes del 12 de julio de 2026 y aparecen en $0.00, usa el botón <strong>"🔄 Recalcular totales"</strong> en la parte superior de la pantalla — vuelve a leer el XML ya guardado de cada uno y corrige los montos y la fecha sin necesidad de volver a descargarlos del Buzón SRI.</p>
+        <h4>Si ve montos en $0.00</h4>
+        <p>Los comprobantes de retención del SRI existen en dos formatos (schema v1.0.0 y v2.0.0) según el sistema que use cada agente de retención. Si importó comprobantes antes del 12 de julio de 2026 y aparecen en $0.00, use el botón <strong>"🔄 Recalcular totales"</strong> en la parte superior de la pantalla — vuelve a leer el XML ya guardado de cada uno y corrige los montos y la fecha sin necesidad de volver a descargarlos del Buzón SRI.</p>
       </div>
     ),
   },
@@ -1095,7 +1118,7 @@ const SECCIONES = [
     titulo: 'Notas de Crédito recibidas de proveedores',
     contenido: (
       <div className="ayuda-contenido">
-        <p>Cuando un proveedor te emite una Nota de Crédito (por una devolución o un ajuste sobre una compra), se descarga automáticamente por el Buzón SRI junto con las demás compras.</p>
+        <p>Cuando un proveedor le emite una Nota de Crédito (por una devolución o un ajuste sobre una compra), se descarga automáticamente por el Buzón SRI junto con las demás compras.</p>
         <p>El sistema la aplica automáticamente en todos los lugares donde corresponde:</p>
         <ul>
           <li><strong>Reportes Tributarios y F104:</strong> se resta del crédito fiscal de IVA del mes.</li>
@@ -1115,26 +1138,26 @@ const SECCIONES = [
     titulo: 'Declaraciones Tributarias — F104, F103, F101',
     contenido: (
       <div className="ayuda-contenido">
-        <p>En <strong>Tributario → Declaraciones</strong> el sistema arma, por período, un resumen de los datos que necesitas para llenar los formularios del SRI. <strong>No reemplaza el DIMM</strong> ni presenta la declaración — es una ayuda para no tener que sumar todo manualmente.</p>
+        <p>En <strong>Tributario → Declaraciones</strong> el sistema arma, por período, un resumen de los datos que necesita para llenar los formularios del SRI. <strong>No reemplaza el DIMM</strong> ni presenta la declaración — es una ayuda para no tener que sumar todo manualmente.</p>
 
         <h4>F104 — IVA Mensual</h4>
-        <p>La lógica es: <code>IVA a pagar = IVA cobrado en ventas − IVA crédito fiscal en compras − IVA que tus clientes te retuvieron − crédito tributario arrastrado del mes anterior</code>.</p>
+        <p>La lógica es: <code>IVA a pagar = IVA cobrado en ventas − IVA crédito fiscal en compras − IVA que sus clientes le retuvieron − crédito tributario arrastrado del mes anterior</code>.</p>
         <ul>
-          <li><strong>IVA cobrado en ventas:</strong> suma del IVA de tus facturas del mes (netas de notas de crédito).</li>
-          <li><strong>IVA crédito fiscal:</strong> suma del IVA de tus compras y liquidaciones de compra del mes. Solo cuentan las compras facturadas a tu <strong>RUC</strong> — si una compra llegó dirigida a una cédula personal, no es deducible y el sistema la excluye automáticamente (te avisa cuántas excluyó).</li>
-          <li><strong>IVA retenido por clientes:</strong> viene de <strong>Retenciones Recibidas</strong> (ver arriba) — solo cuenta lo que TUS clientes te retuvieron, no lo que tú le retienes a tus proveedores.</li>
-          <li><strong>Crédito tributario arrastrado:</strong> el saldo a favor de tu última declaración real ante el SRI. Ingresa el monto en el campo "Crédito tributario arrastrado del mes anterior" y guárdalo — el sistema no lo calcula solo encadenando meses, porque el saldo oficial puede no coincidir (por ejemplo si empezaste a usar AELA a mitad de año).</li>
+          <li><strong>IVA cobrado en ventas:</strong> suma del IVA de sus facturas del mes (netas de notas de crédito).</li>
+          <li><strong>IVA crédito fiscal:</strong> suma del IVA de sus compras y liquidaciones de compra del mes. Solo cuentan las compras facturadas a su <strong>RUC</strong> — si una compra llegó dirigida a una cédula personal, no es deducible y el sistema la excluye automáticamente (le avisa cuántas excluyó).</li>
+          <li><strong>IVA retenido por clientes:</strong> viene de <strong>Retenciones Recibidas</strong> (ver arriba) — solo cuenta lo que sus clientes le retuvieron, no lo que usted retiene a sus proveedores.</li>
+          <li><strong>Crédito tributario arrastrado:</strong> el saldo a favor de su última declaración real ante el SRI. Ingrese el monto en el campo "Crédito tributario arrastrado del mes anterior" y guárdelo — el sistema no lo calcula solo encadenando meses, porque el saldo oficial puede no coincidir (por ejemplo si empezaste a usar AELA a mitad de año).</li>
         </ul>
-        <p>Si el resultado es positivo, es <strong>IVA a pagar</strong>. Si es negativo, es <strong>crédito tributario</strong> a tu favor para el siguiente mes.</p>
+        <p>Si el resultado es positivo, es <strong>IVA a pagar</strong>. Si es negativo, es <strong>crédito tributario</strong> a su favor para el siguiente mes.</p>
 
         <h4>F103 — Retenciones en la Fuente</h4>
-        <p>Muestra los comprobantes de retención que <strong>tú emitiste</strong> a tus proveedores durante el período (menú <strong>Compras → Retenciones</strong>), agrupados por código de retención. Esto es dinero que retuviste al pagarles y que debes remitir al SRI — es una obligación separada del IVA que declaras en el F104.</p>
+        <p>Muestra los comprobantes de retención que <strong>usted emitió</strong> a sus proveedores durante el período (menú <strong>Compras → Retenciones</strong>), agrupados por código de retención. Esto es dinero que retuviste al pagarles y que debe remitir al SRI — es una obligación separada del IVA que declaras en el F104.</p>
         <div className="ayuda-nota">
-          💡 Si el F103 aparece en cero, revisa que sí tengas comprobantes de retención <strong>emitidos y autorizados</strong> en ese mes (menú Compras → Retenciones) — no confundir con Retenciones Recibidas, que no aparecen aquí.
+          💡 Si el F103 aparece en cero, revise que sí tenga comprobantes de retención <strong>emitidos y autorizados</strong> en ese mes (menú Compras → Retenciones) — no confundir con Retenciones Recibidas, que no aparecen aquí.
         </div>
 
         <h4>F101 — Resumen IR Anual</h4>
-        <p>Totales orientativos de ingresos y gastos del año para apoyar el llenado del Impuesto a la Renta anual. Consulta siempre con tu contador para la declaración oficial.</p>
+        <p>Totales orientativos de ingresos y gastos del año para apoyar el llenado del Impuesto a la Renta anual. Consulte siempre con su contador para la declaración oficial.</p>
       </div>
     ),
   },
@@ -1144,13 +1167,13 @@ const SECCIONES = [
     titulo: 'Cuentas contables por referencia (retenciones, nómina, general)',
     contenido: (
       <div className="ayuda-contenido">
-        <p>Permite decirle al sistema, código por código, a qué cuenta de tu Plan de Cuentas debe contabilizar cada tipo de retención SRI, cada concepto de nómina, o cuentas generales — en vez de usar siempre las cuentas genéricas por defecto.</p>
+        <p>Permite decirle al sistema, código por código, a qué cuenta de su Plan de Cuentas debe contabilizar cada tipo de retención SRI, cada concepto de nómina, o cuentas generales — en vez de usar siempre las cuentas genéricas por defecto.</p>
         <h4>Cómo usarlo</h4>
         <ol>
-          <li>Ve a <strong>Contabilidad → Plan de Cuentas → Configuración de cuentas por referencia</strong>.</li>
-          <li>Elige la pestaña: <strong>Compras</strong> (retenciones a proveedores), <strong>Ventas</strong> (retenciones recibidas), <strong>Empleados</strong> (nómina) o <strong>General</strong>.</li>
-          <li>Para cada código de la lista (fija, viene del catálogo del SRI o de nómina), elige la cuenta contable que corresponda.</li>
-          <li>Guarda. Desde ese momento, los asientos automáticos de retenciones y nómina usan la cuenta que configuraste para ese código específico.</li>
+          <li>Vaya a <strong>Contabilidad → Plan de Cuentas → Configuración de cuentas por referencia</strong>.</li>
+          <li>Elija la pestaña: <strong>Compras</strong> (retenciones a proveedores), <strong>Ventas</strong> (retenciones recibidas), <strong>Empleados</strong> (nómina) o <strong>General</strong>.</li>
+          <li>Para cada código de la lista (fija, viene del catálogo del SRI o de nómina), elija la cuenta contable que corresponda.</li>
+          <li>Guarde. Desde ese momento, los asientos automáticos de retenciones y nómina usan la cuenta que configuró para ese código específico.</li>
         </ol>
         <div className="ayuda-nota">
           💡 Es opcional código por código: si dejas uno sin configurar, ese código sigue usando la cuenta genérica de siempre.
@@ -1164,8 +1187,8 @@ const SECCIONES = [
     titulo: 'Guías de remisión — Catálogo de transportistas',
     contenido: (
       <div className="ayuda-contenido">
-        <p>Al emitir una guía de remisión, el campo de transportista tiene autocompletado: escribe el nombre y el sistema sugiere transportistas ya usados antes, completando RUC y placa automáticamente.</p>
-        <p>No necesitas crear el catálogo por separado — cada vez que guardas una guía con un transportista nuevo, se agrega solo al catálogo para la próxima vez.</p>
+        <p>Al emitir una guía de remisión, el campo de transportista tiene autocompletado: escriba el nombre y el sistema sugiere transportistas ya usados antes, completando RUC y placa automáticamente.</p>
+        <p>No necesita crear el catálogo por separado — cada vez que guarda una guía con un transportista nuevo, se agrega solo al catálogo para la próxima vez.</p>
       </div>
     ),
   },
@@ -1175,7 +1198,7 @@ const SECCIONES = [
     titulo: 'Integraciones externas (WebServices API)',
     contenido: (
       <div className="ayuda-contenido">
-        <p>Si tu negocio ya emite sus comprobantes con otro sistema de facturación electrónica propio (ej. un laboratorio clínico o una clínica con su propio convenio ante el SRI) y quieres que AELA lleve la contabilidad, declaraciones y bancos sin volver a facturar, existe una API para importar esos documentos automáticamente.</p>
+        <p>Si su negocio ya emite sus comprobantes con otro sistema de facturación electrónica propio (ej. un laboratorio clínico o una clínica con su propio convenio ante el SRI) y quiere que AELA lleve la contabilidad, declaraciones y bancos sin volver a facturar, existe una API para importar esos documentos automáticamente.</p>
         <h4>Cómo funciona</h4>
         <ul>
           <li>El otro sistema ya autoriza sus propios comprobantes ante el SRI — AELA solo los <strong>registra</strong> para contabilidad, nunca los vuelve a firmar ni enviar.</li>
@@ -1183,7 +1206,7 @@ const SECCIONES = [
           <li>Es segura ante reintentos: si el otro sistema reenvía el mismo comprobante por error de red, AELA no lo duplica.</li>
         </ul>
         <div className="ayuda-nota">
-          💡 Esto requiere trabajo de configuración técnica entre ambos sistemas — contacta a soporte para coordinar la clave de acceso (API Key) y la especificación técnica.
+          💡 Esto requiere trabajo de configuración técnica entre ambos sistemas — contacte a soporte para coordinar la clave de acceso (API Key) y la especificación técnica.
         </div>
       </div>
     ),
@@ -1194,12 +1217,12 @@ const SECCIONES = [
     titulo: 'Acceso al sistema y marcadores',
     contenido: (
       <div className="ayuda-contenido">
-        <p>Para acceder siempre al sistema correcto desde cualquier dispositivo, guarda la URL de acceso como marcador en tu navegador.</p>
+        <p>Para acceder siempre al sistema correcto desde cualquier dispositivo, guarde la URL de acceso como marcador en su navegador.</p>
         <h4>¿Cuál URL guardar como marcador?</h4>
         <ul>
-          <li>Si tu empresa está en la plataforma AELA con un slug (ej: mprq): <br/><code>https://aela.corpsimtelec.com/mprq</code></li>
-          <li>Si tu empresa tiene dominio propio (marca blanca): <br/><code>https://erp.tudominio.com</code></li>
-          <li>Si eres usuario de CorpSimtelec directamente: <br/><code>https://aela.corpsimtelec.com/login</code></li>
+          <li>Si su empresa está en la plataforma AELA con un slug (ej: mprq): <br/><code>https://aela.corpsimtelec.com/mprq</code></li>
+          <li>Si su empresa tiene dominio propio (marca blanca): <br/><code>https://erp.tudominio.com</code></li>
+          <li>Si es usuario de CorpSimtelec directamente: <br/><code>https://aela.corpsimtelec.com/login</code></li>
         </ul>
         <div className="ayuda-nota">
           💡 La URL con el slug siempre redirige automáticamente al login de TU empresa, incluso si cierras sesión o usas un dispositivo diferente.
@@ -1247,8 +1270,8 @@ export default function AyudaSistema() {
       </div>
 
       <div className="ayuda-footer">
-        <p>¿No encontraste lo que buscas? Contacta al administrador del sistema.</p>
-        {usuario?.email && <p>Tu correo: <strong>{usuario.email}</strong></p>}
+        <p>¿No encontró lo que busca? Contacte al administrador del sistema.</p>
+        {usuario?.email && <p>Su correo: <strong>{usuario.email}</strong></p>}
       </div>
     </div>
   );

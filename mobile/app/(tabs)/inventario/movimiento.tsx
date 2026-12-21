@@ -39,7 +39,7 @@ export default function MovimientoScreen() {
   const guardar = async () => {
     const cant = parseFloat(cantidad);
     if (isNaN(cant) || cant <= 0) {
-      Alert.alert('Cantidad inválida', 'Ingresa una cantidad mayor a 0.');
+      Alert.alert('Cantidad inválida', 'Ingrese una cantidad mayor a 0.');
       return;
     }
 

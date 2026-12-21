@@ -306,7 +306,7 @@ function TabImportarCobros() {
       <div style={{ maxWidth: 640 }}>
         <h3 style={{ margin: '0 0 .35rem' }}>Importar cobros desde Excel</h3>
         <p style={{ margin: '0 0 1.25rem', fontSize: '.88rem', color: 'var(--color-text-muted,#64748b)' }}>
-          Registra múltiples cobros a la vez subiendo un archivo Excel. Descarga la plantilla, completa las filas y súbela.
+          Registre múltiples cobros a la vez subiendo un archivo Excel. Descargue la plantilla, complete las filas y súbala.
         </p>
 
         <div style={{ display: 'flex', gap: '.75rem', alignItems: 'center', marginBottom: '1.5rem', flexWrap: 'wrap' }}>

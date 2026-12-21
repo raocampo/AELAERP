@@ -80,9 +80,9 @@ export default function UpgradePage({ planRequerido = 'medium' }) {
           </div>
           <h2>Tu plan {planLabel} no incluye este módulo</h2>
           <p>
-            Para acceder a esta sección necesitas el plan{' '}
+            Para acceder a esta sección necesita el plan{' '}
             <strong>{planObj.nombre}</strong> o superior. Revisa a continuación
-            lo que incluye cada plan y elige el que mejor se adapta a tu negocio.
+            lo que incluye cada plan y elija el que mejor se adapta a su negocio.
           </p>
         </div>
         <button
@@ -110,7 +110,7 @@ export default function UpgradePage({ planRequerido = 'medium' }) {
               className={cardClass}
               style={{ '--plan-card-color': plan.color }}
             >
-              {esPlanActual && <span className="tag-actual">Tu plan actual</span>}
+              {esPlanActual && <span className="tag-actual">Su plan actual</span>}
               {esRecomendado && !esPlanActual && (
                 <span className="tag-recomendado" style={{ background: plan.color }}>
                   Recomendado

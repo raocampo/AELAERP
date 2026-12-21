@@ -162,7 +162,7 @@ export default function ComandaScreen() {
 
     const indices = seleccion ? [...seleccion] : null;
     const itemsACobrar = indices ? comanda.items.filter((_, i) => indices.includes(i)) : pendientes;
-    if (indices && itemsACobrar.length === 0) { Alert.alert('Sin selección', 'Selecciona al menos un ítem para dividir la cuenta'); return; }
+    if (indices && itemsACobrar.length === 0) { Alert.alert('Sin selección', 'Seleccione al menos un ítem para dividir la cuenta'); return; }
 
     const subtotal = itemsACobrar.reduce((a, i) => a + i.cantidad * i.precioUnitario, 0);
     const totalConIva = itemsACobrar.reduce((a, i) => a + i.cantidad * i.precioUnitario * (1 + i.ivaPorcentaje / 100), 0);
@@ -251,7 +251,7 @@ export default function ComandaScreen() {
         ListEmptyComponent={
           <View style={s.vacio}>
             <Ionicons name="fast-food-outline" size={48} color="#cbd5e1" />
-            <Text style={s.vacioTxt}>Busca un producto arriba para agregarlo al pedido.</Text>
+            <Text style={s.vacioTxt}>Busque un producto arriba para agregarlo al pedido.</Text>
           </View>
         }
         renderItem={({ item, index }) => {

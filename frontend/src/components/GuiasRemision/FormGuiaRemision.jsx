@@ -240,7 +240,7 @@ export default function FormGuiaRemision() {
                 onChange={(e) => set('nombreTransportista', e.target.value)}
                 onBlur={(e) => seleccionarTransportista(e.target.value)}
                 list="dl-transportistas"
-                className="gr-input" placeholder="Escribe para buscar en el catálogo..." />
+                className="gr-input" placeholder="Escriba para buscar en el catálogo..." />
               <datalist id="dl-transportistas">
                 {transportistasSug.map((t) => (
                   <option key={t.id} value={t.nombre} />

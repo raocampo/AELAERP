@@ -172,7 +172,7 @@ export default function GestionProveedores() {
 
       if (d.success && d.data) {
         if (d.requiereDatosManuales) {
-          toast('Identificación válida en el SRI. Completa los datos manualmente.', { icon: 'ℹ️' });
+          toast('Identificación válida en el SRI. Complete los datos manualmente.', { icon: 'ℹ️' });
           setForm((prev) => ({
             ...prev,
             tipoIdentificacion: d.data.tipoIdentificacion || prev.tipoIdentificacion,
@@ -191,7 +191,7 @@ export default function GestionProveedores() {
           }));
         }
       } else if (d.servicioNoDisponible) {
-        toast('SRI no disponible. Ingresa los datos manualmente.', { icon: '⚠️' });
+        toast('SRI no disponible. Ingrese los datos manualmente.', { icon: '⚠️' });
       } else if (d.encontrado === false) {
         toast('Identificación no encontrada en el SRI.', { icon: '⚠️' });
       }
@@ -330,7 +330,7 @@ export default function GestionProveedores() {
       <div className="proveedores-header">
         <div>
           <h1>Proveedores</h1>
-          <p>Administra tu maestro de proveedores y reutilizalo en compras con consulta opcional al SRI.</p>
+          <p>Administre su maestro de proveedores y reutilícelo en compras con consulta opcional al SRI.</p>
         </div>
         <div className="proveedores-header-actions">
           <button className="btn-secondary" onClick={abrirImport}>Importar Excel</button>
@@ -510,7 +510,7 @@ export default function GestionProveedores() {
           <div className="proveedores-loading">Cargando...</div>
         ) : proveedores.length === 0 ? (
           <div className="proveedores-empty">
-            {busqueda ? 'No se encontraron proveedores con ese criterio.' : 'No hay proveedores registrados. Crea el primero.'}
+            {busqueda ? 'No se encontraron proveedores con ese criterio.' : 'No hay proveedores registrados. Cree el primero.'}
           </div>
         ) : (
           <div className="proveedores-table-wrap">
@@ -594,7 +594,7 @@ export default function GestionProveedores() {
 
               <div style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '12px', background: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
                 <div style={{ flex: 1 }}>
-                  <div style={{ fontWeight: 600, fontSize: '0.9rem', color: '#1e293b', marginBottom: '2px' }}>Paso 1 — Descarga la plantilla</div>
+                  <div style={{ fontWeight: 600, fontSize: '0.9rem', color: '#1e293b', marginBottom: '2px' }}>Paso 1 — Descargue la plantilla</div>
                   <div style={{ fontSize: '0.82rem', color: '#64748b' }}>Incluye todos los campos disponibles con un ejemplo</div>
                 </div>
                 <button className="btn-secondary" onClick={descargarPlantilla}>
@@ -604,11 +604,11 @@ export default function GestionProveedores() {
 
               {!importResult ? (
                 <div style={{ padding: '12px', background: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
-                  <div style={{ fontWeight: 600, fontSize: '0.9rem', color: '#1e293b', marginBottom: '10px' }}>Paso 2 — Sube tu archivo Excel</div>
+                  <div style={{ fontWeight: 600, fontSize: '0.9rem', color: '#1e293b', marginBottom: '10px' }}>Paso 2 — Suba su archivo Excel</div>
                   <DropZone
                     accept=".xlsx,.xls"
                     icon="📊"
-                    label="Arrastra o selecciona el archivo Excel"
+                    label="Arrastre o seleccione el archivo Excel"
                     sublabel="Acepta .xlsx o .xls"
                     disabled={importando}
                     onChange={([f]) => { if (f) handleImportExcel({ target: { files: [f] } }); }}

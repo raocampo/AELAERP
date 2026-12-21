@@ -65,7 +65,7 @@ export default function CobrosPendientesScreen() {
         ListEmptyComponent={
           <View style={s.empty}>
             <Ionicons name="checkmark-done-circle-outline" size={48} color="#16a34a" />
-            <Text style={s.emptyTxt}>Ningún cliente de tu cartera tiene saldo pendiente</Text>
+            <Text style={s.emptyTxt}>Ningún cliente de su cartera tiene saldo pendiente</Text>
           </View>
         }
         renderItem={({ item }) => (

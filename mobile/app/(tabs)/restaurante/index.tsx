@@ -93,7 +93,7 @@ export default function MesasScreen() {
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
           <View style={{ flex: 1 }}>
             <Text style={s.headerTitle}>🍽️ Mesas</Text>
-            <Text style={s.headerSub}>Toca una mesa libre para abrirla, u ocupada para ver su pedido.</Text>
+            <Text style={s.headerSub}>Toque una mesa libre para abrirla, u ocupada para ver su pedido.</Text>
           </View>
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <TouchableOpacity style={s.headerBtn} onPress={() => router.push('/(tabs)/restaurante/cocina')}>
@@ -129,7 +129,7 @@ export default function MesasScreen() {
         ListEmptyComponent={
           <View style={s.vacio}>
             <Ionicons name="restaurant-outline" size={48} color="#cbd5e1" />
-            <Text style={s.vacioTxt}>No hay mesas configuradas todavía. Créalas desde la web (Mesas / Administrar).</Text>
+            <Text style={s.vacioTxt}>No hay mesas configuradas todavía. Créelas desde la web (Mesas / Administrar).</Text>
           </View>
         }
         renderItem={({ item }) => {

@@ -60,7 +60,7 @@ export default function CambiarPassword({ onClose }) {
               name="passwordActual"
               value={form.passwordActual}
               onChange={handleChange}
-              placeholder="Tu contraseña actual"
+              placeholder="Su contraseña actual"
               required
               autoFocus
             />

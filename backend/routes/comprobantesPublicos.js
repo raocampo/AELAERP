@@ -41,7 +41,7 @@ function rateLimitBasico(req, res, next) {
     return next();
   }
   if (registro.count >= LIMITE_INTENTOS) {
-    return res.status(429).json({ success: false, mensaje: 'Demasiados intentos. Espera unos minutos e inténtalo de nuevo.' });
+    return res.status(429).json({ success: false, mensaje: 'Demasiados intentos. Espera unos minutos e inténtelo de nuevo.' });
   }
   registro.count += 1;
   next();
@@ -107,20 +107,20 @@ router.post('/buscar', rateLimitBasico, async (req, res) => {
     const db = req.prisma || prisma;
     const { identificacion, numeroFactura } = req.body || {};
     if (!identificacion || !numeroFactura) {
-      return res.status(400).json({ success: false, mensaje: 'Ingresa tu RUC/cédula y el número de factura' });
+      return res.status(400).json({ success: false, mensaje: 'Ingrese su RUC/cédula y el número de factura' });
     }
 
     const { factura, ambiguo } = await buscarFacturaPublica(db, { identificacion, numeroFactura });
     if (ambiguo) {
       return res.status(409).json({
         success: false,
-        mensaje: 'Encontramos más de una factura con ese número. Ingresa el número completo con establecimiento y punto de emisión (ej. 002-001-000000234).',
+        mensaje: 'Encontramos más de una factura con ese número. Ingrese el número completo con establecimiento y punto de emisión (ej. 002-001-000000234).',
       });
     }
     if (!factura) {
       return res.status(404).json({
         success: false,
-        mensaje: 'No encontramos ninguna factura autorizada con esos datos. Verifica el RUC/cédula del comprador y el número de factura (puedes escribir solo el secuencial, ej. 234, o el número completo 001-001-000123456).',
+        mensaje: 'No encontramos ninguna factura autorizada con esos datos. Verifique el RUC/cédula del comprador y el número de factura (puede escribir solo el secuencial, ej. 234, o el número completo 001-001-000123456).',
       });
     }
 

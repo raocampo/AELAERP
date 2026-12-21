@@ -132,7 +132,7 @@ export default function EtiquetasProductos() {
       <div className="compras-header">
         <div>
           <h1>Etiquetas de Productos</h1>
-          <p>Genera e imprime etiquetas con código de barras para pegar en los productos físicos.</p>
+          <p>Genere e imprima etiquetas con código de barras para pegar en los productos físicos.</p>
         </div>
         <div className="compras-header-actions">
           <button className="btn-secondary" onClick={() => navigate('/productos')}>Volver a Productos</button>
@@ -148,7 +148,7 @@ export default function EtiquetasProductos() {
                 autoFocus
                 value={busqueda}
                 onChange={(e) => setBusqueda(e.target.value)}
-                placeholder="Escanea o escribe el código de barras / nombre..."
+                placeholder="Escanee o escriba el código de barras / nombre..."
               />
             </label>
             {(buscando || resultados.length > 0) && busqueda.trim().length >= 2 && (
@@ -193,7 +193,7 @@ export default function EtiquetasProductos() {
 
       <section className="compras-card">
         {lista.length === 0 ? (
-          <div className="compras-empty">Busca y agrega productos para generar sus etiquetas.</div>
+          <div className="compras-empty">Busque y agregue productos para generar sus etiquetas.</div>
         ) : (
           <>
             <div className="compras-table-wrap">

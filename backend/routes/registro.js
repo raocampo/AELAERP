@@ -46,7 +46,7 @@ router.post('/', async (req, res) => {
   if (!checkRateLimit(ip)) {
     return res.status(429).json({
       success: false,
-      mensaje: 'Demasiados intentos de registro. Intenta en 10 minutos.',
+      mensaje: 'Demasiados intentos de registro. Intente en 10 minutos.',
     });
   }
 
@@ -69,7 +69,7 @@ router.post('/', async (req, res) => {
       return res.status(400).json({ success: false, mensaje: 'Correo electrónico inválido.' });
     }
     if (!terminosAceptados) {
-      return res.status(400).json({ success: false, mensaje: 'Debes aceptar los términos y condiciones.' });
+      return res.status(400).json({ success: false, mensaje: 'Debe aceptar los términos y condiciones.' });
     }
 
     const planesValidos = ['lite', 'medium', 'pro'];
@@ -106,7 +106,7 @@ router.post('/', async (req, res) => {
         'registro', 'static', 'assets', 'public', 'health', 'status',
       ];
       if (reservadas.includes(slugLimpio)) {
-        return res.status(400).json({ success: false, mensaje: `"${slugLimpio}" es una URL reservada. Elige otra.` });
+        return res.status(400).json({ success: false, mensaje: `"${slugLimpio}" es una URL reservada. Elija otra.` });
       }
 
       try {
@@ -159,8 +159,8 @@ router.post('/', async (req, res) => {
     // ── Lanzar provisioning en background ──
     // Respondemos inmediatamente; el provisioning puede tardar 5-15 seg.
     const mensajeBienvenida = esTrial
-      ? `¡Bienvenido! Tu cuenta ${plan.toUpperCase()} con 15 días de prueba está siendo configurada. Recibirás un correo en ${emailContacto} cuando esté lista.`
-      : `¡Bienvenido! Tu cuenta está siendo configurada. Recibirás un correo en ${emailContacto} cuando esté lista.`;
+      ? `¡Bienvenido! Su cuenta ${plan.toUpperCase()} con 15 días de prueba está siendo configurada. Recibirá un correo en ${emailContacto} cuando esté lista.`
+      : `¡Bienvenido! Su cuenta está siendo configurada. Recibirá un correo en ${emailContacto} cuando esté lista.`;
 
     res.json({
       success: true,
@@ -202,7 +202,7 @@ router.post('/', async (req, res) => {
 
   } catch (error) {
     console.error('Error en registro:', error);
-    res.status(500).json({ success: false, mensaje: 'Error al procesar el registro. Intenta de nuevo.' });
+    res.status(500).json({ success: false, mensaje: 'Error al procesar el registro. Intente de nuevo.' });
   }
 });
 

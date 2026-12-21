@@ -450,7 +450,7 @@ const ContabilidadHub = () => {
 
   const cerrarEjercicioAnual = async () => {
     const anio = parseInt(anioCierre, 10);
-    if (!anio) return toast.error('Escribe un año válido');
+    if (!anio) return toast.error('Escriba un año válido');
     if (!window.confirm(
       `¿Cerrar el ejercicio ${anio}? Esto genera un asiento definitivo (bloqueado) que deja en cero ` +
       `todas las cuentas de ingresos, gastos y costos con movimiento en ${anio}, trasladando el ` +
@@ -471,7 +471,7 @@ const ContabilidadHub = () => {
 
   const abrirEjercicioSiguiente = async () => {
     const anio = parseInt(anioApertura, 10);
-    if (!anio) return toast.error('Escribe un año válido');
+    if (!anio) return toast.error('Escriba un año válido');
     const anioCerrado = anio - 1;
     if (!window.confirm(
       `¿Abrir el ejercicio ${anio}? Esto genera el asiento de apertura que traslada el resultado ` +
@@ -808,7 +808,7 @@ const ContabilidadHub = () => {
   };
 
   const eliminarCuenta = async (id) => {
-    if (!window.confirm('¿Seguro que deseas eliminar esta cuenta contable?')) return;
+    if (!window.confirm('¿Seguro que desea eliminar esta cuenta contable?')) return;
     try {
       await api.delete(`/contabilidad/plan-cuentas/${id}`);
       toast.success('Cuenta eliminada');
@@ -859,7 +859,7 @@ const ContabilidadHub = () => {
   };
 
   const eliminarCentroCosto = async (id) => {
-    if (!window.confirm('¿Seguro que deseas eliminar este centro de costo?')) return;
+    if (!window.confirm('¿Seguro que desea eliminar este centro de costo?')) return;
     try {
       await api.delete(`/contabilidad/centros-costo/${id}`);
       toast.success('Centro de costo eliminado');
@@ -1059,7 +1059,7 @@ const ContabilidadHub = () => {
     e.preventDefault();
     if (asientoSoloLectura) return;
     if (asientoForm.detalles.some((d) => !d.cuentaId)) {
-      toast.error('Selecciona una cuenta para cada línea del asiento');
+      toast.error('Seleccione una cuenta para cada línea del asiento');
       return;
     }
     try {
@@ -1110,7 +1110,7 @@ const ContabilidadHub = () => {
         const confirmado = window.confirm(
           `Este es un asiento automático (tipo ${asiento.tipo}), generado por el sistema a partir de un documento fuente (factura, compra, nómina, etc.).\n\n` +
           'Editarlo directamente puede hacer que deje de coincidir con los montos del documento original.\n\n' +
-          '¿Deseas continuar de todos modos?'
+          '¿Desea continuar de todos modos?'
         );
         if (!confirmado) return;
       }
@@ -1199,14 +1199,14 @@ const ContabilidadHub = () => {
       setAsientoSoloLectura(false);
       setOrigenDoc(null);
       setModalAsientoAbierto(true);
-      toast.success('Asiento duplicado — revisa los datos y guárdalo como uno nuevo');
+      toast.success('Asiento duplicado — revise los datos y guárdelo como uno nuevo');
     } catch (error) {
       toast.error(error.response?.data?.mensaje || 'No se pudo duplicar el asiento');
     }
   };
 
   const cerrarAsiento = async (id) => {
-    if (!window.confirm('¿Deseas cerrar este asiento?')) return;
+    if (!window.confirm('¿Desea cerrar este asiento?')) return;
     try {
       await api.post(`/contabilidad/asientos/${id}/cerrar`);
       toast.success('Asiento cerrado');
@@ -1239,7 +1239,7 @@ const ContabilidadHub = () => {
   };
 
   const anularAsiento = async (id) => {
-    if (!window.confirm('¿Deseas anular este asiento? Se creará un reverso automático.')) return;
+    if (!window.confirm('¿Desea anular este asiento? Se creará un reverso automático.')) return;
     try {
       await api.post(`/contabilidad/asientos/${id}/anular`, { fecha: hoyLocal() });
       toast.success('Asiento anulado');
@@ -1271,7 +1271,7 @@ const ContabilidadHub = () => {
   const guardarAsientoInicial = async (e) => {
     e.preventDefault();
     if (asientoInicialForm.detalles.some((d) => !d.cuentaId)) {
-      toast.error('Selecciona una cuenta para cada línea del asiento');
+      toast.error('Seleccione una cuenta para cada línea del asiento');
       return;
     }
     try {
@@ -2138,7 +2138,7 @@ const ContabilidadHub = () => {
           <div className="conta-card">
             <h3>⚙️ Configuración de asientos automáticos — Compras y Ventas</h3>
             <p className="conta-import-sub">
-              Elige a qué cuenta de tu Plan de Cuentas se contabiliza cada compra y el costo
+              Elija a qué cuenta de su Plan de Cuentas se contabiliza cada compra y el costo
               de cada venta automáticamente. Si dejas un campo sin elegir, se usa la cuenta
               genérica por defecto del sistema.
             </p>
@@ -2180,7 +2180,7 @@ const ContabilidadHub = () => {
             <h3>⚙️ Configuración de cuentas contables</h3>
             <p className="conta-import-sub">
               Relaciona cada referencia (ventas, compras, retenciones SRI, nómina) con la cuenta
-              de tu Plan de Cuentas. Si dejas una sin configurar, el sistema usa la cuenta por defecto.
+              de su Plan de Cuentas. Si deja una sin configurar, el sistema usa la cuenta por defecto.
             </p>
             <div className="conta-tabs">
               <button className={subTabRef === 'cuentas-ventas' ? 'active' : ''} onClick={() => setSubTabRef('cuentas-ventas')}>Ventas</button>
@@ -2248,7 +2248,7 @@ const ContabilidadHub = () => {
                 {!importPC.preview && !importPC.resultado && (
                   <div className="conta-import-upload">
                     <p className="conta-import-instruccion">
-                      1. Descarga la plantilla, llena el plan y vuelve a subir el archivo .xlsx
+                      1. Descargue la plantilla, llene el plan y vuelva a subir el archivo .xlsx
                     </p>
                     <label
                       className={`conta-dropzone${importPC.dragging ? ' dragging' : ''}`}
@@ -2290,8 +2290,8 @@ const ContabilidadHub = () => {
                         {importPC.loading
                           ? 'Procesando…'
                           : importPC.dragging
-                            ? 'Suelta el archivo aquí'
-                            : 'Arrastra tu archivo aquí o haz clic para buscar'}
+                            ? 'Suelte el archivo aquí'
+                            : 'Arrastre su archivo aquí o haga clic para buscar'}
                       </span>
                       <span className="conta-dropzone-hint">.xlsx · .xls</span>
                       {importPC.archivo && !importPC.loading && !importPC.dragging && (
@@ -2322,7 +2322,7 @@ const ContabilidadHub = () => {
                       <div className="conta-import-diag">
                         <strong>No se reconocieron las columnas del archivo.</strong>
                         {importPC.preview.columnas?.length > 0 && (
-                          <span> Columnas detectadas en tu Excel: <em>{importPC.preview.columnas.join(' · ')}</em></span>
+                          <span> Columnas detectadas en su Excel: <em>{importPC.preview.columnas.join(' · ')}</em></span>
                         )}
                         <br />
                         Columnas esperadas: <code>codigo</code>, <code>nombre</code>, <code>tipo</code> (ACTIVO | PASIVO | PATRIMONIO | INGRESO | GASTO | COSTO).
@@ -2463,7 +2463,7 @@ const ContabilidadHub = () => {
                 <p>
                   El plan de cuentas de esta empresa tiene <strong>{plan.length} cuentas</strong>. El contador puede editar,
                   ampliar o desactivar cuentas. Para añadir cuentas faltantes del catálogo AELA usa <strong>Cargar plan base AELA</strong>;
-                  para actualizarlo usa <strong>Sincronizar</strong>. Para el catálogo oficial de la Supercias (308 cuentas NIIF) usa
+                  para actualizarlo use <strong>Sincronizar</strong>. Para el catálogo oficial de la Supercias (308 cuentas NIIF) use
                   los botones del Plan NIIF.
                 </p>
               ) : (
@@ -2899,7 +2899,7 @@ const ContabilidadHub = () => {
                         ⚠ El flujo calculado (${toMoney(flujoEfectivo.flujoNetoCalculado)}) no coincide
                         con la variación real de efectivo (${toMoney(flujoEfectivo.variacionEfectivoReal)}).
                         Puede deberse a un plan de cuentas importado que no usa los nombres estándar
-                        "ACTIVO CORRIENTE"/"NO CORRIENTE" — revisa con tu contador antes de usar este reporte.
+                        "ACTIVO CORRIENTE"/"NO CORRIENTE" — revise con su contador antes de usar este reporte.
                       </div>
                     )}
                     <div className="conta-kpis conta-kpis-compact" style={{ marginBottom: 12 }}>

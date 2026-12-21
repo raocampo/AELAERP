@@ -78,7 +78,7 @@ export default function TablaUtilidades() {
         <div>
           <h1>Tabla de Utilidades</h1>
           <p>
-            Define los márgenes de ganancia para calcular el <strong>Precio de Venta al Público (PVP)</strong>{' '}
+            Defina los márgenes de ganancia para calcular el <strong>Precio de Venta al Público (PVP)</strong>{' '}
             automáticamente al importar productos desde facturas de compra.
           </p>
         </div>
@@ -143,7 +143,7 @@ export default function TablaUtilidades() {
       {/* Tabla de márgenes */}
       {items.length === 0 ? (
         <div className="util-empty">
-          No hay márgenes configurados. Agrega el primero arriba.
+          No hay márgenes configurados. Agregue el primero arriba.
         </div>
       ) : (
         <div className="util-table-card">

@@ -346,7 +346,7 @@ function ModalAccion({ titulo, accion, cajaChicaId, totalPendiente, saldoDisponi
     e.preventDefault();
     setError('');
     if (esReponer && seleccionados.size === 0) {
-      setError('Selecciona al menos un movimiento pendiente');
+      setError('Seleccione al menos un movimiento pendiente');
       return;
     }
     setGuardando(true);
@@ -719,7 +719,7 @@ function FondoDetalle({ fondoId, onVolver, onRefreshLista }) {
           <button
             className="cc-btn cc-btn-secondary"
             onClick={() => navigate('/compras/nueva')}
-            title="Registra la compra en Compras y luego regístrala pagada desde Cuentas por Pagar, eligiendo Caja Chica como método"
+            title="Registre la compra en Compras y luego regístrela pagada desde Cuentas por Pagar, eligiendo Caja Chica como método"
           >
             + Registrar compra
           </button>

@@ -5,6 +5,7 @@ Este directorio concentra la documentacion funcional y tecnica principal del pro
 ## Indice
 
 - `pendientes-2026-12-21-sucursales-sin-conexion-agente-terminales.md`
+  - trato de «usted» unificado (web, app, mensajes del servidor y correos); Configuración del Sistema por pestañas (?seccion=) con nueva pestaña «Utilitarios» (agente .exe y APK de Android)
   - app móvil: pestaña «Taller» (tablero, detalle con fotos, estados, WhatsApp y aprobación, recepción de equipos); cobro y entrega siguen en la web/POS
   - agente de impresión como .exe de Windows (sin instalar Node, pide la clave, arranca con Windows), publicado por GitHub Actions en la versión agente-impresion
   - sucursales fase 2: caja diaria por caja física (cabecera X-Caja-Id, índices únicos parciales), tablero «Todas las cajas» con cierre de cualquier caja

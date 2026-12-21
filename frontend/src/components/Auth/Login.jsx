@@ -87,7 +87,7 @@ export default function Login() {
 
         if (codigo === 'TENANT_PROVISIONING' || codigo === 'TENANT_ERROR' || status === 503) {
           // Cuenta en proceso de configuración o con error — mostrar mensaje amigable
-          setMensajeTenant(mensaje || 'Tu cuenta está siendo configurada. Intenta en unos minutos.');
+          setMensajeTenant(mensaje || 'Su cuenta está siendo configurada. Intente en unos minutos.');
         } else if (status === 404) {
           // Slug inválido/expirado — limpiar localStorage y mostrar login por defecto
           localStorage.removeItem('aela_tenant_slug');
@@ -160,7 +160,7 @@ export default function Login() {
         return;
       }
 
-      setMensajeSriEmpresa('No se encontró información en el SRI. Puedes continuar ingresando los datos manualmente.');
+      setMensajeSriEmpresa('No se encontró información en el SRI. Puede continuar ingresando los datos manualmente.');
     } catch (err) {
       setMensajeSriEmpresa(err.response?.data?.mensaje || 'No se pudo consultar el SRI en este momento.');
     } finally {
@@ -274,7 +274,7 @@ export default function Login() {
             <span className="login-badge">Primer ingreso</span>
             <h2 className="login-titulo">Configuración inicial</h2>
             <p className="login-subtitulo">
-              Crea la primera empresa y el usuario administrador para empezar a usar AELA ERP.
+              Cree la primera empresa y el usuario administrador para empezar a usar AELA ERP.
             </p>
 
             <form onSubmit={handleBootstrap} className="login-form">
@@ -425,7 +425,7 @@ export default function Login() {
           <>
             <h2 className="login-titulo">Bienvenido de vuelta</h2>
             <p className="login-subtitulo">
-              Ingresa con tu usuario o correo electrónico para acceder al sistema.
+              Ingrese con su usuario o correo electrónico para acceder al sistema.
             </p>
             <form onSubmit={handleSubmit} className="login-form">
               <div className="login-field">
@@ -474,11 +474,11 @@ export default function Login() {
               <div className="login-olvide-box">
                 <p style={{ fontWeight: 700, marginBottom: 8 }}>¿Cómo recuperar el acceso?</p>
                 <p>
-                  <strong>Si eres un usuario normal:</strong> solicita al administrador del sistema que resetee tu contraseña desde
+                  <strong>Si es un usuario normal:</strong> solicita al administrador del sistema que resetee tu contraseña desde
                   {' '}<em>Usuarios → Editar → Nueva contraseña</em>.
                 </p>
                 <p>
-                  <strong>Si eres el administrador:</strong> ejecuta el siguiente comando en el servidor:
+                  <strong>Si es el administrador:</strong> ejecuta el siguiente comando en el servidor:
                 </p>
                 <code className="login-code-block">
                   node scripts/resetPassword.js &lt;tu_usuario&gt; &lt;nueva_contraseña&gt;
@@ -489,7 +489,7 @@ export default function Login() {
               </div>
             )}
             <p className="login-contacto">
-              ¿No tienes una cuenta?{' '}
+              ¿No tiene una cuenta?{' '}
               <a href="mailto:info@corpsimtelec.com">Contáctanos</a>
             </p>
           </>

@@ -605,7 +605,7 @@ async function enviarProformaPorCorreo(db, empresaId, id, emailDestino) {
   const configSri = await db.configuracion_sri.findFirst({ where: { empresaId, activo: true } }) || {};
 
   const destino = emailDestino || p.email;
-  if (!destino) throw Object.assign(new Error('El cliente no tiene email registrado. Ingresa un correo manualmente.'), { status: 400 });
+  if (!destino) throw Object.assign(new Error('El cliente no tiene email registrado. Ingrese un correo manualmente.'), { status: 400 });
 
   // Construir tabla de detalles en HTML
   const detalles = typeof p.detalles === 'string' ? JSON.parse(p.detalles) : (p.detalles || []);
@@ -683,7 +683,7 @@ async function enviarProformaPorCorreo(db, empresaId, id, emailDestino) {
       </tr>
       <tr>
         <td style="background:#f8fafc;border-top:1px solid #e2e8f0;padding:20px 40px;text-align:center;">
-          <p style="color:#94a3b8;font-size:13px;margin:0 0 6px">¿Necesitas ayuda? Estamos disponibles <strong>24/7</strong>.</p>
+          <p style="color:#94a3b8;font-size:13px;margin:0 0 6px">¿Necesita ayuda? Estamos disponibles <strong>24/7</strong>.</p>
           <p style="margin:0;font-size:13px">
             <a href="https://wa.me/5930978893520" style="color:#16a34a;font-weight:600;text-decoration:none">WhatsApp</a>
             &nbsp;·&nbsp;

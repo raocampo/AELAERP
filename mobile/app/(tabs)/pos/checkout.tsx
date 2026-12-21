@@ -78,7 +78,7 @@ export default function CheckoutScreen() {
       const res = await api.post(`/mesas/comandas/${params.comandaId}/cerrar`, { tipo, documentoId, ...(indices && { indices }) });
       return { ok: true, mesaLiberada: Boolean(res.data?.mesaLiberada), totalRestante: Number(res.data?.totalRestante || 0) };
     } catch (err: any) {
-      Alert.alert('Aviso', err.response?.data?.mensaje || 'La venta se registró, pero no se pudo actualizar la comanda automáticamente — revisa Mesas.');
+      Alert.alert('Aviso', err.response?.data?.mensaje || 'La venta se registró, pero no se pudo actualizar la comanda automáticamente — revise Mesas.');
       return { ok: false, mesaLiberada: false, totalRestante: 0 };
     }
   };

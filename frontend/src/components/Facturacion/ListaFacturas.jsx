@@ -194,7 +194,7 @@ const TabFacturas = ({ navigate, onIrNC }) => {
     factura?.estadoSri === 'AUTORIZADO' && !ventanaLibreAnulacionVencida(factura.fechaEmision);
 
   const confirmarAnular = async () => {
-    if (!motivoAnul.trim()) return toast.error('Escribe el motivo de anulación');
+    if (!motivoAnul.trim()) return toast.error('Escriba el motivo de anulación');
     setAnulandoId(modalAnular.id);
     try {
       const body = { motivo: motivoAnul };
@@ -566,7 +566,7 @@ const TabFacturas = ({ navigate, onIrNC }) => {
             <div className="anular-nc-info">
               <p>📄 Nota de Crédito generada: <strong>{ncResultado.nc.numeroNC}</strong></p>
               <p style={{ color: '#64748b', fontSize: '0.85rem', marginTop: 6 }}>
-                La NC está pendiente de firma y envío al SRI. Ve a la pestaña
+                La NC está pendiente de firma y envío al SRI. Vaya a la pestaña
                 <em> Notas de Crédito</em> o al buzón SRI para enviarla.
               </p>
             </div>

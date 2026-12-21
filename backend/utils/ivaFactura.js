@@ -17,9 +17,9 @@ function validarIvaFactura(detalles, fechaEmision) {
     const item = `El ítem ${indice + 1} (${detalle.codigoPrincipal || detalle.descripcion || 'sin código'})`;
     let mensaje;
     if (tarifa === 12 && fecha >= FIN_IVA_12) {
-      mensaje = `${item} tiene IVA 12% (código SRI 2), no vigente para la fecha ${fecha}. Selecciona la tarifa que corresponde a la venta (15% si aplica la tarifa general).`;
+      mensaje = `${item} tiene IVA 12% (código SRI 2), no vigente para la fecha ${fecha}. Seleccione la tarifa que corresponde a la venta (15% si aplica la tarifa general).`;
     } else if (!TARIFAS_FACTURA.has(tarifa)) {
-      mensaje = `${item} tiene una tarifa de IVA no soportada (${detalle.ivaPorcentaje}). Selecciona una tarifa válida antes de emitir.`;
+      mensaje = `${item} tiene una tarifa de IVA no soportada (${detalle.ivaPorcentaje}). Seleccione una tarifa válida antes de emitir.`;
     }
     if (mensaje) {
       throw Object.assign(new Error(mensaje), { status: 400, code: 'IVA_FACTURA_INVALIDO' });

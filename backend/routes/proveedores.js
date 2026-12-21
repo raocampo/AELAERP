@@ -229,7 +229,7 @@ router.get('/sri/:identificacion', async (req, res) => {
       success: true,
       encontrado: false,
       servicioNoDisponible: true,
-      mensaje: 'No fue posible consultar el SRI en este momento. Ingresa los datos manualmente.',
+      mensaje: 'No fue posible consultar el SRI en este momento. Ingrese los datos manualmente.',
     });
   } catch (error) {
     console.error('Error consulta SRI proveedor:', error?.message, error?.code);

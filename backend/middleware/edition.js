@@ -21,7 +21,7 @@ const soloMediumOPro = (req, res, next) => {
     return res.status(403).json({
       success: false,
       plan: 'lite',
-      mensaje: 'Esta funcionalidad no está disponible en AELA Lite. Actualiza a AELA Medium o Pro.',
+      mensaje: 'Esta funcionalidad no está disponible en AELA Lite. Actualice a AELA Medium o Pro.',
     });
   }
   next();
@@ -71,7 +71,7 @@ const checkLimiteProductos = async (req, res, next) => {
       return res.status(403).json({
         success: false,
         plan: 'lite',
-        mensaje: `El plan AELA Lite permite un máximo de ${LIMITE_PRODUCTOS_LITE} productos en el catálogo. Actualiza a Medium o Pro para agregar más.`,
+        mensaje: `El plan AELA Lite permite un máximo de ${LIMITE_PRODUCTOS_LITE} productos en el catálogo. Actualice a Medium o Pro para agregar más.`,
         total,
         limite: LIMITE_PRODUCTOS_LITE,
       });
@@ -106,7 +106,7 @@ const checkLimiteFacturas = async (req, res, next) => {
       const planLabel = obtenerPlan(req) === 'medium' ? 'Medium' : 'Lite';
       return res.status(403).json({
         success: false,
-        mensaje: `Límite anual alcanzado: ${empresa.factAnualesMax} facturas/año en AELA ${planLabel}. Actualiza tu plan para continuar.`,
+        mensaje: `Límite anual alcanzado: ${empresa.factAnualesMax} facturas/año en AELA ${planLabel}. Actualice su plan para continuar.`,
         usadas,
         limite: empresa.factAnualesMax,
       });
@@ -145,7 +145,7 @@ const checkLimiteNotasVenta = async (req, res, next) => {
     if (totalComprobantes >= empresa.factAnualesMax) {
       return res.status(403).json({
         success: false,
-        mensaje: `Límite anual alcanzado: ${empresa.factAnualesMax} comprobantes/año en tu plan actual.`,
+        mensaje: `Límite anual alcanzado: ${empresa.factAnualesMax} comprobantes/año en su plan actual.`,
         usadas: totalComprobantes,
         limite: empresa.factAnualesMax,
       });
@@ -173,7 +173,7 @@ const checkLimiteUsuarios = async (req, res, next) => {
       const plan = obtenerPlan(req);
       return res.status(403).json({
         success: false,
-        mensaje: `Tu plan AELA ${plan.charAt(0).toUpperCase() + plan.slice(1)} permite máximo ${empresa.maxUsuarios} usuario(s). Actualiza tu plan para agregar más.`,
+        mensaje: `Su plan AELA ${plan.charAt(0).toUpperCase() + plan.slice(1)} permite máximo ${empresa.maxUsuarios} usuario(s). Actualice su plan para agregar más.`,
         usuarios: totalUsuarios,
         limite: empresa.maxUsuarios,
       });

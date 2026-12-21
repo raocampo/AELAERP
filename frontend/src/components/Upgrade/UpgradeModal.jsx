@@ -95,7 +95,7 @@ export default function UpgradeModal({ planRequerido, moduloPath, onClose }) {
             <h2>{nombreModulo}</h2>
             <p>
               {nombreModulo} está disponible a partir del plan{' '}
-              <strong>{planObj.nombre}</strong>. Actualiza tu plan para
+              <strong>{planObj.nombre}</strong>. Actualice su plan para
               acceder a este y otros módulos adicionales.
             </p>
           </div>
@@ -120,7 +120,7 @@ export default function UpgradeModal({ planRequerido, moduloPath, onClose }) {
                 className={cardClass}
                 style={{ '--plan-card-color': plan.color }}
               >
-                {esActual && <span className="tag-actual">Tu plan</span>}
+                {esActual && <span className="tag-actual">Su plan</span>}
                 {esRecomendado && (
                   <span className="tag-recomendado" style={{ background: plan.color }}>
                     Recomendado
@@ -157,7 +157,7 @@ export default function UpgradeModal({ planRequerido, moduloPath, onClose }) {
         <div className="upgrade-footer">
           <p className="upgrade-footer-texto">
             Los planes mensuales y anuales están disponibles. Contáctanos para
-            activar tu cuenta o migrar al plan que necesitas.
+            activar su cuenta o migrar al plan que necesita.
           </p>
           <div className="upgrade-footer-acciones">
             <button className="btn-upgrade-cerrar" onClick={onClose}>

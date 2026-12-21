@@ -115,7 +115,7 @@ function templateBienvenida({ nombreEmpresa, nombreContacto, urlAcceso, plan }) 
             <table width="100%" cellpadding="0" cellspacing="0" style="background:#f1f5f9;border-radius:12px;padding:20px;margin-bottom:28px;">
               <tr>
                 <td>
-                  <p style="margin:0 0 6px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:#94a3b8">Tu URL de acceso</p>
+                  <p style="margin:0 0 6px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:#94a3b8">Su URL de acceso</p>
                   <p style="margin:0;font-size:15px;color:#7C3AED;font-weight:600;word-break:break-all">${urlAcceso}</p>
                 </td>
               </tr>
@@ -131,10 +131,10 @@ function templateBienvenida({ nombreEmpresa, nombreContacto, urlAcceso, plan }) 
             <!-- Pasos -->
             <p style="color:#1e293b;font-weight:700;margin:0 0 12px;font-size:15px">Primeros pasos:</p>
             <table width="100%" cellpadding="0" cellspacing="0">
-              <tr><td style="padding:6px 0;color:#475569;font-size:14px">✅ &nbsp;Completa los datos de tu empresa</td></tr>
-              <tr><td style="padding:6px 0;color:#475569;font-size:14px">✅ &nbsp;Configura los datos del emisor para el SRI</td></tr>
-              <tr><td style="padding:6px 0;color:#475569;font-size:14px">✅ &nbsp;Carga tu catálogo de productos</td></tr>
-              <tr><td style="padding:6px 0;color:#475569;font-size:14px">✅ &nbsp;Emite tu primera factura electrónica</td></tr>
+              <tr><td style="padding:6px 0;color:#475569;font-size:14px">✅ &nbsp;Complete los datos de su empresa</td></tr>
+              <tr><td style="padding:6px 0;color:#475569;font-size:14px">✅ &nbsp;Configure los datos del emisor para el SRI</td></tr>
+              <tr><td style="padding:6px 0;color:#475569;font-size:14px">✅ &nbsp;Cargue su catálogo de productos</td></tr>
+              <tr><td style="padding:6px 0;color:#475569;font-size:14px">✅ &nbsp;Emita su primera factura electrónica</td></tr>
             </table>
           </td>
         </tr>
@@ -183,7 +183,7 @@ async function enviarEmailBienvenida(tenant, email) {
     await enviarConFallback({
       from:    process.env.SMTP_FROM || 'AELA ERP <info@corpsimtelec.com>',
       to:      email,
-      subject: `¡Tu sistema AELA ERP está listo! — ${tenant.nombreContacto || tenant.slug}`,
+      subject: `¡Su sistema AELA ERP está listo! — ${tenant.nombreContacto || tenant.slug}`,
       html,
     });
     console.log(`[email] Bienvenida enviada a ${email}`);

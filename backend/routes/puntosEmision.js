@@ -126,7 +126,7 @@ router.post('/', autorizarPermiso('sucursales.gestionar'), async (req, res) => {
     const puntoEmisionCodigo = String(req.body?.puntoEmision || '').replace(/\D/g, '').slice(0, 3).padStart(3, '0');
     const descripcion = String(req.body?.descripcion || '').trim() || null;
 
-    if (!sucursalId) return res.status(400).json({ success: false, mensaje: 'Debes indicar la sucursal' });
+    if (!sucursalId) return res.status(400).json({ success: false, mensaje: 'Debe indicar la sucursal' });
     if (!/^\d{3}$/.test(puntoEmisionCodigo)) {
       return res.status(400).json({ success: false, mensaje: 'El punto de emisión debe ser un código de 3 dígitos (ej. 001)' });
     }

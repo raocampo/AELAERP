@@ -103,7 +103,7 @@ export default function ConfiguracionScreen() {
   // ── Probar conexión ────────────────────────────────────────
   const probar = async () => {
     if (!cfg.impresoraIp.trim()) {
-      Alert.alert('IP requerida', 'Ingresa la dirección IP de la impresora primero.');
+      Alert.alert('IP requerida', 'Ingrese la dirección IP de la impresora primero.');
       return;
     }
     setProbando(true);

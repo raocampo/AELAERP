@@ -326,7 +326,7 @@ router.post('/consultar', async (req, res) => {
       : todosFueraDeRango
         ? 'El servicio de autorización en línea del SRI solo permite consultar documentos recientes. Para comprobantes antiguos, descarga los XML desde srienlinea.sri.gob.ec y usa "Importar XML" o "Importar ZIP".'
         : errores.every((r) => r.conectividad)
-          ? 'El servicio de autorización del SRI no está disponible en este momento. Intenta más tarde o usa "Importar ZIP" con los XMLs descargados de srienlinea.sri.gob.ec.'
+          ? 'El servicio de autorización del SRI no está disponible en este momento. Intente más tarde o use "Importar ZIP" con los XMLs descargados de srienlinea.sri.gob.ec.'
           : null;
 
     res.json({ success: true, total: clavesLimpias.length, resultados, avisoSri });
@@ -346,7 +346,7 @@ async function _validarEmpresaActiva(req, res) {
   if (!empresaId) {
     res.status(409).json({
       success: false,
-      mensaje: 'Tu sesión no tiene una empresa activa. Cierra sesión e inicia nuevamente.',
+      mensaje: 'Su sesión no tiene una empresa activa. Cierre sesión e inicie nuevamente.',
       codigo: 'EMPRESA_NO_ENCONTRADA',
     });
     return false;
@@ -356,7 +356,7 @@ async function _validarEmpresaActiva(req, res) {
     console.warn(`[Buzón] empresaId=${empresaId} no existe en BD — JWT desactualizado (usuario=${req.usuario?.id})`);
     res.status(409).json({
       success: false,
-      mensaje: 'Tu sesión hace referencia a una empresa que no existe. Cierra sesión e inicia nuevamente para continuar.',
+      mensaje: 'Su sesión hace referencia a una empresa que no existe. Cierre sesión e inicie nuevamente para continuar.',
       codigo: 'EMPRESA_NO_ENCONTRADA',
     });
     return false;

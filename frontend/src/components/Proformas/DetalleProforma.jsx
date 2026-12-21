@@ -164,7 +164,7 @@ export default function DetalleProforma() {
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
     } catch {
-      toast.error('Error al generar el PDF. Intenta de nuevo.');
+      toast.error('Error al generar el PDF. Intente de nuevo.');
     } finally {
       setDescargandoPdf(false);
     }
@@ -176,7 +176,7 @@ export default function DetalleProforma() {
   };
 
   const enviarEmail = async () => {
-    if (!emailDestino.trim()) return toast.error('Ingresa un correo electrónico');
+    if (!emailDestino.trim()) return toast.error('Ingrese un correo electrónico');
     setEnviandoEmail(true);
     try {
       const res = await api.post(`/proformas/${id}/enviar-email`, { emailDestino: emailDestino.trim() });
@@ -469,7 +469,7 @@ export default function DetalleProforma() {
           <div className="modal-content" style={{ maxWidth: 520 }} onClick={e => e.stopPropagation()}>
             <h3 style={{ margin: '0 0 4px', fontSize: '1.1rem', color: '#1e293b' }}>💬 Compartir por WhatsApp</h3>
             <p style={{ margin: '0 0 14px', fontSize: '.83rem', color: '#64748b' }}>
-              Descarga el PDF primero, luego abre WhatsApp y adjunta el archivo manualmente junto con este mensaje.
+              Descargue el PDF primero, luego abra WhatsApp y adjunte el archivo manualmente junto con este mensaje.
             </p>
 
             {/* Vista previa del mensaje */}

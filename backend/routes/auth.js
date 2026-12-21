@@ -195,7 +195,7 @@ router.post('/login', async (req, res) => {
       return res.status(409).json({
         success: false,
         setupRequired: true,
-        mensaje: 'Aún no existe un usuario administrador. Completa la configuración inicial.',
+        mensaje: 'Aún no existe un usuario administrador. Complete la configuración inicial.',
       });
     }
 
@@ -324,7 +324,7 @@ router.post('/cambiar-empresa', proteger, async (req, res) => {
 
     const empresa = propiaEmpresa || accesoExtra?.empresa || empresaMacro || null;
     if (!empresa || !empresa.activo) {
-      return res.status(403).json({ success: false, mensaje: 'No tienes acceso a esa empresa o está inactiva' });
+      return res.status(403).json({ success: false, mensaje: 'No tiene acceso a esa empresa o está inactiva' });
     }
 
     // Rol efectivo: el asignado en usuario_empresas, o el rol base (admin macro mantiene 'admin')

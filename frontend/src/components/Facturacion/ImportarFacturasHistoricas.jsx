@@ -159,7 +159,7 @@ export default function ImportarFacturasHistoricas() {
       <div className="ifh-header">
         <h1 className="ifh-titulo">Importar Facturas Históricas</h1>
         <p className="ifh-subtitulo">
-          Carga facturas de venta emitidas fuera de AELA (años anteriores o el facturador del SRI, incluso las de hoy) desde Excel,
+          Cargue facturas de venta emitidas fuera de AELA (años anteriores o el facturador del SRI, incluso las de hoy) desde Excel,
           desde sus XML o con sus claves de acceso, para llevar la contabilidad completa en AELA.
         </p>
       </div>
@@ -200,28 +200,28 @@ export default function ImportarFacturasHistoricas() {
             <div className="ifh-info-item">
               <span className="ifh-info-num">1</span>
               <div>
-                <strong>Descarga la plantilla Excel</strong>
+                <strong>Descargue la plantilla Excel</strong>
                 <p>Contiene columnas predefinidas con ejemplos y una hoja de instrucciones detallada.</p>
               </div>
             </div>
             <div className="ifh-info-item">
               <span className="ifh-info-num">2</span>
               <div>
-                <strong>Llena tus datos históricos</strong>
-                <p>Una fila por factura. Solo necesitas fecha, cliente, montos y forma de pago.</p>
+                <strong>Llene sus datos históricos</strong>
+                <p>Una fila por factura. Solo necesita fecha, cliente, montos y forma de pago.</p>
               </div>
             </div>
             <div className="ifh-info-item">
               <span className="ifh-info-num">3</span>
               <div>
-                <strong>Carga y revisa la vista previa</strong>
-                <p>AELA valida cada fila y te muestra los errores antes de importar nada.</p>
+                <strong>Cargue y revise la vista previa</strong>
+                <p>AELA valida cada fila y le muestra los errores antes de importar nada.</p>
               </div>
             </div>
             <div className="ifh-info-item">
               <span className="ifh-info-num">4</span>
               <div>
-                <strong>Confirma la importación</strong>
+                <strong>Confirme la importación</strong>
                 <p>Solo se importan las filas válidas. Las históricas aparecen en reportes y declaraciones.</p>
               </div>
             </div>
@@ -263,28 +263,28 @@ export default function ImportarFacturasHistoricas() {
             <div className="ifh-info-item">
               <span className="ifh-info-num">1</span>
               <div>
-                <strong>Descarga los XML del SRI</strong>
-                <p>En srienlinea.sri.gob.ec → Facturación electrónica → Comprobantes emitidos. Súbelos tal cual (sueltos o en un .zip): no hace falta editarlos ni llenar ninguna plantilla. Sirven también las facturas de hoy.</p>
+                <strong>Descargue los XML del SRI</strong>
+                <p>En srienlinea.sri.gob.ec → Facturación electrónica → Comprobantes emitidos. Súbalos tal cual (sueltos o en un .zip): no hace falta editarlos ni llenar ninguna plantilla. Sirven también las facturas de hoy.</p>
               </div>
             </div>
             <div className="ifh-info-item">
               <span className="ifh-info-num">2</span>
               <div>
-                <strong>Sube los archivos</strong>
+                <strong>Suba los archivos</strong>
                 <p>AELA lee cada XML: clave de acceso, cliente, ítems y totales — todo viene del comprobante autorizado.</p>
               </div>
             </div>
             <div className="ifh-info-item">
               <span className="ifh-info-num">3</span>
               <div>
-                <strong>Revisa la vista previa</strong>
+                <strong>Revise la vista previa</strong>
                 <p>Si un XML no se puede leer (formato distinto, dañado) se marca con el error específico y no bloquea al resto.</p>
               </div>
             </div>
             <div className="ifh-info-item">
               <span className="ifh-info-num">4</span>
               <div>
-                <strong>Confirma la importación</strong>
+                <strong>Confirme la importación</strong>
                 <p>Cada factura queda como "Autorizado" (ya lo estaba en el SRI) y genera su asiento contable con la fecha real.</p>
               </div>
             </div>
@@ -292,7 +292,7 @@ export default function ImportarFacturasHistoricas() {
 
           <div className="ifh-nota">
             <strong>Importante:</strong> estas facturas ya fueron autorizadas por el SRI en su
-            momento — AELA no las vuelve a firmar ni enviar, solo las registra para tu contabilidad.
+            momento — AELA no las vuelve a firmar ni enviar, solo las registra para su contabilidad.
             Si la clave de acceso de un XML ya existe en el sistema, esa factura se omite (no se duplica).
           </div>
 
@@ -307,12 +307,12 @@ export default function ImportarFacturasHistoricas() {
       {/* ── ¿Ya importaste facturas antes de esta corrección? Repara sin reimportar ── */}
       {paso === 0 && (
         <div className="ifh-card">
-          <h2 className="ifh-card-titulo">¿Ya importaste facturas históricas antes?</h2>
+          <h2 className="ifh-card-titulo">¿Ya importó facturas históricas antes?</h2>
           <p className="ifh-card-desc">
             Las facturas históricas importadas antes del <strong>4 de julio de 2026</strong> no
             generaron su asiento contable (era un bug — ya corregido para nuevas importaciones).
-            No necesitas volver a subir el Excel: este botón genera el asiento faltante
-            directamente sobre las facturas que ya tienes registradas, usando la fecha
+            No necesita volver a subir el Excel: este botón genera el asiento faltante
+            directamente sobre las facturas que ya tiene registradas, usando la fecha
             histórica original de cada una.
           </p>
           <div className="ifh-acciones">
@@ -327,7 +327,7 @@ export default function ImportarFacturasHistoricas() {
                 históricas — <strong>{resultadoReparacion.asientosCreados}</strong> asientos nuevos
                 generados, <strong>{resultadoReparacion.yaTeniaAsiento}</strong> ya los tenían.
                 {resultadoReparacion.errores?.length > 0 && (
-                  <> {resultadoReparacion.errores.length} con error (revisa el Plan de Cuentas):{' '}
+                  <> {resultadoReparacion.errores.length} con error (revise el Plan de Cuentas):{' '}
                     {resultadoReparacion.errores.map(e => e.numeroFactura).join(', ')}</>
                 )}
               </div>
@@ -407,7 +407,7 @@ export default function ImportarFacturasHistoricas() {
             ) : (
               <>
                 <span className="ifh-dropzone-icon">{modo === 'xml' ? '🗂' : '📂'}</span>
-                <span>Haz clic o arrastra tu archivo aquí</span>
+                <span>Haga clic o arrastre su archivo aquí</span>
               </>
             )}
           </div>
@@ -601,7 +601,7 @@ export default function ImportarFacturasHistoricas() {
                       <td>
                         {r.asientoOk
                           ? <span className="ifh-badge ifh-badge-autorizado" title="Se generó el asiento de venta en el Libro Diario">✓ Enlazada</span>
-                          : <span className="ifh-badge ifh-badge-historico" title="No se pudo generar el asiento contable — revisa el Plan de Cuentas o crea el asiento manualmente en Contabilidad">⚠ Sin asiento</span>
+                          : <span className="ifh-badge ifh-badge-historico" title="No se pudo generar el asiento contable — revise el Plan de Cuentas o cree el asiento manualmente en Contabilidad">⚠ Sin asiento</span>
                         }
                       </td>
                     </tr>
@@ -612,8 +612,8 @@ export default function ImportarFacturasHistoricas() {
                 💡 Cada factura importada genera automáticamente su asiento de venta en el
                 <strong> Libro Diario</strong> (Contabilidad → Libro Diario). Si un producto es
                 inventariable, el costo de venta y el stock <strong>no</strong> se ajustan
-                automáticamente para facturas históricas (para no alterar tu inventario actual) —
-                regístralos manualmente si corresponde.
+                automáticamente para facturas históricas (para no alterar su inventario actual) —
+                regístrelos manualmente si corresponde.
               </p>
             </div>
           )}

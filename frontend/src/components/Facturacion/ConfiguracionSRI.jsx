@@ -239,7 +239,7 @@ const ConfiguracionSRI = () => {
   const consultarSri = async () => {
     const rucLimpio = String(form.ruc || '').replace(/\D/g, '');
     if (!/^\d{13}$/.test(rucLimpio)) {
-      return toast.error('Ingresa un RUC de 13 dígitos antes de consultar el SRI');
+      return toast.error('Ingrese un RUC de 13 dígitos antes de consultar el SRI');
     }
     setConsultandoSri(true);
     try {
@@ -306,7 +306,7 @@ const ConfiguracionSRI = () => {
 
   // ─── Logo ────────────────────────────────────────────────────────────────
   const handleSubirLogo = async () => {
-    if (!logoFile) return toast.error('Selecciona una imagen');
+    if (!logoFile) return toast.error('Seleccione una imagen');
     setLogoUp(true);
     try {
       const fd = new FormData();
@@ -327,7 +327,7 @@ const ConfiguracionSRI = () => {
 
   // ─── Firma ───────────────────────────────────────────────────────────────
   const handleSubirFirma = async () => {
-    if (!firmaFile) return toast.error('Selecciona una imagen de firma');
+    if (!firmaFile) return toast.error('Seleccione una imagen de firma');
     setFirmaUp(true);
     try {
       const fd = new FormData();
@@ -347,7 +347,7 @@ const ConfiguracionSRI = () => {
 
   // ─── Sello ───────────────────────────────────────────────────────────────
   const handleSubirSello = async () => {
-    if (!selloFile) return toast.error('Selecciona una imagen de sello');
+    if (!selloFile) return toast.error('Seleccione una imagen de sello');
     setSelloUp(true);
     try {
       const fd = new FormData();
@@ -367,7 +367,7 @@ const ConfiguracionSRI = () => {
 
   // ─── Certificado ─────────────────────────────────────────────────────────
   const handleSubirCertificado = async () => {
-    if (!certFile) return toast.error('Selecciona un archivo .p12');
+    if (!certFile) return toast.error('Seleccione un archivo .p12');
     const fd = new FormData();
     fd.append('certificado', certFile);
     fd.append('clave', certClave);
@@ -460,9 +460,9 @@ const ConfiguracionSRI = () => {
           número de factura, sin depender del portal del SRI. Compártelo
           impreso en el recibo, en tu web, o por WhatsApp. */}
       <div className="sri-section" style={{ background: '#f0fdf4', border: '1px solid #bbf7d0' }}>
-        <h2>🧾 Backup de facturas para tus clientes</h2>
+        <h2>🧾 Backup de facturas para sus clientes</h2>
         <p style={{ fontSize: '0.85rem', color: '#166534', margin: '0 0 10px' }}>
-          Comparte este enlace con tus clientes: pueden descargar de nuevo su factura (PDF y XML)
+          Comparta este enlace con sus clientes: pueden descargar de nuevo su factura (PDF y XML)
           ingresando su RUC/cédula y el número de factura, sin depender del portal del SRI.
         </p>
         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
@@ -541,7 +541,7 @@ const ConfiguracionSRI = () => {
                     alt="Logo actual"
                     className="sri-logo-img"
                   />
-                  <span className="field-hint">Logo actual — sube uno nuevo para reemplazarlo</span>
+                  <span className="field-hint">Logo actual — suba uno nuevo para reemplazarlo</span>
                 </div>
               ) : (
                 <div className="sri-logo-empty">Sin logo cargado</div>
@@ -550,7 +550,7 @@ const ConfiguracionSRI = () => {
                 <DropZone
                   accept="image/*"
                   icon="🖼️"
-                  label="Arrastra o selecciona el logo"
+                  label="Arrastre o seleccione el logo"
                   sublabel="PNG, JPG o SVG — recomendado 300×100 px"
                   files={logoFile ? [logoFile] : []}
                   onChange={([f]) => setLogoFile(f || null)}
@@ -581,7 +581,7 @@ const ConfiguracionSRI = () => {
                 <DropZone
                   accept="image/*"
                   icon="✍️"
-                  label="Arrastra o selecciona la firma"
+                  label="Arrastre o seleccione la firma"
                   sublabel="PNG transparente recomendado"
                   files={firmaFile ? [firmaFile] : []}
                   onChange={([f]) => setFirmaFile(f || null)}
@@ -605,7 +605,7 @@ const ConfiguracionSRI = () => {
                 <DropZone
                   accept="image/*"
                   icon="🔵"
-                  label="Arrastra o selecciona el sello"
+                  label="Arrastre o seleccione el sello"
                   sublabel="PNG transparente recomendado"
                   files={selloFile ? [selloFile] : []}
                   onChange={([f]) => setSelloFile(f || null)}
@@ -786,7 +786,7 @@ const ConfiguracionSRI = () => {
                     <DropZone
                       accept=".p12,.pfx"
                       icon="🔐"
-                      label="Arrastra o selecciona el certificado"
+                      label="Arrastre o seleccione el certificado"
                       sublabel="Acepta .p12 o .pfx"
                       files={certFile ? [certFile] : []}
                       onChange={([f]) => setCertFile(f || null)}
@@ -816,16 +816,16 @@ const ConfiguracionSRI = () => {
         {tipoCertificado === 'token' && (
           <div className="sri-token-info">
             <div className="sri-cert-status cargado">
-              <span>🔑</span> Modo Token activo — el sistema generará el XML sin firmar para que lo firmes con tu dispositivo
+              <span>🔑</span> Modo Token activo — el sistema generará el XML sin firmar para que lo firme con su dispositivo
             </div>
             <div className="sri-token-steps">
               <h4>Flujo de emisión con Token:</h4>
               <ol>
-                <li>Emite la factura normalmente desde <strong>+ Nueva Factura</strong></li>
+                <li>Emita la factura normalmente desde <strong>+ Nueva Factura</strong></li>
                 <li>La factura queda en estado <strong>PENDIENTE_FIRMA</strong></li>
-                <li>En el detalle de la factura, descarga el <strong>XML sin firmar</strong></li>
-                <li>Firma el XML con tu token usando la herramienta del SRI o <strong>FirmaEC</strong></li>
-                <li>Sube el XML firmado desde el detalle de la factura</li>
+                <li>En el detalle de la factura, descargue el <strong>XML sin firmar</strong></li>
+                <li>Firma el XML con su token usando la herramienta del SRI o <strong>FirmaEC</strong></li>
+                <li>Suba el XML firmado desde el detalle de la factura</li>
                 <li>El sistema enviará el XML firmado al SRI automáticamente</li>
               </ol>
             </div>

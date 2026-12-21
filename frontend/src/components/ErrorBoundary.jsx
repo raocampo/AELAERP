@@ -61,7 +61,7 @@ export default class ErrorBoundary extends Component {
           <div style={{ fontSize: 48, marginBottom: 16 }}>⚠️</div>
           <h1 style={{ fontSize: 22, fontWeight: 700, marginBottom: 8 }}>Algo salió mal</h1>
           <p style={{ color: '#94a3b8', marginBottom: 24, maxWidth: 480 }}>
-            El sistema encontró un error inesperado. Puedes recargar la página para intentarlo de nuevo.
+            El sistema encontró un error inesperado. Puede recargar la página para intentarlo de nuevo.
           </p>
           <details style={{ background: '#1e293b', borderRadius: 8, padding: '12px 16px', maxWidth: 600, width: '100%', textAlign: 'left', marginBottom: 24 }}>
             <summary style={{ cursor: 'pointer', color: '#64748b', fontSize: 13 }}>Ver detalles del error</summary>

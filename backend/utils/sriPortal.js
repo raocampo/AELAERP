@@ -80,7 +80,7 @@ async function autenticarSriPortal(identificacion, password) {
     }
 
     if (resp.status === 401 || resp.status === 403) {
-      throw new Error('Credenciales SRI incorrectas. Verifica el RUC/cédula y la clave del portal srienlinea.sri.gob.ec.');
+      throw new Error('Credenciales SRI incorrectas. Verifique el RUC/cédula y la clave del portal srienlinea.sri.gob.ec.');
     }
     if (resp.status === 429) {
       throw new Error('Demasiados intentos al portal SRI. Espera unos minutos antes de volver a intentar.');
@@ -155,7 +155,7 @@ async function consultarRecibidos(token, {
   });
 
   if (resp.status === 401 || resp.status === 403) {
-    throw new Error('Sesión SRI expirada o sin permisos. Vuelve a ingresar las credenciales.');
+    throw new Error('Sesión SRI expirada o sin permisos. Vuelva a ingresar las credenciales.');
   }
   if (!resp.ok) {
     throw new Error(`Error del SRI al consultar comprobantes recibidos (${resp.status})`);

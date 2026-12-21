@@ -175,7 +175,7 @@ export default function ListaRetencionesRecibidas() {
           <p className="ret-subtitle">Comprobantes de retención emitidos por clientes (agentes de retención)</p>
         </div>
         {tab === 'listado' && (
-          <button className="btn-secondary" onClick={recalcularTotales} disabled={recalculando} title="Vuelve a leer el XML de cada retención y corrige los totales si estaban en $0.00">
+          <button className="btn-secondary" onClick={recalcularTotales} disabled={recalculando} title="Vuelve a leer el XML de cada retención y corrija los totales si estaban en $0.00">
             {recalculando ? 'Recalculando...' : '🔄 Recalcular totales'}
           </button>
         )}
@@ -235,7 +235,7 @@ export default function ListaRetencionesRecibidas() {
         {loading ? (
           <div className="ret-loading">Cargando...</div>
         ) : registros.length === 0 ? (
-          <div className="ret-empty">No se encontraron retenciones recibidas. Impórtalas desde el Buzón SRI.</div>
+          <div className="ret-empty">No se encontraron retenciones recibidas. Impórtelas desde el Buzón SRI.</div>
         ) : (
           <table className="ret-tabla">
             <thead>

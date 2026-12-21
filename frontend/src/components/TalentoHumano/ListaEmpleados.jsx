@@ -173,7 +173,7 @@ const LiquidarModal = ({ empleado, onClose, onLiquidado }) => {
     setGuardando(true);
     try {
       await api.post(`/talento-humano/empleados/${empleado.id}/liquidar`, { fechaSalida, motivoSalida });
-      toast.success('Liquidación calculada — revísala en Pagos Especiales antes de pagarla');
+      toast.success('Liquidación calculada — revísela en Pagos Especiales antes de pagarla');
       onLiquidado();
     } catch (err) {
       toast.error(err.response?.data?.mensaje || 'Error al calcular la liquidación');

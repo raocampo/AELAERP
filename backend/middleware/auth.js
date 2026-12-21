@@ -81,7 +81,7 @@ const proteger = async (req, res, next) => {
       if (empresaIdActiva) {
         return res.status(409).json({
           success: false,
-          mensaje: 'Tu sesión hace referencia a una empresa que ya no existe o no está disponible. Cierra sesión y vuelve a iniciar.',
+          mensaje: 'Su sesión hace referencia a una empresa que ya no existe o no está disponible. Cierre sesión y vuelva a iniciar.',
           codigo: 'EMPRESA_NO_ENCONTRADA',
         });
       }
@@ -95,7 +95,7 @@ const proteger = async (req, res, next) => {
         return res.status(402).json({
           success: false,
           codigo:  'TRIAL_EXPIRADO',
-          mensaje: 'Tu período de prueba ha terminado. Contacta a soporte para activar tu suscripción.',
+          mensaje: 'Su período de prueba ha terminado. Contacte a soporte para activar su suscripción.',
         });
       }
     }
@@ -146,7 +146,7 @@ const autorizarPermiso = (permiso) => (req, res, next) => {
   if (!permisos.some((p) => tienePermiso(req.usuario.rol, p, req.usuario.permisosExtra))) {
     return res.status(403).json({
       success: false,
-      mensaje: 'Acceso denegado — tu rol no tiene permiso para esta acción',
+      mensaje: 'Acceso denegado — su rol no tiene permiso para esta acción',
     });
   }
   next();

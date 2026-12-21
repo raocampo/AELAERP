@@ -357,7 +357,7 @@ async function _loginYObtenerJSF(ruc, password) {
         // real vía DOM) sea quien decida.
         const err = new Error(
           credencialesValidadasPorROPC
-            ? 'El portal SRI validó tus credenciales correctamente, pero bloqueó el acceso ' +
+            ? 'El portal SRI validó sus credenciales correctamente, pero bloqueó el acceso ' +
               'automatizado a "Comprobantes Recibidos" (requiere navegador real). Reintentando con navegador…'
             : 'El portal SRI no completó la navegación automatizada a "Comprobantes Recibidos" ' +
               '(no se pudieron confirmar las credenciales por esta vía). Reintentando con navegador real…'
@@ -520,7 +520,7 @@ async function _loginYObtenerJSF(ruc, password) {
 
     throw new Error(
       'El portal SRI no mostró el formulario de comprobantes recibidos tras el login. ' +
-      'Verifica que la cuenta tenga acceso a Comprobantes Electrónicos en srienlinea.sri.gob.ec.'
+      'Verifique que la cuenta tenga acceso a Comprobantes Electrónicos en srienlinea.sri.gob.ec.'
     );
   }
 
@@ -1303,7 +1303,7 @@ async function scraperSriLogin(identificacion, password) {
       await browser.close();
       throw new Error(
         'No se encontró el campo de usuario en el portal SRI. ' +
-        'Puede que el portal haya cambiado su estructura. Usa "Importar TXT del SRI" o "Importar ZIP".'
+        'Puede que el portal haya cambiado su estructura. Use "Importar TXT del SRI" o "Importar ZIP".'
       );
     }
 
@@ -1361,7 +1361,7 @@ async function scraperSriLogin(identificacion, password) {
       throw new Error(
         mensajeError ||
         'Las credenciales del portal SRI son incorrectas. ' +
-        'Verifica el RUC/cédula y la contraseña de srienlinea.sri.gob.ec.'
+        'Verifique el RUC/cédula y la contraseña de srienlinea.sri.gob.ec.'
       );
     }
 
@@ -1408,7 +1408,7 @@ async function scraperSriRecibidos(cookies, {
 
     if (_esUrlLogin(page.url())) {
       await browser.close();
-      throw new Error('La sesión del portal SRI expiró. Vuelve a intentar.');
+      throw new Error('La sesión del portal SRI expiró. Vuelva a intentar.');
     }
 
     const todosLosItems = [];
@@ -1511,7 +1511,7 @@ async function obtenerRecibidosScraper({
       setTimeout(
         () => reject(new Error(
           'Tiempo de espera agotado (3 min). El portal SRI no respondió a tiempo. ' +
-          'Prueba más tarde o descarga el ZIP desde srienlinea.sri.gob.ec → Comprobantes electrónicos → Recibidos → Descargar XML e impórtalo con "Importar ZIP".'
+          'Pruebe más tarde o descargue el ZIP desde srienlinea.sri.gob.ec → Comprobantes electrónicos → Recibidos → Descargar XML e impórtelo con "Importar ZIP".'
         )),
         TIMEOUT_TOTAL_MS
       )

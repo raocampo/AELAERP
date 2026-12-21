@@ -103,7 +103,7 @@ export default function GestionEmpresas() {
 
   const handleAsignarUsuario = async (e) => {
     e.preventDefault();
-    if (!asignarId) return toast.error('Selecciona un usuario');
+    if (!asignarId) return toast.error('Seleccione un usuario');
     setAsignando(true);
     try {
       await api.post(`/empresas/${empresaUsuarios}/usuarios`, { usuarioId: asignarId, rol: asignarRol });
@@ -197,7 +197,7 @@ export default function GestionEmpresas() {
         setMensajeSri(`✓ Empresa encontrada ${fuente}: ${s.razonSocial} — ${tipo === 'NATURAL' ? 'Persona Natural' : 'Persona Jurídica'}`);
         return;
       }
-      setMensajeSri('No se encontró la empresa en el catastro ni en el SRI. Puedes crearla solo para control interno.');
+      setMensajeSri('No se encontró la empresa en el catastro ni en el SRI. Puede crearla solo para control interno.');
     } catch (err) {
       setMensajeSri(err.response?.data?.mensaje || 'No se pudo consultar el SRI.');
     } finally {
@@ -275,7 +275,7 @@ export default function GestionEmpresas() {
         {cargando ? (
           <div className="ge-loading">Cargando empresas...</div>
         ) : empresas.length === 0 ? (
-          <div className="ge-empty">No hay empresas registradas. Crea la primera con el botón de arriba.</div>
+          <div className="ge-empty">No hay empresas registradas. Cree la primera con el botón de arriba.</div>
         ) : (
           <div style={{ overflowX: 'auto' }}>
             <table className="ge-table">
@@ -660,7 +660,7 @@ export default function GestionEmpresas() {
                             Preparar configuración SRI con los datos de esta empresa
                           </label>
                           <small>
-                            Si lo desmarcas, la empresa se creará solo para control interno y podrás configurar el SRI después.
+                            Si lo desmarca, la empresa se creará solo para control interno y podrá configurar el SRI después.
                           </small>
                         </div>
                       </div>

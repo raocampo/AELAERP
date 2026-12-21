@@ -384,7 +384,7 @@ export default function FormRetencion() {
             <div>
               <h3 className="ret-seccion-titulo">Compra Relacionada (opcional)</h3>
               <p className="ret-seccion-desc">
-                Busca una compra para precargar proveedor y documento sustento. Si la vinculas, la compra acumulará automáticamente sus retenciones.
+                Busque una compra para precargar proveedor y documento sustento. Si la vincula, la compra acumulará automáticamente sus retenciones.
               </p>
             </div>
             {compraVinculada && (
@@ -480,7 +480,7 @@ export default function FormRetencion() {
 
               {retenidoCompraActual > 0 && (
                 <div className="ret-compra-warning">
-                  Esta compra ya tiene {fmtMoneda(retenidoCompraActual)} en retenciones registradas. Revisa si corresponde emitir otra.
+                  Esta compra ya tiene {fmtMoneda(retenidoCompraActual)} en retenciones registradas. Revise si corresponde emitir otra.
                 </div>
               )}
 

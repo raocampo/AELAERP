@@ -97,7 +97,7 @@ router.get('/clientes/:id', autorizarPermiso('vendedor.ver'), async (req, res) =
       },
     });
     if (!cliente) {
-      return res.status(404).json({ success: false, mensaje: 'Cliente no encontrado o no está en tu cartera' });
+      return res.status(404).json({ success: false, mensaje: 'Cliente no encontrado o no está en su cartera' });
     }
 
     const estadoCuenta = await estadoCuentaCliente(db, eId, id);
@@ -142,7 +142,7 @@ router.post('/asignar', autorizarPermiso('vendedor.asignar'), async (req, res) =
       ? clienteIds.map((n) => Number.parseInt(n, 10)).filter(Number.isFinite)
       : [];
     if (ids.length === 0) {
-      return res.status(400).json({ success: false, mensaje: 'Selecciona al menos un cliente' });
+      return res.status(400).json({ success: false, mensaje: 'Seleccione al menos un cliente' });
     }
 
     let nuevoVendedorId = null;
@@ -185,7 +185,7 @@ router.post('/pedidos', autorizarPermiso('vendedor.pedidos'), async (req, res) =
 
     const cid = Number.parseInt(clienteId, 10);
     if (!Number.isFinite(cid)) {
-      return res.status(400).json({ success: false, mensaje: 'Selecciona un cliente' });
+      return res.status(400).json({ success: false, mensaje: 'Seleccione un cliente' });
     }
     if (!Array.isArray(detalles) || detalles.length === 0) {
       return res.status(400).json({ success: false, mensaje: 'Debe incluir al menos un producto' });
@@ -202,7 +202,7 @@ router.post('/pedidos', autorizarPermiso('vendedor.pedidos'), async (req, res) =
       },
     });
     if (!cliente) {
-      return res.status(404).json({ success: false, mensaje: 'Cliente no encontrado o no está en tu cartera' });
+      return res.status(404).json({ success: false, mensaje: 'Cliente no encontrado o no está en su cartera' });
     }
 
     const totales = calcularTotales(detalles);
@@ -322,7 +322,7 @@ router.post('/cobros', autorizarPermiso('vendedor.cobros'), async (req, res) => 
     }
     const bancoIdNum = bancoId ? Number.parseInt(bancoId, 10) : null;
     if (metodoPago === 'transferencia' && !bancoIdNum) {
-      return res.status(400).json({ success: false, mensaje: 'Selecciona la cuenta bancaria donde se depositó la transferencia' });
+      return res.status(400).json({ success: false, mensaje: 'Seleccione la cuenta bancaria donde se depositó la transferencia' });
     }
 
     const cobro = await db.$transaction(async (tx) => {
@@ -338,7 +338,7 @@ router.post('/cobros', autorizarPermiso('vendedor.cobros'), async (req, res) => 
       const cliente = await tx.clientes.findFirst({
         where: { id: factura.clienteId || -1, empresaId: eId, ...scopeVendedor(req.usuario) },
       });
-      if (!cliente) throw Object.assign(new Error('Esa factura no pertenece a un cliente de tu cartera'), { status: 404 });
+      if (!cliente) throw Object.assign(new Error('Esa factura no pertenece a un cliente de su cartera'), { status: 404 });
 
       const [agregados, agregadoNC] = await Promise.all([
         tx.cobros_cliente.aggregate({

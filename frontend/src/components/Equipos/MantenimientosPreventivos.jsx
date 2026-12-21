@@ -54,7 +54,7 @@ export default function MantenimientosPreventivos() {
         <div>
           <h1>Mantenimientos preventivos</h1>
           <p>Equipos de clientes a los que les toca mantenimiento. Al entregar una orden de <strong>Mantenimiento</strong> se agenda el siguiente
-            (los meses se configuran en <em>Configuración del sistema → Equipos</em>); también puede agendarlo en la ficha del equipo.</p>
+            (los meses se configuran en <em>Configuración del sistema → Módulos → Equipos</em>); también puede agendarlo en la ficha del equipo.</p>
         </div>
       </div>
 

@@ -24,7 +24,7 @@ export default function LoginScreen() {
     const c = credential.trim();
     const p = password.trim();
     if (!c || !p) {
-      Alert.alert('Campos requeridos', 'Ingresa tu usuario y contraseña.');
+      Alert.alert('Campos requeridos', 'Ingrese su usuario y contraseña.');
       return;
     }
     setCargando(true);
