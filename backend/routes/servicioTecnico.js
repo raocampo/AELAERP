@@ -16,7 +16,7 @@ const { cifrar, descifrar } = require('../utils/cifrado');
 const eq = require('../utils/equipos');
 const taller = require('../utils/taller');
 const anticipos = require('../utils/anticiposCliente');
-const { avisarClienteEnSegundoPlano } = require('../utils/avisosCliente');
+const { avisarClienteEnSegundoPlano, urlOrden } = require('../utils/avisosCliente');
 const { notificar, notificarPorPermiso, notificarSeguro, destinatariosConPermiso } = require('../utils/notificaciones');
 const multer = require('multer');
 const QRCode = require('qrcode');
@@ -379,6 +379,11 @@ router.get('/ordenes/:id', autorizarPermiso(P_VER), async (req, res) => {
         abastecimiento: await taller.abastecimientoRepuestos(prisma, empresaId, orden.items),
         terminosRecepcion: req.configuracionSistema?.equiposOpciones?.terminosRecepcion || '',
         consultaPublica: opciones.consultaPublicaHabilitada !== false,
+        // Enlace público del estado (2026-12-21): la app móvil no conoce el
+        // dominio de la web; lo arma el servidor igual que en los avisos.
+        urlConsulta: opciones.consultaPublicaHabilitada !== false
+          ? urlOrden(orden.codigoConsulta, { slug: req.tenant?.slug || null })
+          : null,
         mesesMantenimiento: opciones.mesesMantenimientoPreventivo ?? 6,
         formatoOrdenImpresa: opciones.formatoOrdenImpresa, // ya validado por normalizarOpcionesEquipos
         transiciones: eq.TRANSICIONES_ORDEN[orden.estado] || [],
@@ -995,7 +1000,9 @@ router.post('/ordenes/:id/fotos', autorizarPermiso(P_VER), (req, res, next) => {
     const db = req.prisma || prisma;
     const foto = await taller.guardarFoto(db, {
       empresaId: req.empresa.id, ordenId: id, archivo: req.file,
-      etapa: req.body?.etapa, descripcion: req.body?.descripcion, usuarioId: req.usuario.id, origen: 'PC',
+      etapa: req.body?.etapa, descripcion: req.body?.descripcion, usuarioId: req.usuario.id,
+      // La app móvil la marca como tomada con el celular.
+      origen: req.body?.origen === 'CELULAR' ? 'CELULAR' : 'PC',
     });
     res.status(201).json({ success: true, data: foto });
   } catch (error) {

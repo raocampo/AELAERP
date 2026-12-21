@@ -38,6 +38,14 @@
           "cameraPermission": "AELA usa la cámara para leer códigos de barras y QR de productos.",
           "recordAudioAndroid": false
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "AELA usa sus fotos para adjuntarlas a las órdenes del taller.",
+          "cameraPermission": "AELA usa la cámara para leer códigos y tomar fotos de los equipos del taller.",
+          "microphonePermission": false
+        }
       ]
     ],
     "experiments": {

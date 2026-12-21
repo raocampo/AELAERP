@@ -13,6 +13,7 @@ export const ROLE_LABELS: Record<string, string> = {
   cajero: 'Cajero',
   cocina: 'Cocina',
   vendedor: 'Agente Vendedor',
+  tecnico: 'Técnico',
 };
 
 const ROLE_ALIASES: Record<string, string> = {
@@ -32,6 +33,9 @@ const ROLE_ALIASES: Record<string, string> = {
   preventista: 'vendedor',
   agente: 'vendedor',
   agente_vendedor: 'vendedor',
+  tecnica: 'tecnico',
+  'técnico': 'tecnico',
+  'técnica': 'tecnico',
 };
 
 const PERMISSIONS: Record<string, string[]> = {
@@ -39,7 +43,7 @@ const PERMISSIONS: Record<string, string[]> = {
   'facturacion.emitir': ['admin', 'supervisor', 'contador', 'asistente_contabilidad', 'facturador', 'secretaria', 'cajero'],
 
   'clientes.gestionar': ['admin', 'supervisor', 'contador', 'asistente_contabilidad', 'facturador', 'secretaria', 'operador', 'cajero'],
-  'productos.ver':      ['admin', 'supervisor', 'contador', 'asistente_contabilidad', 'facturador', 'secretaria', 'operador', 'mesero', 'cajero', 'vendedor'],
+  'productos.ver':      ['admin', 'supervisor', 'contador', 'asistente_contabilidad', 'facturador', 'secretaria', 'operador', 'mesero', 'cajero', 'vendedor', 'tecnico'],
   'productos.gestionar': ['admin', 'supervisor', 'facturador', 'secretaria'],
   'inventario.ver':     ['admin', 'supervisor', 'contador', 'asistente_contabilidad', 'facturador', 'secretaria', 'operador'],
   'notasVenta.gestionar': ['admin', 'supervisor', 'facturador', 'secretaria', 'operador', 'cajero'],
@@ -56,6 +60,15 @@ const PERMISSIONS: Record<string, string[]> = {
   'mesas.tomarPedido': ['mesero'],
   'mesas.cobrar':      ['cajero'],
   'mesas.cocina':      ['admin', 'supervisor', 'cocina'],
+
+  // Equipos y servicio técnico (taller).
+  'equipos.ver':         ['admin', 'supervisor', 'facturador', 'secretaria', 'operador', 'cajero', 'tecnico'],
+  'equipos.gestionar':   ['admin', 'supervisor', 'facturador', 'secretaria'],
+  'equipos.administrar': ['admin', 'supervisor'],
+  'servicio.recepcion':  ['admin', 'supervisor', 'facturador', 'secretaria', 'operador', 'cajero'],
+  'servicio.tecnico':    ['admin', 'supervisor', 'tecnico'],
+  'servicio.entregar':   ['admin', 'supervisor', 'facturador', 'secretaria', 'cajero'],
+  'tradein.aprobar':     ['admin', 'supervisor', 'facturador', 'secretaria'],
 };
 
 export function normalizarRol(rol?: string | null): string {
@@ -86,4 +99,8 @@ export function tienePermiso(
 
 export function esVendedor(rol?: string | null): boolean {
   return normalizarRol(rol) === 'vendedor';
+}
+
+export function esTecnico(rol?: string | null): boolean {
+  return normalizarRol(rol) === 'tecnico';
 }

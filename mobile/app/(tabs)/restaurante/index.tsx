@@ -129,7 +129,7 @@ export default function MesasScreen() {
         ListEmptyComponent={
           <View style={s.vacio}>
             <Ionicons name="restaurant-outline" size={48} color="#cbd5e1" />
-            <Text style={s.vacioTxt}>No hay mesas configuradas todavía. Créalas desde la web (Mesas → Administrar).</Text>
+            <Text style={s.vacioTxt}>No hay mesas configuradas todavía. Créalas desde la web (Mesas / Administrar).</Text>
           </View>
         }
         renderItem={({ item }) => {

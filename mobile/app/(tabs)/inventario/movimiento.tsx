@@ -117,7 +117,7 @@ export default function MovimientoScreen() {
               color={tipo === 'entrada' ? '#16a34a' : tipo === 'salida' ? '#dc2626' : '#d97706'}
             />
             <Text style={s.previewTxt}>
-              Stock: {stockActual} →{' '}
+              Stock: {stockActual} a{' '}
               <Text style={{ fontWeight: '800' }}>
                 {tipo === 'entrada'
                   ? stockActual + parseFloat(cantidad)

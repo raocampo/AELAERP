@@ -3,7 +3,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { Alert, View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../../context/AuthContext';
-import { esVendedor } from '../../utils/roles';
+import { esTecnico, esVendedor } from '../../utils/roles';
+import { P_TALLER_VER } from '../../utils/taller';
 
 // `sistema` null/undefined (aún no cargó, o sesión vieja sin el campo) se
 // trata como habilitado — evita ocultar un tab por un instante mientras
@@ -58,11 +59,16 @@ export default function TabsLayout() {
 
   // El vendedor (rol de campo) no ve POS/Mesas/Inventario/Facturas — sus
   // pantallas propias llegan en la Fase 1 del módulo Agente Vendedor.
-  const noEsVendedor = !esVendedor(usuario?.rol);
+  // El técnico tampoco: solo trabaja en el taller.
+  const noEsVendedor = !esVendedor(usuario?.rol) && !esTecnico(usuario?.rol);
   // El tab "Vendedor" lo ve quien tenga el permiso (vendedor, y también
   // admin/supervisor para supervisión) Y el tenant tenga el módulo
   // contratado (plan Medium/Pro o combo — ver configuracionSistema.js).
   const veTabVendedor = puede('vendedor.ver');
+  // Taller (Equipos y Servicio Técnico): módulo contratado, taller activo
+  // en Configuración → Equipos y permiso de servicio.
+  const tallerActivo = sistema?.equiposHabilitado === true && sistema?.equiposOpciones?.tallerHabilitado !== false;
+  const veTabTaller = puede(P_TALLER_VER);
 
   // Altura del tab bar: 56 fijos + inset inferior del dispositivo (botones de nav)
   const TAB_HEIGHT = 56 + insets.bottom;
@@ -139,6 +145,18 @@ export default function TabsLayout() {
           href: href(sistema?.vendedorHabilitado, veTabVendedor),
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="briefcase-outline" size={size} color={color} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="taller"
+        options={{
+          title: 'Taller',
+          tabBarLabel: 'Taller',
+          headerShown: false,
+          href: href(sistema ? tallerActivo : false, veTabTaller),
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="construct-outline" size={size} color={color} />
           ),
         }}
       />

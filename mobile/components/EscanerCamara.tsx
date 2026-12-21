@@ -51,7 +51,7 @@ export default function EscanerCamara({ visible, titulo, continuo = false, acept
     ultimo.current = { codigo, t: ahora };
 
     if (!aceptarVinculacion && esEnlaceVinculacion(codigo)) {
-      setResultado({ tipo: 'info', texto: 'Ese QR es para vincular el celular con el computador. Use Configuración → Lector del computador.' });
+      setResultado({ tipo: 'info', texto: 'Ese QR es para vincular el celular con el computador. Use Configuración / Lector del computador.' });
       return;
     }
 

@@ -23,6 +23,8 @@ export interface Sistema {
   facturacionHabilitada: boolean;
   restauranteHabilitado: boolean;
   vendedorHabilitado?: boolean;
+  equiposHabilitado?: boolean;
+  equiposOpciones?: { tallerHabilitado?: boolean; [k: string]: unknown } | null;
   documentoPosDefault?: 'factura' | 'nota_venta';
   cajaNombre?: string;
 }

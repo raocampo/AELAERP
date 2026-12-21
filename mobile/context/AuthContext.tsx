@@ -3,7 +3,7 @@ import * as SecureStore from 'expo-secure-store';
 import type { Href } from 'expo-router';
 import api, { clearSession, STORAGE_KEYS } from '../services/api';
 import type { Empresa, Sistema, Usuario } from '../types';
-import { tienePermiso, esVendedor } from '../utils/roles';
+import { tienePermiso, esTecnico, esVendedor } from '../utils/roles';
 
 interface AuthState {
   usuario: Usuario | null;
@@ -38,6 +38,8 @@ export function primerTabDisponible(sistema: Sistema | null, usuario?: Usuario |
   if (usuario && esVendedor(usuario.rol)) {
     return sistema?.vendedorHabilitado === false ? '/(tabs)/configuracion' : '/(tabs)/vendedor';
   }
+  // El técnico entra directo al taller.
+  if (usuario && esTecnico(usuario.rol) && sistema?.equiposHabilitado) return '/(tabs)/taller';
   if (!sistema || sistema.posHabilitado !== false) return '/(tabs)/pos';
   if (sistema.inventarioHabilitado !== false) return '/(tabs)/inventario';
   if (sistema.facturacionHabilitada !== false) return '/(tabs)/facturas';

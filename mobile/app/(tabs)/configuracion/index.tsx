@@ -198,7 +198,7 @@ export default function ConfiguracionScreen() {
           <Text style={s.infoTxt}>
             Con el celular en la misma red WiFi que la impresora, la app imprime directo.
             Desde otra red o desde el computador, se imprime por el Agente de impresión
-            del local (se instala desde la web: Configuración → Impresión).
+            del local (se instala desde la web: Configuración / Impresión).
             La impresora necesita una IP fija asignada en el router.
           </Text>
         </View>
