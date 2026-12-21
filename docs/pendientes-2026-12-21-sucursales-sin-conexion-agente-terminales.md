@@ -329,3 +329,16 @@ A pedido del usuario, tras ver capturas de General y Módulos:
 - **General**: plan compacto (módulos como etiquetas con ✓ y aviso del candado a la derecha); «Modo de operación» y «Correo electrónico» lado a lado (el correo ya no es desplegable: botón de prueba visible y datos técnicos en «Datos técnicos del servidor de correo»); resumen de módulos en rejilla verde/gris (antes rojo para lo apagado).
 - Pestañas con estilo de selector y el morado del sistema; **barra de Guardar fija** al pie; página más ancha (1240 px); en celular el menú de módulos pasa a desplazamiento horizontal.
 - Verificado con capturas en Edge (escritorio y 400 px de ancho) usando una página de prueba temporal que no se subió.
+
+## 10. Impresión con menú lateral, subpestañas en Equipos y agente por sistema operativo
+
+- **Pestañas del encabezado** a todo el ancho (cada una ocupa la misma parte; en celular se desplazan).
+- **Impresión** con el mismo diseño que Módulos (`?seccion=impresion&imp=termica|recibo|cocina|agente`):
+  - Impresora térmica: la conexión se elige con tarjetas (Sin impresora / Red / USB), luego datos, papel y cajón y «Probar impresión»; en modo Red, aviso con botón a Utilitarios.
+  - Recibo POS y kiosko; Impresora de cocina (si Mesas está apagado, botón para ir a activarlo); Agente de impresión (3 pasos y botón a Utilitarios).
+  - Se quitaron los botones «Guardar impresora»: el botón general guarda también la impresora, pero solo si se cambió algo (`impCambiada`), para no pisarla con valores por defecto si no cargó.
+- **Equipos y Servicio Técnico**: subpestañas Funciones (con contador 7/7), Parámetros del taller y Textos impresos (`&sub=`).
+- **Agente de impresión** (Utilitarios): pestañas Windows / macOS / Linux; se abre la del sistema del equipo («Este equipo»).
+  - Windows: descarga del .exe y 3 pasos.
+  - macOS y Linux: descarga de Node.js (https://nodejs.org/es/download, versión LTS, 18 o superior, que el agente necesita) y del .cjs; comandos listos para copiar (ya con la clave cuando se genera); arranque automático opcional (macOS: `iniciar-agente.command` en Ítems de inicio; Linux: `@reboot` en crontab).
+- Verificado con capturas en Edge (escritorio y 400 px) con una página de prueba temporal que no se subió.

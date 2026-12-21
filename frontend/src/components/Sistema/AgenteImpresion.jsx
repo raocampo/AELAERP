@@ -15,6 +15,21 @@ const ARCHIVO_AGENTE = '/agente-impresion/aela-agente-impresion.cjs';
 // El .exe (Windows, con Node adentro) lo arma y publica el flujo de GitHub
 // .github/workflows/agente-impresion.yml en cada cambio del agente.
 export const DESCARGA_EXE = 'https://github.com/raocampo/AELAERP/releases/download/agente-impresion/aela-agente-impresion.exe';
+// Mac y Linux usan el .cjs con Node.js 18+ (página oficial de descargas).
+const DESCARGA_NODE = 'https://nodejs.org/es/download';
+
+const SISTEMAS = [
+  { id: 'windows', icono: '🪟', label: 'Windows' },
+  { id: 'mac', icono: '🍎', label: 'macOS' },
+  { id: 'linux', icono: '🐧', label: 'Linux' },
+];
+
+function detectarSistema() {
+  const ua = (typeof navigator !== 'undefined' && navigator.userAgent) || '';
+  if (/Mac OS X|Macintosh/i.test(ua) && !/iPhone|iPad/i.test(ua)) return 'mac';
+  if (/Linux/i.test(ua) && !/Android/i.test(ua)) return 'linux';
+  return 'windows';
+}
 
 function haceCuanto(iso) {
   if (!iso) return '';
@@ -24,10 +39,25 @@ function haceCuanto(iso) {
   return new Date(iso).toLocaleString();
 }
 
+const copiar = async (texto) => {
+  try { await navigator.clipboard.writeText(texto); toast.success('Copiado'); } catch { toast.error('No se pudo copiar; selecciónelo y cópielo a mano'); }
+};
+
+function Comando({ texto }) {
+  return (
+    <div className="syscfg-comando">
+      <pre>{texto}</pre>
+      <button type="button" className="btn-secondary" onClick={() => copiar(texto)}>📋 Copiar</button>
+    </div>
+  );
+}
+
 export default function AgenteImpresion({ ip, puerto, puedeConfigurar }) {
   const [estado, setEstado] = useState(null);
   const [claveNueva, setClaveNueva] = useState(null); // { clave, servidor }
   const [trabajando, setTrabajando] = useState(false);
+  const soDetectado = detectarSistema();
+  const [so, setSo] = useState(soDetectado);
 
   const cargar = useCallback(async () => {
     try {
@@ -86,77 +116,143 @@ export default function AgenteImpresion({ ip, puerto, puedeConfigurar }) {
   };
 
   const servidorExtra = claveNueva?.servidor && claveNueva.servidor !== SERVIDOR_POR_DEFECTO ? ` --servidor ${claveNueva.servidor}` : '';
-  const comando = claveNueva ? `node aela-agente-impresion.cjs --clave ${claveNueva.clave}${servidorExtra}` : '';
+  const clave = claveNueva?.clave || 'aimp.SU-CLAVE';
+  const comandoNode = `node aela-agente-impresion.cjs --clave ${clave}${servidorExtra}`;
   const comandoExe = claveNueva && servidorExtra ? `aela-agente-impresion.exe --clave ${claveNueva.clave}${servidorExtra}` : '';
+  const comandosMac = `mkdir -p ~/Documents/AELA && cd ~/Documents/AELA\n${comandoNode}`;
+  const comandosLinux = `mkdir -p ~/AELA && cd ~/AELA\n${comandoNode}`;
+  const inicioMac = "printf '#!/bin/bash\\ncd ~/Documents/AELA && node aela-agente-impresion.cjs\\n' > ~/Documents/AELA/iniciar-agente.command && chmod +x ~/Documents/AELA/iniciar-agente.command";
+  const inicioLinux = '(crontab -l 2>/dev/null; echo "@reboot cd $HOME/AELA && $(command -v node) aela-agente-impresion.cjs") | crontab -';
 
-  const copiar = async (texto) => {
-    try { await navigator.clipboard.writeText(texto); toast.success('Copiado'); } catch { toast.error('No se pudo copiar; selecciónelo y cópielo a mano'); }
-  };
+  const pasoClave = (
+    <li>
+      <strong>Genere la clave</strong> con el botón «🔑 Generar clave del agente» (más abajo) y cópiela.
+      {claveNueva ? ' Ya está incluida en los comandos de esta guía.' : ''}
+    </li>
+  );
 
   return (
-    <div className="syscfg-subsection syscfg-agente">
-      <h3>Agente de impresión (impresora de red desde cualquier equipo)</h3>
-      <p className="syscfg-note">
-        AELA funciona en internet y no puede llegar directamente a una impresora con IP del local
-        (por ejemplo 192.168.1.100). Instale el agente en <strong>un computador del local que quede encendido</strong>:
-        desde ese momento cualquier computador, tablet o celular de AELA —web o app— imprime en la impresora de red.
-      </p>
-
+    <div className="syscfg-agente">
       <div className="syscfg-agente-estado">
+        <span className="syscfg-agente-estado-titulo">Estado del agente:</span>
         {!estado ? (
-          <span className="syscfg-badge">Consultando…</span>
+          <span className="syscfg-estado off">Consultando…</span>
         ) : estado.conectado ? (
-          <span className="syscfg-badge on">
+          <span className="syscfg-estado on">
             ● Conectado{estado.equipo ? ` en ${estado.equipo}` : ''}{estado.version ? ` · v${estado.version}` : ''}
           </span>
         ) : estado.configurado ? (
-          <span className="syscfg-badge off">
+          <span className="syscfg-estado off">
             ● No conectado{estado.ultimaSenal ? ` (última señal ${haceCuanto(estado.ultimaSenal)})` : ' (nunca se ha conectado)'}
           </span>
         ) : (
-          <span className="syscfg-badge off">Sin instalar</span>
+          <span className="syscfg-estado off">Sin instalar</span>
         )}
       </div>
 
-      <ol className="syscfg-agente-pasos">
-        <li>
-          En el computador del local (Windows) descargue{' '}
-          <a href={DESCARGA_EXE} target="_blank" rel="noreferrer"><strong>aela-agente-impresion.exe</strong></a>
-          {' '}y guárdelo en una carpeta fija (por ejemplo <code>Documentos\AELA</code>). No hace falta instalar nada más.
-        </li>
-        <li>Genere la clave aquí abajo y cópiela.</li>
-        <li>
-          Abra el programa con doble clic y pegue la clave. Responda «S» para que arranque solo cada vez que se encienda
-          el computador. Deje la ventana abierta (puede minimizarla).
-        </li>
-        <li className="syscfg-note">
-          Si Windows muestra «Windows protegió su PC», elija <em>Más información → Ejecutar de todas formas</em>
-          (el programa aún no tiene firma digital). En Mac o Linux use{' '}
-          <a href={ARCHIVO_AGENTE} download>aela-agente-impresion.cjs</a> con{' '}
-          <a href="https://nodejs.org" target="_blank" rel="noreferrer">Node.js</a> y el comando que aparece con la clave.
-        </li>
-      </ol>
+      <div className="syscfg-subtabs" role="tablist" aria-label="Sistema operativo del computador del local">
+        {SISTEMAS.map((s) => (
+          <button
+            key={s.id}
+            type="button"
+            role="tab"
+            aria-selected={so === s.id}
+            className={`syscfg-subtab ${so === s.id ? 'activa' : ''}`}
+            onClick={() => setSo(s.id)}
+          >
+            <span aria-hidden="true">{s.icono}</span> {s.label}
+            {s.id === soDetectado && <span className="syscfg-subtab-extra">Este equipo</span>}
+          </button>
+        ))}
+      </div>
+
+      {so === 'windows' && (
+        <div className="syscfg-so-panel" role="tabpanel">
+          <div className="syscfg-util-descargas">
+            <a className="btn-primary" href={DESCARGA_EXE} target="_blank" rel="noreferrer">⬇ Descargar aela-agente-impresion.exe</a>
+          </div>
+          <p className="syscfg-note">Windows 10 u 11 (64 bits). Incluye todo lo necesario: no hay que instalar nada más.</p>
+          <ol className="syscfg-pasos-grandes">
+            <li><strong>Guarde el archivo</strong> en una carpeta fija, por ejemplo <code>Documentos\AELA</code> (no lo deje en Descargas).</li>
+            {pasoClave}
+            <li><strong>Ábralo con doble clic</strong> y pegue la clave. Responda «S» para que arranque solo cada vez que se encienda el computador. Deje la ventana abierta (puede minimizarla).</li>
+          </ol>
+          <p className="syscfg-note">
+            Si Windows muestra «Windows protegió su PC», elija <em>Más información → Ejecutar de todas formas</em>{' '}
+            (el programa aún no tiene firma digital).
+          </p>
+          {comandoExe && (
+            <>
+              <p className="syscfg-note">Este servidor no es el de producción: abra el .exe desde una ventana de comandos con:</p>
+              <Comando texto={comandoExe} />
+            </>
+          )}
+        </div>
+      )}
+
+      {so === 'mac' && (
+        <div className="syscfg-so-panel" role="tabpanel">
+          <div className="syscfg-util-descargas">
+            <a className="btn-primary" href={DESCARGA_NODE} target="_blank" rel="noreferrer">⬇ 1. Node.js para macOS (LTS)</a>
+            <a className="btn-primary" href={ARCHIVO_AGENTE} download>⬇ 2. aela-agente-impresion.cjs</a>
+          </div>
+          <p className="syscfg-note">
+            En Mac el agente funciona con <strong>Node.js 18 o superior</strong>, un programa gratuito. En la página de Node.js
+            elija la versión <strong>LTS</strong> y el instalador para macOS (.pkg).
+          </p>
+          <ol className="syscfg-pasos-grandes">
+            <li><strong>Instale Node.js</strong> con el instalador descargado (siguiente, siguiente…).</li>
+            <li><strong>Cree la carpeta</strong> <code>Documentos/AELA</code> y mueva allí el archivo <code>aela-agente-impresion.cjs</code>.</li>
+            {pasoClave}
+            <li><strong>Abra Terminal</strong> (Aplicaciones → Utilidades → Terminal) y ejecute:
+              <Comando texto={comandosMac} />
+              Deje la ventana abierta. Las siguientes veces basta con <code>cd ~/Documents/AELA && node aela-agente-impresion.cjs</code> (la clave queda guardada).
+            </li>
+            <li><strong>Opcional: arranque automático.</strong> Cree un acceso que lo inicie:
+              <Comando texto={inicioMac} />
+              y agréguelo en <em>Configuración del Sistema → General → Ítems de inicio</em> (botón «+», elija <code>iniciar-agente.command</code>).
+            </li>
+          </ol>
+        </div>
+      )}
+
+      {so === 'linux' && (
+        <div className="syscfg-so-panel" role="tabpanel">
+          <div className="syscfg-util-descargas">
+            <a className="btn-primary" href={DESCARGA_NODE} target="_blank" rel="noreferrer">⬇ 1. Node.js para Linux (LTS)</a>
+            <a className="btn-primary" href={ARCHIVO_AGENTE} download>⬇ 2. aela-agente-impresion.cjs</a>
+          </div>
+          <p className="syscfg-note">
+            En Linux el agente funciona con <strong>Node.js 18 o superior</strong>. Compruebe si ya lo tiene con <code>node -v</code>.
+            En Ubuntu o Debian puede instalarlo con <code>sudo apt install nodejs</code>; si la versión es menor a 18,
+            use el enlace de Node.js (versión LTS).
+          </p>
+          <ol className="syscfg-pasos-grandes">
+            <li><strong>Instale Node.js</strong> (o compruebe que <code>node -v</code> muestre 18 o más).</li>
+            <li><strong>Cree la carpeta</strong> <code>~/AELA</code> y mueva allí el archivo <code>aela-agente-impresion.cjs</code>.</li>
+            {pasoClave}
+            <li><strong>En una terminal</strong>, ejecute:
+              <Comando texto={comandosLinux} />
+              Deje la terminal abierta. Las siguientes veces basta con <code>cd ~/AELA && node aela-agente-impresion.cjs</code>.
+            </li>
+            <li><strong>Opcional: arranque automático</strong> al encender el equipo:
+              <Comando texto={inicioLinux} />
+            </li>
+          </ol>
+        </div>
+      )}
 
       {claveNueva && (
         <div className="syscfg-agente-clave">
           <strong>Clave nueva — cópiela ahora, no se volverá a mostrar:</strong>
           <code>{claveNueva.clave}</code>
           <button type="button" className="btn-secondary" onClick={() => copiar(claveNueva.clave)}>📋 Copiar clave</button>
-          {comandoExe && (
-            <>
-              <span className="syscfg-note">Este servidor no es el de producción: abra el .exe desde una ventana de comandos con:</span>
-              <code>{comandoExe}</code>
-            </>
-          )}
-          <span className="syscfg-note">Mac o Linux (con Node.js):</span>
-          <code>{comando}</code>
-          <button type="button" className="btn-secondary" onClick={() => copiar(comando)}>📋 Copiar comando</button>
         </div>
       )}
 
       <div className="syscfg-inline-actions">
         {puedeConfigurar && (
-          <button type="button" className="btn-secondary" onClick={generar} disabled={trabajando}>
+          <button type="button" className="btn-primary" onClick={generar} disabled={trabajando}>
             🔑 {estado?.configurado ? 'Generar clave nueva' : 'Generar clave del agente'}
           </button>
         )}

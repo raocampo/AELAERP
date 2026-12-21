@@ -112,6 +112,47 @@ const MODULOS_MENU = [
   { id: 'importacion', icono: '🚢', label: 'Compras de Importación',     desc: 'DIM/DAU y tributos aduaneros',      activo: (f) => Boolean(f.importacionesHabilitado) },
 ];
 
+// Menú lateral de la pestaña «Impresión».
+const IMPRESION_MENU = [
+  { id: 'termica', icono: '🧾', label: 'Impresora térmica',     desc: 'Ticket, etiquetas y cajón' },
+  { id: 'recibo',  icono: '🖥️', label: 'Recibo POS y kiosko',   desc: 'Apertura del recibo al emitir' },
+  { id: 'cocina',  icono: '🍳', label: 'Impresora de cocina',   desc: 'Comandas de Mesas' },
+  { id: 'agente',  icono: '🛰️', label: 'Agente de impresión',   desc: 'Imprimir desde cualquier equipo' },
+];
+
+// Subpestañas dentro de «Equipos y Servicio Técnico».
+const EQUIPOS_SUB = [
+  { id: 'funciones',  icono: '✅', label: 'Funciones' },
+  { id: 'parametros', icono: '⚙️', label: 'Parámetros del taller' },
+  { id: 'textos',     icono: '📝', label: 'Textos impresos' },
+];
+
+const FUNCIONES_EQUIPOS = [
+  (o) => o.tallerHabilitado, (o) => o.garantiasHabilitado, (o) => o.tradeInHabilitado !== false,
+  (o) => o.pedirClaveDesbloqueo, (o) => o.avisosCorreoBodega !== false,
+  (o) => o.avisosClienteAutomaticos !== false, (o) => o.consultaPublicaHabilitada !== false,
+];
+
+function SubPestanas({ opciones, valor, onCambio, etiqueta }) {
+  return (
+    <div className="syscfg-subtabs" role="tablist" aria-label={etiqueta}>
+      {opciones.map((o) => (
+        <button
+          key={o.id}
+          type="button"
+          role="tab"
+          aria-selected={valor === o.id}
+          className={`syscfg-subtab ${valor === o.id ? 'activa' : ''}`}
+          onClick={() => onCambio(o.id)}
+        >
+          <span aria-hidden="true">{o.icono}</span> {o.label}
+          {o.extra && <span className="syscfg-subtab-extra">{o.extra}</span>}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 const MODULOS_PLAN = [
   'facturacionHabilitada', 'comprasHabilitadas', 'buzonSriHabilitado', 'retencionesHabilitadas',
   'liquidacionesHabilitadas', 'atsHabilitado', 'tributarioHabilitado', 'contabilidadHabilitada', 'bancosHabilitado',
@@ -131,12 +172,22 @@ export default function ConfiguracionSistema() {
   // Dentro de «Módulos», cada módulo tiene su propio panel (?modulo=…).
   const modulo = MODULOS_MENU.some((m) => m.id === params.get('modulo')) ? params.get('modulo') : MODULOS_MENU[0].id;
   const irAModulo = (id) => setParams({ seccion: 'modulos', modulo: id }, { replace: true });
+  // Cambia un parámetro de la URL sin perder los demás (sub-secciones).
+  const ponerParam = (clave, valor) => setParams((prev) => {
+    const p = new URLSearchParams(prev);
+    p.set(clave, valor);
+    return p;
+  }, { replace: true });
+  const impSec = IMPRESION_MENU.some((m) => m.id === params.get('imp')) ? params.get('imp') : IMPRESION_MENU[0].id;
+  const subEquipos = EQUIPOS_SUB.some((s) => s.id === params.get('sub')) ? params.get('sub') : EQUIPOS_SUB[0].id;
   const [nuevoPrefijo, setNuevoPrefijo] = useState('');
 
   // Impresora térmica ESC/POS — configuración propia, guardada vía
   // /impresora/config (no vía el PUT genérico de /configuracion-sistema).
   const [impCfg, setImpCfg] = useState(IMPRESORA_INICIAL);
-  const [guardandoImpresora, setGuardandoImpresora] = useState(false);
+  // La impresora se guarda con el botón general solo si se tocó algo; así,
+  // si su configuración no cargó, no se pisa con los valores por defecto.
+  const [impCambiada, setImpCambiada] = useState(false);
   const [probandoImpresora, setProbandoImpresora] = useState(false);
   const [usbInfo, setUsbInfo] = useState(null);
 
@@ -183,21 +234,30 @@ export default function ConfiguracionSistema() {
     return () => { ignore = true; };
   }, []);
 
-  const actualizarImp = (campo, valor) => setImpCfg((prev) => ({ ...prev, [campo]: valor }));
+  const actualizarImp = (campo, valor) => {
+    setImpCfg((prev) => ({ ...prev, [campo]: valor }));
+    setImpCambiada(true);
+  };
 
   const guardarImpresora = async () => {
-    setGuardandoImpresora(true);
-    try {
-      await api.put('/impresora/config', {
-        ...impCfg,
-        impresoraHabilitada: impCfg.impresoraModo !== 'ninguna',
-      });
-      toast.success('Configuración de impresora guardada');
-    } catch (error) {
-      toast.error(error.response?.data?.mensaje || 'No se pudo guardar la configuración de impresora');
-    } finally {
-      setGuardandoImpresora(false);
+    await api.put('/impresora/config', {
+      ...impCfg,
+      impresoraHabilitada: impCfg.impresoraModo !== 'ninguna',
+    });
+    setImpCambiada(false);
+  };
+
+  const estadoImpresion = (id) => {
+    if (id === 'termica') {
+      const modo = impCfg.impresoraModo;
+      return { on: modo !== 'ninguna', texto: modo === 'red' ? 'Red' : modo === 'usb' ? 'USB' : 'Sin configurar' };
     }
+    if (id === 'recibo') return { on: Boolean(form.impresionAutoReciboPos), texto: form.impresionAutoReciboPos ? 'Automático' : 'Manual' };
+    if (id === 'cocina') {
+      const on = Boolean(form.restauranteHabilitado && impCfg.impresoraCocinaHabilitada);
+      return { on, texto: on ? 'Activa' : 'Inactiva' };
+    }
+    return null;
   };
 
   const conectarUsb = async () => {
@@ -255,6 +315,7 @@ export default function ConfiguracionSistema() {
     setGuardando(true);
     try {
       const res = await api.put('/configuracion-sistema', form);
+      if (impCambiada) await guardarImpresora();
       setSistema(res.data.data);
       await recargarSistema();
       toast.success('Configuración del sistema actualizada');
@@ -586,6 +647,15 @@ export default function ConfiguracionSistema() {
           </label>
           {form.equiposHabilitado && (
             <div className="syscfg-equipos">
+              <SubPestanas
+                etiqueta="Opciones de Equipos y Servicio Técnico"
+                opciones={EQUIPOS_SUB.map((s) => (s.id === 'funciones'
+                  ? { ...s, extra: `${FUNCIONES_EQUIPOS.filter((fn) => fn(opcEquipos)).length}/${FUNCIONES_EQUIPOS.length}` }
+                  : s))}
+                valor={subEquipos}
+                onCambio={(id) => ponerParam('sub', id)}
+              />
+              {subEquipos === 'funciones' && (<>
               <small className="syscfg-note" style={{ margin: 0 }}>
                 Sirve para cualquier combinación: celulares, computadoras, impresoras y electrodomésticos a la vez.
                 Se crean solos los tipos base (Celulares y tablets con IMEI, Computadoras y laptops, Impresoras y
@@ -593,7 +663,6 @@ export default function ConfiguracionSistema() {
                 de ahí salen el IMEI o la serie que se pide y los meses de garantía. Los tipos se ajustan en
                 Equipos → Tipos de equipo.
               </small>
-              <h3 className="syscfg-subtitulo">Funciones</h3>
               <div className="syscfg-checks-grid">
               <label className="syscfg-check">
                 <input type="checkbox" checked={opcEquipos.tallerHabilitado} onChange={(e) => actualizarEquipos('tallerHabilitado', e.target.checked)} />
@@ -624,7 +693,8 @@ export default function ConfiguracionSistema() {
                 <span>Consulta en línea: la orden impresa lleva un QR (y el WhatsApp un enlace) para que el cliente vea el estado de su reparación sin llamar</span>
               </label>
               </div>
-              <h3 className="syscfg-subtitulo">Parámetros del taller</h3>
+              </>)}
+              {subEquipos === 'parametros' && (
               <div className="syscfg-campos-grid">
                 <label className="syscfg-field">
                   <span>Garantía del servicio (días)</span>
@@ -658,7 +728,8 @@ export default function ConfiguracionSistema() {
                   <small>Sale en la orden impresa. Los avisos al cliente se envían desde el WhatsApp abierto en este equipo (WhatsApp Web o la aplicación).</small>
                 </label>
               </div>
-              <h3 className="syscfg-subtitulo">Textos impresos</h3>
+              )}
+              {subEquipos === 'textos' && (<>
               <label className="syscfg-field">
                 <span>Condiciones impresas en el comprobante de recepción</span>
                 <textarea rows={5} value={opcEquipos.terminosRecepcion}
@@ -684,64 +755,74 @@ export default function ConfiguracionSistema() {
                   </small>
                 </label>
               )}
+              </>)}
             </div>
           )}
         </section>
         )}
 
-        {/* ── Impresión y kiosko ────────────────────────────────────────── */}
+        {/* ── Impresión: menú lateral ───────────────────────────────────────── */}
         {pestana === 'impresion' && (
-        <section className="syscfg-card">
-          <h2>Impresión y kiosko</h2>
-          <p className="syscfg-note">
-            El navegador no detecta impresoras automáticamente. Esta sección define cómo debe comportarse la impresión del POS en almacenamiento, kiosko o dispositivos móviles.
-          </p>
-          <label className="syscfg-check">
-            <input
-              type="checkbox"
-              checked={form.impresionAutoReciboPos}
-              onChange={(e) => actualizar('impresionAutoReciboPos', e.target.checked)}
-            />
-            <span>Autoabrir el recibo POS al emitir</span>
-          </label>
-          <label className="syscfg-field">
-            <span>Impresora sugerida para kiosko</span>
-            <input
-              value={form.impresoraKiosko || ''}
-              onChange={(e) => actualizar('impresoraKiosko', e.target.value)}
-              placeholder="EPSON TM-T20 / impresora del kiosko"
-            />
-          </label>
-
-          {/* ── Impresora térmica ESC/POS (etiquetas y cajón de dinero) ── */}
-          <div className="syscfg-subsection">
-            <h3>Impresora térmica (etiquetas y cajón de dinero)</h3>
-            <p className="syscfg-note">
-              El recibo principal del POS ya se imprime por PDF con cualquier
-              impresora instalada en su equipo — esto es solo para las
-              etiquetas con código de barras y el cajón de dinero, que
-              necesitan comandos directos a la impresora.
-            </p>
-
-            <label className="syscfg-field">
-              <span>Conexión</span>
-              <select
-                value={impCfg.impresoraModo}
-                onChange={(e) => actualizarImp('impresoraModo', e.target.value)}
+        <nav className="syscfg-modnav" aria-label="Impresión">
+          {IMPRESION_MENU.map((m) => {
+            const est = estadoImpresion(m.id);
+            return (
+              <button
+                key={m.id}
+                type="button"
+                className={`syscfg-modnav-item ${impSec === m.id ? 'activa' : ''}`}
+                aria-current={impSec === m.id ? 'page' : undefined}
+                onClick={() => ponerParam('imp', m.id)}
               >
-                <option value="ninguna">Sin impresora térmica</option>
-                <option value="red">Red (IP fija)</option>
-                {usbDisponible() && <option value="usb">USB (conectada a este equipo)</option>}
-              </select>
-              {!usbDisponible() && (
-                <span className="syscfg-hint">
-                  Este navegador no soporta impresión por USB (WebUSB) — use Chrome, Edge u Opera para esa opción.
+                <span className="syscfg-modnav-icono" aria-hidden="true">{m.icono}</span>
+                <span className="syscfg-modnav-texto">
+                  <strong>{m.label}</strong>
+                  <small>{m.desc}</small>
                 </span>
-              )}
-            </label>
+                {est && <span className={`syscfg-estado ${est.on ? 'on' : 'off'}`}>{est.texto}</span>}
+              </button>
+            );
+          })}
+        </nav>
+        )}
 
-            {impCfg.impresoraModo === 'red' && (
-              <div className="syscfg-inline-fields">
+        {/* ── Impresora térmica ESC/POS ─────────────────────────────────── */}
+        {pestana === 'impresion' && impSec === 'termica' && (
+        <section className="syscfg-card syscfg-modulo-panel">
+          <h2>Impresora térmica</h2>
+          <p className="syscfg-note">
+            El recibo principal del POS ya se imprime por PDF con cualquier impresora instalada en su equipo.
+            La impresora térmica es para el ticket rápido, las etiquetas con código de barras y el cajón de dinero,
+            que necesitan comandos directos a la impresora.
+          </p>
+
+          <h3 className="syscfg-subtitulo">¿Cómo está conectada?</h3>
+          <div className="syscfg-opciones-tarjeta" role="radiogroup" aria-label="Conexión de la impresora térmica">
+            {[
+              { id: 'ninguna', icono: '🚫', label: 'Sin impresora térmica', desc: 'Solo recibo PDF' },
+              { id: 'red', icono: '🌐', label: 'Red (IP fija)', desc: 'Cable de red o WiFi del local' },
+              { id: 'usb', icono: '🔌', label: 'USB', desc: usbDisponible() ? 'Conectada a este equipo' : 'Requiere Chrome, Edge u Opera', deshabilitada: !usbDisponible() },
+            ].map((o) => (
+              <label key={o.id} className={`syscfg-opcion-tarjeta ${impCfg.impresoraModo === o.id ? 'selected' : ''} ${o.deshabilitada ? 'deshabilitada' : ''}`}>
+                <input
+                  type="radio"
+                  name="impresoraModo"
+                  value={o.id}
+                  checked={impCfg.impresoraModo === o.id}
+                  disabled={o.deshabilitada}
+                  onChange={() => actualizarImp('impresoraModo', o.id)}
+                />
+                <span className="syscfg-opcion-icono" aria-hidden="true">{o.icono}</span>
+                <span className="syscfg-opcion-label">{o.label}</span>
+                <span className="syscfg-opcion-desc">{o.desc}</span>
+              </label>
+            ))}
+          </div>
+
+          {impCfg.impresoraModo === 'red' && (
+            <>
+              <h3 className="syscfg-subtitulo">Datos de la impresora</h3>
+              <div className="syscfg-campos-grid">
                 <label className="syscfg-field">
                   <span>IP de la impresora</span>
                   <input
@@ -759,80 +840,118 @@ export default function ConfiguracionSistema() {
                   />
                 </label>
               </div>
-            )}
+              <div className="syscfg-aviso">
+                <span aria-hidden="true">💡</span>
+                <span>
+                  Para imprimir en esta impresora desde otro computador, una tablet o un celular, instale el
+                  <strong> agente de impresión</strong> en un computador del local.
+                </span>
+                <button type="button" className="btn-secondary" onClick={() => irA('utilitarios')}>🧰 Ir a Utilitarios</button>
+              </div>
+            </>
+          )}
 
-            {impCfg.impresoraModo === 'usb' && (
+          {impCfg.impresoraModo === 'usb' && (
+            <>
+              <h3 className="syscfg-subtitulo">Conexión USB</h3>
               <div className="syscfg-usb-box">
                 <button type="button" className="btn-secondary" onClick={conectarUsb}>
                   🔌 Conectar impresora USB
                 </button>
-                <span className={`syscfg-badge ${usbInfo ? 'on' : 'off'}`}>
+                <span className={`syscfg-estado ${usbInfo ? 'on' : 'off'}`}>
                   {usbInfo ? `Conectada: ${usbInfo.nombre}` : 'No conectada en esta sesión'}
                 </span>
                 <p className="syscfg-hint">
-                  El navegador le pedirá elegir el dispositivo la primera vez — después lo recuerda
-                  automáticamente en este equipo/navegador. Si no aparece en la lista, revise que el
-                  cable esté conectado y que Windows no la tenga bloqueada con su propio driver.
+                  El navegador le pedirá elegir el dispositivo la primera vez; después lo recuerda en este equipo y
+                  navegador. Si no aparece en la lista, revise que el cable esté conectado y que Windows no la tenga
+                  bloqueada con su propio controlador.
                 </p>
               </div>
-            )}
+            </>
+          )}
 
-            {impCfg.impresoraModo !== 'ninguna' && (
-              <>
+          {impCfg.impresoraModo !== 'ninguna' && (
+            <>
+              <h3 className="syscfg-subtitulo">Papel y cajón de dinero</h3>
+              <div className="syscfg-campos-grid">
                 <label className="syscfg-field">
                   <span>Ancho de papel</span>
                   <select
                     value={impCfg.impresoraAncho}
                     onChange={(e) => actualizarImp('impresoraAncho', parseInt(e.target.value, 10))}
                   >
-                    <option value={58}>58mm</option>
-                    <option value={80}>80mm</option>
+                    <option value={58}>58 mm</option>
+                    <option value={80}>80 mm</option>
                   </select>
                 </label>
-                <label className="syscfg-check">
-                  <input
-                    type="checkbox"
-                    checked={impCfg.cajaDineroHabilitada}
-                    onChange={(e) => actualizarImp('cajaDineroHabilitada', e.target.checked)}
-                  />
-                  <span>Cajón de dinero conectado a la impresora</span>
-                </label>
-
-                <div className="syscfg-inline-actions">
-                  <button type="button" className="btn-secondary" onClick={probarImpresion} disabled={probandoImpresora}>
-                    {probandoImpresora ? 'Probando...' : '🖨️ Probar impresión'}
-                  </button>
-                  <button type="button" className="btn-primary" onClick={guardarImpresora} disabled={guardandoImpresora}>
-                    {guardandoImpresora ? 'Guardando...' : 'Guardar impresora'}
-                  </button>
-                </div>
-              </>
-            )}
-          </div>
-
-          {/* ── Agente de impresión: impresoras de red del local ── */}
-          {(impCfg.impresoraModo === 'red' || (form.restauranteHabilitado && impCfg.impresoraCocinaHabilitada)) && (
-            <div className="syscfg-subsection">
-              <h3>Agente de impresión</h3>
-              <p className="syscfg-note">
-                Para imprimir en la impresora de red desde cualquier equipo (otro computador, tablet o celular fuera de la WiFi),
-                instale el agente en un computador del local.
-              </p>
-              <button type="button" className="btn-secondary" onClick={() => irA('utilitarios')}>🧰 Ir a Utilitarios</button>
-            </div>
-          )}
-
-          {/* ── Impresora de cocina (módulo Mesas y Comandas) ── */}
-          {form.restauranteHabilitado && (
-            <div className="syscfg-subsection">
-              <h3>Impresora de cocina</h3>
-              <p className="syscfg-note">
-                Equipo físico aparte, ubicado en cocina — imprime el ticket cada vez
-                que un mesero envía un pedido, sin precios ni totales. Si no la
-                configura, igual puede usar Mesas y Comandas, pero tendrá que
-                avisar a cocina de otra forma.
-              </p>
+              </div>
               <label className="syscfg-check">
+                <input
+                  type="checkbox"
+                  checked={impCfg.cajaDineroHabilitada}
+                  onChange={(e) => actualizarImp('cajaDineroHabilitada', e.target.checked)}
+                />
+                <span>Cajón de dinero conectado a la impresora</span>
+              </label>
+              <div className="syscfg-inline-actions">
+                <button type="button" className="btn-secondary" onClick={probarImpresion} disabled={probandoImpresora}>
+                  {probandoImpresora ? 'Probando...' : '🖨️ Probar impresión'}
+                </button>
+              </div>
+            </>
+          )}
+        </section>
+        )}
+
+        {/* ── Recibo del POS y kiosko ───────────────────────────────────── */}
+        {pestana === 'impresion' && impSec === 'recibo' && (
+        <section className="syscfg-card syscfg-modulo-panel">
+          <h2>Recibo del POS y kiosko</h2>
+          <p className="syscfg-note">
+            El navegador no detecta impresoras automáticamente. Aquí se define cómo se comporta la impresión del recibo
+            en el POS, en un kiosko o en dispositivos móviles.
+          </p>
+          <label className="syscfg-check syscfg-principal">
+            <input
+              type="checkbox"
+              checked={form.impresionAutoReciboPos}
+              onChange={(e) => actualizar('impresionAutoReciboPos', e.target.checked)}
+            />
+            <span>Abrir el recibo automáticamente al emitir en el POS</span>
+          </label>
+          <div className="syscfg-campos-grid">
+            <label className="syscfg-field">
+              <span>Impresora sugerida para kiosko</span>
+              <input
+                value={form.impresoraKiosko || ''}
+                onChange={(e) => actualizar('impresoraKiosko', e.target.value)}
+                placeholder="EPSON TM-T20 / impresora del kiosko"
+              />
+              <small>Nombre de la impresora que debe elegirse en el equipo del kiosko.</small>
+            </label>
+          </div>
+        </section>
+        )}
+
+        {/* ── Impresora de cocina (Mesas y Comandas) ────────────────────── */}
+        {pestana === 'impresion' && impSec === 'cocina' && (
+        <section className="syscfg-card syscfg-modulo-panel">
+          <h2>Impresora de cocina</h2>
+          <p className="syscfg-note">
+            Equipo aparte, ubicado en cocina: imprime el ticket cada vez que un mesero envía un pedido, sin precios ni
+            totales. Si no la configura, igual puede usar Mesas y Comandas, pero tendrá que avisar a cocina de otra forma.
+          </p>
+          {!form.restauranteHabilitado ? (
+            <div className="syscfg-aviso">
+              <span aria-hidden="true">🍽️</span>
+              <span>La impresora de cocina es parte del módulo <strong>Mesas y Comandas</strong>, que está desactivado.</span>
+              <button type="button" className="btn-secondary" onClick={() => setParams({ seccion: 'modulos', modulo: 'mesas' }, { replace: true })}>
+                Activar Mesas y Comandas
+              </button>
+            </div>
+          ) : (
+            <>
+              <label className="syscfg-check syscfg-principal">
                 <input
                   type="checkbox"
                   checked={impCfg.impresoraCocinaHabilitada}
@@ -841,7 +960,7 @@ export default function ConfiguracionSistema() {
                 <span>Habilitar impresora de cocina</span>
               </label>
               {impCfg.impresoraCocinaHabilitada && (
-                <div className="syscfg-inline-fields">
+                <div className="syscfg-campos-grid">
                   <label className="syscfg-field">
                     <span>IP de la impresora de cocina</span>
                     <input
@@ -860,13 +979,27 @@ export default function ConfiguracionSistema() {
                   </label>
                 </div>
               )}
-              <div className="syscfg-inline-actions">
-                <button type="button" className="btn-primary" onClick={guardarImpresora} disabled={guardandoImpresora}>
-                  {guardandoImpresora ? 'Guardando...' : 'Guardar impresoras'}
-                </button>
-              </div>
-            </div>
+            </>
           )}
+        </section>
+        )}
+
+        {/* ── Agente de impresión ───────────────────────────────────────── */}
+        {pestana === 'impresion' && impSec === 'agente' && (
+        <section className="syscfg-card syscfg-modulo-panel">
+          <h2>Agente de impresión</h2>
+          <p className="syscfg-note">
+            AELA funciona en internet y no puede llegar directamente a una impresora con IP del local (por ejemplo
+            192.168.1.100). El agente es un programa pequeño que se instala en <strong>un computador del local que quede
+            encendido</strong>: desde ese momento cualquier computador, tablet o celular de AELA imprime en las impresoras
+            de red (la térmica y la de cocina).
+          </p>
+          <ol className="syscfg-pasos-grandes">
+            <li><strong>Configure la IP</strong> de la impresora en «Impresora térmica» (modo Red) o en «Impresora de cocina», y guarde.</li>
+            <li><strong>Descargue el agente</strong> para su sistema (Windows, macOS o Linux) en Utilitarios.</li>
+            <li><strong>Genere la clave</strong> allí mismo y ábralo en el computador del local.</li>
+          </ol>
+          <button type="button" className="btn-primary" onClick={() => irA('utilitarios')}>🧰 Ir a Utilitarios → Agente de impresión</button>
         </section>
         )}
 

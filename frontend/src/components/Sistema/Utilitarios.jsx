@@ -3,15 +3,14 @@
 // ====================================
 // Pestaña de Configuración del sistema (2026-12-21). Reúne en un solo lugar
 // lo que se descarga e instala aparte:
-//   - Agente de impresión (Windows .exe; .cjs para Mac/Linux con Node.js),
+//   - Agente de impresión con guía por sistema (Windows .exe; Mac/Linux .cjs + Node.js),
 //     con su clave y su estado de conexión.
 //   - App AELA para Android (APK de pruebas compilado en GitHub Actions).
 // Los enlaces apuntan a las versiones fijas del repositorio, que los flujos
 // de GitHub Actions reemplazan en cada compilación.
-import AgenteImpresion, { DESCARGA_EXE } from './AgenteImpresion';
+import AgenteImpresion from './AgenteImpresion';
 
 export const DESCARGA_APK = 'https://github.com/raocampo/AELAERP/releases/download/app-android/aela-app.apk';
-const DESCARGA_CJS = '/agente-impresion/aela-agente-impresion.cjs';
 
 function Utilitario({ icono, titulo, para, children, descargas }) {
   return (
@@ -56,15 +55,11 @@ export default function Utilitarios({ impCfg = {} }) {
       <Utilitario
         icono="🖨️"
         titulo="Agente de impresión"
-        para="Para imprimir en una impresora térmica de red (IP fija) desde cualquier computador, tablet o celular. Se instala en un solo computador del local que quede encendido."
-        descargas={[
-          { label: 'Windows (.exe)', href: DESCARGA_EXE, principal: true },
-          { label: 'Mac o Linux (.cjs, requiere Node.js)', href: DESCARGA_CJS, download: true },
-        ]}
+        para="Para imprimir en las impresoras de red del local (térmica y de cocina) desde cualquier computador, tablet o celular. Se instala en un solo computador del local que quede encendido. Elija abajo el sistema de ese computador."
       >
         {!ip && (
           <p className="syscfg-note">
-            Primero configure la IP de la impresora en la pestaña <strong>Impresión</strong> (modo «Red (IP fija)» o la impresora de cocina);
+            Primero configure la IP de la impresora en la pestaña <strong>Impresión</strong> («Impresora térmica» en modo Red, o «Impresora de cocina»);
             así podrá imprimir la prueba por el agente.
           </p>
         )}
@@ -77,7 +72,7 @@ export default function Utilitarios({ impCfg = {} }) {
         para="POS, inventario, facturas, mesas, taller y vendedor desde el celular o la terminal (Sunmi, Zebra). Imprime en impresoras Bluetooth, de red o la interna de la terminal, y lee códigos con la cámara o el lector."
         descargas={[{ label: 'Descargar APK', href: DESCARGA_APK, principal: true }]}
       >
-        <ol className="syscfg-agente-pasos">
+        <ol className="syscfg-pasos-grandes">
           <li>Abra este enlace desde el celular, o copie el archivo al celular.</li>
           <li>Ábralo y acepte «Instalar apps de origen desconocido» si Android lo pide.</li>
           <li>Inicie sesión con su usuario de AELA.</li>
