@@ -1,0 +1,10 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- Impresoras Bluetooth ESC/POS emparejadas -->
+  <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+  <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+  <!-- Android 11+: poder ver el servicio de impresión de Sunmi y DataWedge de Zebra -->
+  <queries>
+    <package android:name="woyou.aidlservice.jiuiv5" />
+    <package android:name="com.symbol.datawedge" />
+  </queries>
+</manifest>

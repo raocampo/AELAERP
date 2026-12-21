@@ -345,7 +345,12 @@ router.post('/recibo/:tipo/:id/generar', async (req, res) => {
       select: { impresoraHabilitada: true, impresoraAncho: true, cajaDineroHabilitada: true },
     });
 
-    if (!cfg?.impresoraHabilitada) {
+    // Terminales (2026-12-21): la app imprime en la impresora interna Sunmi o
+    // en una Bluetooth del propio equipo. No depende de la impresora de red de
+    // la empresa, y usa el ancho de papel de esa terminal (58 u 80 mm).
+    const paraTerminal = req.query.destino === 'terminal';
+    const anchoTerminal = [58, 80].includes(Number(req.query.ancho)) ? Number(req.query.ancho) : null;
+    if (!cfg?.impresoraHabilitada && !paraTerminal) {
       return res.status(400).json({
         success: false,
         mensaje: 'Impresora no habilitada. Ve a Configuración → Impresora.',
@@ -375,7 +380,8 @@ router.post('/recibo/:tipo/:id/generar', async (req, res) => {
       emailFactura:    emp?.emailNotificaciones || '',
     };
 
-    const buffer = generarRecibo({ ...doc, tipo }, empData, cfg.impresoraAncho || 80, cfg.cajaDineroHabilitada);
+    const ancho = (paraTerminal && anchoTerminal) || cfg?.impresoraAncho || 80;
+    const buffer = generarRecibo({ ...doc, tipo }, empData, ancho, Boolean(cfg?.cajaDineroHabilitada));
     res.set('Content-Type', 'application/octet-stream');
     res.send(buffer);
   } catch (err) {

@@ -1,0 +1,22 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'expo.modules.aelaterminal'
+version = '1.0.0'
+
+android {
+  namespace "expo.modules.aelaterminal"
+  defaultConfig {
+    versionCode 1
+    versionName '1.0.0'
+  }
+}
+
+dependencies {
+  // SDK oficial de la impresora interna Sunmi (Maven Central). Solo hace el
+  // enlace con el servicio de impresión del equipo; en celulares que no son
+  // Sunmi bindService() devuelve false y no pasa nada.
+  implementation 'com.sunmi:printerlibrary:1.0.24'
+}

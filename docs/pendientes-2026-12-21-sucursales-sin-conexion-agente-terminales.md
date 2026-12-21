@@ -199,3 +199,41 @@ La migración se aplicó dos veces sin avisos, y `prisma migrate diff` no muestr
 - Ventas y valor del inventario: este reporte.
 - Caja: Caja Diaria → Todas las cajas (fase 2) y su historial con la columna Caja.
 - Movimientos de inventario: Productos → Inventario, con la columna Sucursal y el CSV (fase 3).
+
+## 6. Terminales POS: Sunmi, Zebra e impresoras Bluetooth (app móvil)
+
+**Módulo nativo nuevo `mobile/modules/aela-terminal`** (solo Android, como `aela-impresora-red`):
+- **Impresora interna Sunmi** (`SunmiImpresora.java`):
+  - usa el SDK oficial `com.sunmi:printerlibrary:1.0.24` de Maven Central;
+  - antes de usarlo se descargó y se revisó su API con `javap`: `InnerPrinterManager.bindService` → `SunmiPrinterService.sendRAWData(byte[], InnerResultCallback)`, `updatePrinterState`, `getPrinterPaper` y `hasPrinter`;
+  - está escrito en Java porque `ICallback` no es pública y Kotlin no permite sobrescribirla;
+  - imprime **los mismos bytes ESC/POS** que el servidor ya arma para la impresora de red.
+- **Lector integrado:**
+  - **Sunmi**: escucha el aviso `com.sunmi.scanner.ACTION_DATA_CODE_RECEIVED`;
+  - **Zebra**: `configurarDataWedge()` crea el perfil «AELA» por la API de intents de DataWedge, sin SDK: lector activo, salida por intent `<paquete>.SCAN` en broadcast y salida de teclado apagada;
+  - cada código llega a JavaScript como el evento `onCodigo`;
+  - el receptor usa `RECEIVER_EXPORTED` en Android 13 y posteriores.
+- **Impresoras Bluetooth ESC/POS emparejadas:**
+  - se conecta por el perfil serie SPP (UUID 0x1101) y envía los datos en bloques de 512 bytes;
+  - usa el permiso `BLUETOOTH_CONNECT`, que la app pide al elegirla;
+  - el manifiesto agrega `<queries>` para Sunmi y DataWedge (Android 11+).
+
+**App:**
+- `utils/terminal.ts` guarda en el equipo, con SecureStore, la impresora (`red`, `sunmi` o `bluetooth`), el ancho del papel, la impresora Bluetooth y si se usa el lector.
+- **`usePrint`:** el nuevo intento 0 imprime en la terminal si está elegida. Si falla, ofrece probar con la impresora de red o el PDF. El cajón también se abre por la terminal.
+- **`useEscanerVenta`:** con el lector activo, el gatillo agrega productos en POS, Factura, Pedidos y Comandas. Solo escucha mientras la pantalla está a la vista (`useFocusEffect`), así que no agrega en dos pantallas a la vez.
+- **Configuración → Terminal** (`components/ConfigTerminal.tsx`) muestra:
+  - el equipo detectado;
+  - la elección de impresora, el estado de la Sunmi y la lista de equipos Bluetooth emparejados;
+  - el ancho del papel y el botón *Imprimir prueba*;
+  - el interruptor del lector.
+  - Solo aparece en la app instalada.
+- **Servidor:** `POST /impresora/recibo/:tipo/:id/generar?destino=terminal&ancho=58|80` usa el ancho de la terminal y no exige que la impresora de red de la empresa esté habilitada.
+
+**PAX: no se pudo.** Su impresora y su lector se manejan con el SDK propietario NeptuneLite, que no es público: se pide al distribuidor PAX. En un PAX la app funciona igual, con la impresora de red, el agente o el PDF, y la pantalla Terminal lo explica.
+
+**Verificación y lo que falta:**
+- `tsc` sin errores, y las pruebas web y del servidor pasan.
+- El código nativo (Kotlin/Java) **no se pudo compilar aquí** (no hay Android SDK). Se valida al generar el APK con EAS: `cd mobile && npm run build:apk`.
+- **Falta probarlo en equipos reales:** una Sunmi (V2/V2s/T2), una Zebra (TC21/TC26/TC52) y una impresora Bluetooth ESC/POS de 58 mm.
+- Si DataWedge de algún modelo no acepta `PLUGIN_CONFIG` con varios plugins (versiones anteriores a la 6.9), hay que configurar el perfil a mano en la app DataWedge: perfil para el paquete , salida Intent con acción  en modo broadcast, y salida de teclado apagada.

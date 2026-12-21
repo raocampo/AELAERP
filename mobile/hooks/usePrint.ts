@@ -1,6 +1,9 @@
 /**
  * usePrint — Impresión de recibos (en este orden):
  *
+ * 0. En la propia terminal (2026-12-21), si en Configuración → Terminal se
+ *    eligió la impresora interna Sunmi o una Bluetooth: el servidor arma el
+ *    ticket al ancho de esa terminal y la app lo imprime ahí.
  * 1. Directo desde el celular a la impresora de red (misma WiFi):
  *    el servidor arma el ticket ESC/POS (…/generar) y la app lo envía por
  *    TCP con el módulo nativo aela-impresora-red. Incluye abrir el cajón.
@@ -16,6 +19,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import api, { getToken } from '../services/api';
 import { imprimirDirecto, obtenerConfigImpresora, puedeImprimirDirecto } from '../utils/impresoraRed';
+import { imprimirEnTerminal, obtenerConfigTerminal, usaImpresoraDeTerminal } from '../utils/terminal';
 
 const API_BASE = (process.env.EXPO_PUBLIC_API_URL || 'https://aelaerp-production.up.railway.app/api')
   .replace(/\/api$/, '');
@@ -30,6 +34,30 @@ export function usePrint() {
   ) => {
     setImprimiendo(true);
     try {
+      // ── Intento 0: impresora de la propia terminal (Sunmi / Bluetooth) ──
+      const terminal = await obtenerConfigTerminal();
+      if (usaImpresoraDeTerminal(terminal)) {
+        try {
+          await imprimirEnTerminal(terminal, `/impresora/recibo/${tipo}/${id}/generar`);
+          if (!opciones?.silencioso) Alert.alert('Impreso', 'Recibo impreso en esta terminal.');
+          return;
+        } catch (errTerminal: any) {
+          const seguir = await new Promise<boolean>((resolve) => {
+            Alert.alert(
+              'No se pudo imprimir en la terminal',
+              `${errTerminal?.message || 'Error de impresora'}
+
+¿Probar con la impresora de red o el PDF?`,
+              [
+                { text: 'Cancelar', onPress: () => resolve(false), style: 'cancel' },
+                { text: 'Probar', onPress: () => resolve(true) },
+              ],
+            );
+          });
+          if (!seguir) return;
+        }
+      }
+
       // ── Intento 1: directo desde el celular a la impresora de red ──
       const cfg = await obtenerConfigImpresora();
       if (puedeImprimirDirecto(cfg)) {
@@ -110,6 +138,10 @@ export function usePrint() {
   /** Abre el cajón de dinero sin imprimir recibo */
   const abrirCajon = useCallback(async () => {
     try {
+      const terminal = await obtenerConfigTerminal();
+      if (usaImpresoraDeTerminal(terminal)) {
+        try { await imprimirEnTerminal(terminal, '/impresora/cajon/generar'); return; } catch { /* probar por la red */ }
+      }
       const cfg = await obtenerConfigImpresora();
       if (puedeImprimirDirecto(cfg)) {
         try { await imprimirDirecto(cfg, '/impresora/cajon/generar'); return; } catch { /* probar por el servidor */ }

@@ -343,6 +343,18 @@ const SECCIONES = [
         <div className="ayuda-nota">
           💡 En la app del celular no hace falta el agente si el celular está en la misma WiFi que la impresora: la app imprime directo. El agente cubre los demás casos (computadores, otra red).
         </div>
+
+        <h4>Terminales POS Android (Sunmi, Zebra) e impresoras Bluetooth</h4>
+        <p>Con la app AELA instalada (APK) en el equipo, abra <strong>Configuración → Terminal</strong>. Lo que elija ahí vale solo para ese equipo:</p>
+        <ul>
+          <li><strong>Interna Sunmi</strong>: los recibos salen por la impresora del propio terminal (V2, V2s, T2, D2…). Elija el ancho del papel (los de mano usan 58 mm) y pulse <em>Imprimir prueba</em>.</li>
+          <li><strong>Bluetooth</strong>: primero empareje la impresora en los Ajustes de Bluetooth del teléfono; luego elíjala en la lista. Sirve para impresoras portátiles ESC/POS (por ejemplo, junto a un Zebra que no tiene impresora).</li>
+          <li><strong>De la empresa</strong>: como antes, la impresora de red o el Agente de impresión.</li>
+          <li><strong>Lector integrado</strong>: en Sunmi y Zebra el gatillo agrega el producto en POS, Factura, Pedidos y Comandas, sin abrir la cámara. En Zebra, al activarlo, AELA crea solo el perfil «AELA» de DataWedge.</li>
+        </ul>
+        <div className="ayuda-nota ayuda-nota-warning">
+          ⚠️ PAX todavía no es compatible: su impresora y su lector necesitan el SDK propietario del fabricante, que se obtiene a través del distribuidor PAX. En un PAX la app funciona igual, imprimiendo por la impresora de red o el PDF.
+        </div>
       </div>
     ),
   },

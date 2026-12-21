@@ -17,6 +17,7 @@ import { useAuth } from '../../../context/AuthContext';
 import api from '../../../services/api';
 import { disponible as impresionDirectaDisponible, enviar as enviarDirecto } from '../../../modules/aela-impresora-red';
 import { bytesABase64, invalidarConfigImpresora } from '../../../utils/impresoraRed';
+import ConfigTerminal from '../../../components/ConfigTerminal';
 
 const ANCHOS = [
   { valor: 58, label: '58 mm', desc: '~32 caracteres por línea' },
@@ -184,6 +185,9 @@ export default function ConfiguracionScreen() {
           </View>
           <Ionicons name="chevron-forward" size={18} color="#94a3b8" />
         </TouchableOpacity>
+
+        {/* ── TERMINAL (Sunmi / Zebra / Bluetooth) — solo en la app instalada ── */}
+        <ConfigTerminal />
 
         {/* ── SECCIÓN IMPRESORA ── */}
         <Text style={s.seccion}>Impresora térmica</Text>

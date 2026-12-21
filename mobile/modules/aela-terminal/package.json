@@ -1,0 +1,7 @@
+{
+  "name": "aela-terminal",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Terminales POS Android: impresora interna Sunmi, lector integrado (Sunmi y Zebra DataWedge) e impresoras Bluetooth ESC/POS.",
+  "main": "index.ts"
+}
