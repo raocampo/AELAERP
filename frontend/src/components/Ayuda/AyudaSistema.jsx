@@ -310,13 +310,13 @@ const SECCIONES = [
           <tbody>
             <tr><td><strong>General</strong></td><td>Plan contratado, modo de trabajo, correo de envío y resumen de la configuración.</td></tr>
             <tr><td><strong>Ventas y caja</strong></td><td>Caja diaria, punto de venta (POS) y sucursales.</td></tr>
-            <tr><td><strong>Módulos</strong></td><td>Importación, Mesas y Comandas, Equipos y Servicio Técnico, módulos avanzados, Agente Vendedor y Talento Humano.</td></tr>
+            <tr><td><strong>Módulos</strong></td><td>Menú lateral con cada módulo y su estado (Activo/Inactivo): Módulos del plan (facturación, compras, contabilidad…), Equipos y Servicio Técnico, Mesas y Comandas, Agente Vendedor, Talento Humano y Compras de Importación. Al elegir uno, se muestra solo ese módulo a todo lo ancho.</td></tr>
             <tr><td><strong>Inventario</strong></td><td>Control de inventario, ventas con stock negativo y prefijos de códigos.</td></tr>
             <tr><td><strong>Impresión</strong></td><td>Impresora térmica (red o USB), impresora de cocina y kiosko.</td></tr>
             <tr><td><strong>Utilitarios</strong></td><td>Descargas para el buen funcionamiento del sistema: el <strong>agente de impresión</strong> (.exe para Windows) y la <strong>app AELA para Android</strong> (APK).</td></tr>
           </tbody>
         </table>
-        <p>Puede enlazar directamente una pestaña: por ejemplo <code>/configuracion-sistema?seccion=utilitarios</code>.</p>
+        <p>El botón <strong>Guardar configuración</strong> queda siempre visible al pie de la pantalla. Puede enlazar directamente una pestaña o un módulo: por ejemplo <code>/configuracion-sistema?seccion=utilitarios</code> o <code>?seccion=modulos&amp;modulo=equipos</code>.</p>
       </div>
     ),
   },

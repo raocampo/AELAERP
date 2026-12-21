@@ -101,18 +101,36 @@ const PESTANAS = [
   { id: 'utilitarios', icono: '🧰', label: 'Utilitarios' },
 ];
 
+// Menú lateral de la pestaña «Módulos». `activo` dice si el módulo está
+// encendido para mostrar el estado sin tener que abrirlo.
+const MODULOS_MENU = [
+  { id: 'avanzados',   icono: '🧾', label: 'Módulos del plan',           desc: 'Facturación, compras, contabilidad…' },
+  { id: 'equipos',     icono: '🔧', label: 'Equipos y Servicio Técnico', desc: 'IMEI, garantías, taller, trade-in', activo: (f) => Boolean(f.equiposHabilitado) },
+  { id: 'mesas',       icono: '🍽️', label: 'Mesas y Comandas',           desc: 'Restaurante: mesas y cocina',       activo: (f) => Boolean(f.restauranteHabilitado) },
+  { id: 'vendedor',    icono: '🧑‍💼', label: 'Agente Vendedor',            desc: 'Cartera, pedidos y comisiones',    activo: (f) => Boolean(f.vendedorHabilitado) },
+  { id: 'talento',     icono: '👥', label: 'Talento Humano',             desc: 'RRHH, nómina y décimos',            activo: (f) => Boolean(f.talentoHumanoHabilitado) },
+  { id: 'importacion', icono: '🚢', label: 'Compras de Importación',     desc: 'DIM/DAU y tributos aduaneros',      activo: (f) => Boolean(f.importacionesHabilitado) },
+];
+
+const MODULOS_PLAN = [
+  'facturacionHabilitada', 'comprasHabilitadas', 'buzonSriHabilitado', 'retencionesHabilitadas',
+  'liquidacionesHabilitadas', 'atsHabilitado', 'tributarioHabilitado', 'contabilidadHabilitada', 'bancosHabilitado',
+];
+
 export default function ConfiguracionSistema() {
   const { sistema, setSistema, recargarSistema, empresa } = useAuth();
   const [form, setForm] = useState(FORM_INICIAL);
   const [guardando, setGuardando] = useState(false);
   const [cargando, setCargando] = useState(true);
   const [probandoSmtp, setProbandoSmtp] = useState(false);
-  const [smtpAbierto, setSmtpAbierto] = useState(false);
   // Pestañas (2026-12-21): antes eran 15 recuadros seguidos en una sola
   // página. La pestaña queda en la URL (?seccion=…) para poder enlazarla.
   const [params, setParams] = useSearchParams();
   const pestana = PESTANAS.some((p) => p.id === params.get('seccion')) ? params.get('seccion') : 'general';
   const irA = (id) => setParams(id === 'general' ? {} : { seccion: id }, { replace: true });
+  // Dentro de «Módulos», cada módulo tiene su propio panel (?modulo=…).
+  const modulo = MODULOS_MENU.some((m) => m.id === params.get('modulo')) ? params.get('modulo') : MODULOS_MENU[0].id;
+  const irAModulo = (id) => setParams({ seccion: 'modulos', modulo: id }, { replace: true });
   const [nuevoPrefijo, setNuevoPrefijo] = useState('');
 
   // Impresora térmica ESC/POS — configuración propia, guardada vía
@@ -309,30 +327,57 @@ export default function ConfiguracionSistema() {
       {pestana === 'utilitarios' && <Utilitarios impCfg={impCfg} />}
 
       {pestana !== 'utilitarios' && (
-      <form className="syscfg-grid" onSubmit={handleSubmit}>
+      <form className={`syscfg-grid syscfg-grid-${pestana}`} onSubmit={handleSubmit}>
+
+        {/* ── Menú lateral de módulos ───────────────────────────────────── */}
+        {pestana === 'modulos' && (
+        <nav className="syscfg-modnav" aria-label="Módulos">
+          {MODULOS_MENU.map((m) => {
+            const estado = m.activo
+              ? (m.activo(form) ? 'Activo' : 'Inactivo')
+              : `${MODULOS_PLAN.filter((k) => form[k]).length}/${MODULOS_PLAN.length}`;
+            const encendido = m.activo ? m.activo(form) : MODULOS_PLAN.some((k) => form[k]);
+            return (
+              <button
+                key={m.id}
+                type="button"
+                className={`syscfg-modnav-item ${modulo === m.id ? 'activa' : ''}`}
+                aria-current={modulo === m.id ? 'page' : undefined}
+                onClick={() => irAModulo(m.id)}
+              >
+                <span className="syscfg-modnav-icono" aria-hidden="true">{m.icono}</span>
+                <span className="syscfg-modnav-texto">
+                  <strong>{m.label}</strong>
+                  <small>{m.desc}</small>
+                </span>
+                <span className={`syscfg-estado ${encendido ? 'on' : 'off'}`}>{estado}</span>
+              </button>
+            );
+          })}
+        </nav>
+        )}
 
         {/* ── Plan activo (solo lectura) ─────────────────────────────────── */}
         {pestana === 'general' && (
-        <section className="syscfg-card syscfg-card-wide">
-          <h2>Plan del sistema</h2>
-          <div className="syscfg-plan-activo" style={{ '--plan-color': planInfo.color }}>
-            <div className="syscfg-plan-activo-left">
+        <section className="syscfg-card syscfg-card-wide syscfg-plan-card" style={{ '--plan-color': planInfo.color }}>
+          <div className="syscfg-plan-top">
+            <div>
+              <span className="syscfg-plan-kicker">Plan del sistema</span>
               <div className="syscfg-plan-activo-header">
-                <span className="syscfg-plan-label" style={{ color: planInfo.color }}>{planInfo.label}</span>
+                <span className="syscfg-plan-label">{planInfo.label}</span>
                 <span className="syscfg-plan-sublabel">{planInfo.sublabel}</span>
               </div>
               <p className="syscfg-plan-desc">{planInfo.descripcion}</p>
               <p className="syscfg-plan-limites">{planInfo.limites}</p>
-              <ul className="syscfg-plan-modulos">
-                {planInfo.modulos.map((m) => <li key={m}>{m}</li>)}
-              </ul>
             </div>
-            <div className="syscfg-plan-activo-lock">
-              <span className="syscfg-lock-icon">🔒</span>
-              <p>El plan es gestionado por el administrador del sistema.</p>
-              <p>Para realizar un cambio de plan, contacte a soporte.</p>
+            <div className="syscfg-plan-lock">
+              <span aria-hidden="true">🔒</span>
+              <span>El plan lo gestiona el administrador del sistema. Para cambiarlo, contacte a soporte.</span>
             </div>
           </div>
+          <ul className="syscfg-plan-chips">
+            {planInfo.modulos.map((m) => <li key={m}><span aria-hidden="true">✓</span> {m}</li>)}
+          </ul>
         </section>
         )}
 
@@ -467,8 +512,8 @@ export default function ConfiguracionSistema() {
         )}
 
         {/* ── Compras de importación ───────────────────────────────────── */}
-        {pestana === 'modulos' && (
-        <section className="syscfg-card">
+        {pestana === 'modulos' && modulo === 'importacion' && (
+        <section className="syscfg-card syscfg-modulo-panel">
           <h2>Compras de Importación</h2>
           <p className="syscfg-note">
             Para clientes que importan mercadería del exterior: registra el DIM/DAU,
@@ -476,7 +521,7 @@ export default function ConfiguracionSistema() {
             asiento contable correcto (proveedor del exterior + tributos aduaneros
             por separado). Si su negocio no importa, déjelo desactivado.
           </p>
-          <label className="syscfg-check">
+          <label className="syscfg-check syscfg-principal">
             <input
               type="checkbox"
               checked={form.importacionesHabilitado}
@@ -488,15 +533,15 @@ export default function ConfiguracionSistema() {
         )}
 
         {/* ── Mesas y Comandas (restaurante) ───────────────────────────── */}
-        {pestana === 'modulos' && (
-        <section className="syscfg-card">
+        {pestana === 'modulos' && modulo === 'mesas' && (
+        <section className="syscfg-card syscfg-modulo-panel">
           <h2>Mesas y Comandas</h2>
           <p className="syscfg-note">
             Para negocios de restaurante: mapa de mesas, toma de pedidos y
             envío a cocina antes de cobrar. Si su negocio no es un
             restaurante, déjelo desactivado.
           </p>
-          <label className="syscfg-check">
+          <label className="syscfg-check syscfg-principal">
             <input
               type="checkbox"
               checked={form.restauranteHabilitado}
@@ -522,8 +567,8 @@ export default function ConfiguracionSistema() {
         )}
 
         {/* ── Equipos y Servicio Técnico ───────────────────────────────── */}
-        {pestana === 'modulos' && (
-        <section className="syscfg-card">
+        {pestana === 'modulos' && modulo === 'equipos' && (
+        <section className="syscfg-card syscfg-modulo-panel">
           <h2>Equipos y Servicio Técnico</h2>
           <p className="syscfg-note">
             Para negocios que venden o reparan equipos (celulares, computadoras,
@@ -531,7 +576,7 @@ export default function ConfiguracionSistema() {
             cada equipo, garantías y taller con órdenes de servicio. Si su negocio
             no lo necesita, déjelo desactivado.
           </p>
-          <label className="syscfg-check">
+          <label className="syscfg-check syscfg-principal">
             <input
               type="checkbox"
               checked={Boolean(form.equiposHabilitado)}
@@ -540,7 +585,7 @@ export default function ConfiguracionSistema() {
             <span>Habilitar Equipos y Servicio Técnico</span>
           </label>
           {form.equiposHabilitado && (
-            <div style={{ marginTop: 12, display: 'grid', gap: 10 }}>
+            <div className="syscfg-equipos">
               <small className="syscfg-note" style={{ margin: 0 }}>
                 Sirve para cualquier combinación: celulares, computadoras, impresoras y electrodomésticos a la vez.
                 Se crean solos los tipos base (Celulares y tablets con IMEI, Computadoras y laptops, Impresoras y
@@ -548,6 +593,8 @@ export default function ConfiguracionSistema() {
                 de ahí salen el IMEI o la serie que se pide y los meses de garantía. Los tipos se ajustan en
                 Equipos → Tipos de equipo.
               </small>
+              <h3 className="syscfg-subtitulo">Funciones</h3>
+              <div className="syscfg-checks-grid">
               <label className="syscfg-check">
                 <input type="checkbox" checked={opcEquipos.tallerHabilitado} onChange={(e) => actualizarEquipos('tallerHabilitado', e.target.checked)} />
                 <span>Taller: órdenes de servicio (mantenimiento y reparación)</span>
@@ -576,24 +623,26 @@ export default function ConfiguracionSistema() {
                 <input type="checkbox" checked={opcEquipos.consultaPublicaHabilitada !== false} onChange={(e) => actualizarEquipos('consultaPublicaHabilitada', e.target.checked)} />
                 <span>Consulta en línea: la orden impresa lleva un QR (y el WhatsApp un enlace) para que el cliente vea el estado de su reparación sin llamar</span>
               </label>
-              <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-                <label className="syscfg-field" style={{ maxWidth: 220 }}>
+              </div>
+              <h3 className="syscfg-subtitulo">Parámetros del taller</h3>
+              <div className="syscfg-campos-grid">
+                <label className="syscfg-field">
                   <span>Garantía del servicio (días)</span>
                   <input type="number" min="0" max="730" value={opcEquipos.garantiaServicioDias}
                     onChange={(e) => actualizarEquipos('garantiaServicioDias', parseInt(e.target.value, 10) || 0)} />
                 </label>
-                <label className="syscfg-field" style={{ maxWidth: 260 }}>
+                <label className="syscfg-field">
                   <span>Equipo abandonado después de (días)</span>
                   <input type="number" min="1" max="3650" value={opcEquipos.diasAbandono}
                     onChange={(e) => actualizarEquipos('diasAbandono', parseInt(e.target.value, 10) || 1)} />
                 </label>
-                <label className="syscfg-field" style={{ maxWidth: 260 }}>
+                <label className="syscfg-field">
                   <span>Próximo mantenimiento preventivo (meses)</span>
                   <input type="number" min="0" max="60" value={opcEquipos.mesesMantenimientoPreventivo ?? 6}
                     onChange={(e) => actualizarEquipos('mesesMantenimientoPreventivo', Math.max(0, parseInt(e.target.value, 10) || 0))} />
                   <small>Al entregar una orden de Mantenimiento se agenda el siguiente. 0 = no agendar.</small>
                 </label>
-                <label className="syscfg-field" style={{ maxWidth: 340 }}>
+                <label className="syscfg-field">
                   <span>Formato de la orden impresa</span>
                   <select value={opcEquipos.formatoOrdenImpresa || 'A4_MEDIA'} onChange={(e) => actualizarEquipos('formatoOrdenImpresa', e.target.value)}>
                     <option value="A4_MEDIA">A4: las dos copias en una hoja (media hoja cada una)</option>
@@ -602,13 +651,14 @@ export default function ConfiguracionSistema() {
                   </select>
                   <small>Formato por defecto de la copia del cliente y la del taller. Se puede cambiar al imprimir cada orden.</small>
                 </label>
-                <label className="syscfg-field" style={{ maxWidth: 260 }}>
+                <label className="syscfg-field">
                   <span>WhatsApp de la empresa</span>
                   <input inputMode="tel" value={opcEquipos.whatsappEmpresa || ''} placeholder="0991091622"
                     onChange={(e) => actualizarEquipos('whatsappEmpresa', e.target.value.replace(/\D/g, '').slice(0, 15))} />
                   <small>Sale en la orden impresa. Los avisos al cliente se envían desde el WhatsApp abierto en este equipo (WhatsApp Web o la aplicación).</small>
                 </label>
               </div>
+              <h3 className="syscfg-subtitulo">Textos impresos</h3>
               <label className="syscfg-field">
                 <span>Condiciones impresas en el comprobante de recepción</span>
                 <textarea rows={5} value={opcEquipos.terminosRecepcion}
@@ -879,9 +929,14 @@ export default function ConfiguracionSistema() {
         )}
 
         {/* ── Módulos avanzados ─────────────────────────────────────────── */}
-        {pestana === 'modulos' && (
-        <section className="syscfg-card">
-          <h2>Módulos avanzados</h2>
+        {pestana === 'modulos' && modulo === 'avanzados' && (
+        <section className="syscfg-card syscfg-modulo-panel">
+          <h2>Módulos del plan</h2>
+          <p className="syscfg-note">
+            Active solo los módulos que su empresa usa: los que estén apagados no aparecen en el menú.
+            Los que no incluye su plan se muestran deshabilitados.
+          </p>
+          <div className="syscfg-checks-grid">
           <label className="syscfg-check">
             <input type="checkbox" checked={form.facturacionHabilitada}
               onChange={(e) => actualizar('facturacionHabilitada', e.target.checked)}
@@ -936,14 +991,15 @@ export default function ConfiguracionSistema() {
               disabled={!caps.bancosHabilitado} />
             <span>Bancos{!caps.bancosHabilitado ? ' — no incluido en su plan' : ''}</span>
           </label>
+          </div>
         </section>
         )}
 
         {/* ── Agente Vendedor ───────────────────────────────────────────── */}
-        {pestana === 'modulos' && (
-        <section className="syscfg-card">
+        {pestana === 'modulos' && modulo === 'vendedor' && (
+        <section className="syscfg-card syscfg-modulo-panel">
           <h2>Agente Vendedor</h2>
-          <label className="syscfg-check">
+          <label className="syscfg-check syscfg-principal">
             <input type="checkbox" checked={form.vendedorHabilitado}
               onChange={(e) => actualizar('vendedorHabilitado', e.target.checked)}
               disabled={!caps.vendedorHabilitado} />
@@ -984,10 +1040,10 @@ export default function ConfiguracionSistema() {
         )}
 
         {/* ── Talento Humano ────────────────────────────────────────────── */}
-        {pestana === 'modulos' && (
-        <section className="syscfg-card">
+        {pestana === 'modulos' && modulo === 'talento' && (
+        <section className="syscfg-card syscfg-modulo-panel">
           <h2>Talento Humano</h2>
-          <label className="syscfg-check">
+          <label className="syscfg-check syscfg-principal">
             <input
               type="checkbox"
               checked={form.talentoHumanoHabilitado}
@@ -1025,7 +1081,7 @@ export default function ConfiguracionSistema() {
                 value={form.regimenDecimoCuarto}
                 onChange={(e) => actualizar('regimenDecimoCuarto', e.target.value)}
                 disabled={!caps.talentoHumanoHabilitado}
-                style={{ maxWidth: '220px' }}
+                style={{ maxWidth: '360px' }}
               >
                 <option value="sierra">Sierra / Oriente (pago hasta 15 de agosto)</option>
                 <option value="costa">Costa / Insular (pago hasta 15 de marzo)</option>
@@ -1038,71 +1094,66 @@ export default function ConfiguracionSistema() {
         </section>
         )}
 
-        {/* ── SMTP / Correo (colapsible) ─────────────────────────────────── */}
+        {/* ── Correo electrónico ────────────────────────────────────────── */}
         {pestana === 'general' && (
-        <section className="syscfg-card syscfg-card-wide">
+        <section className="syscfg-card">
+          <h2>📧 Correo electrónico</h2>
+          <p className="syscfg-note">
+            Las facturas, proformas y avisos se envían desde el servidor de correo de AELA.
+            Puede comprobar que llegan con un correo de prueba a su dirección registrada.
+          </p>
           <button
             type="button"
-            className="syscfg-accordion-toggle"
-            onClick={() => setSmtpAbierto((v) => !v)}
-            aria-expanded={smtpAbierto}
+            className="btn-secondary syscfg-boton-prueba"
+            onClick={handleProbarSmtp}
+            disabled={probandoSmtp}
           >
-            <span>📧 Correo Electrónico</span>
-            <span className={`syscfg-accordion-arrow ${smtpAbierto ? 'open' : ''}`}>▾</span>
+            {probandoSmtp ? '⏳ Enviando...' : '✉️ Enviar correo de prueba'}
           </button>
-
-          {smtpAbierto && (
-            <div className="syscfg-accordion-body">
-              <p className="syscfg-note" style={{ marginBottom: '.75rem' }}>
-                El correo electrónico se configura a nivel del servidor (variables de entorno en Railway).
-                Todos los tenants comparten el mismo servidor de envío. Para verificar que funciona,
-                use el botón de prueba.
-              </p>
-              <code className="syscfg-code-block">
-                SMTP_HOST = smtp.gmail.com<br />
-                SMTP_PORT = 587<br />
-                SMTP_USER = tucorreo@gmail.com<br />
-                SMTP_PASS = contraseña-de-app (o re_xxxx para Resend)<br />
-                SMTP_FROM = AELA ERP &lt;tucorreo@gmail.com&gt;
-              </code>
-              <button
-                type="button"
-                className="btn-secondary"
-                onClick={handleProbarSmtp}
-                disabled={probandoSmtp}
-                style={{ marginTop: '.75rem' }}
-              >
-                {probandoSmtp ? '⏳ Enviando...' : '✉️ Enviar email de prueba'}
-              </button>
-              <small className="syscfg-hint" style={{ display: 'block', marginTop: '.4rem' }}>
-                El email de prueba se envía a su correo registrado en el sistema.
-              </small>
-            </div>
-          )}
+          <details className="syscfg-detalles">
+            <summary>Datos técnicos del servidor de correo</summary>
+            <p className="syscfg-note" style={{ margin: '.5rem 0' }}>
+              Se configura en el servidor (variables de entorno en Railway) y lo comparten todas las empresas.
+            </p>
+            <code className="syscfg-code-block">
+              SMTP_HOST = smtp.gmail.com<br />
+              SMTP_PORT = 587<br />
+              SMTP_USER = sucorreo@gmail.com<br />
+              SMTP_PASS = contraseña-de-app (o re_xxxx para Resend)<br />
+              SMTP_FROM = AELA ERP &lt;sucorreo@gmail.com&gt;
+            </code>
+          </details>
         </section>
         )}
 
         {/* ── Resumen ───────────────────────────────────────────────────── */}
         {pestana === 'general' && (
         <section className="syscfg-card syscfg-card-wide">
-          <h2>Resumen</h2>
-          <div className="syscfg-badges">
-            <span className={`syscfg-badge plan-${planActual}`}>{planActual.toUpperCase()}</span>
-            <span className="syscfg-badge mode">
-              {form.modoOperacion === 'multiempresa' ? 'MULTIEMPRESA' : 'MONOEMPRESA'}
-            </span>
-            {modulos.map((modulo) => (
-              <span key={modulo.key} className={`syscfg-badge ${form[modulo.key] ? 'on' : 'off'}`}>
-                {modulo.label}
+          <div className="syscfg-resumen-cabecera">
+            <h2>Resumen de módulos</h2>
+            <div className="syscfg-badges">
+              <span className={`syscfg-badge plan-${planActual}`}>{planActual.toUpperCase()}</span>
+              <span className="syscfg-badge mode">
+                {form.modoOperacion === 'multiempresa' ? 'MULTIEMPRESA' : 'MONOEMPRESA'}
               </span>
-            ))}
+            </div>
           </div>
+          <ul className="syscfg-resumen">
+            {modulos.map((m) => (
+              <li key={m.key} className={form[m.key] ? 'on' : 'off'}>
+                <span aria-hidden="true">{form[m.key] ? '✓' : '–'}</span>
+                {m.label}
+                <small>{form[m.key] ? 'Activo' : 'Inactivo'}</small>
+              </li>
+            ))}
+          </ul>
         </section>
         )}
 
         <div className="syscfg-actions">
+          <span className="syscfg-actions-nota">Los cambios se aplican al guardar.</span>
           <button type="submit" className="btn-primary" disabled={guardando}>
-            {guardando ? 'Guardando...' : 'Guardar configuración'}
+            {guardando ? 'Guardando...' : '💾 Guardar configuración'}
           </button>
         </div>
       </form>

@@ -318,3 +318,14 @@ Pedido: unificar el trato a «usted» en todo el sistema, ordenar Configuración
   - backend 445/445 pruebas;
   - frontend 78/78, eslint sin errores, build OK;
   - app: `tsc` sin errores.
+
+## 9. Configuración del Sistema: mejoras de diseño
+
+A pedido del usuario, tras ver capturas de General y Módulos:
+- **Módulos**: menú lateral con cada módulo, su descripción y su estado (Activo/Inactivo, o 8/9 en «Módulos del plan»); el panel de la derecha muestra solo el módulo elegido a todo lo ancho (`?seccion=modulos&modulo=equipos`). Antes eran seis tarjetas en columnas de alturas muy distintas.
+  - Equipos se ordenó en apartados: Funciones (casillas en dos columnas), Parámetros del taller (rejilla) y Textos impresos.
+  - «Módulos avanzados» pasó a llamarse «Módulos del plan» y sus casillas van en dos columnas.
+  - El interruptor principal de cada módulo va destacado.
+- **General**: plan compacto (módulos como etiquetas con ✓ y aviso del candado a la derecha); «Modo de operación» y «Correo electrónico» lado a lado (el correo ya no es desplegable: botón de prueba visible y datos técnicos en «Datos técnicos del servidor de correo»); resumen de módulos en rejilla verde/gris (antes rojo para lo apagado).
+- Pestañas con estilo de selector y el morado del sistema; **barra de Guardar fija** al pie; página más ancha (1240 px); en celular el menú de módulos pasa a desplazamiento horizontal.
+- Verificado con capturas en Edge (escritorio y 400 px de ancho) usando una página de prueba temporal que no se subió.
