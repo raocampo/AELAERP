@@ -376,9 +376,17 @@ A pedido del usuario, tras ver capturas de General y Módulos:
 - Versiones de caché: `inicio.css?v=3`, `main.js?v=4`.
 
 ### Variables de Railway
-- `SMTP_SOPORTE` existe en Railway (captura del usuario). Falta solo confirmar que su valor es el buzón correcto de soporte.
+- `SMTP_SOPORTE` solo es el **destino de avisos internos** (registro fallido, pagos de suscripción, errores del servidor, prueba de SMTP); no interviene en el envío de facturas. Valor anterior: corpsimtelec@gmail.com. **Decisión (2026-12-21):** el usuario lo cambia en Railway a `info@corpsimtelec.com` (sin cambios de código; es también el valor por defecto en `utils/email.js`).
+
+### Pendiente: remitente institucional para facturas (paso 2, para más adelante)
+Hoy las facturas y demás correos a clientes salen desde corpsimtelec@gmail.com (`SMTP_USER` / `SMTP_FROM`). Para pasarlos a `info@corpsimtelec.com` (Zoho):
+1. En Zoho Mail generar una **contraseña de aplicación** para info@corpsimtelec.com.
+2. En Railway, antes de cambiar, copiar los valores actuales de Gmail a `SMTP_HOST_BACKUP`, `SMTP_PORT_BACKUP`, `SMTP_USER_BACKUP`, `SMTP_PASS_BACKUP`, `SMTP_FROM_BACKUP` y `SMTP_SECURE_BACKUP` (respaldo automático de `enviarConFallback` si Zoho falla).
+3. Cambiar `SMTP_HOST` = `smtppro.zoho.com` (o el que indique la cuenta de Zoho), `SMTP_PORT` = 465, `SMTP_SECURE` = true, `SMTP_USER` = info@corpsimtelec.com, `SMTP_PASS` = contraseña de aplicación, `SMTP_FROM` = `AELA ERP <info@corpsimtelec.com>`.
+4. Verificar: «Probar SMTP» en Configuración del Sistema, enviar una factura de prueba y un formulario de la landing (acuse al visitante). Revisar que no llegue a Spam (SPF/DKIM de corpsimtelec.com en Zoho).
 
 ### Pendientes
+- Remitente institucional para facturas (paso 2, ver arriba).
 - Precios de la firma electrónica cuando se decidan (landing y respuesta sugerida).
 - Decisión del trato en la landing (tú / usted); la sección nueva usa redacción impersonal.
 - Verificación en dos pasos.
