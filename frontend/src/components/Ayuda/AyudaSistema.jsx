@@ -312,10 +312,11 @@ const SECCIONES = [
         <h4>Impresora de red desde cualquier equipo: Agente de impresión</h4>
         <p>AELA funciona en internet y no puede llegar directamente a una impresora con IP del local (por ejemplo 192.168.1.100). Para eso está el <strong>Agente de impresión</strong>: un programa pequeño que se instala en <strong>un</strong> computador del local que quede encendido. Desde ese momento cualquier computador, tablet o celular —en la web o en la app— imprime en la impresora de red.</p>
         <ol>
-          <li>Instala <strong>Node.js</strong> (versión LTS) en ese computador.</li>
-          <li>En <strong>Configuración → Impresión → Agente de impresión</strong> descarga los dos archivos del agente en una misma carpeta.</li>
-          <li>Pulsa <strong>"Generar clave del agente"</strong> y ejecuta el comando que aparece, en una ventana de comandos abierta en esa carpeta.</li>
-          <li>Las siguientes veces basta con abrir <code>iniciar-agente-windows.bat</code>. Para que arranque solo, pon un acceso directo en la carpeta de inicio de Windows (<code>shell:startup</code>).</li>
+          <li>En <strong>Configuración → Impresión → Agente de impresión</strong> descarga <strong>aela-agente-impresion.exe</strong> y guárdalo en una carpeta fija. No hay que instalar Node.js ni nada más.</li>
+          <li>Pulsa <strong>"Generar clave del agente"</strong> y copia la clave.</li>
+          <li>Abre el programa con doble clic, pega la clave y responde «S» para que arranque solo con Windows. Deja la ventana abierta (minimizada).</li>
+          <li>Si Windows muestra «Windows protegió su PC»: <em>Más información → Ejecutar de todas formas</em> (el programa aún no tiene firma digital).</li>
+          <li>En Mac o Linux se usa <code>aela-agente-impresion.cjs</code> con Node.js y el comando que aparece junto a la clave.</li>
         </ol>
         <div className="ayuda-nota">
           💡 En la app del celular no hace falta el agente si el celular está en la misma WiFi que la impresora: la app imprime directo. El agente cubre los demás casos (computadores, otra red).

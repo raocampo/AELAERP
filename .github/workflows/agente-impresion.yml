@@ -1,0 +1,63 @@
+name: Agente de impresión (.exe)
+
+# Arma aela-agente-impresion.exe (Windows, con Node adentro) y lo publica en
+# la versión "agente-impresion" del repositorio. AELA → Configuración →
+# Impresión lo descarga desde:
+# https://github.com/raocampo/AELAERP/releases/download/agente-impresion/aela-agente-impresion.exe
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'frontend/public/agente-impresion/aela-agente-impresion.cjs'
+      - 'scripts/agente-impresion/**'
+      - '.github/workflows/agente-impresion.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: agente-impresion
+  cancel-in-progress: false
+
+jobs:
+  exe:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Armar el .exe
+        run: node scripts/agente-impresion/construir-exe.js dist-agente
+
+      - name: Probar el .exe
+        shell: bash
+        run: |
+          set -e
+          VERSION=$(./dist-agente/aela-agente-impresion.exe --version)
+          echo "Versión: $VERSION"
+          ESPERADA=$(node -p "require('./frontend/public/agente-impresion/aela-agente-impresion.cjs').VERSION")
+          test "$VERSION" = "$ESPERADA"
+          # Sin clave y sin consola debe avisar y terminar con código 1.
+          if ./dist-agente/aela-agente-impresion.exe < /dev/null; then echo "Debía fallar sin clave"; exit 1; fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - name: Publicar la descarga
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          NOTAS="Agente de impresión de AELA ERP v${VERSION} para Windows (no necesita Node.js). Commit ${GITHUB_SHA::7}."
+          if gh release view agente-impresion > /dev/null 2>&1; then
+            gh release upload agente-impresion dist-agente/aela-agente-impresion.exe --clobber
+            gh release edit agente-impresion --title "Agente de impresión v${VERSION}" --notes "$NOTAS"
+          else
+            gh release create agente-impresion dist-agente/aela-agente-impresion.exe \
+              --title "Agente de impresión v${VERSION}" --notes "$NOTAS" --latest=false
+          fi

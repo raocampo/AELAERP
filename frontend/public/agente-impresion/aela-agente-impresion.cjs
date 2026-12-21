@@ -2,7 +2,10 @@
 // ====================================================================
 // AELA ERP — Agente de impresión
 // ====================================================================
-// Corre en un computador del local (Windows, Mac o Linux, con Node.js 18+).
+// Corre en un computador del local. En Windows se usa el programa
+// aela-agente-impresion.exe (no necesita Node.js; se arma con
+// scripts/agente-impresion/construir-exe.js). En Mac o Linux, este mismo
+// archivo con Node.js 18+.
 // Recoge los tickets que AELA tiene pendientes y los envía a la impresora
 // térmica de la red local (TCP, puerto 9100). Así cualquier equipo que use
 // AELA (computador, tablet o celular) imprime en esa impresora.
@@ -10,15 +13,18 @@
 // No abre puertos: es el agente el que se conecta al servidor de AELA.
 //
 // Primera vez (la clave se genera en AELA → Configuración → Impresión):
-//   node aela-agente-impresion.cjs --clave aimp.XXXX
-// Luego basta con:
-//   node aela-agente-impresion.cjs
+//   Windows: doble clic en aela-agente-impresion.exe y pegar la clave.
+//   Mac/Linux: node aela-agente-impresion.cjs --clave aimp.XXXX
+// Luego basta con abrirlo de nuevo (la clave queda guardada).
 //
 // Opciones:
 //   --clave <clave>        clave del agente (se guarda en aela-agente-config.json)
 //   --servidor <url>       API de AELA (por defecto la de producción)
 //   --permitir <ips>       IPs públicas adicionales permitidas, separadas por coma
 //   --puertos <lista>      puertos permitidos (por defecto 9100-9109)
+//   --inicio-windows       arrancar solo al encender Windows
+//   --quitar-inicio        dejar de arrancar solo con Windows
+//   --version              mostrar la versión
 //
 // Seguridad: solo envía a IPs de la red local (192.168.x.x, 10.x.x.x,
 // 172.16-31.x.x) y a los puertos de impresora, salvo que se permita otra cosa.
@@ -30,9 +36,16 @@ const os = require('os');
 const fs = require('fs');
 const path = require('path');
 
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
 const SERVIDOR_POR_DEFECTO = 'https://aelaerp-production.up.railway.app/api';
-const ARCHIVO_CONFIG = path.join(__dirname, 'aela-agente-config.json');
+
+// Empaquetado como .exe (Node "single executable application"): la
+// configuración va junto al .exe, no en la carpeta temporal del script.
+let ES_EXE = false;
+try { ES_EXE = require('node:sea').isSea(); } catch { /* Node sin SEA */ }
+const CARPETA = ES_EXE ? path.dirname(process.execPath) : __dirname;
+const ARCHIVO_CONFIG = path.join(CARPETA, 'aela-agente-config.json');
+const NOMBRE_INICIO = 'AELA Agente de impresion.cmd';
 
 function log(...args) {
   console.log(`[${new Date().toLocaleString()}]`, ...args);
@@ -62,6 +75,45 @@ function esIpPrivada(ip) {
   if (p.length !== 4 || p.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) return false;
   return p[0] === 10 || p[0] === 127 || (p[0] === 172 && p[1] >= 16 && p[1] <= 31)
     || (p[0] === 192 && p[1] === 168) || (p[0] === 169 && p[1] === 254);
+}
+
+/** Saca la clave (aimp.…) de lo que pegó el usuario: la clave sola o el comando completo. */
+function extraerClave(texto) {
+  const m = /aimp\.[A-Za-z0-9._~-]+/.exec(String(texto || ''));
+  return m ? m[0].replace(/[.]+$/, '') : null;
+}
+
+/** Contenido y ruta del archivo de la carpeta Inicio de Windows que arranca el agente. */
+function archivoInicioWindows({ appData = process.env.APPDATA, exe = process.execPath, script = __filename, esExe = ES_EXE } = {}) {
+  if (!appData) return null;
+  const ruta = path.join(appData, 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Startup', NOMBRE_INICIO);
+  const orden = esExe ? `start "AELA Agente" /min "${exe}"` : `start "AELA Agente" /min "${exe}" "${script}"`;
+  return { ruta, contenido: `@echo off\r\nREM Arranca el Agente de impresion de AELA al iniciar Windows\r\n${orden}\r\n` };
+}
+
+function activarInicioWindows(activar) {
+  const a = archivoInicioWindows();
+  if (!a) return false;
+  try {
+    if (activar) fs.writeFileSync(a.ruta, a.contenido);
+    else if (fs.existsSync(a.ruta)) fs.unlinkSync(a.ruta);
+    return true;
+  } catch (err) {
+    log(`No se pudo ${activar ? 'activar' : 'quitar'} el inicio con Windows: ${err.message}`);
+    return false;
+  }
+}
+
+function preguntar(texto) {
+  return new Promise((resolve) => {
+    const rl = require('readline').createInterface({ input: process.stdin, output: process.stdout });
+    rl.question(texto, (r) => { rl.close(); resolve(String(r || '').trim()); });
+  });
+}
+
+// Con doble clic la ventana se cierra al terminar: dejar leer el mensaje.
+async function pausaSiEsExe() {
+  if (ES_EXE && process.stdin.isTTY) await preguntar('Presione Enter para cerrar…');
 }
 
 /** ¿El agente puede enviar a este destino? Devuelve null si sí, o el motivo. */
@@ -131,7 +183,12 @@ async function procesarTrabajo(cliente, trabajo, opciones = {}) {
 }
 
 async function iniciar(argv = process.argv.slice(2)) {
-  const args = leerArgs(argv);
+  if (argv.includes('--version')) { console.log(VERSION); return; }
+  if (argv.includes('--quitar-inicio')) {
+    if (activarInicioWindows(false)) log('El agente ya no arrancará solo con Windows.');
+    return;
+  }
+  const args = leerArgs(argv.filter((a) => a !== '--inicio-windows'));
   let config = {};
   try { config = JSON.parse(fs.readFileSync(ARCHIVO_CONFIG, 'utf8')); } catch { /* primera vez */ }
   if (args.clave) config.clave = args.clave.trim();
@@ -140,10 +197,20 @@ async function iniciar(argv = process.argv.slice(2)) {
   if (args.puertos) config.puertos = args.puertos;
   config.servidor = config.servidor || SERVIDOR_POR_DEFECTO;
 
+  let claveNuevaInteractiva = false;
+  if ((!config.clave || !/^aimp\./.test(config.clave)) && process.stdin.isTTY) {
+    console.log('AELA — Agente de impresión ' + VERSION);
+    console.log('Genere la clave en AELA → Configuración del sistema → Impresión → Agente de impresión.');
+    for (let i = 0; i < 3 && !config.clave; i += 1) {
+      const clave = extraerClave(await preguntar('Pegue aquí la clave (empieza con aimp.) y presione Enter: '));
+      if (clave) { config.clave = clave; claveNuevaInteractiva = true; } else console.log('Eso no parece una clave del agente.');
+    }
+  }
   if (!config.clave || !/^aimp\./.test(config.clave)) {
-    console.log('Falta la clave del agente. Genérela en AELA → Configuración → Impresión → Agente de impresión y ejecute:');
-    console.log('  node aela-agente-impresion.cjs --clave aimp.XXXX');
+    console.log('Falta la clave del agente. Genérela en AELA → Configuración → Impresión → Agente de impresión y');
+    console.log(ES_EXE ? '  abra de nuevo este programa para pegarla.' : '  ejecute: node aela-agente-impresion.cjs --clave aimp.XXXX');
     process.exitCode = 1;
+    await pausaSiEsExe();
     return;
   }
   if (typeof globalThis.fetch !== 'function') {
@@ -151,8 +218,15 @@ async function iniciar(argv = process.argv.slice(2)) {
     process.exitCode = 1;
     return;
   }
-  if (args.clave || args.servidor || args.permitir || args.puertos) {
+  if (args.clave || args.servidor || args.permitir || args.puertos || claveNuevaInteractiva) {
     fs.writeFileSync(ARCHIVO_CONFIG, JSON.stringify(config, null, 2));
+  }
+  if (process.platform === 'win32') {
+    let activar = argv.includes('--inicio-windows');
+    if (!activar && claveNuevaInteractiva) {
+      activar = !/^n/i.test(await preguntar('¿Arrancar el agente solo cada vez que se encienda este computador? (S/n): '));
+    }
+    if (activar && activarInicioWindows(true)) log('✓ El agente arrancará solo con Windows (se quita con --quitar-inicio).');
   }
 
   const opciones = { permitidas: config.permitir || [], puertos: rangoPuertos(config.puertos) };
@@ -172,8 +246,11 @@ async function iniciar(argv = process.argv.slice(2)) {
     } catch (err) {
       if (err.fatal) {
         log(`✗ ${err.message}`);
-        log('El agente se detuvo. Genere una clave nueva en AELA y vuelva a ejecutarlo con --clave.');
+        log(ES_EXE
+          ? 'El agente se detuvo. Genere una clave nueva en AELA, borre aela-agente-config.json y abra de nuevo el programa.'
+          : 'El agente se detuvo. Genere una clave nueva en AELA y vuelva a ejecutarlo con --clave.');
         process.exitCode = 1;
+        await pausaSiEsExe();
         return;
       }
       if (!avisoConexion) { log(`Sin conexión con AELA (${err.message}). Reintentando…`); avisoConexion = true; }
@@ -185,4 +262,7 @@ async function iniciar(argv = process.argv.slice(2)) {
 
 if (require.main === module) iniciar();
 
-module.exports = { validarDestino, esIpPrivada, rangoPuertos, enviarAImpresora, crearCliente, procesarTrabajo, VERSION };
+module.exports = {
+  validarDestino, esIpPrivada, rangoPuertos, enviarAImpresora, crearCliente, procesarTrabajo,
+  extraerClave, archivoInicioWindows, VERSION,
+};

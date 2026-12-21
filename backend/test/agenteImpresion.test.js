@@ -190,3 +190,21 @@ test('prueba desde Configuración: 409 si el agente no está conectado', async (
   assert.equal(r.status, 409);
   assert.match(r.body.error, /no está conectado/);
 });
+
+test('.exe del agente: toma la clave pegada sola o dentro del comando', () => {
+  const clave = 'aimp.12.mi-tienda.ABCDEFGHIJKLMNOPQRSTUV_-12';
+  assert.equal(programa.extraerClave(clave), clave);
+  assert.equal(programa.extraerClave(`  node aela-agente-impresion.cjs --clave ${clave}  `), clave);
+  assert.equal(programa.extraerClave(`"${clave}".`), clave);
+  assert.equal(programa.extraerClave('hola'), null);
+  assert.equal(programa.extraerClave(''), null);
+});
+
+test('.exe del agente: archivo de inicio con Windows en la carpeta Startup', () => {
+  const exe = programa.archivoInicioWindows({ appData: 'C:\\Users\\caja\\AppData\\Roaming', exe: 'C:\\AELA\\aela-agente-impresion.exe', esExe: true });
+  assert.match(exe.ruta, /Start Menu[\\/]Programs[\\/]Startup[\\/]AELA Agente de impresion\.cmd$/);
+  assert.match(exe.contenido, /start "AELA Agente" \/min "C:\\AELA\\aela-agente-impresion\.exe"\r\n$/);
+  const node = programa.archivoInicioWindows({ appData: 'C:\\A', exe: 'C:\\node\\node.exe', script: 'C:\\AELA\\agente.cjs', esExe: false });
+  assert.match(node.contenido, /"C:\\node\\node\.exe" "C:\\AELA\\agente\.cjs"/);
+  assert.equal(programa.archivoInicioWindows({ appData: '' }), null);
+});

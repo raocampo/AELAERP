@@ -64,3 +64,6 @@ backend/scripts/_check_puchaicela.js
 # Backups de datos reales de clientes generados por scripts de corrección
 # (contienen valores financieros/tributarios reales — nunca al repo)
 backend/scripts/_backup_*.json
+
+# Agente de impresión (.exe armado con scripts/agente-impresion/construir-exe.js)
+dist-agente/

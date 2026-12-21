@@ -12,7 +12,9 @@ import api from '../../services/api';
 
 const SERVIDOR_POR_DEFECTO = 'https://aelaerp-production.up.railway.app/api';
 const ARCHIVO_AGENTE = '/agente-impresion/aela-agente-impresion.cjs';
-const ARCHIVO_BAT = '/agente-impresion/iniciar-agente-windows.bat';
+// El .exe (Windows, con Node adentro) lo arma y publica el flujo de GitHub
+// .github/workflows/agente-impresion.yml en cada cambio del agente.
+export const DESCARGA_EXE = 'https://github.com/raocampo/AELAERP/releases/download/agente-impresion/aela-agente-impresion.exe';
 
 function haceCuanto(iso) {
   if (!iso) return '';
@@ -83,9 +85,9 @@ export default function AgenteImpresion({ ip, puerto, puedeConfigurar }) {
     }
   };
 
-  const comando = claveNueva
-    ? `node aela-agente-impresion.cjs --clave ${claveNueva.clave}${claveNueva.servidor && claveNueva.servidor !== SERVIDOR_POR_DEFECTO ? ` --servidor ${claveNueva.servidor}` : ''}`
-    : '';
+  const servidorExtra = claveNueva?.servidor && claveNueva.servidor !== SERVIDOR_POR_DEFECTO ? ` --servidor ${claveNueva.servidor}` : '';
+  const comando = claveNueva ? `node aela-agente-impresion.cjs --clave ${claveNueva.clave}${servidorExtra}` : '';
+  const comandoExe = claveNueva && servidorExtra ? `aela-agente-impresion.exe --clave ${claveNueva.clave}${servidorExtra}` : '';
 
   const copiar = async (texto) => {
     try { await navigator.clipboard.writeText(texto); toast.success('Copiado'); } catch { toast.error('No se pudo copiar; selecciónelo y cópielo a mano'); }
@@ -118,24 +120,35 @@ export default function AgenteImpresion({ ip, puerto, puedeConfigurar }) {
 
       <ol className="syscfg-agente-pasos">
         <li>
-          En el computador del local instale <a href="https://nodejs.org" target="_blank" rel="noreferrer">Node.js</a> (versión LTS).
+          En el computador del local (Windows) descargue{' '}
+          <a href={DESCARGA_EXE} target="_blank" rel="noreferrer"><strong>aela-agente-impresion.exe</strong></a>
+          {' '}y guárdelo en una carpeta fija (por ejemplo <code>Documentos\AELA</code>). No hace falta instalar nada más.
         </li>
+        <li>Genere la clave aquí abajo y cópiela.</li>
         <li>
-          Descargue el agente en una misma carpeta:{' '}
-          <a href={ARCHIVO_AGENTE} download>aela-agente-impresion.cjs</a>
-          {' '}y, para Windows,{' '}
-          <a href={ARCHIVO_BAT} download>iniciar-agente-windows.bat</a>.
+          Abra el programa con doble clic y pegue la clave. Responda «S» para que arranque solo cada vez que se encienda
+          el computador. Deje la ventana abierta (puede minimizarla).
         </li>
-        <li>Genere la clave y ejecute el comando que aparece, en una ventana de comandos abierta en esa carpeta.</li>
-        <li>
-          Las siguientes veces basta con abrir <code>iniciar-agente-windows.bat</code>. Para que arranque solo,
-          ponga un acceso directo en la carpeta de inicio de Windows (<code>shell:startup</code>).
+        <li className="syscfg-note">
+          Si Windows muestra «Windows protegió su PC», elija <em>Más información → Ejecutar de todas formas</em>
+          (el programa aún no tiene firma digital). En Mac o Linux use{' '}
+          <a href={ARCHIVO_AGENTE} download>aela-agente-impresion.cjs</a> con{' '}
+          <a href="https://nodejs.org" target="_blank" rel="noreferrer">Node.js</a> y el comando que aparece con la clave.
         </li>
       </ol>
 
       {claveNueva && (
         <div className="syscfg-agente-clave">
           <strong>Clave nueva — cópiela ahora, no se volverá a mostrar:</strong>
+          <code>{claveNueva.clave}</code>
+          <button type="button" className="btn-secondary" onClick={() => copiar(claveNueva.clave)}>📋 Copiar clave</button>
+          {comandoExe && (
+            <>
+              <span className="syscfg-note">Este servidor no es el de producción: abra el .exe desde una ventana de comandos con:</span>
+              <code>{comandoExe}</code>
+            </>
+          )}
+          <span className="syscfg-note">Mac o Linux (con Node.js):</span>
           <code>{comando}</code>
           <button type="button" className="btn-secondary" onClick={() => copiar(comando)}>📋 Copiar comando</button>
         </div>

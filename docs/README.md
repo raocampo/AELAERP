@@ -4,6 +4,8 @@ Este directorio concentra la documentacion funcional y tecnica principal del pro
 
 ## Indice
 
+- `pendientes-2026-12-21-sucursales-sin-conexion-agente-terminales.md`
+  - agente de impresión como .exe de Windows (sin instalar Node, pide la clave, arranca con Windows), publicado por GitHub Actions en la versión agente-impresion
 - `pendientes-2026-12-20-cierre-sesion.md` (**leer primero para retomar**)
   - cierre del 20-dic: 24 commits (taller completo, notificaciones, anticipos generales y por banco, CI con PostgreSQL, monitoreo de errores, avisos push gratis al cliente, menú Restaurante), pruebas en producción pendientes, AELA Tienda esperando decisiones del usuario, notas técnicas
 - `plan-2026-12-20-tienda-en-linea.md` (PLAN, sin implementar)
