@@ -97,6 +97,11 @@ const PLANES = {
 // solicitud no es una demo: asunto, acuse y respuesta sugerida propios.
 const FIRMA = 'Firma electrónica';
 const esFirma = (d) => d?.plan === FIRMA;
+// Buzón que recibe la solicitud (y la copia de la respuesta): las de firma
+// electrónica van a su propio buzón de ventas (CONTACTO_FIRMA).
+const buzonVentas = (d) => (esFirma(d)
+  ? process.env.CONTACTO_FIRMA || 'ventas.firmaelectronica@corpsimtelec.com'
+  : process.env.CONTACTO_DESTINO || 'ventas@corpsimtelec.com');
 // Plan para mencionar por nombre (solo si es uno de la lista y no es "No sé").
 const planConocido = (plan) => (PLANES[plan] && !plan.startsWith('No sé') ? plan : '');
 
@@ -267,7 +272,7 @@ router.post('/', limiteContacto, async (req, res) => {
   try {
     await email.enviarConFallback({
       from: process.env.SMTP_FROM || 'AELA ERP <info@corpsimtelec.com>',
-      to: process.env.CONTACTO_DESTINO || 'ventas@corpsimtelec.com',
+      to: buzonVentas(datos),
       replyTo: datos.email,
       subject: `[AELA ERP] ${correo.asunto}`,
       text: correo.texto,
@@ -285,7 +290,7 @@ router.post('/', limiteContacto, async (req, res) => {
       await email.enviarConFallback({
         from: process.env.SMTP_FROM || 'AELA ERP <info@corpsimtelec.com>',
         to: datos.email,
-        replyTo: process.env.CONTACTO_DESTINO || 'ventas@corpsimtelec.com',
+        replyTo: buzonVentas(datos),
         subject: acuse.asunto,
         text: acuse.texto,
         html: acuse.html,
@@ -296,7 +301,7 @@ router.post('/', limiteContacto, async (req, res) => {
       try {
         await email.enviarConFallback({
           from: process.env.SMTP_FROM || 'AELA ERP <info@corpsimtelec.com>',
-          to: process.env.CONTACTO_DESTINO || 'ventas@corpsimtelec.com',
+          to: buzonVentas(datos),
           subject: `[AELA ERP] No se pudo enviar el acuse a ${datos.email}`.slice(0, 200),
           text: [
             `El acuse de recibo automático a ${datos.email} (${datos.nombre}) no se pudo enviar.`,
@@ -410,7 +415,7 @@ router.post('/responder', limiteContacto, async (req, res) => {
   const asunto = linea(req.body?.asunto, 200) || 'Su demostración de AELA ERP';
   const texto = parrafo(req.body?.texto, 5000);
   if (texto.length < 10) return res.status(400).send(pagina('Falta el mensaje', '<h1 class="error">Falta el mensaje</h1><p>Vuelva atrás y escriba la respuesta.</p>'));
-  const ventas = process.env.CONTACTO_DESTINO || 'ventas@corpsimtelec.com';
+  const ventas = buzonVentas(datos);
   try {
     await email.enviarConFallback({
       from: process.env.SMTP_FROM || 'AELA ERP <info@corpsimtelec.com>',

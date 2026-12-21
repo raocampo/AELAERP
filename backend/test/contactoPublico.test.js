@@ -270,3 +270,21 @@ test('firma electrónica: asunto, acuse y respuesta sugerida propios (sin precio
   const s = ruta._interno.armarRespuestaSugerida({ nombre: 'Ana', email: 'a@b.com', plan: 'Firma electrónica' });
   assert.equal(s.asunto, 'Su firma electrónica — AELA ERP');
 });
+
+test('firma electrónica: va al buzón de ventas de firmas (solicitud, acuse y respuesta)', async () => {
+  const buzon = process.env.CONTACTO_FIRMA || 'ventas.firmaelectronica@corpsimtelec.com';
+  await enviar({ ...valido, plan: 'Firma electrónica', mensaje: 'Necesito firma para mi RUC' });
+  const [ventas, acuse] = enviados;
+  assert.equal(ventas.to, buzon);
+  assert.equal(acuse.replyTo, buzon);
+  enviados.length = 0;
+  const p = await postResponder({ t: tokenDe(ventas), asunto: 'Su firma', texto: 'Hola Ana, estos son los requisitos.' }, '10.0.9.7');
+  assert.equal(p.status, 200);
+  assert.equal(enviados[0].bcc, buzon);
+  assert.equal(enviados[0].replyTo, buzon);
+  // Las demás solicitudes siguen yendo a ventas.
+  enviados.length = 0;
+  ruta._interno.reiniciarLimites();
+  await enviar({ ...valido, email: 'otra@ejemplo.com' }, '10.0.0.2');
+  assert.equal(enviados[0].to, process.env.CONTACTO_DESTINO || 'ventas@corpsimtelec.com');
+});
