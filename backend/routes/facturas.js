@@ -1004,7 +1004,7 @@ router.get('/exportar/xlsx', permitirVerFacturacion, async (req, res) => {
         iva: Number(f.totalIva || 0),
         total: Number(f.importeTotal || 0),
         estadoSri: f.estadoSri || '',
-        anulada: f.anulada ? 'Si' : 'No',
+        anulada: f.anulada ? 'Sí' : 'No',
         origen: f.origenRegistro || 'MANUAL',
         fechaRegistro: f.createdAt ? new Date(f.createdAt) : null,
       });

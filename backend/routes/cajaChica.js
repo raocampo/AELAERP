@@ -135,7 +135,7 @@ router.post('/tipos-gasto', autorizarPermiso('cajaChica.gestionar'), async (req,
     const empresaId = obtenerEmpresaId(req);
     const { codigo, nombre, descripcion = null, activo = true } = req.body || {};
     if (!codigo?.trim() || !nombre?.trim()) {
-      return res.status(400).json({ success: false, mensaje: 'codigo y nombre son requeridos' });
+      return res.status(400).json({ success: false, mensaje: 'El código y el nombre son obligatorios' });
     }
 
     const tipo = await db.tipo_gasto_caja_chica.create({

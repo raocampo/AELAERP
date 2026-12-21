@@ -9,7 +9,7 @@ import './GestionProveedores.css';
 
 const TIPOS_IDENTIFICACION = [
   { valor: '04', label: 'RUC' },
-  { valor: '05', label: 'Cedula' },
+  { valor: '05', label: 'Cédula' },
   { valor: '06', label: 'Pasaporte' },
 ];
 
@@ -172,7 +172,7 @@ export default function GestionProveedores() {
 
       if (d.success && d.data) {
         if (d.requiereDatosManuales) {
-          toast('Identificacion valida en SRI. Completa los datos manualmente.', { icon: 'ℹ️' });
+          toast('Identificación válida en el SRI. Completa los datos manualmente.', { icon: 'ℹ️' });
           setForm((prev) => ({
             ...prev,
             tipoIdentificacion: d.data.tipoIdentificacion || prev.tipoIdentificacion,
@@ -193,7 +193,7 @@ export default function GestionProveedores() {
       } else if (d.servicioNoDisponible) {
         toast('SRI no disponible. Ingresa los datos manualmente.', { icon: '⚠️' });
       } else if (d.encontrado === false) {
-        toast('Identificacion no encontrada en SRI.', { icon: '⚠️' });
+        toast('Identificación no encontrada en el SRI.', { icon: '⚠️' });
       }
     } catch {
       // Permitir ingreso manual si falla la consulta.
@@ -247,7 +247,7 @@ export default function GestionProveedores() {
   const guardar = async (event) => {
     event.preventDefault();
     if (!form.tipoIdentificacion || !form.identificacion.trim() || !form.razonSocial.trim()) {
-      toast.error('Tipo de identificacion, identificacion y razon social son requeridos');
+      toast.error('El tipo de identificación, la identificación y la razón social son obligatorios');
       return;
     }
 
@@ -357,7 +357,7 @@ export default function GestionProveedores() {
       <div className="proveedores-filtros">
         <input
           type="search"
-          placeholder="Buscar por RUC, cedula o nombre..."
+          placeholder="Buscar por RUC, cédula o nombre..."
           value={busqueda}
           onChange={(e) => { setBusqueda(e.target.value); setPage(1); }}
           className="proveedores-busqueda"
@@ -517,8 +517,8 @@ export default function GestionProveedores() {
             <table className="proveedores-table">
               <thead>
                 <tr>
-                  <th>Identificacion</th>
-                  <th>Razon Social</th>
+                  <th>Identificación</th>
+                  <th>Razón social</th>
                   <th>Nombre Comercial</th>
                   <th>Contacto</th>
                   <th>Compras</th>
@@ -540,7 +540,7 @@ export default function GestionProveedores() {
                     <td>
                       <div className="proveedores-contacto">
                         <span>{proveedor.email || 'Sin email'}</span>
-                        <span>{proveedor.telefono || 'Sin telefono'}</span>
+                        <span>{proveedor.telefono || 'Sin teléfono'}</span>
                       </div>
                     </td>
                     <td>{proveedor.comprasCount || 0}</td>
@@ -687,7 +687,7 @@ export default function GestionProveedores() {
             <form onSubmit={guardar} className="modal-form">
               <div className="form-row">
                 <div className="form-group">
-                  <label>Tipo de identificacion</label>
+                  <label>Tipo de identificación</label>
                   <select
                     value={form.tipoIdentificacion}
                     onChange={(e) => setForm((prev) => ({ ...prev, tipoIdentificacion: e.target.value }))}
@@ -709,7 +709,7 @@ export default function GestionProveedores() {
                     value={form.identificacion}
                     onChange={(e) => setForm((prev) => ({ ...prev, identificacion: e.target.value }))}
                     onBlur={handleIdentificacionBlur}
-                    placeholder="RUC o cedula"
+                    placeholder="RUC o cédula"
                     disabled={!!form.id}
                     required
                   />
@@ -717,7 +717,7 @@ export default function GestionProveedores() {
               </div>
 
               <div className="form-group">
-                <label>Razon Social *</label>
+                <label>Razón social *</label>
                 <input
                   type="text"
                   value={form.razonSocial}
@@ -736,7 +736,7 @@ export default function GestionProveedores() {
               </div>
 
               <div className="form-group">
-                <label>Direccion</label>
+                <label>Dirección</label>
                 <input
                   type="text"
                   value={form.direccion}
@@ -775,7 +775,7 @@ export default function GestionProveedores() {
                   />
                 </div>
                 <div className="form-group">
-                  <label>Telefono</label>
+                  <label>Teléfono</label>
                   <input
                     type="text"
                     value={form.telefono}

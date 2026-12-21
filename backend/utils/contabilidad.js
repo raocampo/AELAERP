@@ -94,7 +94,7 @@ async function ensureCuentaMovimiento({
   const empresaIdNum = toInt(empresaId);
   if (!empresaIdNum) throw new Error('empresaId es requerido para asegurar cuentas contables');
   if (!codigo || !nombre || !tipo || !naturaleza) {
-    throw new Error('codigo, nombre, tipo y naturaleza son requeridos para la cuenta contable');
+    throw new Error('El código, el nombre, el tipo y la naturaleza de la cuenta contable son obligatorios');
   }
 
   const existente = await tx.plan_cuentas.findFirst({
@@ -133,7 +133,7 @@ async function ensureCuentaMovimiento({
 
 function normalizarDetalles(detalles = []) {
   if (!Array.isArray(detalles) || detalles.length < 2) {
-    throw new Error('descripcion y al menos 2 detalles son requeridos');
+    throw new Error('El asiento necesita una descripción y al menos 2 líneas');
   }
 
   const normalizados = detalles.map((d) => ({
@@ -210,7 +210,7 @@ async function crearAsientoContable({
 }) {
   const empresaIdNum = toInt(empresaId);
   if (!empresaIdNum) throw new Error('empresaId es requerido para crear el asiento');
-  if (!descripcion) throw new Error('descripcion es requerida');
+  if (!descripcion) throw new Error('La descripción es obligatoria');
 
   const { normalizados, totalDebe, totalHaber } = normalizarDetalles(detalles);
   await validarCuentasMovimiento({ empresaId: empresaIdNum, detalles: normalizados, tx });
@@ -1981,7 +1981,7 @@ async function crearAsientoFacturaCompraRegistrada({ compraId, usuarioId, fecha 
   const asiento = await crearAsientoContable({
     empresaId: compra.empresaId,
     fecha,
-    descripcion: `Asiento automatico compra ${compra.numeroFactura}`,
+    descripcion: `Asiento automático compra ${compra.numeroFactura}`,
     tipo: 'COMPRA',
     referencia,
     usuarioId,

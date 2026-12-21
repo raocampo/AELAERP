@@ -110,9 +110,9 @@ router.get('/movimientos/exportar/csv', permitirVerInventario, validarInventario
     const fmtNum = (v, d = 3) => Number(v || 0).toFixed(d);
 
     const headers = [
-      'ID', 'Fecha', 'Codigo Producto', 'Producto',
+      'ID', 'Fecha', 'Código Producto', 'Producto',
       'Tipo', 'Cantidad', 'Stock Anterior', 'Stock Nuevo',
-      'Costo Unitario', 'Referencia', 'Observacion', 'Usuario', 'Sucursal',
+      'Costo Unitario', 'Referencia', 'Observación', 'Usuario', 'Sucursal',
     ];
 
     const rows = items.map((r) => [

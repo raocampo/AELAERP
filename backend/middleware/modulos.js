@@ -1,18 +1,18 @@
 const { obtenerConfiguracionSistemaOperativa } = require('../utils/configuracionSistema');
 
 const MENSAJES = {
-  facturacionHabilitada: 'El modulo de facturacion esta deshabilitado en la configuracion del sistema',
-  comprasHabilitadas: 'El modulo de compras esta deshabilitado en la configuracion del sistema',
-  contabilidadHabilitada: 'El modulo de contabilidad esta deshabilitado en la configuracion del sistema',
-  retencionesHabilitadas: 'El modulo de retenciones esta deshabilitado en la configuracion del sistema',
-  liquidacionesHabilitadas: 'El modulo de liquidaciones esta deshabilitado en la configuracion del sistema',
-  atsHabilitado: 'El modulo de ATS esta deshabilitado en la configuracion del sistema',
-  buzonSriHabilitado: 'El modulo de Buzon SRI esta deshabilitado en la configuracion del sistema',
-  tributarioHabilitado: 'El modulo Tributario esta deshabilitado en la configuracion del sistema',
-  bancosHabilitado: 'El modulo de Bancos esta deshabilitado en la configuracion del sistema',
-  restauranteHabilitado: 'El modulo de Mesas y Comandas esta deshabilitado en la configuracion del sistema',
-  equiposHabilitado: 'El modulo de Equipos y Servicio Tecnico esta deshabilitado en la configuracion del sistema',
-  vendedorHabilitado: 'El modulo de Agente Vendedor no esta disponible en tu plan actual',
+  facturacionHabilitada: 'El módulo de facturación está deshabilitado en la configuración del sistema',
+  comprasHabilitadas: 'El módulo de compras está deshabilitado en la configuración del sistema',
+  contabilidadHabilitada: 'El módulo de contabilidad está deshabilitado en la configuración del sistema',
+  retencionesHabilitadas: 'El módulo de retenciones está deshabilitado en la configuración del sistema',
+  liquidacionesHabilitadas: 'El módulo de liquidaciones está deshabilitado en la configuración del sistema',
+  atsHabilitado: 'El módulo de ATS está deshabilitado en la configuración del sistema',
+  buzonSriHabilitado: 'El módulo de Buzón SRI está deshabilitado en la configuración del sistema',
+  tributarioHabilitado: 'El módulo Tributario está deshabilitado en la configuración del sistema',
+  bancosHabilitado: 'El módulo de Bancos está deshabilitado en la configuración del sistema',
+  restauranteHabilitado: 'El módulo de Mesas y Comandas está deshabilitado en la configuración del sistema',
+  equiposHabilitado: 'El módulo de Equipos y Servicio Técnico está deshabilitado en la configuración del sistema',
+  vendedorHabilitado: 'El módulo de Agente Vendedor no está disponible en tu plan actual',
 };
 
 const requiereModulo = (campo, mensajePersonalizado = null) => async (req, res, next) => {
@@ -22,7 +22,7 @@ const requiereModulo = (campo, mensajePersonalizado = null) => async (req, res, 
     if (!config?.[campo]) {
       return res.status(403).json({
         success: false,
-        mensaje: mensajePersonalizado || MENSAJES[campo] || 'El modulo solicitado esta deshabilitado',
+        mensaje: mensajePersonalizado || MENSAJES[campo] || 'El módulo solicitado está deshabilitado',
       });
     }
     req.configuracionSistema = config;
@@ -31,7 +31,7 @@ const requiereModulo = (campo, mensajePersonalizado = null) => async (req, res, 
     console.error(`requiereModulo(${campo}):`, error);
     res.status(500).json({
       success: false,
-      mensaje: 'No se pudo validar la configuracion del sistema',
+      mensaje: 'No se pudo validar la configuración del sistema',
     });
   }
 };

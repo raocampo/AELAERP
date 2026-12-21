@@ -100,7 +100,7 @@ router.get('/exportar/xlsx', async (req, res) => {
         retIva: Number(r.totalRetencionIva || 0),
         retRenta: Number(r.totalRetencionRenta || 0),
         total: totRet,
-        anulada: r.anulada ? 'Si' : 'No',
+        anulada: r.anulada ? 'Sí' : 'No',
       });
       fila.getCell('fecha').numFmt = 'dd/mm/yyyy';
       // Texto explícito: una clave de 49 dígitos como número perdería ceros a

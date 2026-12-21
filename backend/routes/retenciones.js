@@ -238,7 +238,7 @@ router.get('/exportar/xlsx', async (req, res) => {
         ruc: r.identificacionProveedor,
         total: Number(r.totalRetenido || 0),
         estadoSri: r.estadoSri || '',
-        anulada: r.anulada ? 'Si' : 'No',
+        anulada: r.anulada ? 'Sí' : 'No',
       });
       fila.getCell('fecha').numFmt = 'dd/mm/yyyy';
       fila.getCell('total').numFmt = '"$"#,##0.00';

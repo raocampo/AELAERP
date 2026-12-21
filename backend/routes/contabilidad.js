@@ -1307,7 +1307,7 @@ router.post('/plan-cuentas', async (req, res) => {
 
     const nivelNum = parseIntSafe(nivel);
     if (!codigo || !nombre || !nivelNum || !tipo || !naturaleza) {
-      return res.status(400).json({ success: false, mensaje: 'codigo, nombre, nivel, tipo y naturaleza son requeridos' });
+      return res.status(400).json({ success: false, mensaje: 'El código, el nombre, el nivel, el tipo y la naturaleza son obligatorios' });
     }
     if (!TIPOS_CUENTA.includes(String(tipo).toUpperCase())) {
       return res.status(400).json({ success: false, mensaje: 'Tipo de cuenta inválido' });
@@ -1369,7 +1369,7 @@ router.put('/plan-cuentas/:id', async (req, res) => {
     const activo = req.body?.activo === undefined ? actual.activo : Boolean(req.body.activo);
 
     if (!codigo || !nombre || !nivelNum || !tipo || !naturaleza) {
-      return res.status(400).json({ success: false, mensaje: 'codigo, nombre, nivel, tipo y naturaleza son requeridos' });
+      return res.status(400).json({ success: false, mensaje: 'El código, el nombre, el nivel, el tipo y la naturaleza son obligatorios' });
     }
     if (!TIPOS_CUENTA.includes(tipo)) {
       return res.status(400).json({ success: false, mensaje: 'Tipo de cuenta inválido' });
@@ -1490,7 +1490,7 @@ router.post('/centros-costo', async (req, res) => {
     const { codigo, nombre, descripcion = null, activo = true } = req.body || {};
 
     if (!codigo || !nombre) {
-      return res.status(400).json({ success: false, mensaje: 'codigo y nombre son requeridos' });
+      return res.status(400).json({ success: false, mensaje: 'El código y el nombre son obligatorios' });
     }
 
     const centro = await prisma.centros_costo.create({

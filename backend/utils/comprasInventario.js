@@ -226,8 +226,8 @@ async function resolverProductoCompra({
         stockMinimo: 0,
         activo: true,
         infoAdicional: codigoSaneado.corregido
-          ? `Creado automaticamente desde factura de compra. Código original ilegible (notación científica): "${detalle.codigoPrincipal}" — verificar el código de barras real.`
-          : 'Creado automaticamente desde factura de compra',
+          ? `Creado automáticamente desde factura de compra. Código original ilegible (notación científica): "${detalle.codigoPrincipal}" — verificar el código de barras real.`
+          : 'Creado automáticamente desde factura de compra',
       },
     });
     return { producto, creado: true, actualizado: false };
@@ -344,8 +344,8 @@ async function resolverOMarcarPendiente({
         stockMinimo: 0,
         activo: true,
         infoAdicional: codigoSaneado.corregido
-          ? `Creado automaticamente desde factura de compra. Código original ilegible (notación científica): "${detalle.codigoPrincipal}" — verificar el código de barras real.`
-          : 'Creado automaticamente desde factura de compra',
+          ? `Creado automáticamente desde factura de compra. Código original ilegible (notación científica): "${detalle.codigoPrincipal}" — verificar el código de barras real.`
+          : 'Creado automáticamente desde factura de compra',
       },
     });
     return { producto: creado, creado: true, actualizado: false, esRegaloMatcheado: false, pendiente: false, prefijoDetectado: null };

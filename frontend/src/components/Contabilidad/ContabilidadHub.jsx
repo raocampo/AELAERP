@@ -1447,8 +1447,8 @@ const ContabilidadHub = () => {
                   <option value="FACTURA">FACTURA</option>
                   <option value="COMPRA">COMPRA</option>
                   <option value="CAJA">CAJA</option>
-                  <option value="NOMINA">NOMINA</option>
-                  <option value="ANULACION">ANULACION</option>
+                  <option value="NOMINA">NÓMINA</option>
+                  <option value="ANULACION">ANULACIÓN</option>
                 </select>
                 <select value={diarioFiltros.cerrado} onChange={(e) => setDiarioFiltros((prev) => ({ ...prev, cerrado: e.target.value }))}>
                   <option value="todos">Todos</option>
@@ -2103,8 +2103,8 @@ const ContabilidadHub = () => {
               <div>
                 <label>Naturaleza</label>
                 <select value={cuentaForm.naturaleza} onChange={(e) => setCuentaForm((prev) => ({ ...prev, naturaleza: e.target.value }))}>
-                  <option value="DEBITO">DEBITO</option>
-                  <option value="CREDITO">CREDITO</option>
+                  <option value="DEBITO">DÉBITO</option>
+                  <option value="CREDITO">CRÉDITO</option>
                 </select>
               </div>
               <div>

@@ -8,14 +8,14 @@ import RegistrarSeriesCompra from '../Equipos/RegistrarSeriesCompra';
 import './DetalleCompra.css';
 
 const FORMAS_PAGO = {
-  '01': 'Sin utilizacion del sistema financiero',
-  '15': 'Compensacion de deudas',
-  '16': 'Tarjeta de debito',
-  '17': 'Dinero electronico',
+  '01': 'Sin utilización del sistema financiero',
+  '15': 'Compensación de deudas',
+  '16': 'Tarjeta de débito',
+  '17': 'Dinero electrónico',
   '18': 'Tarjeta prepago',
-  '19': 'Tarjeta de credito',
-  '20': 'Otros con utilizacion del sistema financiero',
-  '21': 'Endoso de titulos',
+  '19': 'Tarjeta de crédito',
+  '20': 'Otros con utilización del sistema financiero',
+  '21': 'Endoso de títulos',
 };
 
 function parseJsonField(valor, fallback = []) {
@@ -42,7 +42,7 @@ function fmtNumero(valor, digits = 2) {
   return new Intl.NumberFormat('es-EC', { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(Number(valor || 0));
 }
 
-function fmtBool(valor, yes = 'Si', no = 'No') { return valor ? yes : no; }
+function fmtBool(valor, yes = 'Sí', no = 'No') { return valor ? yes : no; }
 
 function etiquetaFormaPago(codigo) {
   if (!codigo) return 'Sin forma de pago';
@@ -901,16 +901,16 @@ export default function DetalleCompra() {
       <section className="detalle-compra-grid">
         <article className="detalle-compra-card">
           <h2>Proveedor</h2>
-          <div className="detalle-compra-row"><span>Identificacion</span><strong>{compra.identificacionProveedor || '—'}</strong></div>
-          <div className="detalle-compra-row"><span>Razon social</span><strong>{compra.razonSocialProveedor || '—'}</strong></div>
+          <div className="detalle-compra-row"><span>Identificación</span><strong>{compra.identificacionProveedor || '—'}</strong></div>
+          <div className="detalle-compra-row"><span>Razón social</span><strong>{compra.razonSocialProveedor || '—'}</strong></div>
           {compra.proveedor && (
             <div className="detalle-compra-row"><span>Proveedor maestro</span><strong>{compra.proveedor.razonSocial}</strong></div>
           )}
           {compra.nombreComercialProveedor && (
             <div className="detalle-compra-row"><span>Nombre comercial</span><strong>{compra.nombreComercialProveedor}</strong></div>
           )}
-          <div className="detalle-compra-row"><span>Direccion</span><span>{compra.direccionProveedor || '—'}</span></div>
-          <div className="detalle-compra-row"><span>Tipo identificacion</span><span>{compra.tipoIdentificacionProveedor || '—'}</span></div>
+          <div className="detalle-compra-row"><span>Dirección</span><span>{compra.direccionProveedor || '—'}</span></div>
+          <div className="detalle-compra-row"><span>Tipo de identificación</span><span>{compra.tipoIdentificacionProveedor || '—'}</span></div>
           {(!compra.identificacionProveedor || !compra.razonSocialProveedor) && (
             <button
               className="btn-secondary"
@@ -928,7 +928,7 @@ export default function DetalleCompra() {
           <h2>Comprobante</h2>
           <div className="detalle-compra-row"><span>Fecha emision</span><strong>{fmtFecha(compra.fechaEmision)}</strong></div>
           <div className="detalle-compra-row"><span>Nro. factura</span><strong>{compra.numeroFactura || '—'}</strong></div>
-          <div className="detalle-compra-row"><span>Autorizacion</span><span className="detalle-compra-wrap">{compra.numeroAutorizacion || 'Sin autorizacion'}</span></div>
+          <div className="detalle-compra-row"><span>Autorización</span><span className="detalle-compra-wrap">{compra.numeroAutorizacion || 'Sin autorización'}</span></div>
           <div className="detalle-compra-row"><span>Clave acceso</span><span className="detalle-compra-wrap">{compra.claveAcceso || 'No registrada'}</span></div>
           <div className="detalle-compra-row"><span>Origen</span><span className="detalle-compra-badge">{compra.origenRegistro || 'MANUAL'}</span></div>
           {compra.receptorEsRuc === false && (
@@ -952,7 +952,7 @@ export default function DetalleCompra() {
         </article>
 
         <article className="detalle-compra-card">
-          <h2>Operacion</h2>
+          <h2>Operación</h2>
           <div className="detalle-compra-row"><span>Total</span><strong>{fmtMoneda(compra.importeTotal)}</strong></div>
           <div className="detalle-compra-row">
             <span>Inventario aplicado</span>
@@ -981,7 +981,7 @@ export default function DetalleCompra() {
         <div className="detalle-compra-section-head">
           <div>
             <h2>Detalle de compra</h2>
-            <p>{detalles.length} linea{detalles.length === 1 ? '' : 's'} registradas</p>
+            <p>{detalles.length} línea{detalles.length === 1 ? '' : 's'} registrada{detalles.length === 1 ? '' : 's'}</p>
           </div>
         </div>
 
@@ -989,9 +989,9 @@ export default function DetalleCompra() {
           <table className="detalle-compra-table">
             <thead>
               <tr>
-                <th>Codigo</th>
+                <th>Código</th>
                 <th>Auxiliar</th>
-                <th>Descripcion</th>
+                <th>Descripción</th>
                 <th className="text-right">Cant.</th>
                 <th className="text-right">Costo</th>
                 <th className="text-right">Desc.</th>
@@ -1007,7 +1007,7 @@ export default function DetalleCompra() {
             <tbody>
               {detalles.map((detalle, index) => (
                 <tr key={`${detalle.codigoPrincipal || 'detalle'}-${index}`}>
-                  <td>{detalle.codigoPrincipal || 'Sin codigo'}</td>
+                  <td>{detalle.codigoPrincipal || 'Sin código'}</td>
                   <td>{detalle.codigoAuxiliar || '—'}</td>
                   <td>{detalle.descripcion}</td>
                   <td className="text-right">{fmtNumero(detalle.cantidad, 3)}</td>
@@ -1020,7 +1020,7 @@ export default function DetalleCompra() {
                         Sin integrar
                       </span>
                     ) : (
-                      detalle.inventariable ? 'Si' : 'No'
+                      detalle.inventariable ? 'Sí' : 'No'
                     )}
                   </td>
                   <td className="text-right" style={{ color: detalle.utilidadPct != null ? '#059669' : '#94a3b8' }}>

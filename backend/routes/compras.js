@@ -194,13 +194,13 @@ function normalizarDetalle(detalle, index = 0, original = null) {
   const porcentajeIva = (esNoObjetoIva || esExentoIva) ? 0 : Math.max(0, Math.round(toNumber(detalle?.porcentajeIva, 0)));
 
   if (!descripcion) {
-    throw new Error(`La descripcion es requerida en la linea ${index + 1}`);
+    throw new Error(`La descripción es obligatoria en la línea ${index + 1}`);
   }
   if (cantidad <= 0) {
-    throw new Error(`La cantidad debe ser mayor a 0 en la linea ${index + 1}`);
+    throw new Error(`La cantidad debe ser mayor a 0 en la línea ${index + 1}`);
   }
   if (precioUnitario < 0) {
-    throw new Error(`El precio unitario no puede ser negativo en la linea ${index + 1}`);
+    throw new Error(`El precio unitario no puede ser negativo en la línea ${index + 1}`);
   }
 
   const subtotal = original?.subtotal ?? Number(Math.max((cantidad * precioUnitario) - descuento, 0).toFixed(2));
@@ -296,12 +296,12 @@ router.get('/exportar/csv', async (req, res) => {
     const fmtNum = (v) => Number(v || 0).toFixed(2);
 
     const headers = [
-      'ID', 'Fecha Emision', 'Nro Factura', 'Nro Autorizacion', 'Clave Acceso',
+      'ID', 'Fecha Emisión', 'Nro. Factura', 'Nro. Autorización', 'Clave de Acceso',
       'Proveedor', 'RUC/CI Proveedor', 'Tipo ID',
       'Subtotal 0%', 'Subtotal 5%', 'Subtotal 15%', 'Descuento', 'IVA', 'Total',
-      'Retencion IVA', 'Retencion Renta',
+      'Retención IVA', 'Retención Renta',
       'Origen', 'Inventario', 'Egreso Caja', 'Movimientos Inv',
-      'Anulada', 'Motivo Anulacion', 'Observaciones', 'Fecha Registro',
+      'Anulada', 'Motivo Anulación', 'Observaciones', 'Fecha Registro',
     ];
 
     const rows = items.map((r) => [
@@ -310,8 +310,8 @@ router.get('/exportar/csv', async (req, res) => {
       fmtNum(r.subtotal0), fmtNum(r.subtotal5), fmtNum(r.subtotal15),
       fmtNum(r.totalDescuento), fmtNum(r.totalIva), fmtNum(r.importeTotal),
       fmtNum(r.retencionIVA), fmtNum(r.retencionRenta),
-      r.origenRegistro, r.registraInventario ? 'Si' : 'No', r.egresoCajaRegistrado ? 'Si' : 'No', r.movimientosInventario,
-      r.anulada ? 'Si' : 'No', r.motivoAnulacion || '', r.observaciones || '', fmtDate(r.createdAt),
+      r.origenRegistro, r.registraInventario ? 'Sí' : 'No', r.egresoCajaRegistrado ? 'Sí' : 'No', r.movimientosInventario,
+      r.anulada ? 'Sí' : 'No', r.motivoAnulacion || '', r.observaciones || '', fmtDate(r.createdAt),
     ].map(esc).join(','));
 
     const csv = [headers.map(esc).join(','), ...rows].join('\r\n');
@@ -545,7 +545,7 @@ router.get('/exportar/xlsx', async (req, res) => {
         retencionRenta: Number(r.retencionRenta || 0),
         origen: r.origenRegistro || 'MANUAL',
         tipoGasto: r.tipoGasto || '',
-        anulada: r.anulada ? 'Si' : 'No',
+        anulada: r.anulada ? 'Sí' : 'No',
         observaciones: r.observaciones || '',
         fechaRegistro: r.createdAt ? new Date(r.createdAt) : null,
       });

@@ -866,7 +866,7 @@ router.post('/:id/cheques', autorizarPermiso('cheques.gestionar'), async (req, r
 
     const { numero, beneficiario, fecha, fechaVencimiento, monto, concepto, proveedorId, cuentaContrapartidaId } = req.body;
     if (!numero || !beneficiario || !monto) {
-      return res.status(400).json({ success: false, mensaje: 'numero, beneficiario y monto son obligatorios' });
+      return res.status(400).json({ success: false, mensaje: 'El número, el beneficiario y el monto son obligatorios' });
     }
 
     let movimientoId = null;
