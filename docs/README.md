@@ -4,6 +4,8 @@ Este directorio concentra la documentacion funcional y tecnica principal del pro
 
 ## Indice
 
+- `pendientes-2026-12-21-cierre-sesion.md`
+  - cierre del 21-dic: tabla de lo realizado (26 commits), decisiones del usuario (buzones, pie de comprobantes, firma sin precios) y por dónde empezar mañana
 - `pendientes-2026-12-21-sucursales-sin-conexion-agente-terminales.md`
   - estado-proyecto.md reescrito como foto actual (historial guardado aparte); auditoría ampliada (registro automático de cambios, antes/después, ingresos y pantalla Administración → Auditoría); menú de la landing unificado (Producto ▾, Planes, Recursos ▾, Contacto) en todas las páginas; pruebas automáticas del día completo (POS, compras, caja hasta el cierre); firma electrónica en la landing (sin precios) y en los correos de contacto; buzones: info@ (información), soporte@ (SMTP_SOPORTE y ayuda), ventas@, ventas.firmaelectronica@ (solicitudes de firma)
   - Configuración: Impresión y Utilitarios con menú lateral, Equipos en subpestañas, agente por sistema (Windows/macOS/Linux), QR del APK; solicitudes de demo: «Revisar y enviar respuesta» (página firmada) en lugar del mailto que Zoho bloqueaba, y aviso a ventas si falla el acuse
