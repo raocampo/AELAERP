@@ -273,8 +273,8 @@ router.get('/estadisticas', proteger, async (req, res) => {
       // Stock bajo (placeholder — se sobreescribe con raw query abajo)
       Promise.resolve(0),
 
-      // Caja abierta hoy
-      req.prisma.cajas_diarias.findFirst({
+      // Cajas abiertas hoy (varias con el módulo de sucursales: una por caja física)
+      req.prisma.cajas_diarias.findMany({
         where: { empresaId: eId, fechaOperacion: { gte: hoyInicio, lt: hoyFin }, estado: 'ABIERTA' },
         include: {
           movimientos: { select: { tipo: true, monto: true } },
@@ -315,14 +315,14 @@ router.get('/estadisticas', proteger, async (req, res) => {
 
     // Calcular saldo de caja hoy
     let saldoCajaHoy = null;
-    if (cajaHoy) {
-      const totalIngresos = cajaHoy.movimientos
+    for (const caja of cajaHoy || []) {
+      const totalIngresos = caja.movimientos
         .filter((m) => m.tipo === 'INGRESO')
         .reduce((s, m) => s + Number(m.monto), 0);
-      const totalEgresos = cajaHoy.movimientos
+      const totalEgresos = caja.movimientos
         .filter((m) => m.tipo === 'EGRESO')
         .reduce((s, m) => s + Number(m.monto), 0);
-      saldoCajaHoy = Number(cajaHoy.montoApertura) + totalIngresos - totalEgresos;
+      saldoCajaHoy = (saldoCajaHoy || 0) + Number(caja.montoApertura) + totalIngresos - totalEgresos;
     }
 
     // Stock bajo: usar raw query si prisma no soporta comparación de columnas
@@ -438,7 +438,7 @@ router.get('/estadisticas', proteger, async (req, res) => {
         // Inventario y caja
         stockBajo: stockBajoCount,
         saldoCajaHoy,
-        cajaNombre: cajaHoy?.nombreCaja ?? null,
+        cajaNombre: !cajaHoy?.length ? null : (cajaHoy.length === 1 ? cajaHoy[0].nombreCaja : `${cajaHoy.length} cajas abiertas`),
 
         plan: req.empresa.plan,
 

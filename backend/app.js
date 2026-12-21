@@ -31,7 +31,8 @@ app.use(cors({
     return callback(new Error(`CORS: origen no permitido → ${origin}`));
   },
   credentials: true,
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-Tenant-Slug'],
+  // X-Caja-Id: caja física del navegador (Sucursales fase 2, utils/contextoCaja.js)
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Tenant-Slug', 'X-Caja-Id'],
 }));
 
 app.use(express.json({ limit: '10mb' }));
@@ -107,6 +108,10 @@ app.use((req, _res, next) => {
     next();
   }
 });
+
+// 3. Caja física del navegador (cabecera X-Caja-Id) para los movimientos de
+//    caja diaria de este request — ver utils/contextoCaja.js.
+app.use(require('./utils/contextoCaja').middlewareCaja);
 
 app.use('/api/registro', registroRoutes);
 // Herramientas SRI gratuitas de la página web (sin sesión, con límite por IP).

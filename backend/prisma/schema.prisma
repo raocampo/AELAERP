@@ -834,6 +834,11 @@ model cajas_diarias {
   observacionesCierre   String?
   usuarioAperturaId     Int?
   usuarioCierreId       Int?
+  // Sucursales fase 2 (2026-12-21): caja física a la que pertenece esta caja
+  // diaria. NULL = caja general de la empresa (módulo de sucursales apagado).
+  // Unicidad con índices parciales en la migración 20261228000000:
+  // (empresaId, fechaOperacion) si es NULL; (empresaId, cajaFisicaId, fechaOperacion) si no.
+  cajaFisicaId          Int?
   openedAt              DateTime  @default(now())
   closedAt              DateTime?
   updatedAt             DateTime  @updatedAt
@@ -841,10 +846,12 @@ model cajas_diarias {
   empresa         empresas             @relation(fields: [empresaId], references: [id])
   usuarioApertura usuarios?            @relation("CajaAperturaUsuario", fields: [usuarioAperturaId], references: [id])
   usuarioCierre   usuarios?            @relation("CajaCierreUsuario", fields: [usuarioCierreId], references: [id])
+  cajaFisica      cajas?               @relation(fields: [cajaFisicaId], references: [id], onDelete: SetNull)
   movimientos     caja_movimientos[]
   asientos        asientos_contables[]
 
-  @@unique([empresaId, fechaOperacion])
+  @@index([empresaId, fechaOperacion])
+  @@index([cajaFisicaId])
   @@index([empresaId])
   @@index([estado])
   @@map("cajas_diarias")
@@ -2073,6 +2080,7 @@ model cajas {
 
   empresa      empresas       @relation(fields: [empresaId], references: [id])
   puntoEmision puntos_emision @relation(fields: [puntoEmisionId], references: [id])
+  diarias      cajas_diarias[]
 
   @@unique([puntoEmisionId, nombre])
   @@index([empresaId])

@@ -7,7 +7,20 @@ const {
   obtenerOCrearCajaDelDia,
   registrarMovimientoCaja,
   obtenerCajaConResumen,
+  obtenerCajaDiariaPorId,
+  tableroCajasDelDia,
 } = require('../utils/caja');
+const { leerCajaId } = require('../utils/contextoCaja');
+
+// Caja física sobre la que se actúa (Sucursales fase 2): la indicada en el
+// body o la query (el tablero puede cerrar otra caja); si no viene,
+// undefined = la del navegador (cabecera X-Caja-Id). Sin el módulo de
+// sucursales se ignora y se usa la caja general.
+function cajaPedida(req) {
+  const valor = req.body?.cajaFisicaId ?? req.query?.cajaFisicaId;
+  if (valor === undefined || valor === null || valor === '') return undefined;
+  return leerCajaId(valor) ?? undefined;
+}
 
 router.use(proteger);
 
@@ -39,7 +52,7 @@ router.get('/resumen', permitirVerCaja, validarCajaHabilitada, async (req, res) 
     // primero lo reinterpreta como medianoche UTC y, al pasar por zona
     // horaria Ecuador más abajo, puede mover el día al anterior.
     const fecha = req.query.fecha || new Date();
-    const data = await obtenerCajaConResumen({ empresaId: req.empresa.id, fecha });
+    const data = await obtenerCajaConResumen({ empresaId: req.empresa.id, fecha, cajaFisicaId: cajaPedida(req) });
     res.json({ success: true, data });
   } catch (error) {
     console.error('GET /caja/resumen:', error);
@@ -47,13 +60,27 @@ router.get('/resumen', permitirVerCaja, validarCajaHabilitada, async (req, res) 
   }
 });
 
+// Tablero del día: todas las cajas (una por caja física con el módulo de
+// sucursales) con su estado y totales. No crea cajas.
+router.get('/tablero', permitirVerCaja, validarCajaHabilitada, async (req, res) => {
+  try {
+    const data = await tableroCajasDelDia({ empresaId: req.empresa.id, fecha: req.query.fecha || new Date() });
+    res.json({ success: true, data });
+  } catch (error) {
+    console.error('GET /caja/tablero:', error);
+    res.status(500).json({ success: false, mensaje: 'No se pudo cargar el tablero de cajas' });
+  }
+});
+
 router.get('/historial', permitirVerCaja, validarCajaHabilitada, async (req, res) => {
   try {
+    const cajaFisicaId = leerCajaId(req.query.cajaFisicaId);
     const items = await prisma.cajas_diarias.findMany({
-      where: { empresaId: req.empresa.id },
+      where: { empresaId: req.empresa.id, ...(cajaFisicaId ? { cajaFisicaId } : {}) },
       include: {
         usuarioApertura: { select: { id: true, nombre: true, username: true } },
         usuarioCierre: { select: { id: true, nombre: true, username: true } },
+        cajaFisica: { select: { id: true, nombre: true } },
       },
       orderBy: [{ fechaOperacion: 'desc' }, { id: 'desc' }],
       take: 30,
@@ -77,10 +104,12 @@ router.post('/apertura', permitirGestionarCaja, validarCajaHabilitada, async (re
     // normalizarFechaOperacion, y la segunda pasada reinterpretaría una
     // medianoche UTC ya calculada como si fuera un timestamp real en hora
     // Ecuador, moviendo el día uno hacia atrás.
+    const cajaFisicaId = cajaPedida(req);
     const caja = await obtenerOCrearCajaDelDia({
       empresaId: req.empresa.id,
       fecha,
       nombreCaja: req.configuracionSistema.cajaNombre,
+      cajaFisicaId,
     });
 
     if (caja.estado === 'CERRADA') {
@@ -112,10 +141,11 @@ router.post('/apertura', permitirGestionarCaja, validarCajaHabilitada, async (re
         monto: montoApertura,
         descripcion: 'Apertura de caja',
         referencia: `CAJA-${actualizada.id}-APERTURA`,
+        cajaFisicaId,
       });
     }
 
-    const data = await obtenerCajaConResumen({ empresaId: req.empresa.id, fecha });
+    const data = await obtenerCajaConResumen({ empresaId: req.empresa.id, fecha, cajaFisicaId });
     res.status(201).json({ success: true, data, mensaje: 'Apertura de caja registrada' });
   } catch (error) {
     console.error('POST /caja/apertura:', error);
@@ -135,7 +165,8 @@ router.post('/movimientos', permitirGestionarCaja, validarCajaHabilitada, async 
       return res.status(400).json({ success: false, mensaje: 'El monto debe ser mayor a 0' });
     }
 
-    const dataCaja = await obtenerCajaConResumen({ empresaId: req.empresa.id, fecha: fecha || new Date() });
+    const cajaFisicaId = cajaPedida(req);
+    const dataCaja = await obtenerCajaConResumen({ empresaId: req.empresa.id, fecha: fecha || new Date(), cajaFisicaId });
     if (dataCaja?.caja?.estado === 'CERRADA') {
       return res.status(400).json({ success: false, mensaje: 'La caja del día se encuentra cerrada' });
     }
@@ -149,9 +180,10 @@ router.post('/movimientos', permitirGestionarCaja, validarCajaHabilitada, async 
       descripcion: descripcion || (tipo === 'INGRESO' ? 'Ingreso manual de caja' : 'Egreso manual de caja'),
       categoria: categoria || 'MANUAL',
       referencia: referencia || null,
+      cajaFisicaId,
     });
 
-    const data = await obtenerCajaConResumen({ empresaId: req.empresa.id, fecha: fecha || new Date() });
+    const data = await obtenerCajaConResumen({ empresaId: req.empresa.id, fecha: fecha || new Date(), cajaFisicaId });
     res.status(201).json({ success: true, data: { movimiento, caja: data }, mensaje: 'Movimiento registrado' });
   } catch (error) {
     console.error('POST /caja/movimientos:', error);
@@ -162,7 +194,13 @@ router.post('/movimientos', permitirGestionarCaja, validarCajaHabilitada, async 
 router.post('/cierre', permitirGestionarCaja, validarCajaHabilitada, async (req, res) => {
   try {
     const fecha = req.body?.fecha || new Date();
-    const dataCaja = await obtenerCajaConResumen({ empresaId: req.empresa.id, fecha });
+    const cajaFisicaId = cajaPedida(req);
+    // cajaDiariaId: el tablero cierra una caja concreta del día (p. ej. la caja
+    // general que tuvo ventas antes de activar el módulo de sucursales).
+    const cajaDiariaId = leerCajaId(req.body?.cajaDiariaId);
+    const dataCaja = cajaDiariaId
+      ? await obtenerCajaDiariaPorId({ empresaId: req.empresa.id, id: cajaDiariaId })
+      : await obtenerCajaConResumen({ empresaId: req.empresa.id, fecha, cajaFisicaId });
 
     if (!dataCaja?.caja) {
       return res.status(404).json({ success: false, mensaje: 'No existe caja para la fecha indicada' });
@@ -187,7 +225,9 @@ router.post('/cierre', permitirGestionarCaja, validarCajaHabilitada, async (req,
       },
     });
 
-    const data = await obtenerCajaConResumen({ empresaId: req.empresa.id, fecha });
+    const data = cajaDiariaId
+      ? await obtenerCajaDiariaPorId({ empresaId: req.empresa.id, id: cajaDiariaId })
+      : await obtenerCajaConResumen({ empresaId: req.empresa.id, fecha, cajaFisicaId });
     res.json({ success: true, data: { ...data, caja: actualizada }, mensaje: 'Caja cerrada correctamente' });
   } catch (error) {
     console.error('POST /caja/cierre:', error);

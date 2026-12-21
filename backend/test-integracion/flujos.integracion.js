@@ -26,10 +26,10 @@ let T; // token admin
 let TB; // token bodega/técnico
 let ctx = {};
 
-async function call(token, metodo, url, body) {
+async function call(token, metodo, url, body, extra = {}) {
   const r = await fetch(API + url, {
     method: metodo,
-    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...extra },
     body: body ? JSON.stringify(body) : undefined,
   });
   let j = null;
@@ -249,6 +249,65 @@ test('anticipo por transferencia: cuenta del banco, Libro de Bancos y reverso al
   assert.equal(r.s, 200, JSON.stringify(r.j));
   const reverso = await prisma.movimientos_bancarios.findFirst({ where: { bancoId: banco.id, referencia: `ANT-ANUL-${a.id}` } });
   assert.ok(reverso && Number(reverso.haber) === 40, 'la devolución sale del banco');
+});
+
+test('sucursales fase 2: una caja diaria por caja física (cabecera X-Caja-Id), tablero y cierre de otra caja', async () => {
+  const cfg = await prisma.configuracion_sistema.findFirst({ where: { empresaId: ctx.empresa.id } });
+  await prisma.configuracion_sistema.update({ where: { id: cfg.id }, data: { cajaDiariaHabilitada: true, sucursalesHabilitado: true } });
+  try {
+    const puntos = await call(T, 'GET', '/puntos-emision/activos');
+    assert.equal(puntos.s, 200, JSON.stringify(puntos.j));
+    const activas = await call(T, 'GET', '/cajas/activas');
+    const caja1 = activas.j.data[0];
+    const nueva = await call(T, 'POST', '/cajas', { puntoEmisionId: caja1.puntoEmisionId, nombre: 'Caja 2' });
+    assert.equal(nueva.s, 201, JSON.stringify(nueva.j));
+    const caja2 = nueva.j.data;
+    const en = (c) => ({ 'X-Caja-Id': String(c.id) });
+
+    assert.equal((await call(T, 'POST', '/caja/apertura', { montoApertura: 10 }, en(caja1))).s, 201);
+    assert.equal((await call(T, 'POST', '/caja/apertura', { montoApertura: 20 }, en(caja2))).s, 201);
+    // La apertura de la caja 2 no pisa la de la caja 1.
+    assert.equal((await call(T, 'POST', '/caja/apertura', { montoApertura: 5 }, en(caja1))).s, 400);
+    assert.equal((await call(T, 'POST', '/caja/movimientos', { tipo: 'INGRESO', monto: 5 }, en(caja2))).s, 201);
+
+    const r2 = await call(T, 'GET', '/caja/resumen', null, en(caja2));
+    assert.equal(r2.j.data.caja.cajaFisicaId, caja2.id);
+    assert.equal(r2.j.data.resumen.totalEsperado, 25);
+
+    const t = await call(T, 'GET', '/caja/tablero');
+    assert.equal(t.s, 200);
+    const porId = Object.fromEntries(t.j.data.cajas.map((c) => [c.cajaFisicaId, c]));
+    assert.equal(porId[caja1.id].resumen.totalEsperado, 10);
+    assert.equal(porId[caja2.id].resumen.totalEsperado, 25);
+    assert.equal(porId[caja1.id].estado, 'ABIERTA');
+    assert.equal(porId[caja2.id].estado, 'ABIERTA');
+    // La caja general de la mañana (ventas antes de activar el módulo) también sale.
+    const general = t.j.data.cajas.find((c) => c.cajaFisicaId === null);
+    assert.ok(general, 'falta la caja general del día');
+    assert.equal(t.j.data.totales.abiertas, 3);
+
+    // Desde el navegador de la caja 2 se cierra la caja 1 (tablero).
+    const cierre = await call(T, 'POST', '/caja/cierre', { cajaFisicaId: caja1.id, montoCierreReal: 10 }, en(caja2));
+    assert.equal(cierre.s, 200, JSON.stringify(cierre.j));
+    const t2 = await call(T, 'GET', '/caja/tablero');
+    const est = Object.fromEntries(t2.j.data.cajas.map((c) => [c.cajaFisicaId, c.estado]));
+    assert.deepEqual([est[caja1.id], est[caja2.id]], ['CERRADA', 'ABIERTA']);
+    // Y la caja general se cierra por su id, aunque el módulo ya esté activo.
+    const cg = await call(T, 'POST', '/caja/cierre', { cajaDiariaId: general.id, montoCierreReal: general.resumen.totalEsperado });
+    assert.equal(cg.s, 200, JSON.stringify(cg.j));
+    assert.equal(cg.j.data.caja.cajaFisicaId, null);
+    assert.equal(cg.j.data.caja.estado, 'CERRADA');
+    assert.equal(Number(cg.j.data.caja.diferenciaCierre), 0);
+
+    // Índice único parcial: no puede haber dos cajas diarias de la misma caja física y fecha.
+    const fila = await prisma.cajas_diarias.findFirst({ where: { cajaFisicaId: caja2.id } });
+    await assert.rejects(
+      prisma.cajas_diarias.create({ data: { empresaId: ctx.empresa.id, fechaOperacion: fila.fechaOperacion, cajaFisicaId: caja2.id } }),
+      (e) => e.code === 'P2002',
+    );
+  } finally {
+    await prisma.configuracion_sistema.update({ where: { id: cfg.id }, data: { sucursalesHabilitado: false } });
+  }
 });
 
 test('todos los asientos generados cuadran', async () => {

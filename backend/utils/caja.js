@@ -1,6 +1,7 @@
 const prisma = require('../config/prisma');
 const { asegurarConfiguracionSistemaEmpresa } = require('./configuracionSistema');
 const { diaCalendarioEC } = require('./fechas');
+const { cajaFisicaDelRequest, leerCajaId } = require('./contextoCaja');
 
 const TIPOS_INGRESO = new Set(['APERTURA', 'INGRESO', 'VENTA_FACTURA', 'VENTA_NOTA']);
 const TIPOS_EGRESO = new Set(['EGRESO', 'ANULACION_FACTURA', 'ANULACION_NOTA']);
@@ -31,31 +32,69 @@ function normalizarFechaOperacion(valor = new Date()) {
   return new Date(`${diaCalendarioEC(valor)}T00:00:00.000Z`);
 }
 
-async function obtenerOCrearCajaDelDia({ tx = prisma, empresaId, fecha = new Date(), nombreCaja = null }) {
+// ─── Sucursales fase 2 (2026-12-21): caja diaria por caja física ──────────
+// Con el módulo de sucursales activo, cada caja física (tabla `cajas`) tiene
+// su propia caja diaria. La caja se toma de:
+//   1. `cajaFisicaId` explícito (p. ej. el tablero cierra otra caja);
+//   2. la cabecera X-Caja-Id del navegador (utils/contextoCaja.js);
+//   3. si no viene o no es válida, la primera caja activa de la empresa.
+// Sin el módulo, siempre null: una caja general por empresa y día, como antes.
+const INCLUDE_CAJA_FISICA = { puntoEmision: { include: { sucursal: true } } };
+
+function nombreCajaFisica(caja) {
+  if (!caja) return null;
+  const sucursal = caja.puntoEmision?.sucursal?.nombre;
+  return (sucursal ? `${sucursal} · ${caja.nombre}` : caja.nombre).slice(0, 80);
+}
+
+/**
+ * Caja física en la que se registra (o null = caja general).
+ * cajaFisicaId: undefined → la del request; número → esa (si es válida).
+ */
+async function resolverCajaFisica({ tx = prisma, empresaId, config = null, cajaFisicaId } = {}) {
+  const cfg = config || await asegurarConfiguracionSistemaEmpresa(empresaId, tx);
+  if (!cfg?.sucursalesHabilitado) return null;
+  const pedido = cajaFisicaId === undefined ? cajaFisicaDelRequest() : leerCajaId(cajaFisicaId);
+  if (pedido) {
+    const caja = await tx.cajas.findFirst({ where: { id: pedido, empresaId, activo: true }, include: INCLUDE_CAJA_FISICA });
+    if (caja) return caja;
+  }
+  return tx.cajas.findFirst({
+    where: { empresaId, activo: true, puntoEmision: { activo: true } },
+    include: INCLUDE_CAJA_FISICA,
+    orderBy: [{ puntoEmisionId: 'asc' }, { id: 'asc' }],
+  });
+}
+
+async function obtenerOCrearCajaDelDia({ tx = prisma, empresaId, fecha = new Date(), nombreCaja = null, cajaFisicaId }) {
   const fechaOperacion = normalizarFechaOperacion(fecha);
   const config = await asegurarConfiguracionSistemaEmpresa(empresaId, tx);
   if (!config?.cajaDiariaHabilitada) return null;
 
-  const existente = await tx.cajas_diarias.findUnique({
-    where: {
-      empresaId_fechaOperacion: {
-        empresaId,
-        fechaOperacion,
-      },
-    },
-  });
+  const cajaFisica = await resolverCajaFisica({ tx, empresaId, config, cajaFisicaId });
+  const where = { empresaId, fechaOperacion, cajaFisicaId: cajaFisica?.id ?? null };
 
+  const existente = await tx.cajas_diarias.findFirst({ where });
   if (existente) return existente;
 
-  return tx.cajas_diarias.create({
-    data: {
-      empresaId,
-      fechaOperacion,
-      nombreCaja: nombreCaja || config.cajaNombre || 'Caja General',
-      aperturaRegistrada: false,
-      montoApertura: 0,
-    },
-  });
+  try {
+    return await tx.cajas_diarias.create({
+      data: {
+        ...where,
+        nombreCaja: nombreCajaFisica(cajaFisica) || nombreCaja || config.cajaNombre || 'Caja General',
+        aperturaRegistrada: false,
+        montoApertura: 0,
+      },
+    });
+  } catch (err) {
+    // Dos ventas simultáneas pueden crear la misma caja del día: la segunda
+    // choca con el índice único y usa la que creó la primera.
+    if (err?.code === 'P2002') {
+      const otra = await tx.cajas_diarias.findFirst({ where });
+      if (otra) return otra;
+    }
+    throw err;
+  }
 }
 
 async function registrarMovimientoCaja({
@@ -71,6 +110,7 @@ async function registrarMovimientoCaja({
   origenId = null,
   metadata = null,
   esEfectivo = true,
+  cajaFisicaId,
 }) {
   const config = await asegurarConfiguracionSistemaEmpresa(empresaId, tx);
   if (!config?.cajaDiariaHabilitada) return null;
@@ -78,7 +118,7 @@ async function registrarMovimientoCaja({
   const montoNum = Number(monto || 0);
   if (!tipo || montoNum <= 0) return null;
 
-  const caja = await obtenerOCrearCajaDelDia({ tx, empresaId, fecha, nombreCaja: config.cajaNombre });
+  const caja = await obtenerOCrearCajaDelDia({ tx, empresaId, fecha, nombreCaja: config.cajaNombre, cajaFisicaId });
   if (!caja) return null;
 
   return tx.caja_movimientos.create({
@@ -155,8 +195,8 @@ function calcularResumenDesdeMovimientos(caja, movimientos = []) {
   };
 }
 
-async function obtenerCajaConResumen({ tx = prisma, empresaId, fecha = new Date() }) {
-  const caja = await obtenerOCrearCajaDelDia({ tx, empresaId, fecha });
+async function obtenerCajaConResumen({ tx = prisma, empresaId, fecha = new Date(), cajaFisicaId }) {
+  const caja = await obtenerOCrearCajaDelDia({ tx, empresaId, fecha, cajaFisicaId });
   if (!caja) return null;
 
   const movimientos = await tx.caja_movimientos.findMany({
@@ -173,11 +213,98 @@ async function obtenerCajaConResumen({ tx = prisma, empresaId, fecha = new Date(
   return { caja, movimientos, resumen };
 }
 
+/** Caja diaria por su id (el tablero cierra cualquier caja del día, incluida la general). */
+async function obtenerCajaDiariaPorId({ tx = prisma, empresaId, id }) {
+  const caja = await tx.cajas_diarias.findFirst({ where: { id: Number(id), empresaId } });
+  if (!caja) return null;
+  const movimientos = await tx.caja_movimientos.findMany({
+    where: { cajaId: caja.id },
+    include: { usuario: { select: { id: true, nombre: true, username: true } } },
+    orderBy: { createdAt: 'asc' },
+  });
+  return { caja, movimientos, resumen: calcularResumenDesdeMovimientos(caja, movimientos) };
+}
+
+/**
+ * Tablero del día: todas las cajas de la empresa en una fecha, con su
+ * resumen. Incluye las cajas físicas activas que aún no tienen movimientos
+ * (estado SIN_MOVIMIENTOS, sin crear su fila). No crea nada.
+ */
+async function tableroCajasDelDia({ tx = prisma, empresaId, fecha = new Date() }) {
+  const config = await asegurarConfiguracionSistemaEmpresa(empresaId, tx);
+  if (!config?.cajaDiariaHabilitada) return null;
+  const fechaOperacion = normalizarFechaOperacion(fecha);
+  const usuario = { select: { id: true, nombre: true, username: true } };
+
+  const diarias = await tx.cajas_diarias.findMany({
+    where: { empresaId, fechaOperacion },
+    include: {
+      cajaFisica: { include: INCLUDE_CAJA_FISICA },
+      movimientos: { select: { tipo: true, monto: true, esEfectivo: true } },
+      usuarioApertura: usuario,
+      usuarioCierre: usuario,
+    },
+    orderBy: { id: 'asc' },
+  });
+  const fisicas = config.sucursalesHabilitado
+    ? await tx.cajas.findMany({
+      where: { empresaId, activo: true, puntoEmision: { activo: true } },
+      include: INCLUDE_CAJA_FISICA,
+      orderBy: [{ puntoEmisionId: 'asc' }, { id: 'asc' }],
+    })
+    : [];
+
+  const cajas = diarias.map((d) => ({
+    id: d.id,
+    cajaFisicaId: d.cajaFisicaId,
+    nombre: d.cajaFisica ? nombreCajaFisica(d.cajaFisica) : d.nombreCaja,
+    sucursal: d.cajaFisica?.puntoEmision?.sucursal?.nombre || null,
+    estado: d.estado,
+    aperturaRegistrada: d.aperturaRegistrada,
+    usuarioApertura: d.usuarioApertura,
+    usuarioCierre: d.usuarioCierre,
+    closedAt: d.closedAt,
+    resumen: calcularResumenDesdeMovimientos(d, d.movimientos),
+  }));
+  const conFila = new Set(diarias.map((d) => d.cajaFisicaId).filter(Boolean));
+  for (const f of fisicas) {
+    if (conFila.has(f.id)) continue;
+    cajas.push({
+      id: null,
+      cajaFisicaId: f.id,
+      nombre: nombreCajaFisica(f),
+      sucursal: f.puntoEmision?.sucursal?.nombre || null,
+      estado: 'SIN_MOVIMIENTOS',
+      aperturaRegistrada: false,
+      resumen: calcularResumenDesdeMovimientos({ montoApertura: 0 }, []),
+    });
+  }
+
+  const sumar = (campo) => Number(cajas.reduce((s, c) => s + Number(c.resumen[campo] || 0), 0).toFixed(2));
+  return {
+    fecha: fechaOperacion,
+    porCaja: Boolean(config.sucursalesHabilitado),
+    cajas,
+    totales: {
+      totalVentas: sumar('totalVentas'),
+      totalEsperado: sumar('totalEsperado'),
+      ingresosManuales: sumar('ingresosManuales'),
+      egresosManuales: sumar('egresosManuales'),
+      abiertas: cajas.filter((c) => c.estado === 'ABIERTA').length,
+      cerradas: cajas.filter((c) => c.estado === 'CERRADA').length,
+    },
+  };
+}
+
 module.exports = {
   TIPOS_INGRESO,
   TIPOS_EGRESO,
   normalizarFechaOperacion,
+  nombreCajaFisica,
+  resolverCajaFisica,
   obtenerOCrearCajaDelDia,
+  obtenerCajaDiariaPorId,
+  tableroCajasDelDia,
   registrarMovimientoCaja,
   calcularResumenDesdeMovimientos,
   obtenerCajaConResumen,
