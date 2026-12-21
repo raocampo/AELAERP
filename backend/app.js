@@ -24,7 +24,13 @@ app.use(cors({
     // Combina FRONTEND_URL y CORS_EXTRA_ORIGINS para facilitar dominios personalizados
     const base   = (process.env.FRONTEND_URL       || 'http://localhost:5174').split(',').map(s => s.trim());
     const extra  = (process.env.CORS_EXTRA_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean);
-    const allowed = [...new Set([...base, ...extra])];
+    // El propio servidor también es un origen válido: sus páginas (p. ej.
+    // /api/contacto/responder) envían formularios a sí mismas.
+    const propio = [
+      process.env.RAILWAY_PUBLIC_DOMAIN ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}` : '',
+      (() => { try { return new URL(process.env.API_PUBLIC_URL || 'https://aelaerp-production.up.railway.app/api').origin; } catch { return ''; } })(),
+    ].filter(Boolean);
+    const allowed = [...new Set([...base, ...extra, ...propio])];
     // En desarrollo permitir cualquier origen localhost/127.0.0.1
     if (!origin || process.env.NODE_ENV !== 'production') return callback(null, true);
     if (allowed.includes(origin)) return callback(null, true);

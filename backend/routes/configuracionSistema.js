@@ -14,6 +14,19 @@ router.use(proteger);
 
 const permitirConfigurarSistema = autorizarPermiso('sistema.configurar');
 
+// QR para descargar la app Android desde el celular (Configuración → Utilitarios).
+// La dirección es fija: el APK que publica .github/workflows/app-android.yml.
+const URL_APK = 'https://github.com/raocampo/AELAERP/releases/download/app-android/aela-app.apk';
+let qrApk = null;
+router.get('/qr-app-android', async (req, res) => {
+  try {
+    if (!qrApk) qrApk = await require('qrcode').toDataURL(URL_APK, { margin: 1, width: 240 });
+    res.json({ success: true, data: { url: URL_APK, qr: qrApk } });
+  } catch {
+    res.status(500).json({ success: false, mensaje: 'No se pudo generar el código QR' });
+  }
+});
+
 router.get('/', async (req, res) => {
   try {
     const config = await obtenerConfiguracionSistemaOperativa(req.empresa);

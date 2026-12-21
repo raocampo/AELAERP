@@ -342,3 +342,20 @@ A pedido del usuario, tras ver capturas de General y Módulos:
   - Windows: descarga del .exe y 3 pasos.
   - macOS y Linux: descarga de Node.js (https://nodejs.org/es/download, versión LTS, 18 o superior, que el agente necesita) y del .cjs; comandos listos para copiar (ya con la clave cuando se genera); arranque automático opcional (macOS: `iniciar-agente.command` en Ítems de inicio; Linux: `@reboot` en crontab).
 - Verificado con capturas en Edge (escritorio y 400 px) con una página de prueba temporal que no se subió.
+
+## 11. Utilitarios con menú lateral y respuesta a solicitudes de demo
+
+### Utilitarios
+- Mismo diseño que Módulos e Impresión (`?seccion=utilitarios&util=agente|android`): menú con estado (agente Conectado / Desconectado / Sin instalar, que `AgenteImpresion` informa con `onEstado`) y panel a todo lo ancho.
+- App Android: código QR para descargar el APK con el celular (`GET /api/configuracion-sistema/qr-app-android`, dirección fija, QR en memoria).
+
+### Correo de solicitud de demo: la respuesta no salía
+- **Causa:** el botón «Responder con esta plantilla» era un enlace `mailto:`. El correo web de Zoho (y Gmail web) lo bloquea: se abría `about:blank#blocked` y la respuesta nunca se enviaba.
+- **Arreglo:** el correo a ventas trae «Revisar y enviar respuesta», que abre una página de AELA (`GET /api/contacto/responder?t=…`) con el asunto y el texto sugerido editables; el botón «Enviar respuesta» (POST) la envía desde AELA con copia oculta (bcc) a ventas y «Responder a» = ventas.
+  - Enlace firmado con HMAC (`CONTACTO_SECRETO` o, si no existe, `JWT_SECRET`): no se puede cambiar el destinatario. Vence a los 7 días. Se usa una sola vez (en memoria). Abrir el enlace no envía nada (los antivirus de correo abren enlaces).
+  - El mailto queda como enlace secundario para quien use un programa de correo instalado.
+  - CORS: el propio dominio de la API (`RAILWAY_PUBLIC_DOMAIN` / `API_PUBLIC_URL`, por defecto aelaerp-production.up.railway.app) se acepta como origen, para que el formulario de esa página pueda enviar.
+  - `utils/email.js`: Resend ahora pasa `bcc`.
+- **Acuse automático al visitante:** está en producción desde el 17-dic, así que a Liliana se le intentó enviar a las 12:11. No se puede confirmar sin los registros de Railway (puede estar en Spam). Desde ahora, si el acuse falla, ventas recibe el aviso «No se pudo enviar el acuse a …» con el motivo; y el correo a ventas indica que se envió el acuse.
+- Pruebas: 5 nuevas en `test/contactoPublico.test.js` (enlace firmado, página, envío único con bcc, enlace alterado o vencido, CORS en producción). Backend 449/449.
+- **Para el usuario:** contestar a Liliana con «Revisar y enviar respuesta» desde un correo de solicitud nuevo, o con «Responder» en Zoho (el correo ya trae «Responder a» = visitante). Los correos anteriores siguen con el botón viejo.

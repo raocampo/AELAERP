@@ -477,7 +477,8 @@
 .syscfg-grid-inventario { grid-template-columns: minmax(0, 1fr); }
 
 .syscfg-grid-modulos,
-.syscfg-grid-impresion {
+.syscfg-grid-impresion,
+.syscfg-grid-utilitarios {
   grid-template-columns: 280px minmax(0, 1fr);
   align-items: start;
 }
@@ -770,7 +771,8 @@
 @media (max-width: 1024px) {
   .syscfg-grid-ventas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .syscfg-grid-modulos,
-  .syscfg-grid-impresion { grid-template-columns: 230px minmax(0, 1fr); }
+  .syscfg-grid-impresion,
+  .syscfg-grid-utilitarios { grid-template-columns: 230px minmax(0, 1fr); }
   .syscfg-modnav-texto small { display: none; }
 }
 
@@ -778,7 +780,10 @@
   .syscfg-grid-general,
   .syscfg-grid-ventas,
   .syscfg-grid-modulos,
-  .syscfg-grid-impresion { grid-template-columns: minmax(0, 1fr); }
+  .syscfg-grid-impresion,
+  .syscfg-grid-utilitarios { grid-template-columns: minmax(0, 1fr); }
+  .syscfg-modnav-nota { display: none; }
+  .syscfg-apk { grid-template-columns: minmax(0, 1fr); }
   .syscfg-modnav { position: static; flex-direction: row; overflow-x: auto; }
   .syscfg-modnav-item { grid-template-columns: auto auto; width: auto; flex-shrink: 0; }
   .syscfg-modnav-item .syscfg-estado { display: none; }
@@ -930,3 +935,10 @@
 .syscfg-agente-estado-titulo { font-size: 0.85rem; font-weight: 600; color: #475569; }
 
 .syscfg-util-cabecera + .syscfg-note { margin-top: 12px; }
+
+/* ── Utilitarios con menú lateral ───────────────────────────────────── */
+.syscfg-grid-utilitarios { align-items: start; }
+.syscfg-modnav-nota { margin: 6px 6px 4px; padding-top: 10px; border-top: 1px solid #e2e8f0; font-size: 0.76rem; color: #94a3b8; line-height: 1.5; }
+.syscfg-apk { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 28px; align-items: start; margin: 8px 0 4px; }
+.syscfg-apk-qr { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06); min-width: 200px; min-height: 200px; justify-content: center; }
+.syscfg-apk-qr small { font-size: 0.76rem; color: #64748b; }

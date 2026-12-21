@@ -1,5 +1,6 @@
 // Formulario "Solicita tu demo" de la página web: POST /api/contacto.
 // El envío de correo está simulado: no sale ningún correo real.
+process.env.CONTACTO_SECRETO = 'secreto-de-prueba';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const email = require('../utils/email');
@@ -144,14 +145,16 @@ test('acuse: uno por correo cada 24 h y se puede desactivar con CONTACTO_ACUSE=0
   } finally { delete process.env.CONTACTO_ACUSE; }
 });
 
-test('si falla el acuse, la solicitud igual responde OK', async () => {
+test('si falla el acuse, la solicitud igual responde OK y se avisa a ventas', async () => {
   const anterior = email.enviarConFallback;
   let n = 0;
   email.enviarConFallback = async (o) => { if (++n === 2) throw new Error('acuse caído (simulado)'); enviados.push(o); };
   try {
     const r = await enviar(valido);
     assert.equal(r.status, 200);
-    assert.equal(enviados.length, 1);
+    assert.equal(enviados.length, 2); // solicitud + aviso de acuse fallido
+    assert.match(enviados[1].subject, /No se pudo enviar el acuse a ana@ejemplo.com/);
+    assert.match(enviados[1].text, /acuse caído/);
   } finally { email.enviarConFallback = anterior; }
 });
 
@@ -161,11 +164,94 @@ test('correo a ventas trae respuesta sugerida y enlace con la plantilla prellena
   assert.match(c.text, /Respuesta sugerida/);
   assert.ok(c.text.includes('Hola Ana,\n\nGracias por su interés en AELA ERP y en el Plan Negocio ($55/mes).'));
   assert.match(c.text, /punto de venta y llevar su inventario/);
-  assert.ok(c.html.includes('Responder con esta plantilla'));
+  assert.ok(c.html.includes('abrir la plantilla en su programa'));
   const { mailto } = ruta._interno.armarRespuestaSugerida({ nombre: 'Ana Prueba', email: 'ana@ejemplo.com', plan: 'Negocio ($55/mes)' });
   const u = new URL(mailto);
   assert.equal(u.protocol, 'mailto:');
   assert.equal(decodeURIComponent(u.pathname), 'ana@ejemplo.com');
   assert.equal(u.searchParams.get('subject'), 'Su demostración de AELA ERP');
   assert.match(u.searchParams.get('body'), /^Hola Ana,/);
+});
+
+// ── Responder desde la página de AELA (enlace firmado) ─────────────────
+async function pedir(ruta, opciones = {}) {
+  const server = app.listen(0);
+  try {
+    const { port } = server.address();
+    const r = await fetch(`http://127.0.0.1:${port}/api/contacto${ruta}`, opciones);
+    return { status: r.status, html: await r.text() };
+  } finally {
+    await new Promise((res) => server.close(res));
+  }
+}
+const postResponder = (campos, ip = '10.0.9.9') => pedir('/responder', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Forwarded-For': ip },
+  body: new URLSearchParams(campos).toString(),
+});
+const tokenDe = (c) => decodeURIComponent(/responder\?t=([^"\s&]+)/.exec(c.text)[1]);
+
+test('correo a ventas: botón «Revisar y enviar respuesta» con enlace firmado y aviso del acuse', async () => {
+  await enviar(valido);
+  const c = enviados[0];
+  assert.ok(c.html.includes('Revisar y enviar respuesta'));
+  assert.match(c.text, /\/contacto\/responder\?t=/);
+  assert.match(c.text, /acuse de recibo automático/);
+  const v = ruta._interno.verificarRespuesta(tokenDe(c));
+  assert.deepEqual(v.datos, { nombre: 'Ana Prueba', email: 'ana@ejemplo.com', plan: 'Negocio ($55/mes)' });
+});
+
+test('responder: la página muestra el texto sugerido; el POST lo envía una sola vez con copia a ventas', async () => {
+  await enviar(valido);
+  const t = tokenDe(enviados[0]);
+  enviados.length = 0;
+  const g = await pedir(`/responder?t=${encodeURIComponent(t)}`);
+  assert.equal(g.status, 200);
+  assert.ok(g.html.includes('ana@ejemplo.com'));
+  assert.ok(g.html.includes('Gracias por su interés'));
+  assert.equal(enviados.length, 0); // abrir el enlace no envía nada
+  const p = await postResponder({ t, asunto: 'Su demo', texto: 'Hola Ana,\nle escribo <b>hoy</b>: https://aelaerp.corpsimtelec.com' });
+  assert.equal(p.status, 200);
+  assert.match(p.html, /Respuesta enviada/);
+  assert.equal(enviados.length, 1);
+  const r = enviados[0];
+  assert.equal(r.to, 'ana@ejemplo.com');
+  assert.equal(r.bcc, process.env.CONTACTO_DESTINO || 'ventas@corpsimtelec.com');
+  assert.equal(r.subject, 'Su demo');
+  assert.ok(r.html.includes('&lt;b&gt;hoy&lt;/b&gt;'));
+  assert.ok(r.html.includes('<a href="https://aelaerp.corpsimtelec.com"'));
+  const otra = await postResponder({ t, asunto: 'x', texto: 'Segundo intento de envío' });
+  assert.match(otra.html, /ya se envió/);
+  assert.equal(enviados.length, 1);
+  const g2 = await pedir(`/responder?t=${encodeURIComponent(t)}`);
+  assert.match(g2.html, /ya se envió/);
+});
+
+test('responder: enlace alterado o vencido no envía nada', async () => {
+  const t = ruta._interno.firmarRespuesta({ nombre: 'Ana', email: 'ana@ejemplo.com', plan: '' });
+  const [cuerpo, firma] = t.split('.');
+  const cambiado = Buffer.from(JSON.stringify({ n: 'X', e: 'otro@malo.com', p: '', x: Date.now() + 1e6 })).toString('base64url');
+  const p = await postResponder({ t: `${cambiado}.${firma}`, asunto: 'x', texto: 'Mensaje de prueba largo' });
+  assert.equal(p.status, 400);
+  assert.equal(enviados.length, 0);
+  assert.ok(ruta._interno.verificarRespuesta(`${cuerpo}.${firma}`).datos);
+  const vencido = ruta._interno.firmarRespuesta({ nombre: 'Ana', email: 'ana@ejemplo.com' }, Date.now() - 8 * 24 * 3600 * 1000);
+  assert.match(ruta._interno.verificarRespuesta(vencido).error, /venció/);
+  const g = await pedir('/responder?t=basura');
+  assert.equal(g.status, 400);
+});
+
+test('responder: en producción el formulario del propio servidor pasa CORS', async () => {
+  const t = ruta._interno.firmarRespuesta({ nombre: 'Ana', email: 'ana@ejemplo.com', plan: '' });
+  const anterior = process.env.NODE_ENV;
+  process.env.NODE_ENV = 'production';
+  try {
+    const p = await pedir('/responder', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded', Origin: 'https://aelaerp-production.up.railway.app', 'X-Forwarded-For': '10.0.9.8' },
+      body: new URLSearchParams({ t, asunto: 'Demo', texto: 'Hola Ana, le escribo para coordinar.' }).toString(),
+    });
+    assert.equal(p.status, 200);
+    assert.match(p.html, /Respuesta enviada/);
+  } finally { process.env.NODE_ENV = anterior; }
 });

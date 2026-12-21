@@ -5,8 +5,9 @@
 // Envía la solicitud por correo al equipo de ventas (CONTACTO_DESTINO, por
 // defecto ventas@corpsimtelec.com) con "Responder a" = correo del visitante.
 // Además:
-//   - El correo a ventas trae una "Respuesta sugerida" ya personalizada y un
-//     enlace "Responder con esta plantilla" que abre el correo listo.
+//   - El correo a ventas trae una "Respuesta sugerida" ya personalizada y el
+//     botón "Revisar y enviar respuesta" (página de AELA, ver más abajo).
+//     Si falla el acuse al visitante, ventas recibe un aviso.
 //   - Al visitante se le envía un acuse de recibo con TEXTO FIJO: solo usa su
 //     primer nombre (letras) y el plan si es uno de la lista. No repite el
 //     mensaje ni la empresa, así el formulario no sirve para mandar contenido
@@ -89,7 +90,7 @@ const PLANES = {
   'Negocio ($55/mes)': 'facturar, vender desde el punto de venta y llevar su inventario',
   'Completo ($85/mes)': 'facturar, llevar la contabilidad completa y la nómina',
   'Contador Directo ($35/año)': 'atender a los clientes de su despacho contable desde una sola cuenta',
-  'No sé todavía, quiero asesoría': 'elegir el plan que mejor se ajusta a su negocio',
+  'No sé todavía, quiero asesoría': 'elegir el plan que mejor se ajusta a lo que necesita',
 };
 // Plan para mencionar por nombre (solo si es uno de la lista y no es "No sé").
 const planConocido = (plan) => (PLANES[plan] && !plan.startsWith('No sé') ? plan : '');
@@ -169,8 +170,10 @@ function puedeAcusar(correo) {
   return true;
 }
 
-function armarCorreo(d) {
+function armarCorreo(d, { acuse = false } = {}) {
   const sugerida = armarRespuestaSugerida(d);
+  const token = firmarRespuesta(d);
+  const enlace = token ? enlaceRespuesta(token) : '';
   const filas = [
     ['Nombre', d.nombre],
     ['Empresa / RUC', d.empresa],
@@ -184,7 +187,9 @@ function armarCorreo(d) {
     ...filas.map(([k, v]) => `${k}: ${v}`),
     ...(d.mensaje ? ['', 'Mensaje:', d.mensaje] : []),
     '',
-    'Responda este correo para contestarle directamente al interesado.',
+    ...(acuse ? ['Al interesado ya se le envió un acuse de recibo automático (si no lo encuentra, puede estar en Spam).', ''] : []),
+    ...(enlace ? [`Revisar y enviar la respuesta sugerida: ${enlace}`, ''] : []),
+    'O responda este correo para contestarle directamente al interesado.',
     '',
     '--- Respuesta sugerida (cópiela y ajústela) ---',
     '',
@@ -197,8 +202,10 @@ ${d.mensaje ? `<p style="margin:16px 0 4px;color:#64748b">Mensaje:</p><p style="
 <div style="margin-top:24px;padding:16px;border:1px solid #e2e8f0;border-radius:8px;background:#f8fafc">
 <p style="margin:0 0 10px;font-weight:bold;color:#334155">Respuesta sugerida</p>
 <p style="white-space:pre-wrap;margin:0 0 16px">${escapar(sugerida.texto)}</p>
-<a href="${escapar(sugerida.mailto)}" style="background:#7c3aed;color:#fff;padding:9px 16px;border-radius:6px;text-decoration:none;font-weight:bold">Responder con esta plantilla</a>
+${enlace ? `<a href="${escapar(enlace)}" style="background:#7c3aed;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;font-weight:bold">Revisar y enviar respuesta</a>
+<p style="margin:12px 0 0;font-size:12px;color:#64748b">Abre una página de AELA para ajustar el texto y enviarlo (sale desde AELA ERP con copia a ventas). El enlace dura 7 días y sirve una vez. Si usa un programa de correo instalado, también puede <a href="${escapar(sugerida.mailto)}" style="color:#7c3aed">abrir la plantilla en su programa</a>.</p>` : `<a href="${escapar(sugerida.mailto)}" style="background:#7c3aed;color:#fff;padding:9px 16px;border-radius:6px;text-decoration:none;font-weight:bold">Responder con esta plantilla</a>`}
 </div>
+${acuse ? '<p style="margin-top:16px;font-size:13px;color:#15803d">✓ Al interesado ya se le envió un acuse de recibo automático (si no lo encuentra, puede estar en Spam).</p>' : ''}
 <p style="margin-top:20px;font-size:12px;color:#94a3b8">Enviado desde el formulario de la página web. Responda este correo para contestarle directamente.</p>
 </div>`;
   return {
@@ -216,7 +223,8 @@ router.post('/', limiteContacto, async (req, res) => {
   const { error, datos } = validarSolicitud(req.body);
   if (error) return res.status(400).json({ ok: false, error });
 
-  const correo = armarCorreo(datos);
+  const acusar = puedeAcusar(datos.email);
+  const correo = armarCorreo(datos, { acuse: acusar });
   try {
     await email.enviarConFallback({
       from: process.env.SMTP_FROM || 'AELA ERP <info@corpsimtelec.com>',
@@ -228,10 +236,11 @@ router.post('/', limiteContacto, async (req, res) => {
     });
   } catch (err) {
     console.error('[contacto] No se pudo enviar la solicitud:', err.message);
+    if (acusar) acusesEnviados.delete(datos.email); // que pueda reintentar
     return res.status(502).json({ ok: false, error: 'No pudimos enviar su solicitud en este momento. Escríbanos por WhatsApp.' });
   }
   // Acuse al visitante. Si falla, la solicitud ya llegó a ventas: solo se registra.
-  if (puedeAcusar(datos.email)) {
+  if (acusar) {
     const acuse = armarAcuse(datos);
     try {
       await email.enviarConFallback({
@@ -244,12 +253,146 @@ router.post('/', limiteContacto, async (req, res) => {
       });
     } catch (err) {
       console.error('[contacto] No se pudo enviar el acuse de recibo:', err.message);
+      // Antes el fallo solo quedaba en el registro del servidor: ahora ventas se entera.
+      try {
+        await email.enviarConFallback({
+          from: process.env.SMTP_FROM || 'AELA ERP <info@corpsimtelec.com>',
+          to: process.env.CONTACTO_DESTINO || 'ventas@corpsimtelec.com',
+          subject: `[AELA ERP] No se pudo enviar el acuse a ${datos.email}`.slice(0, 200),
+          text: [
+            `El acuse de recibo automático a ${datos.email} (${datos.nombre}) no se pudo enviar.`,
+            `Motivo: ${err.message}`,
+            '',
+            'Conteste desde el correo de la solicitud con «Revisar y enviar respuesta» o con «Responder».',
+          ].join('\n'),
+        });
+      } catch (err2) {
+        console.error('[contacto] Tampoco se pudo avisar a ventas:', err2.message);
+      }
     }
   }
   return res.json({ ok: true, mensaje: 'Recibimos su solicitud. Le contactaremos pronto.' });
 });
 
+// ── Responder desde el correo de ventas (2026-12-21) ─────────────────────
+// El botón «Responder con esta plantilla» era un enlace mailto:, que los
+// correos web (Zoho, Gmail) bloquean: la respuesta nunca salía. Ahora el
+// correo a ventas trae un enlace FIRMADO a una página de AELA donde se revisa
+// y edita el texto y se envía desde el servidor, con copia oculta a ventas.
+//   - El enlace lleva nombre, correo y plan firmados con HMAC: no se puede
+//     cambiar el destinatario.
+//   - Vence a los 7 días y se usa una sola vez (en memoria: un reinicio del
+//     servidor permitiría reenviarla, nada más).
+//   - El GET solo muestra la página; el envío es un POST con el botón, así
+//     los antivirus que abren los enlaces del correo no envían nada.
+const crypto = require('crypto');
+
+const API_PUBLICA = String(process.env.API_PUBLIC_URL || 'https://aelaerp-production.up.railway.app/api').replace(/\/+$/, '');
+const VIGENCIA_RESPUESTA_MS = 7 * 24 * 60 * 60 * 1000;
+const respuestasEnviadas = new Map(); // firma -> fecha de envío
+
+const secretoRespuesta = () => process.env.CONTACTO_SECRETO || process.env.JWT_SECRET || '';
+const hmac = (s, texto) => crypto.createHmac('sha256', s).update(texto).digest('base64url');
+
+function firmarRespuesta(d, ahora = Date.now()) {
+  const s = secretoRespuesta();
+  if (!s) return null;
+  const cuerpo = Buffer.from(JSON.stringify({ n: d.nombre, e: d.email, p: d.plan || '', x: ahora + VIGENCIA_RESPUESTA_MS })).toString('base64url');
+  return `${cuerpo}.${hmac(s, cuerpo)}`;
+}
+
+function verificarRespuesta(token, ahora = Date.now()) {
+  const s = secretoRespuesta();
+  const [cuerpo, firma] = String(token || '').split('.');
+  if (!s || !cuerpo || !firma) return { error: 'El enlace no es válido.' };
+  const esperada = Buffer.from(hmac(s, cuerpo));
+  const recibida = Buffer.from(firma);
+  if (esperada.length !== recibida.length || !crypto.timingSafeEqual(esperada, recibida)) return { error: 'El enlace no es válido.' };
+  let datos;
+  try { datos = JSON.parse(Buffer.from(cuerpo, 'base64url').toString('utf8')); } catch { return { error: 'El enlace no es válido.' }; }
+  if (!datos?.e || !EMAIL_RE.test(datos.e)) return { error: 'El enlace no es válido.' };
+  if (ahora > Number(datos.x)) return { error: 'El enlace venció (dura 7 días). Responda desde su correo con el botón «Responder».' };
+  return { datos: { nombre: datos.n || '', email: datos.e, plan: datos.p || '' }, firma };
+}
+
+const enlaceRespuesta = (token) => `${API_PUBLICA}/contacto/responder?t=${encodeURIComponent(token)}`;
+
+// Texto a HTML: escapa y convierte las direcciones web en enlaces.
+const textoAHtml = (t) => escapar(t).replace(/https?:\/\/[^\s<]+/g, (u) => `<a href="${u}" style="color:#7c3aed">${u}</a>`);
+
+function pagina(titulo, cuerpo) {
+  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>${escapar(titulo)} — AELA ERP</title>
+<style>
+body{margin:0;background:#f1f5f9;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#1e293b}
+main{max-width:720px;margin:32px auto;padding:0 16px}
+.tarjeta{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:24px 28px;box-shadow:0 12px 30px rgba(15,23,42,.06)}
+.marca{font-weight:800;color:#7c3aed;letter-spacing:.02em;margin-bottom:6px}
+h1{font-size:1.35rem;margin:0 0 6px}
+p{line-height:1.55}
+.nota{color:#64748b;font-size:.9rem}
+label{display:block;font-weight:600;font-size:.9rem;margin:16px 0 6px}
+input,textarea{width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:10px;padding:10px 12px;font:inherit;font-size:.95rem}
+textarea{min-height:320px;resize:vertical;line-height:1.5}
+.para{display:inline-block;background:#f5f3ff;border:1px solid #ddd6fe;color:#5b21b6;border-radius:999px;padding:4px 12px;font-size:.9rem}
+button{margin-top:18px;background:#7c3aed;color:#fff;border:0;border-radius:10px;padding:12px 22px;font-size:1rem;font-weight:700;cursor:pointer}
+button:hover{background:#6d28d9}
+.ok{color:#15803d}.error{color:#b91c1c}
+</style></head><body><main><div class="tarjeta"><div class="marca">AELA ERP · Ventas</div>${cuerpo}</div></main></body></html>`;
+}
+
+router.get('/responder', (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const { error, datos, firma } = verificarRespuesta(req.query.t);
+  if (error) return res.status(400).send(pagina('Enlace no válido', `<h1 class="error">No se puede usar este enlace</h1><p>${escapar(error)}</p>`));
+  const enviada = respuestasEnviadas.get(firma);
+  if (enviada) {
+    return res.send(pagina('Respuesta ya enviada', `<h1 class="ok">✓ Esta respuesta ya se envió</h1><p>Se envió a <strong>${escapar(datos.email)}</strong> el ${escapar(new Date(enviada).toLocaleString('es-EC', { timeZone: 'America/Guayaquil' }))}. Para escribirle de nuevo, use «Responder» en su correo.</p>`));
+  }
+  const sugerida = armarRespuestaSugerida(datos);
+  return res.send(pagina('Responder solicitud', `<h1>Responder a ${escapar(datos.nombre)}</h1>
+<p class="nota">Revise y ajuste el texto; al enviar, el correo sale desde AELA ERP y usted recibe una copia oculta en ventas. Las respuestas del interesado le llegan a ventas.</p>
+<p>Para: <span class="para">${escapar(datos.email)}</span></p>
+<form method="post" action="responder">
+<input type="hidden" name="t" value="${escapar(req.query.t)}">
+<label for="asunto">Asunto</label><input id="asunto" name="asunto" maxlength="200" required value="${escapar(sugerida.asunto)}">
+<label for="texto">Mensaje</label><textarea id="texto" name="texto" maxlength="5000" required>${escapar(sugerida.texto)}</textarea>
+<button type="submit">✉️ Enviar respuesta</button>
+</form>`));
+});
+
+router.post('/responder', limiteContacto, async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const { error, datos, firma } = verificarRespuesta(req.body?.t);
+  if (error) return res.status(400).send(pagina('Enlace no válido', `<h1 class="error">No se puede usar este enlace</h1><p>${escapar(error)}</p>`));
+  if (respuestasEnviadas.has(firma)) {
+    return res.send(pagina('Respuesta ya enviada', `<h1 class="ok">✓ Esta respuesta ya se envió</h1><p>No se volvió a enviar. Para escribirle de nuevo, use «Responder» en su correo.</p>`));
+  }
+  const asunto = linea(req.body?.asunto, 200) || 'Su demostración de AELA ERP';
+  const texto = parrafo(req.body?.texto, 5000);
+  if (texto.length < 10) return res.status(400).send(pagina('Falta el mensaje', '<h1 class="error">Falta el mensaje</h1><p>Vuelva atrás y escriba la respuesta.</p>'));
+  const ventas = process.env.CONTACTO_DESTINO || 'ventas@corpsimtelec.com';
+  try {
+    await email.enviarConFallback({
+      from: process.env.SMTP_FROM || 'AELA ERP <info@corpsimtelec.com>',
+      to: datos.email,
+      bcc: ventas,
+      replyTo: ventas,
+      subject: asunto,
+      text: texto,
+      html: `<div style="font-family:Arial,sans-serif;font-size:15px;color:#1e293b;line-height:1.55;white-space:pre-wrap">${textoAHtml(texto)}</div>`,
+    });
+  } catch (err) {
+    console.error('[contacto] No se pudo enviar la respuesta:', err.message);
+    return res.status(502).send(pagina('No se pudo enviar', `<h1 class="error">No se pudo enviar la respuesta</h1><p>Intente de nuevo en unos minutos o responda desde su correo con el botón «Responder».</p><p class="nota">Detalle: ${escapar(err.message)}</p>`));
+  }
+  respuestasEnviadas.set(firma, Date.now());
+  const ahora = Date.now();
+  if (respuestasEnviadas.size > 5000) for (const [k, v] of respuestasEnviadas) if (ahora - v > VIGENCIA_RESPUESTA_MS) respuestasEnviadas.delete(k);
+  return res.send(pagina('Respuesta enviada', `<h1 class="ok">✓ Respuesta enviada</h1><p>Se envió a <strong>${escapar(datos.email)}</strong>. Se envió una copia oculta a ${escapar(ventas)}.</p><p class="nota">Ya puede cerrar esta página.</p>`));
+});
+
 // Para las pruebas.
-router._interno = { validarSolicitud, armarCorreo, armarAcuse, armarRespuestaSugerida, primerNombre, reiniciarLimites: () => { porIp.clear(); acusesEnviados.clear(); global = { n: 0, hasta: 0 }; } };
+router._interno = { validarSolicitud, armarCorreo, armarAcuse, armarRespuestaSugerida, primerNombre, firmarRespuesta, verificarRespuesta, reiniciarLimites: () => { porIp.clear(); acusesEnviados.clear(); respuestasEnviadas.clear(); global = { n: 0, hasta: 0 }; } };
 
 module.exports = router;

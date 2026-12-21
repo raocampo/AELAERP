@@ -52,7 +52,7 @@ function Comando({ texto }) {
   );
 }
 
-export default function AgenteImpresion({ ip, puerto, puedeConfigurar }) {
+export default function AgenteImpresion({ ip, puerto, puedeConfigurar, onEstado }) {
   const [estado, setEstado] = useState(null);
   const [claveNueva, setClaveNueva] = useState(null); // { clave, servidor }
   const [trabajando, setTrabajando] = useState(false);
@@ -67,6 +67,9 @@ export default function AgenteImpresion({ ip, puerto, puedeConfigurar }) {
       setEstado((e) => e || { configurado: false, conectado: false });
     }
   }, []);
+
+  // Avisa el estado a quien lo muestre (menú de Utilitarios).
+  useEffect(() => { onEstado?.(estado); }, [estado, onEstado]);
 
   useEffect(() => {
     cargar();
