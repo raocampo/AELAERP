@@ -297,3 +297,6 @@
 /* ── Firma electrónica (2026-12-21) ── */
 #firma-electronica .ex-seg { display: flex; flex-direction: column; }
 .ex-firma-cta { display: flex; flex-wrap: wrap; gap: .9rem; justify-content: center; align-items: center; margin-top: 2rem; }
+
+/* Correos largos en Contacto (2026-12-21) */
+.contact-item a { overflow-wrap: anywhere; }

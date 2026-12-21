@@ -377,7 +377,18 @@ A pedido del usuario, tras ver capturas de General y Módulos:
 - Buzón propio: las solicitudes con plan «Firma electrónica» llegan a `ventas.firmaelectronica@corpsimtelec.com` (variable opcional `CONTACTO_FIRMA`); el acuse responde a ese buzón y «Revisar y enviar respuesta» le envía la copia oculta. Las demás siguen en `CONTACTO_DESTINO` (ventas@).
 
 ### Variables de Railway
-- `SMTP_SOPORTE` solo es el **destino de avisos internos** (registro fallido, pagos de suscripción, errores del servidor, prueba de SMTP); no interviene en el envío de facturas. Valor anterior: corpsimtelec@gmail.com. **Decisión (2026-12-21):** el usuario lo cambia en Railway a `info@corpsimtelec.com` (sin cambios de código; es también el valor por defecto en `utils/email.js`).
+- `SMTP_SOPORTE` solo es el **destino de avisos internos** (error al crear una cuenta, pago de suscripción por transferencia, errores graves del servidor como máximo uno por hora, prueba de SMTP); no interviene en el envío de facturas. Valor anterior: corpsimtelec@gmail.com. **Decisión (2026-12-21):** se creó `soporte@corpsimtelec.com` y el usuario pone ese valor en Railway.
+
+### Buzones de CorpSimtelec (decisión 2026-12-21)
+| Buzón | Para qué | Dónde aparece |
+|---|---|---|
+| `info@corpsimtelec.com` | Información general de los productos de CorpSimtelec | Landing (Contacto «Información», pie), «¿No tiene una cuenta?» del login, pie de correos de comprobantes y proformas |
+| `soporte@corpsimtelec.com` | Avisos internos del sistema y ayuda a clientes | `SMTP_SOPORTE` (y valor por defecto en `utils/email.js`), pie del correo de bienvenida, mensaje de cuenta en configuración (backend y login), registro (cuenta demorada, error al crearla, correo que no llega), Contacto «Soporte 24/7» de la landing, Ayuda del sistema |
+| `ventas@corpsimtelec.com` | Solicitudes de demo del formulario (`CONTACTO_DESTINO`) | Landing (Contacto «Ventas») |
+| `ventas.firmaelectronica@corpsimtelec.com` | Solicitudes de firma electrónica (`CONTACTO_FIRMA`) | Landing (Contacto «Firma electrónica») |
+| corpsimtelec@gmail.com | Remitente actual de correos (`SMTP_USER`); ver pendiente del remitente institucional | — |
+
+- El pie de los correos de comprobantes y proformas (los recibe el cliente final del suscriptor) se dejó en info@: no conviene que esos clientes escriban a soporte de AELA por dudas de una factura ajena. Revisar si debe mostrar el contacto del emisor en su lugar.
 
 ### Pendiente: remitente institucional para facturas (paso 2, para más adelante)
 Hoy las facturas y demás correos a clientes salen desde corpsimtelec@gmail.com (`SMTP_USER` / `SMTP_FROM`). Para pasarlos a `info@corpsimtelec.com` (Zoho):

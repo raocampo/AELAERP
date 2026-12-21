@@ -165,7 +165,7 @@ async function resolverTenant(req, res, next) {
     if (tenant.estado === 'error') {
       return res.status(503).json({
         success: false,
-        mensaje: 'Hubo un problema al configurar su cuenta. Contacte a soporte en info@corpsimtelec.com.',
+        mensaje: 'Hubo un problema al configurar su cuenta. Contacte a soporte en soporte@corpsimtelec.com.',
         codigo: 'TENANT_ERROR',
       });
     }

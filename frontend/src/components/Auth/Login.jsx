@@ -265,8 +265,8 @@ export default function Login() {
             <h2 className="login-titulo">Cuenta en configuración</h2>
             <p className="login-subtitulo">{mensajeTenant}</p>
             <p style={{ marginTop: 16, fontSize: 13, color: '#64748b' }}>
-              Si el problema persiste escríbenos a{' '}
-              <a href="mailto:info@corpsimtelec.com" style={{ color: '#7C3AED' }}>info@corpsimtelec.com</a>
+              Si el problema persiste, escríbanos a{' '}
+              <a href="mailto:soporte@corpsimtelec.com" style={{ color: '#7C3AED' }}>soporte@corpsimtelec.com</a>
             </p>
           </div>
         ) : setupRequired ? (

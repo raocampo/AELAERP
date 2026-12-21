@@ -149,7 +149,7 @@ function templateBienvenida({ nombreEmpresa, nombreContacto, urlAcceso, plan }) 
             <p style="margin:0;font-size:13px">
               <a href="https://wa.me/5930978893520" style="color:#16a34a;font-weight:600;text-decoration:none">WhatsApp</a>
               &nbsp;·&nbsp;
-              <a href="mailto:info@corpsimtelec.com" style="color:#7C3AED;font-weight:600;text-decoration:none">info@corpsimtelec.com</a>
+              <a href="mailto:soporte@corpsimtelec.com" style="color:#7C3AED;font-weight:600;text-decoration:none">soporte@corpsimtelec.com</a>
             </p>
             <p style="color:#cbd5e1;font-size:12px;margin:16px 0 0">
               AELA ERP © ${new Date().getFullYear()} CorpSimtelec · Ecuador
@@ -196,7 +196,7 @@ async function enviarEmailBienvenida(tenant, email) {
 
 // ─── Enviar alerta interna al equipo de soporte ───────────────────────────────
 async function enviarAlertaSoporte({ asunto, mensaje }) {
-  const destino = process.env.SMTP_SOPORTE || 'info@corpsimtelec.com';
+  const destino = process.env.SMTP_SOPORTE || 'soporte@corpsimtelec.com';
   try {
     await enviarConFallback({
       from:    process.env.SMTP_FROM || 'AELA ERP <info@corpsimtelec.com>',
