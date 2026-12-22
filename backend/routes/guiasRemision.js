@@ -74,6 +74,7 @@ async function procesarGuiaEnSRI(guiaId, xmlGenerado, config) {
 }
 
 const { siguienteSecuencial: _nextSec } = require('../utils/secuenciales');
+const { configEmision } = require('../utils/establecimientoEmision');
 
 // ─── Helper: próximo secuencial ──────────────────────────────────────────────
 async function siguienteSecuencial(empresaId, establecimiento, puntoEmision) {
@@ -214,7 +215,7 @@ router.post('/', autorizarPermiso('facturacion.emitir'), async (req, res) => {
         numAutDocSustento: numAutDocSustento || '',
         fechaEmisionDocSustento,
         detalles, observaciones,
-      }, config);
+      }, await configEmision(config, { empresaId: req.empresa.id, establecimiento, puntoEmision }));
       xmlGenerado = result.xml;
     }
 
@@ -377,7 +378,7 @@ router.post('/:id/enviar-sri', autorizarPermiso('facturacion.emitir'), async (re
         fechaEmisionDocSustento: guia.fechaEmisionDocSustento,
         detalles,
         observaciones: guia.observaciones,
-      }, config);
+      }, await configEmision(config, { empresaId: req.empresa.id, establecimiento: guia.establecimiento, puntoEmision: guia.puntoEmision }));
       xmlGenerado = result.xml;
       await prisma.guias_remision.update({ where: { id: guia.id }, data: { xmlGenerado } });
     }

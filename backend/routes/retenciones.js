@@ -9,6 +9,7 @@ const path    = require('path');
 const fs      = require('fs');
 const prisma  = require('../config/prisma');
 const sri     = require('../utils/sri');
+const { configEmision } = require('../utils/establecimientoEmision');
 const { requiereModulo } = require('../middleware/modulos');
 const { soloFull } = require('../middleware/edition');
 const {
@@ -498,7 +499,7 @@ router.put('/:id', async (req, res) => {
       fechaEmisionDocSustento: ret.fechaEmisionDocSustento,
       impuestos,
       observaciones: observaciones !== undefined ? observaciones : ret.observaciones,
-    }, config);
+    }, await configEmision(config, { empresaId: req.empresa.id, establecimiento: ret.establecimiento, puntoEmision: ret.puntoEmision }));
 
     const actualizada = await prisma.retenciones.update({
       where: { id: ret.id },
@@ -618,7 +619,7 @@ router.post('/', async (req, res) => {
       fechaEmisionDocSustento: fechaEmisionDocSustentoFinal,
       impuestos,
       observaciones,
-    }, config);
+    }, await configEmision(config, { empresaId: req.empresa.id, establecimiento, puntoEmision }));
 
     // Guardar en BD
     const retencion = await prisma.$transaction(async (tx) => {

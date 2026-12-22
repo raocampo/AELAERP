@@ -1316,6 +1316,13 @@ function construirEnlacePublicoFactura({ tenantSlug, numeroFactura }) {
  *   - Footer: información adicional + forma de pago (izq) | caja totales SRI completa (der)
  */
 async function generarRIDEFactura(factura, configSri, outputPath, opciones = {}) {
+  // Sucursales (2026-12-22): «Dir. Sucursal» del establecimiento que emitió
+  // el documento, no la única de configuracion_sri.
+  if (configSri && factura?.establecimiento) {
+    configSri = await require('./establecimientoEmision').configEmision(configSri, {
+      empresaId: factura.empresaId, establecimiento: factura.establecimiento, puntoEmision: factura.puntoEmision,
+    });
+  }
   // Generar código de barras Code128 con la clave de acceso (estándar SRI Ecuador)
   const claveAcceso = factura.claveAcceso || '0'.repeat(49);
   let barcodeBuffer = null;
@@ -2789,6 +2796,13 @@ function generarXMLLiquidacionCompra(data, config) {
  * Genera el RIDE A4 de una Liquidación de Compra.
  */
 async function generarRIDELiquidacionCompra(liq, configSri, outputPath) {
+  // Sucursales (2026-12-22): «Dir. Sucursal» del establecimiento que emitió
+  // el documento, no la única de configuracion_sri.
+  if (configSri && liq?.establecimiento) {
+    configSri = await require('./establecimientoEmision').configEmision(configSri, {
+      empresaId: liq.empresaId, establecimiento: liq.establecimiento, puntoEmision: liq.puntoEmision,
+    });
+  }
   const claveAcceso = liq.claveAcceso || '0'.repeat(49);
   let barcodeBuffer = null;
   try {

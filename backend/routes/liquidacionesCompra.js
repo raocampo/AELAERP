@@ -9,6 +9,7 @@ const path    = require('path');
 const fs      = require('fs');
 const prisma  = require('../config/prisma');
 const sri     = require('../utils/sri');
+const { configEmision } = require('../utils/establecimientoEmision');
 const { requiereModulo } = require('../middleware/modulos');
 const { soloFull } = require('../middleware/edition');
 const {
@@ -252,7 +253,7 @@ async function emitirLiquidacionCompra({ empresaId, usuarioId, datos = {}, trade
         pagos,
         observaciones,
       },
-      config
+      await configEmision(config, { empresaId, establecimiento, puntoEmision })
     );
 
     const liq = await prisma.liquidaciones_compra.create({

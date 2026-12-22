@@ -4,6 +4,8 @@ Este directorio concentra la documentacion funcional y tecnica principal del pro
 
 ## Indice
 
+- `pendientes-2026-12-22-sucursales-establecimiento-ats.md`
+  - facturar desde sucursales: el XML lleva estab/ptoEmi y dirección del establecimiento que emite (antes salían los de la configuración); RIDE con la dirección de la sucursal; ATS numEstabRuc como número de establecimientos; pendientes (selector en ND, retenciones y liquidaciones)
 - `pendientes-2026-12-21-cierre-sesion.md`
   - cierre del 21-dic: tabla de lo realizado (26 commits), decisiones del usuario (buzones, pie de comprobantes, firma sin precios) y por dónde empezar mañana
 - `pendientes-2026-12-21-sucursales-sin-conexion-agente-terminales.md`

@@ -15,6 +15,7 @@ const { soloFull } = require('../middleware/edition');
 const { requiereModulo } = require('../middleware/modulos');
 const { CODIGOS_RETENCION_RENTA, parsearNotaCreditoRecibidaXml, resolverFormaPago } = require('../utils/sri');
 const { condicionComprasDeducibles } = require('../utils/comprasFiscal');
+const { numeroEstablecimientos } = require('../utils/establecimientoEmision');
 
 // El ATS es un reporte TRANSACCIONAL (informa al SRI qué compras existieron,
 // para que cruce contra lo que cada proveedor declaró que vendió) — a
@@ -685,6 +686,10 @@ router.get('/exportar', async (req, res) => {
       ventasEstabMap.set(String(config.establecimiento || '001').padStart(3, '0'), { total: 0, iva: 0 });
     }
 
+    // numEstabRuc = NÚMERO de establecimientos inscritos en el RUC (ficha del
+    // ATS), no el código del principal: con 001 y 002 debe ir "002".
+    const numEstabRuc = await numeroEstablecimientos(prisma, empresaId, [...ventasEstabMap.keys()]);
+
     const ventasEstablecimientoXML = construirVentasEstablecimientoXML(
       [...ventasEstabMap.entries()].map(([codEstab, v]) => ({ codEstab, total: v.total, iva: v.iva }))
     );
@@ -896,7 +901,7 @@ router.get('/exportar', async (req, res) => {
   <razonSocial>${limpiarDenominacionAts(config.razonSocial)}</razonSocial>
   <Anio>${anio}</Anio>
   <Mes>${mesPad}</Mes>
-  <numEstabRuc>${String(config.establecimiento || '001').padStart(3,'0')}</numEstabRuc>
+  <numEstabRuc>${numEstabRuc}</numEstabRuc>
   <totalVentas>${totalVentas.toFixed(2)}</totalVentas>
   <codigoOperativo>IVA</codigoOperativo>
   <compras>${comprasXML}

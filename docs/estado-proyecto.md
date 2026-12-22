@@ -81,7 +81,8 @@ automáticas (backend 469, frontend 81) y CI en cada push.
 - **Sucursales:**
   - puntos de emisión y varias cajas por punto;
   - stock por sucursal;
-  - reportes de ventas e inventario por sucursal.
+  - reportes de ventas e inventario por sucursal;
+  - cada comprobante lleva en el XML y el RIDE el establecimiento, el punto y la dirección de la sucursal que lo emite, y el ATS informa el número de establecimientos (22-dic).
 
 ### Productos, inventario y compras
 - **Productos e inventario:**
@@ -187,6 +188,7 @@ automáticas (backend 469, frontend 81) y CI en cada push.
 - **Pago a cuenta de utilidades:** confirmar con el contador los tramos del art. 39.2.1 antes de la primera declaración.
 
 ### Pruebas en producción (a cargo del usuario)
+- Emitir en pruebas desde una caja del establecimiento 002 y revisar el XML y el RIDE: ver [pendientes-2026-12-22-sucursales-establecimiento-ats.md](pendientes-2026-12-22-sucursales-establecimiento-ats.md).
 - Pruebas del 19 al 21-dic:
   - Equipos y Servicio Técnico;
   - importar ventas del SRI;

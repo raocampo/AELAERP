@@ -26,6 +26,7 @@ const { aplicarCambioRegimen, sincronizarRegimenConfig } = require('../utils/reg
 const { resumenVentas } = require('../utils/resumenVentas');
 const { completarCodigoAuxiliarSri } = require('../utils/catalogosSri');
 const { siguienteSecuencial, siguienteSecuencialFacturaAtomico } = require('../utils/secuenciales');
+const { configEmision } = require('../utils/establecimientoEmision');
 const { registrarMovimientoCaja } = require('../utils/caja');
 const { esEfectivo } = require('../utils/formasPago');
 const { validarPagosConBanco, registrarMovimientosBancariosDeVenta } = require('../utils/pagosVenta');
@@ -1307,6 +1308,8 @@ async function emitirFacturaVentaInterno({ empresaId, usuario, tenantSlug, req, 
     // establecimiento/puntoEmision configurado en configuracion_sri.
     const establecimiento = String(establecimientoBody || config.establecimiento || '001').padStart(3, '0');
     const puntoEmision = String(puntoEmisionBody || config.puntoEmision || '001').padStart(3, '0');
+    // estab/ptoEmi y dirección de ESTE punto en el XML (no los de configuracion_sri).
+    const configDoc = await configEmision(config, { empresaId, establecimiento, puntoEmision });
 
     // Número, XML, factura, inventario, caja y bancos en UNA sola transacción.
     // El secuencial se reserva DENTRO de ella (2026-12-17): si algo falla
@@ -1348,7 +1351,7 @@ async function emitirFacturaVentaInterno({ empresaId, usuario, tenantSlug, req, 
         vendedor: usuario.nombre || null,
         placaVehiculo: placaVehiculoNormalizada,
         camposAdicionales: seriesVenta.camposAdicionales,
-      }, config));
+      }, configDoc));
 
       pagosFinales = pagosDocumento || [{ formaPago: 'Efectivo', total: totales.importeTotal }];
 
@@ -1617,7 +1620,7 @@ async function crearNCAnulacion({ factura, motivo, config, empresaId, usuarioId,
     fechaEmisionDocSustento:     factura.fechaEmision,
     motivoModificacion:          motivo,
     detalles:                    detallesNC,
-  }, config);
+  }, await configEmision(config, { empresaId: config.empresaId, establecimiento, puntoEmision }));
 
   const nc = await prisma.notas_credito.create({
     data: {
@@ -2219,7 +2222,7 @@ router.post('/notas-credito', permitirEmitirFacturacion, async (req, res) => {
       fechaEmisionDocSustento:     factura.fechaEmision,
       motivoModificacion,
       detalles,
-    }, config);
+    }, await configEmision(config, { empresaId: config.empresaId, establecimiento, puntoEmision }));
 
     const nc = await prisma.$transaction(async (tx) => {
       const creada = await tx.notas_credito.create({

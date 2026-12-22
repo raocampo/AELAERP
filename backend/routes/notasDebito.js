@@ -9,6 +9,7 @@ const path    = require('path');
 const fs      = require('fs');
 const prisma  = require('../config/prisma');
 const sri     = require('../utils/sri');
+const { configEmision } = require('../utils/establecimientoEmision');
 const { proteger, autorizarPermiso } = require('../middleware/auth');
 const { requiereModulo } = require('../middleware/modulos');
 const { esErrorConectividad } = require('../utils/colaSRI');
@@ -241,7 +242,7 @@ router.post('/', async (req, res) => {
       fechaEmisionDocSustento: new Date(fechaEmisionDocSustento),
       motivos,
       ivaPorcentaje: ivaRate,
-    }, config);
+    }, await configEmision(config, { empresaId: req.empresa.id, establecimiento, puntoEmision }));
 
     const nd = await prisma.notas_debito.create({
       data: {
