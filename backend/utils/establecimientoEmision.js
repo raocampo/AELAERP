@@ -74,4 +74,72 @@ async function numeroEstablecimientos(db, empresaId, codigosConVentas = []) {
   return String(Math.max(activas, distintos, 1)).padStart(3, '0');
 }
 
-module.exports = { configEmision, direccionDeEstablecimiento, numeroEstablecimientos, pad3 };
+// ── Punto de emisión de cada documento (2026-12-22) ──────────────────────
+// Prioridad:
+//   1. el que viene en el pedido (selector «Caja:» del POS y los formularios);
+//   2. con el módulo de sucursales activo, el de la caja física del navegador
+//      (cabecera X-Caja-Id, ver utils/contextoCaja.js): así trade-in, cobros
+//      del taller o del restaurante y cualquier formulario sin selector emiten
+//      desde la sucursal donde se trabaja;
+//   3. el de configuracion_sri (empresas sin sucursales, app móvil, API).
+
+class ErrorPuntoEmision extends Error {
+  constructor(mensaje) { super(mensaje); this.status = 400; }
+}
+
+async function sucursalesActivas(db, empresaId) {
+  if (!db?.configuracion_sistema || !empresaId) return false;
+  const sis = await db.configuracion_sistema.findUnique({ where: { empresaId }, select: { sucursalesHabilitado: true } });
+  return Boolean(sis?.sucursalesHabilitado);
+}
+
+/**
+ * { establecimiento, puntoEmision, origen: 'pedido'|'caja'|'configuracion' }.
+ * validar: con sucursales activas, rechaza (ErrorPuntoEmision, 400) un punto
+ * pedido que no esté registrado o esté inactivo — no se puede emitir desde un
+ * establecimiento que la empresa no abrió. Los cobros del POS (que pueden
+ * llegar de la cola sin conexión) no validan.
+ */
+async function resolverPuntoEmision({ db, empresaId, config, establecimiento, puntoEmision, validar = false } = {}) {
+  const cliente = db || require('../config/prisma');
+  const estabConfig = pad3(config?.establecimiento);
+  const ptoConfig = pad3(config?.puntoEmision);
+
+  if (establecimiento || puntoEmision) {
+    const estab = pad3(establecimiento || estabConfig);
+    const pto = pad3(puntoEmision || ptoConfig);
+    const esElDeConfig = estab === estabConfig && pto === ptoConfig;
+    if (validar && !esElDeConfig && cliente?.puntos_emision && await sucursalesActivas(cliente, empresaId)) {
+      const punto = await cliente.puntos_emision.findFirst({
+        where: { empresaId, establecimiento: estab, puntoEmision: pto },
+        select: { activo: true },
+      });
+      if (!punto) throw new ErrorPuntoEmision(`El punto de emisión ${estab}-${pto} no está registrado en Sucursales.`);
+      if (punto.activo === false) throw new ErrorPuntoEmision(`El punto de emisión ${estab}-${pto} está inactivo.`);
+    }
+    return { establecimiento: estab, puntoEmision: pto, origen: 'pedido' };
+  }
+
+  try {
+    const { cajaFisicaDelRequest } = require('./contextoCaja');
+    const cajaId = cajaFisicaDelRequest();
+    if (cajaId && cliente?.cajas && await sucursalesActivas(cliente, empresaId)) {
+      const caja = await cliente.cajas.findFirst({
+        where: { id: cajaId, empresaId, activo: true },
+        select: { puntoEmision: { select: { establecimiento: true, puntoEmision: true, activo: true } } },
+      });
+      const p = caja?.puntoEmision;
+      if (p && p.activo !== false) {
+        return { establecimiento: pad3(p.establecimiento), puntoEmision: pad3(p.puntoEmision), origen: 'caja' };
+      }
+    }
+  } catch (err) {
+    console.warn('[establecimientoEmision] No se pudo leer la caja del navegador:', err.message);
+  }
+  return { establecimiento: estabConfig, puntoEmision: ptoConfig, origen: 'configuracion' };
+}
+
+module.exports = {
+  configEmision, direccionDeEstablecimiento, numeroEstablecimientos, pad3,
+  resolverPuntoEmision, ErrorPuntoEmision,
+};

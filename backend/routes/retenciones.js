@@ -9,7 +9,7 @@ const path    = require('path');
 const fs      = require('fs');
 const prisma  = require('../config/prisma');
 const sri     = require('../utils/sri');
-const { configEmision } = require('../utils/establecimientoEmision');
+const { configEmision, resolverPuntoEmision } = require('../utils/establecimientoEmision');
 const { requiereModulo } = require('../middleware/modulos');
 const { soloFull } = require('../middleware/edition');
 const {
@@ -571,8 +571,10 @@ router.post('/', async (req, res) => {
     if (!fechaEmisionDocSustentoFinal) return res.status(400).json({ ok: false, error: 'fechaEmisionDocSustento requerida' });
     if (!impuestos || impuestos.length === 0) return res.status(400).json({ ok: false, error: 'Debe ingresar al menos un impuesto retenido' });
 
-    const establecimiento = String(establecimientoBody || config.establecimiento || '001').padStart(3, '0');
-    const puntoEmision = String(puntoEmisionBody || config.puntoEmision || '001').padStart(3, '0');
+    // Punto que emite: el del pedido, el de la caja del navegador o el de la config.
+    const { establecimiento, puntoEmision } = await resolverPuntoEmision({
+      empresaId: req.empresa.id, config, establecimiento: establecimientoBody, puntoEmision: puntoEmisionBody, validar: true,
+    });
 
     // Calcular secuencial (respeta secuencial inicial configurado), filtrado
     // por establecimiento+puntoEmision para no pisar la numeración entre
@@ -676,6 +678,7 @@ router.post('/', async (req, res) => {
     const retencionActual = await prisma.retenciones.findUnique({ where: { id: retencion.id } });
     res.status(201).json({ ok: true, data: retencionActual });
   } catch (err) {
+    if (err.status && err.status < 500) return res.status(err.status).json({ ok: false, error: err.message });
     console.error(err);
     res.status(500).json({ ok: false, error: err.message });
   }

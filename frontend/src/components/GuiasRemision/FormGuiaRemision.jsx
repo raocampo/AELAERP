@@ -26,8 +26,9 @@ export default function FormGuiaRemision() {
   const esEdicion = Boolean(id);
 
   const [form, setForm] = useState({
-    establecimiento:    '001',
-    puntoEmision:       '001',
+    // Vacíos: el servidor usa la caja elegida o el establecimiento de la configuración SRI.
+    establecimiento:    '',
+    puntoEmision:       '',
     fechaIniTransporte: hoy(),
     fechaFinTransporte: manana(),
     dirPartida:         '',

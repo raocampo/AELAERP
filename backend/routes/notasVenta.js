@@ -26,6 +26,7 @@ const { Prisma } = require('@prisma/client');
 const { ErrorEquipos } = require('../utils/equipos');
 const { prepararSeriesVenta, aplicarVentaSeries, revertirVentaSeries } = require('../utils/equiposVenta');
 const { enviarDocumentoFiscal } = require('../utils/email');
+const { resolverPuntoEmision } = require('../utils/establecimientoEmision');
 const {
   crearAsientoVentaNotaVenta,
   crearAsientoCostoVentaNotaVenta,
@@ -951,13 +952,12 @@ router.post('/', checkLimiteNotasVenta, async (req, res) => {
       }
     }
 
-    // Nota: el secuencial de notas_venta sigue siendo único GLOBAL por
-    // empresa (no es comprobante electrónico SRI, @@unique([empresaId,
-    // secuencial]) — deuda técnica documentada), así que establecimiento/
-    // puntoEmision aquí son solo para reporting/trazabilidad del punto de
-    // venta que la emitió, no afectan el cálculo del secuencial.
-    const establecimiento = String(establecimientoBody || config.establecimiento || '001').padStart(3, '0');
-    const puntoEmision = String(puntoEmisionBody || config.puntoEmision || '001').padStart(3, '0');
+    // Punto que emite (pedido, caja del navegador o config). El secuencial es
+    // por punto de emisión desde 2026-12-22. Sin validar: el POS puede
+    // reenviar ventas de la cola sin conexión.
+    const { establecimiento, puntoEmision } = await resolverPuntoEmision({
+      empresaId: req.empresa.id, config, establecimiento: establecimientoBody, puntoEmision: puntoEmisionBody,
+    });
 
     const errorValidacion = validarDatosNota({ tipoIdentificacion, identificacion, razonSocial, detalles });
     if (errorValidacion) {
@@ -985,15 +985,15 @@ router.post('/', checkLimiteNotasVenta, async (req, res) => {
     const seriesVenta = await prepararSeriesVenta(prisma, req.empresa.id, detalles, { config, fecha: fechaVentaEquipos });
     const detallesNota = seriesVenta.detalles;
 
-    // Siguiente secuencial para esta empresa (respeta secuencial inicial configurado)
+    // Siguiente secuencial de ESTE punto (respeta el secuencial inicial configurado)
     const ultimo = await prisma.notas_venta.findFirst({
-      where: { empresaId: req.empresa.id },
+      where: { empresaId: req.empresa.id, establecimiento, puntoEmision },
       orderBy: { secuencial: 'desc' },
     });
     const maxEnBD_nv = ultimo?.secuencial || 0;
     const { siguienteSecuencial: nextSec_nv } = require('../utils/secuenciales');
     const secuencial = await nextSec_nv(
-      prisma, req.empresa.id, config.establecimiento, config.puntoEmision,
+      prisma, req.empresa.id, establecimiento, puntoEmision,
       maxEnBD_nv, 'secInicialNotaVenta'
     );
     const numeroNota = `${establecimiento}-${puntoEmision}-${String(secuencial).padStart(9, '0')}`;

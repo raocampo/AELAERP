@@ -70,3 +70,53 @@ test('numEstabRuc: número de establecimientos activos, de los que venden o 1 (3
   assert.equal(await numeroEstablecimientos({}, 9, []), '001'); // sin sucursales
   assert.equal(await numeroEstablecimientos({ sucursales: { count: async () => { throw new Error('x'); } } }, 1, ['001']), '001');
 });
+
+// ── Punto de emisión de cada documento ─────────────────────────────────────
+const { resolverPuntoEmision } = require('../utils/establecimientoEmision');
+const { conCajaFisica } = require('../utils/contextoCaja');
+
+const dbPuntos = (sucursalesHabilitado) => ({
+  configuracion_sistema: { findUnique: async () => ({ sucursalesHabilitado }) },
+  puntos_emision: {
+    findFirst: async ({ where }) => ({
+      '002-001': { activo: true },
+      '003-001': { activo: false },
+    })[`${where.establecimiento}-${where.puntoEmision}`] || null,
+  },
+  cajas: {
+    findFirst: async ({ where }) => ({
+      7: { puntoEmision: { establecimiento: '002', puntoEmision: '001', activo: true } },
+      8: { puntoEmision: { establecimiento: '003', puntoEmision: '001', activo: false } },
+    })[where.id] || null,
+  },
+});
+
+test('resolverPuntoEmision: el del pedido tiene prioridad sobre la caja del navegador', async () => {
+  const r = await conCajaFisica(7, () => resolverPuntoEmision({ db: dbPuntos(true), empresaId: 1, config: CONFIG, establecimiento: '1', puntoEmision: '2' }));
+  assert.deepEqual(r, { establecimiento: '001', puntoEmision: '002', origen: 'pedido' });
+});
+
+test('resolverPuntoEmision: sin datos en el pedido usa la caja del navegador (módulo activo)', async () => {
+  const r = await conCajaFisica(7, () => resolverPuntoEmision({ db: dbPuntos(true), empresaId: 1, config: CONFIG }));
+  assert.deepEqual(r, { establecimiento: '002', puntoEmision: '001', origen: 'caja' });
+});
+
+test('resolverPuntoEmision: módulo apagado, caja inactiva o sin caja → el de la configuración', async () => {
+  const esperado = { establecimiento: '001', puntoEmision: '001', origen: 'configuracion' };
+  assert.deepEqual(await conCajaFisica(7, () => resolverPuntoEmision({ db: dbPuntos(false), empresaId: 1, config: CONFIG })), esperado);
+  assert.deepEqual(await conCajaFisica(8, () => resolverPuntoEmision({ db: dbPuntos(true), empresaId: 1, config: CONFIG })), esperado);
+  assert.deepEqual(await resolverPuntoEmision({ db: dbPuntos(true), empresaId: 1, config: CONFIG }), esperado);
+});
+
+test('resolverPuntoEmision con validar: rechaza puntos no registrados o inactivos (solo con sucursales)', async () => {
+  const db = dbPuntos(true);
+  await assert.rejects(resolverPuntoEmision({ db, empresaId: 1, config: CONFIG, establecimiento: '005', puntoEmision: '001', validar: true }),
+    (e) => e.status === 400 && /005-001 no está registrado/.test(e.message));
+  await assert.rejects(resolverPuntoEmision({ db, empresaId: 1, config: CONFIG, establecimiento: '003', puntoEmision: '001', validar: true }),
+    (e) => e.status === 400 && /inactivo/.test(e.message));
+  const ok = await resolverPuntoEmision({ db, empresaId: 1, config: CONFIG, establecimiento: '002', puntoEmision: '001', validar: true });
+  assert.equal(ok.establecimiento, '002');
+  // El de la configuración nunca se rechaza; con el módulo apagado no se valida.
+  await resolverPuntoEmision({ db: { ...db, puntos_emision: { findFirst: async () => null } }, empresaId: 1, config: CONFIG, establecimiento: '001', puntoEmision: '001', validar: true });
+  await resolverPuntoEmision({ db: dbPuntos(false), empresaId: 1, config: CONFIG, establecimiento: '009', puntoEmision: '001', validar: true });
+});

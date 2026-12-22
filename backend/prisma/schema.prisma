@@ -1636,10 +1636,8 @@ model notas_venta {
   numeroNota          String   @db.VarChar(17)
   // formato: 001-001-000000001
   secuencial          Int
-  // Nota: el secuencial sigue siendo único GLOBAL por empresa (no por punto
-  // de venta) — no es comprobante electrónico SRI, menor riesgo de
-  // incumplimiento. establecimiento/puntoEmision se guardan igual para
-  // reporting y para que el punto de venta activo se refleje en el documento.
+  // Secuencial por punto de emisión (2026-12-22, migración
+  // 20261230000000): único por empresa + establecimiento + punto.
   establecimiento     String   @default("001") @db.VarChar(3)
   puntoEmision        String   @default("001") @db.VarChar(3)
   rucEmisor           String   @db.VarChar(13)
@@ -1681,7 +1679,7 @@ model notas_venta {
   emisor   usuarios?              @relation(fields: [emisorId], references: [id])
   comandas restaurante_comandas[]
 
-  @@unique([empresaId, secuencial])
+  @@unique([empresaId, establecimiento, puntoEmision, secuencial])
   @@index([empresaId])
   @@index([fechaEmision])
   @@map("notas_venta")

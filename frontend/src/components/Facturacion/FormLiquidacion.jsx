@@ -6,6 +6,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../services/api';
+import SelectorPuntoVenta from '../shared/SelectorPuntoVenta';
 import './FormLiquidacion.css';
 
 const hoy = () => {
@@ -46,6 +47,8 @@ export default function FormLiquidacion() {
   const navigate = useNavigate();
 
   const [loading, setLoading] = useState(false);
+  // Sucursales: caja (establecimiento-punto) desde la que se emite.
+  const [puntoVenta, setPuntoVenta] = useState(null);
   const [error, setError]     = useState('');
   const [guardado, setGuardado] = useState(null);
 
@@ -110,6 +113,7 @@ export default function FormLiquidacion() {
     setLoading(true);
     try {
       const payload = {
+        ...(puntoVenta && { establecimiento: puntoVenta.establecimiento, puntoEmision: puntoVenta.puntoEmision }),
         tipoIdentificacionProveedor: form.tipoIdentificacionProveedor,
         identificacionProveedor: form.identificacionProveedor.trim(),
         razonSocialProveedor: form.razonSocialProveedor.trim(),
@@ -185,6 +189,7 @@ export default function FormLiquidacion() {
       {error && <div className="lf-error">{error}</div>}
 
       <form onSubmit={guardar} className="lf-form">
+        <SelectorPuntoVenta onChange={setPuntoVenta} label="Emitir desde:" />
 
         {/* DATOS DEL PROVEEDOR */}
         <div className="lf-seccion">

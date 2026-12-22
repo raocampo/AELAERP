@@ -9,7 +9,7 @@ const path    = require('path');
 const fs      = require('fs');
 const prisma  = require('../config/prisma');
 const sri     = require('../utils/sri');
-const { configEmision } = require('../utils/establecimientoEmision');
+const { configEmision, resolverPuntoEmision } = require('../utils/establecimientoEmision');
 const { proteger, autorizarPermiso } = require('../middleware/auth');
 const { requiereModulo } = require('../middleware/modulos');
 const { esErrorConectividad } = require('../utils/colaSRI');
@@ -189,8 +189,10 @@ router.post('/', async (req, res) => {
 
     const config = await getConfigSRI(req.empresa.id);
 
-    const establecimiento = String(establecimientoBody || config.establecimiento || '001').padStart(3, '0');
-    const puntoEmision = String(puntoEmisionBody || config.puntoEmision || '001').padStart(3, '0');
+    // Punto que emite: el del pedido, el de la caja del navegador o el de la config.
+    const { establecimiento, puntoEmision } = await resolverPuntoEmision({
+      empresaId: req.empresa.id, config, establecimiento: establecimientoBody, puntoEmision: puntoEmisionBody, validar: true,
+    });
 
     // Calcular secuencial (respeta secuencial inicial configurado), filtrado
     // por establecimiento+puntoEmision para no pisar la numeración entre
@@ -279,6 +281,7 @@ router.post('/', async (req, res) => {
 
     res.status(201).json({ ok: true, data: nd });
   } catch (err) {
+    if (err.status && err.status < 500) return res.status(err.status).json({ ok: false, mensaje: err.message });
     console.error('Error crear ND:', err);
     res.status(500).json({ ok: false, mensaje: err.message });
   }

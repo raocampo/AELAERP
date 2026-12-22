@@ -11,6 +11,7 @@ import { format } from 'date-fns';
 import api from '../../services/api';
 import toast from 'react-hot-toast';
 import CrearProductoRapido from '../shared/CrearProductoRapido';
+import SelectorPuntoVenta from '../shared/SelectorPuntoVenta';
 import { parseFechaLocal } from '../../utils/fecha';
 import { requiereBanco } from '../../utils/formasPago';
 import { useBancos } from '../../hooks/useBancos';
@@ -66,6 +67,8 @@ export default function FormNotaVenta() {
   const [codigoNuevo, setCodigoNuevo] = useState(null);
   const [cargandoNota, setCargandoNota] = useState(editando);
   const [numeroNota, setNumeroNota] = useState('');
+  // Sucursales: caja (establecimiento-punto) desde la que se emite.
+  const [puntoVenta, setPuntoVenta] = useState(null);
 
   // ── Cliente ──────────────────────────────────────────────────────────────
   const [tipoId,       setTipoId]       = useState('07');
@@ -408,7 +411,10 @@ export default function FormNotaVenta() {
         toast.success('Nota de venta actualizada — ya puede reimprimirla');
         navigate(`/notas-venta/${id}`);
       } else {
-        await api.post('/notas-venta', payload);
+        await api.post('/notas-venta', {
+          ...payload,
+          ...(puntoVenta && { establecimiento: puntoVenta.establecimiento, puntoEmision: puntoVenta.puntoEmision }),
+        });
         toast.success('Nota de venta emitida');
         navigate('/notas-venta');
       }
@@ -443,6 +449,7 @@ export default function FormNotaVenta() {
       </div>
 
       <form onSubmit={handleSubmit}>
+        {!editando && <SelectorPuntoVenta onChange={setPuntoVenta} label="Emitir desde:" />}
 
         {/* ── Datos cliente ── */}
         <div className="fnv-section">

@@ -6,6 +6,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../services/api';
+import SelectorPuntoVenta from '../shared/SelectorPuntoVenta';
 import './FormNotaDebito.css';
 
 const TIPOS_ID = [
@@ -24,6 +25,8 @@ const IVA_OPCIONES = [
 export default function FormNotaDebito() {
   const navigate = useNavigate();
   const [saving, setSaving] = useState(false);
+  // Sucursales: caja (establecimiento-punto) desde la que se emite.
+  const [puntoVenta, setPuntoVenta] = useState(null);
   const [error, setError]   = useState('');
 
   const [form, setForm] = useState({
@@ -70,6 +73,7 @@ export default function FormNotaDebito() {
     try {
       await api.post('/notas-debito', {
         ...form,
+        ...(puntoVenta && { establecimiento: puntoVenta.establecimiento, puntoEmision: puntoVenta.puntoEmision }),
         motivos: motivos.map((m) => ({ razon: m.razon, valor: parseFloat(m.valor) })),
       });
       navigate('/notas-debito');
@@ -90,6 +94,7 @@ export default function FormNotaDebito() {
       {error && <div className="alert-danger">{error}</div>}
 
       <form onSubmit={handleSubmit} className="form-card">
+        <SelectorPuntoVenta onChange={setPuntoVenta} label="Emitir desde:" />
 
         {/* Comprador */}
         <section className="form-section">

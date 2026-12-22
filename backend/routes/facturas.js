@@ -26,7 +26,7 @@ const { aplicarCambioRegimen, sincronizarRegimenConfig } = require('../utils/reg
 const { resumenVentas } = require('../utils/resumenVentas');
 const { completarCodigoAuxiliarSri } = require('../utils/catalogosSri');
 const { siguienteSecuencial, siguienteSecuencialFacturaAtomico } = require('../utils/secuenciales');
-const { configEmision } = require('../utils/establecimientoEmision');
+const { configEmision, resolverPuntoEmision } = require('../utils/establecimientoEmision');
 const { registrarMovimientoCaja } = require('../utils/caja');
 const { esEfectivo } = require('../utils/formasPago');
 const { validarPagosConBanco, registrarMovimientosBancariosDeVenta } = require('../utils/pagosVenta');
@@ -1306,8 +1306,10 @@ async function emitirFacturaVentaInterno({ empresaId, usuario, tenantSlug, req, 
     // Punto de venta que emite el documento — si no viene en el body (ej.
     // integraciones que no seleccionan punto de venta), cae al único
     // establecimiento/puntoEmision configurado en configuracion_sri.
-    const establecimiento = String(establecimientoBody || config.establecimiento || '001').padStart(3, '0');
-    const puntoEmision = String(puntoEmisionBody || config.puntoEmision || '001').padStart(3, '0');
+    // Sin validar: el POS puede reenviar ventas de la cola sin conexión.
+    const { establecimiento, puntoEmision } = await resolverPuntoEmision({
+      empresaId, config, establecimiento: establecimientoBody, puntoEmision: puntoEmisionBody,
+    });
     // estab/ptoEmi y dirección de ESTE punto en el XML (no los de configuracion_sri).
     const configDoc = await configEmision(config, { empresaId, establecimiento, puntoEmision });
 

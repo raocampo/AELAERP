@@ -74,7 +74,7 @@ async function procesarGuiaEnSRI(guiaId, xmlGenerado, config) {
 }
 
 const { siguienteSecuencial: _nextSec } = require('../utils/secuenciales');
-const { configEmision } = require('../utils/establecimientoEmision');
+const { configEmision, resolverPuntoEmision } = require('../utils/establecimientoEmision');
 
 // ─── Helper: próximo secuencial ──────────────────────────────────────────────
 async function siguienteSecuencial(empresaId, establecimiento, puntoEmision) {
@@ -163,7 +163,7 @@ router.get('/:id', async (req, res) => {
 router.post('/', autorizarPermiso('facturacion.emitir'), async (req, res) => {
   try {
     const {
-      establecimiento = '001', puntoEmision = '001',
+      establecimiento: establecimientoBody, puntoEmision: puntoEmisionBody,
       fechaIniTransporte, fechaFinTransporte,
       dirPartida,
       rucTransportista, nombreTransportista, placaVehiculo,
@@ -187,8 +187,12 @@ router.post('/', autorizarPermiso('facturacion.emitir'), async (req, res) => {
     if (!Array.isArray(detalles) || detalles.length === 0)
       return res.status(400).json({ ok: false, mensaje: 'Debe incluir al menos un detalle' });
 
-    const secuencial = await siguienteSecuencial(req.empresa.id, establecimiento, puntoEmision);
     const config     = await getConfigSRI(req.empresa.id);
+    // Punto que emite: el del pedido, el de la caja del navegador o el de la config.
+    const { establecimiento, puntoEmision } = await resolverPuntoEmision({
+      empresaId: req.empresa.id, config, establecimiento: establecimientoBody, puntoEmision: puntoEmisionBody, validar: true,
+    });
+    const secuencial = await siguienteSecuencial(req.empresa.id, establecimiento, puntoEmision);
 
     // Generar clave de acceso si hay config SRI
     let claveAcceso = null;
@@ -261,6 +265,7 @@ router.post('/', autorizarPermiso('facturacion.emitir'), async (req, res) => {
       mensaje: config ? 'Guía creada. Procesando en SRI...' : 'Guía creada (sin config SRI)',
     });
   } catch (err) {
+    if (err.status && err.status < 500) return res.status(err.status).json({ ok: false, mensaje: err.message });
     console.error('POST /guias-remision:', err);
     res.status(500).json({ ok: false, mensaje: err.message });
   }

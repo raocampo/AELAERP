@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import api from '../../services/api';
+import SelectorPuntoVenta from '../shared/SelectorPuntoVenta';
 import { normalizarPeriodoMMYYYY, periodoActualMMYYYY } from '../../utils/periodo';
 import './FormRetencion.css';
 
@@ -61,6 +62,8 @@ export default function FormRetencion() {
 
   const [catalogos, setCatalogos] = useState({ renta: [], iva: [], tiposDocSustento: [], tiposIdentificacion: [] });
   const [loading, setLoading] = useState(false);
+  // Sucursales: caja (establecimiento-punto) desde la que se emite.
+  const [puntoVenta, setPuntoVenta] = useState(null);
   const [error, setError] = useState('');
   const [guardado, setGuardado] = useState(null);
   const [compraBusqueda, setCompraBusqueda] = useState('');
@@ -305,6 +308,7 @@ export default function FormRetencion() {
     try {
       const payload = {
         ...form,
+        ...(puntoVenta && { establecimiento: puntoVenta.establecimiento, puntoEmision: puntoVenta.puntoEmision }),
         compraId: compraSeleccionada?.id || null,
         periodoFiscal,
         impuestos: impuestos.map((i) => ({
@@ -379,6 +383,7 @@ export default function FormRetencion() {
       {error && <div className="ret-form-error">{error}</div>}
 
       <form onSubmit={guardar} className="ret-form">
+        <SelectorPuntoVenta onChange={setPuntoVenta} label="Emitir desde:" />
         <div className="ret-seccion">
           <div className="ret-seccion-header">
             <div>
