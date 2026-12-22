@@ -18,6 +18,13 @@ const express = require('express');
 const router  = express.Router();
 const prisma  = require('../config/prisma');
 
+/** Precio final al consumidor: precio sin IVA + IVA del producto, 2 decimales. */
+function precioConIva(precio, tarifaIva) {
+  const base = Number(precio || 0);
+  const pct = Number(tarifaIva || 0);
+  return Math.round(base * (1 + pct / 100) * 100) / 100;
+}
+
 // GET /api/menu-publico/:empresaId
 router.get('/:empresaId', async (req, res) => {
   try {
@@ -70,7 +77,8 @@ router.get('/:empresaId', async (req, res) => {
         nombre: p.nombre,
         descripcion: p.descripcionMenu || null,
         imagenUrl: p.imagenMenuUrl || null,
-        precio: Number(p.precioUnitario || 0),
+        // Precio al consumidor CON IVA (2026-12-22): antes se mostraba sin IVA.
+        precio: precioConIva(p.precioUnitario, p.tarifaIva),
       });
     }
 
@@ -128,3 +136,4 @@ router.post('/:empresaId/llamar-mesero', async (req, res) => {
 });
 
 module.exports = router;
+module.exports._interno = { precioConIva };

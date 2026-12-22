@@ -1,0 +1,178 @@
+/* Restaurante → Menú digital */
+.md-enlace { text-decoration: none; display: inline-flex; align-items: center; }
+
+.md-pasos {
+  margin: 0 0 16px;
+  padding: 14px 18px 14px 36px;
+  background: #f5f3ff;
+  border: 1px solid #ddd6fe;
+  border-radius: 12px;
+  color: #4c1d95;
+  font-size: 14px;
+  line-height: 1.55;
+  display: grid;
+  gap: 4px;
+}
+
+.md-resumen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin-bottom: 14px;
+  font-size: 14px;
+  color: #475569;
+}
+.md-resumen strong { color: #1e293b; font-size: 16px; }
+
+.md-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 16px;
+}
+.md-pestanas {
+  display: inline-flex;
+  background: #f1f5f9;
+  border-radius: 10px;
+  padding: 3px;
+}
+.md-pestanas button {
+  border: 0;
+  background: transparent;
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 14px;
+  color: #475569;
+  cursor: pointer;
+}
+.md-pestanas button.activa { background: #fff; color: #6d28d9; box-shadow: 0 1px 3px rgba(15, 23, 42, .12); }
+.md-buscar, .md-filtros select {
+  min-width: 0;
+  padding: 9px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 14px;
+  background: #fff;
+  color: #1e293b;
+}
+.md-buscar { flex: 1 1 200px; }
+
+.md-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 16px;
+}
+
+.md-plato {
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  overflow: hidden;
+  opacity: .82;
+  transition: border-color .15s, box-shadow .15s, opacity .15s;
+}
+.md-plato-activo { opacity: 1; border-color: #c4b5fd; box-shadow: 0 2px 10px rgba(124, 58, 237, .08); }
+
+.md-foto {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  background: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+}
+.md-foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.md-foto-vacia {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: repeating-linear-gradient(45deg, #f8fafc, #f8fafc 10px, #f1f5f9 10px, #f1f5f9 20px);
+  color: #64748b;
+  font-weight: 600;
+  font-size: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+}
+.md-foto-vacia span { font-size: 28px; }
+.md-foto-vacia:hover { color: #6d28d9; }
+.md-foto-acciones {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: flex;
+  gap: 6px;
+}
+.md-foto-acciones button {
+  border: 0;
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  background: rgba(15, 23, 42, .72);
+  color: #fff;
+  cursor: pointer;
+}
+
+.md-cuerpo { padding: 14px; display: flex; flex-direction: column; gap: 12px; flex: 1; }
+.md-titulo { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.md-titulo h3 { margin: 0 0 2px; font-size: 16px; color: #1e293b; overflow-wrap: anywhere; }
+.md-precio { color: #7c3aed; font-weight: 700; }
+.md-precio small { color: #94a3b8; font-weight: 500; }
+
+.md-switch { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; flex-shrink: 0; }
+.md-switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.md-switch-pista {
+  width: 40px;
+  height: 22px;
+  border-radius: 999px;
+  background: #cbd5e1;
+  position: relative;
+  transition: background .15s;
+}
+.md-switch-pista::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform .15s;
+}
+.md-switch input:checked + .md-switch-pista { background: #7c3aed; }
+.md-switch input:checked + .md-switch-pista::after { transform: translateX(18px); }
+.md-switch input:focus-visible + .md-switch-pista { outline: 2px solid #a78bfa; outline-offset: 2px; }
+.md-switch-texto { font-size: 12px; font-weight: 600; color: #475569; }
+
+.md-campos { display: grid; grid-template-columns: 1fr 80px; gap: 10px; }
+.md-campos label { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.md-campos label span { font-size: 12px; font-weight: 600; color: #64748b; }
+.md-campos input, .md-campos textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 14px;
+  background: #fff;
+  color: #1e293b;
+}
+.md-campos textarea { resize: vertical; }
+.md-desc { grid-column: 1 / -1; }
+
+.md-guardar { display: flex; justify-content: flex-end; gap: 8px; margin-top: auto; }
+
+@media (max-width: 640px) {
+  .md-grid { grid-template-columns: 1fr; }
+  .md-pestanas { width: 100%; }
+  .md-pestanas button { flex: 1; padding: 8px 6px; }
+}
+

@@ -77,12 +77,13 @@ automáticas (backend 469, frontend 81) y CI en cada push.
   - recibos térmicos por red, USB, Bluetooth o el Agente de impresión;
   - etiquetas de productos;
   - impresora interna en terminales Sunmi y lector DataWedge en Zebra.
-- **Restaurante:** mesas, comandas, cocina y menú público con QR.
+- **Restaurante:** mesas, comandas, cocina y menú público con QR; pantalla «Menú digital» para armarlo con fotos, categorías y orden (precios con IVA).
 - **Sucursales:**
   - puntos de emisión y varias cajas por punto;
   - stock por sucursal;
   - reportes de ventas e inventario por sucursal;
-  - cada comprobante lleva en el XML y el RIDE el establecimiento, el punto y la dirección de la sucursal que lo emite, y el ATS informa el número de establecimientos (22-dic).
+  - cada comprobante lleva en el XML y el RIDE el establecimiento, el punto y la dirección de la sucursal que lo emite, y el ATS informa el número de establecimientos (22-dic);
+  - todos los comprobantes (también ND, retención, liquidación, guía y nota de venta) salen de la caja elegida o de la del navegador; las notas de venta tienen secuencial por punto (22-dic).
 
 ### Productos, inventario y compras
 - **Productos e inventario:**
@@ -188,7 +189,7 @@ automáticas (backend 469, frontend 81) y CI en cada push.
 - **Pago a cuenta de utilidades:** confirmar con el contador los tramos del art. 39.2.1 antes de la primera declaración.
 
 ### Pruebas en producción (a cargo del usuario)
-- Emitir en pruebas desde una caja del establecimiento 002 y revisar el XML y el RIDE: ver [pendientes-2026-12-22-sucursales-establecimiento-ats.md](pendientes-2026-12-22-sucursales-establecimiento-ats.md).
+- Emitir en pruebas desde una caja del establecimiento 002 (factura, nota de venta, retención y guía) y revisar el número, el XML y el RIDE; armar el menú digital con fotos y probar el QR: ver [pendientes-2026-12-22-sucursales-establecimiento-ats.md](pendientes-2026-12-22-sucursales-establecimiento-ats.md).
 - Pruebas del 19 al 21-dic:
   - Equipos y Servicio Técnico;
   - importar ventas del SRI;

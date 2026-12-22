@@ -79,6 +79,7 @@ const ComandaMesa = lazy(() => import('./components/Restaurante/ComandaMesa'));
 const VistaCocina = lazy(() => import('./components/Restaurante/VistaCocina'));
 const ReportesRestaurante = lazy(() => import('./components/Restaurante/ReportesRestaurante'));
 const MenuPublico = lazy(() => import('./components/Restaurante/MenuPublico'));
+const MenuDigital = lazy(() => import('./components/Restaurante/MenuDigital'));
 const ListaEquipos = lazy(() => import('./components/Equipos/ListaEquipos'));
 const FichaEquipo = lazy(() => import('./components/Equipos/FichaEquipo'));
 const TiposEquipo = lazy(() => import('./components/Equipos/TiposEquipo'));
@@ -286,6 +287,7 @@ function App() {
                 <Route path="pos" element={<ModuleRoute moduleKey="pos"><PermissionRoute permission="pos.usar"><PuntoVenta /></PermissionRoute></ModuleRoute>} />
                 <Route path="restaurante/mesas" element={<ModuleRoute moduleKey="restaurante"><PermissionRoute permission={['mesas.gestionar', 'mesas.tomarPedido', 'mesas.cobrar']}><MapaMesas /></PermissionRoute></ModuleRoute>} />
                 <Route path="restaurante/mesas/:mesaId/comanda" element={<ModuleRoute moduleKey="restaurante"><PermissionRoute permission={['mesas.gestionar', 'mesas.tomarPedido', 'mesas.cobrar']}><ComandaMesa /></PermissionRoute></ModuleRoute>} />
+                <Route path="restaurante/menu" element={<ModuleRoute moduleKey="restaurante"><PermissionRoute permission={['mesas.administrar', 'productos.gestionar']}><MenuDigital /></PermissionRoute></ModuleRoute>} />
                 <Route path="restaurante/cocina" element={<ModuleRoute moduleKey="restaurante"><PermissionRoute permission={['mesas.gestionar', 'mesas.cocina']}><VistaCocina /></PermissionRoute></ModuleRoute>} />
                 <Route path="restaurante/reportes" element={<ModuleRoute moduleKey="restaurante"><PermissionRoute permission={['mesas.gestionar', 'mesas.cobrar']}><ReportesRestaurante /></PermissionRoute></ModuleRoute>} />
                 <Route path="equipos" element={<ModuleRoute moduleKey="equipos"><PermissionRoute permission={['equipos.ver', 'equipos.gestionar']}><ListaEquipos /></PermissionRoute></ModuleRoute>} />

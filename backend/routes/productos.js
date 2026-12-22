@@ -7,6 +7,7 @@ const express = require('express');
 const multer = require('multer');
 const router = express.Router();
 const prisma = require('../config/prisma');
+const { validarFotoMenu, ErrorMenu } = require('../utils/menuDigital');
 const { proteger, autorizarPermiso } = require('../middleware/auth');
 const { checkLimiteProductos } = require('../middleware/edition');
 const { aplicarMovimientoInventario } = require('../utils/inventario');
@@ -368,7 +369,7 @@ router.post('/', permitirGestionarProductos, checkLimiteProductos, async (req, r
         activo: activo !== undefined ? Boolean(activo) : true,
         categoriaMenu: categoriaMenu?.trim() || null,
         descripcionMenu: descripcionMenu?.trim() || null,
-        imagenMenuUrl: imagenMenuUrl || null,
+        imagenMenuUrl: validarFotoMenu(imagenMenuUrl),
         visibleEnMenu: Boolean(visibleEnMenu),
         ordenMenu: parseInt(ordenMenu ?? 0, 10) || 0,
         controlSerie: Boolean(controlSerie),
@@ -378,6 +379,7 @@ router.post('/', permitirGestionarProductos, checkLimiteProductos, async (req, r
     res.status(201).json({ data: item, mensaje: 'Producto creado' });
   } catch (err) {
     if (err.code === 'P2002') return res.status(409).json({ error: 'El código ya existe' });
+    if (err instanceof ErrorMenu) return res.status(400).json({ error: err.message });
     console.error(err);
     res.status(500).json({ error: 'Error al crear producto' });
   }
@@ -451,7 +453,7 @@ router.put('/:id', permitirGestionarProductos, async (req, res) => {
         ...(precioPaquete !== undefined ? { precioPaquete: precioPaquete === null || precioPaquete === '' ? null : parseFloat(precioPaquete) } : {}),
         ...(categoriaMenu !== undefined ? { categoriaMenu: categoriaMenu?.trim() || null } : {}),
         ...(descripcionMenu !== undefined ? { descripcionMenu: descripcionMenu?.trim() || null } : {}),
-        ...(imagenMenuUrl !== undefined ? { imagenMenuUrl: imagenMenuUrl || null } : {}),
+        ...(imagenMenuUrl !== undefined ? { imagenMenuUrl: validarFotoMenu(imagenMenuUrl) } : {}),
         ...(visibleEnMenu !== undefined ? { visibleEnMenu: Boolean(visibleEnMenu) } : {}),
         ...(ordenMenu !== undefined ? { ordenMenu: parseInt(ordenMenu, 10) || 0 } : {}),
         ...(controlSerie !== undefined ? { controlSerie: Boolean(controlSerie) } : {}),
@@ -462,6 +464,7 @@ router.put('/:id', permitirGestionarProductos, async (req, res) => {
     res.json({ data: item, mensaje: 'Producto actualizado' });
   } catch (err) {
     if (err.code === 'P2025') return res.status(404).json({ error: 'Producto no encontrado' });
+    if (err instanceof ErrorMenu) return res.status(400).json({ error: err.message });
     res.status(500).json({ error: 'Error al actualizar' });
   }
 });

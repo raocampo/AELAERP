@@ -129,6 +129,7 @@ const GRUPOS_MENU = [
     label: 'Restaurante',
     items: [
       { to: '/restaurante/mesas',    icon: '🪑', label: 'Mesas y comandas', permiso: ['mesas.gestionar', 'mesas.tomarPedido', 'mesas.cobrar'], modulo: 'restauranteHabilitado' },
+      { to: '/restaurante/menu',     icon: '🍲', label: 'Menú digital (QR)', permiso: ['mesas.administrar', 'productos.gestionar'], modulo: 'restauranteHabilitado' },
       { to: '/restaurante/cocina',   icon: '🔥', label: 'Cocina',           permiso: ['mesas.gestionar', 'mesas.cocina'], modulo: 'restauranteHabilitado' },
       { to: '/restaurante/reportes', icon: '📊', label: 'Reportes',         permiso: ['mesas.gestionar', 'mesas.cobrar'], modulo: 'restauranteHabilitado' },
     ],

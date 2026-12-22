@@ -101,7 +101,7 @@ export default function MenuPublico() {
         ))
       )}
 
-      <footer className="menu-pub-footer">Precios en dólares · Sujetos a cambio sin previo aviso</footer>
+      <footer className="menu-pub-footer">Precios en dólares, IVA incluido · Sujetos a cambio sin previo aviso</footer>
     </div>
   );
 }

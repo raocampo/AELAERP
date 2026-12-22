@@ -3,74 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import api from '../../services/api';
 import { useAuth } from '../../context/useAuth';
+import { tienePermiso } from '../../utils/roles';
+import ModalMenuQR from './ModalMenuQR';
 import './Restaurante.css';
-
-function ModalMenuQR({ mesa, onClose }) {
-  const { empresa } = useAuth();
-  const [qrUrl, setQrUrl] = useState(null);
-  const [urlPublica, setUrlPublica] = useState('');
-
-  useEffect(() => {
-    // Sin slug (monoinstancia — Railway dedicado por cliente, sin SaaS
-    // multi-tenant) la ruta es /menu/:empresaId a secas; con slug real
-    // (SaaS) es /menu/:slug/:empresaId. Ver App.jsx — un slug vacío en el
-    // path produce /menu//1, que no matchea ninguna ruta.
-    // Con `mesa` (QR impreso para UNA mesa en particular) se agrega
-    // ?mesa=<id> — MenuPublico.jsx lo usa para mostrar el botón "Llamar al
-    // mesero" ya sabiendo de qué mesa viene, sin que el cliente tenga que
-    // escribir el número a mano.
-    const slug = localStorage.getItem('aela_tenant_slug') || '';
-    const base = `${window.location.origin}/menu/${slug ? `${slug}/` : ''}${empresa?.id}`;
-    const publica = mesa ? `${base}?mesa=${mesa.id}` : base;
-    setUrlPublica(publica);
-
-    let objectUrl = null;
-    api.get('/mesas/menu/qr', { params: { url: publica }, responseType: 'blob' })
-      .then((res) => {
-        objectUrl = URL.createObjectURL(res.data);
-        setQrUrl(objectUrl);
-      })
-      .catch(() => toast.error('No se pudo generar el código QR'));
-
-    return () => { if (objectUrl) URL.revokeObjectURL(objectUrl); };
-  }, [empresa?.id, mesa]);
-
-  const copiarUrl = () => {
-    navigator.clipboard?.writeText(urlPublica);
-    toast.success('Enlace copiado');
-  };
-
-  return (
-    <div className="rest-modal-overlay">
-      <div className="rest-modal" onClick={(e) => e.stopPropagation()}>
-        <h2>📋 Menú Digital{mesa ? ` — ${mesa.nombre}` : ''}</h2>
-        <p style={{ color: '#64748b', fontSize: '.85rem', marginTop: -8 }}>
-          {mesa
-            ? `Imprima este código y péguelo en ${mesa.nombre} — el cliente ve el menú y puede llamar al mesero desde ahí, sin instalar nada.`
-            : 'Imprima este código y péguelo en las mesas — sus clientes lo escanean con la cámara de su celular y ven el menú al instante, sin instalar nada.'}
-        </p>
-        {qrUrl ? (
-          <img src={qrUrl} alt="QR del menú digital" style={{ display: 'block', margin: '0 auto', width: 220, height: 220 }} />
-        ) : (
-          <div className="rest-empty">Generando código QR...</div>
-        )}
-        <label style={{ marginTop: 12 }}>
-          <span style={{ fontSize: '.8rem', color: '#64748b', fontWeight: 600 }}>Enlace del menú</span>
-          <input value={urlPublica} readOnly onClick={(e) => e.target.select()} style={{ width: '100%', marginTop: 4 }} />
-        </label>
-        <div className="rest-form-actions">
-          <button type="button" className="btn-secondary" onClick={copiarUrl}>Copiar enlace</button>
-          {qrUrl && (
-            <a href={qrUrl} download="menu-qr.png" className="btn-primary" style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}>
-              Descargar QR
-            </a>
-          )}
-          <button type="button" className="btn-secondary" onClick={onClose}>Cerrar</button>
-        </div>
-      </div>
-    </div>
-  );
-}
 
 function ModalMesa({ mesa, onClose, onGuardado }) {
   const [nombre, setNombre] = useState(mesa?.nombre || '');
@@ -120,8 +55,13 @@ function ModalMesa({ mesa, onClose, onGuardado }) {
   );
 }
 
+// Quién edita el menú digital (igual que en el servidor: routes/mesas.js).
+const P_MENU = ['mesas.administrar', 'productos.gestionar'];
+
 export default function MapaMesas() {
   const navigate = useNavigate();
+  const { usuario } = useAuth();
+  const puedeEditarMenu = tienePermiso(usuario?.rol, P_MENU, usuario?.permisosExtra);
   const [mesas, setMesas] = useState([]);
   const [loading, setLoading] = useState(true);
   const [modalMesa, setModalMesa] = useState(null); // null=cerrado, {}=nueva, {...}=editar
@@ -187,6 +127,9 @@ export default function MapaMesas() {
           <p>Toque una mesa libre para abrirla, o una ocupada para ver/editar su pedido.</p>
         </div>
         <div className="rest-header-actions">
+          {puedeEditarMenu && (
+            <button className="btn-secondary" onClick={() => navigate('/restaurante/menu')}>🍲 Editar menú</button>
+          )}
           <button className="btn-secondary" onClick={() => setModalQR(true)}>📋 Menú Digital (QR)</button>
           <button className="btn-secondary" onClick={() => setModoAdmin((v) => !v)}>
             {modoAdmin ? 'Salir de edición' : '⚙️ Administrar mesas'}

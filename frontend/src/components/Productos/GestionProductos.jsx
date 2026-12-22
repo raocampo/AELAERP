@@ -6,7 +6,8 @@ import { descargarCsv } from '../../utils/exportCsv';
 import { IcEditar, IcEliminar } from '../../utils/icons';
 import { adivinarUnidadesDesdeNombre } from '../../utils/adivinarPaquete';
 import { CODIGOS_MATERIALES_CONSTRUCCION, materialConstruccionPorCodigo } from '../../utils/catalogosSri';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
+import { comprimirImagenMenu } from '../../utils/imagenMenu';
 import DropZone from '../shared/DropZone';
 import BotonEscaner from '../shared/BotonEscaner';
 import RegistrarSeriesProducto from '../Equipos/RegistrarSeriesProducto';
@@ -1150,6 +1151,7 @@ export default function GestionProductos({ initialTab = 'catalogo' }) {
               {sistema?.restauranteHabilitado && (
                 <div className="prod-menu-digital full">
                   <h3>Menú Digital (QR)</h3>
+                  <p className="prod-menu-ayuda full">También puede organizar todo el menú (categorías, orden y fotos) desde <Link to="/restaurante/menu">Restaurante → Menú digital</Link>.</p>
                   <label className="prod-check full">
                     <input
                       type="checkbox"
@@ -1190,12 +1192,16 @@ export default function GestionProductos({ initialTab = 'catalogo' }) {
                         <input
                           type="file"
                           accept="image/*"
-                          onChange={(e) => {
+                          onChange={async (e) => {
                             const file = e.target.files?.[0];
                             if (!file) return;
-                            const reader = new FileReader();
-                            reader.onload = () => setForm((prev) => ({ ...prev, imagenMenuUrl: reader.result }));
-                            reader.readAsDataURL(file);
+                            // Reducida en el navegador (~800 px): el menú carga rápido en el celular.
+                            try {
+                              const foto = await comprimirImagenMenu(file);
+                              setForm((prev) => ({ ...prev, imagenMenuUrl: foto }));
+                            } catch (err) {
+                              toast.error(err.message || 'No se pudo procesar la foto');
+                            }
                           }}
                         />
                         {form.imagenMenuUrl && (

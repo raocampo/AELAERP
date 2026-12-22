@@ -16,6 +16,7 @@ const { generarTicketCocina, imprimirBuffer } = require('../utils/impresoraEscPo
 const { claveDeRequest } = require('../utils/agenteImpresion');
 const { fechaHoyEC } = require('../utils/fechas');
 const bwipjs = require('bwip-js');
+const { datosMenuDesdeBody } = require('../utils/menuDigital');
 
 router.use(proteger);
 router.use(requiereModulo('restauranteHabilitado'));
@@ -39,6 +40,50 @@ router.get('/menu/qr', autorizarPermiso('mesas.administrar'), async (req, res) =
   } catch (error) {
     console.error('GET /mesas/menu/qr:', error);
     res.status(500).json({ success: false, mensaje: 'No se pudo generar el código QR' });
+  }
+});
+
+// ─── MENÚ DIGITAL: platos, categorías, descripción y fotos (2026-12-22) ──────
+// Pantalla Restaurante → Menú digital. Edita SOLO los campos del menú de cada
+// producto (el resto del producto sigue en Productos).
+const P_MENU = ['mesas.administrar', 'productos.gestionar'];
+const SELECT_PLATO = {
+  id: true, codigoPrincipal: true, nombre: true, precioUnitario: true, tarifaIva: true,
+  visibleEnMenu: true, categoriaMenu: true, descripcionMenu: true, imagenMenuUrl: true, ordenMenu: true,
+};
+
+// GET /api/mesas/menu/platos — productos activos con sus datos de menú
+router.get('/menu/platos', autorizarPermiso(P_MENU), async (req, res) => {
+  try {
+    const platos = await prisma.productos_servicios.findMany({
+      where: { empresaId: req.empresa.id, activo: true },
+      select: SELECT_PLATO,
+      orderBy: [{ visibleEnMenu: 'desc' }, { categoriaMenu: 'asc' }, { ordenMenu: 'asc' }, { nombre: 'asc' }],
+    });
+    res.json({ success: true, data: platos.map((p) => ({ ...p, precioUnitario: Number(p.precioUnitario || 0) })) });
+  } catch (error) {
+    console.error('GET /mesas/menu/platos:', error);
+    res.status(500).json({ success: false, mensaje: 'No se pudieron cargar los platos' });
+  }
+});
+
+// PUT /api/mesas/menu/platos/:id — visibleEnMenu, categoriaMenu, descripcionMenu, ordenMenu, imagenMenuUrl
+router.put('/menu/platos/:id', autorizarPermiso(P_MENU), async (req, res) => {
+  try {
+    const id = Number.parseInt(req.params.id, 10);
+    const actual = Number.isInteger(id)
+      ? await prisma.productos_servicios.findFirst({ where: { id, empresaId: req.empresa.id }, select: { id: true, nombre: true } })
+      : null;
+    if (!actual) return res.status(404).json({ success: false, mensaje: 'Producto no encontrado' });
+    const data = datosMenuDesdeBody(req.body || {});
+    if (!Object.keys(data).length) return res.status(400).json({ success: false, mensaje: 'No hay cambios para guardar' });
+    const plato = await prisma.productos_servicios.update({ where: { id }, data, select: SELECT_PLATO });
+    req.auditoria = { tabla: 'productos_servicios', registroId: id, descripcion: `Menú digital: ${actual.nombre}` };
+    res.json({ success: true, data: { ...plato, precioUnitario: Number(plato.precioUnitario || 0) } });
+  } catch (error) {
+    if (error.status === 400) return res.status(400).json({ success: false, mensaje: error.message });
+    console.error('PUT /mesas/menu/platos/:id:', error);
+    res.status(500).json({ success: false, mensaje: 'No se pudo guardar el plato' });
   }
 });
 
