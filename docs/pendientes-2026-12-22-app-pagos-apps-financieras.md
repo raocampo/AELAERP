@@ -25,3 +25,11 @@ App financiera: elegir De Una (Banco Pichincha), Ahorita (Banco de Loja) u «Otr
 - Cobrar en el POS de la app con «App financiera» → De Una, elegir la cuenta: la factura sale con forma de pago 17 y el movimiento aparece en Bancos.
 - Nota de venta con «App financiera»: no debe sumar al efectivo de la caja diaria.
 - Si no hay cuentas bancarias registradas, la app lo avisa: crearlas en la web (Bancos).
+
+## App 1.2.3: cantidad con el teclado numérico
+
+Pedido del usuario: con cantidades grandes los botones − / + no alcanzan.
+
+- `mobile/components/CantidadInput.tsx`: − [cantidad] +; la cantidad se toca y se escribe con el teclado numérico (acepta decimales con punto o coma, hasta 3, p. ej. 1,5 kg). Se aplica al pulsar Listo o al salir del campo; vacío/cero/inválido vuelve al valor anterior.
+- En POS, Nueva factura (antes solo subía tocando otra vez el producto), comanda del restaurante (− hasta 0 quita el plato, como antes) y pedido del vendedor.
+- Probar: en el POS escribir 120 en la cantidad de un producto, pulsar Listo y revisar el total.

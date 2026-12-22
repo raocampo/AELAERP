@@ -17,6 +17,7 @@ import { useSRILookup } from '../../../hooks/useSRILookup';
 import { usePrint } from '../../../hooks/usePrint';
 import { hoyLocal } from '../../../utils/fechas';
 import DetallePago, { useCuentasBanco } from '../../../components/DetallePago';
+import CantidadInput from '../../../components/CantidadInput';
 import { FORMAS_FACTURA, lineaNueva, pagosFactura, validarLineas, type LineaPago } from '../../../utils/formasPago';
 import { useEscanerVenta } from '../../../hooks/useEscanerVenta';
 import type { ItemCarrito, Producto } from '../../../types';
@@ -224,7 +225,16 @@ export default function NuevaFacturaScreen() {
               <View key={item.codigoPrincipal} style={s.carritoItem}>
                 <View style={{ flex: 1 }}>
                   <Text style={s.carritoNombre} numberOfLines={1}>{item.descripcion}</Text>
-                  <Text style={s.carritoSub}>{item.cantidad}x ${item.precioUnitario.toFixed(2)}{item.ivaPorcentaje > 0 ? ` +IVA${item.ivaPorcentaje}%` : ''}</Text>
+                  <Text style={s.carritoSub}>${item.precioUnitario.toFixed(2)} c/u{item.ivaPorcentaje > 0 ? ` +IVA${item.ivaPorcentaje}%` : ''}</Text>
+                </View>
+                <View style={{ marginHorizontal: 8 }}>
+                  <CantidadInput
+                    valor={item.cantidad}
+                    onCambiar={(n) => {
+                      if (!(n > 0)) return;
+                      setCarrito((prev) => prev.map((i) => (i.codigoPrincipal === item.codigoPrincipal ? { ...i, cantidad: n } : i)));
+                    }}
+                  />
                 </View>
                 <Text style={s.carritoTotal}>${(item.cantidad * item.precioUnitario).toFixed(2)}</Text>
                 <TouchableOpacity onPress={() => quitar(item.codigoPrincipal)} style={{ marginLeft: 8 }}>

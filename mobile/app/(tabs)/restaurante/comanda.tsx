@@ -13,6 +13,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import api from '../../../services/api';
+import CantidadInput from '../../../components/CantidadInput';
 import { useEscanerVenta } from '../../../hooks/useEscanerVenta';
 import type { Comanda, ItemComanda, Producto } from '../../../types';
 
@@ -103,10 +104,10 @@ export default function ComandaScreen() {
   // Una lectura por vez: cada producto se guarda en la comanda antes del siguiente.
   const escaner = useEscanerVenta(agregarProducto, { titulo: 'Agregar a la comanda', continuo: false });
 
-  const cambiarCantidad = (idx: number, delta: number) => {
+  // − hasta 0 quita el plato (como antes); escrita, cualquier cantidad > 0.
+  const fijarCantidad = (idx: number, nueva: number) => {
     if (!comanda) return;
     const items = [...comanda.items];
-    const nueva = Number(items[idx].cantidad) + delta;
     if (nueva <= 0) items.splice(idx, 1); else items[idx] = { ...items[idx], cantidad: nueva };
     guardarItems(items);
   };
@@ -267,13 +268,11 @@ export default function ComandaScreen() {
                 </TouchableOpacity>
               )}
               <View style={s.itemCant}>
-                <TouchableOpacity style={s.ctrBtn} onPress={() => cambiarCantidad(index, -1)} disabled={item.facturado || !!seleccion}>
-                  <Ionicons name="remove" size={16} color="#1e40af" />
-                </TouchableOpacity>
-                <Text style={s.ctrQty}>{item.cantidad}</Text>
-                <TouchableOpacity style={s.ctrBtn} onPress={() => cambiarCantidad(index, 1)} disabled={item.facturado || !!seleccion}>
-                  <Ionicons name="add" size={16} color="#1e40af" />
-                </TouchableOpacity>
+                <CantidadInput
+                  valor={Number(item.cantidad)}
+                  onCambiar={(n) => fijarCantidad(index, n)}
+                  disabled={item.facturado || !!seleccion}
+                />
               </View>
               <View style={s.itemInfo}>
                 <Text style={s.itemNombre} numberOfLines={2}>{item.descripcion}</Text>

@@ -13,6 +13,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import api from '../../../services/api';
+import CantidadInput from '../../../components/CantidadInput';
 import { useAuth } from '../../../context/AuthContext';
 import { useSRILookup } from '../../../hooks/useSRILookup';
 import { useEscanerVenta } from '../../../hooks/useEscanerVenta';
@@ -91,8 +92,11 @@ export default function PosScreen() {
   }, []);
   const escaner = useEscanerVenta(agregarProducto);
 
-  const cambiarCantidad = (codigo: string, delta: number) =>
-    setCarrito((prev) => prev.map((i) => i.codigoPrincipal === codigo ? { ...i, cantidad: Math.max(1, i.cantidad + delta) } : i));
+  // Con − no baja de 1 (para quitar está la papelera); escrita, cualquier cantidad > 0.
+  const fijarCantidad = (codigo: string, cantidad: number) => {
+    if (!(cantidad > 0)) return;
+    setCarrito((prev) => prev.map((i) => i.codigoPrincipal === codigo ? { ...i, cantidad } : i));
+  };
 
   const quitarItem = (codigo: string) =>
     setCarrito((prev) => prev.filter((i) => i.codigoPrincipal !== codigo));
@@ -256,13 +260,7 @@ export default function PosScreen() {
               <Text style={s.carritoSub}>${item.precioUnitario.toFixed(2)} c/u{item.ivaPorcentaje > 0 ? ` + IVA ${item.ivaPorcentaje}%` : ''}</Text>
             </View>
             <View style={s.carritoCtrl}>
-              <TouchableOpacity style={s.ctrBtn} onPress={() => cambiarCantidad(item.codigoPrincipal, -1)}>
-                <Ionicons name="remove" size={16} color="#1e40af" />
-              </TouchableOpacity>
-              <Text style={s.ctrQty}>{item.cantidad}</Text>
-              <TouchableOpacity style={s.ctrBtn} onPress={() => cambiarCantidad(item.codigoPrincipal, 1)}>
-                <Ionicons name="add" size={16} color="#1e40af" />
-              </TouchableOpacity>
+              <CantidadInput valor={item.cantidad} onCambiar={(n) => fijarCantidad(item.codigoPrincipal, n)} />
             </View>
             <View style={s.carritoTotalCol}>
               <Text style={s.carritoTotal}>${(item.cantidad * item.precioUnitario).toFixed(2)}</Text>
