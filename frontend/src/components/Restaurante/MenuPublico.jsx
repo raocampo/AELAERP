@@ -9,6 +9,8 @@ export default function MenuPublico() {
   const { slug, empresaId } = useParams();
   const [searchParams] = useSearchParams();
   const mesaParam = searchParams.get('mesa');
+  // QR general de un local (varios locales): ?local=<sucursalId>.
+  const localParam = searchParams.get('local');
   const [datos, setDatos] = useState(null);
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -27,13 +29,13 @@ export default function MenuPublico() {
     // que no existe.
     axios.get(`${API_URL}/menu-publico/${empresaId}`, {
       headers: slug ? { 'X-Tenant-Slug': slug } : {},
-      params: mesaParam ? { mesa: mesaParam } : undefined,
+      params: (mesaParam || localParam) ? { ...(mesaParam && { mesa: mesaParam }), ...(localParam && { local: localParam }) } : undefined,
     })
       .then((res) => { if (!ignore) setDatos(res.data?.data || null); })
       .catch((err) => { if (!ignore) setError(err.response?.data?.mensaje || 'No se pudo cargar el menú'); })
       .finally(() => { if (!ignore) setLoading(false); });
     return () => { ignore = true; };
-  }, [slug, empresaId, mesaParam]);
+  }, [slug, empresaId, mesaParam, localParam]);
 
   const llamarMesero = () => {
     if (!datos?.mesa?.id) return;
@@ -66,7 +68,8 @@ export default function MenuPublico() {
           <img src={datos.restaurante.logoUrl} alt={datos.restaurante.nombre} className="menu-pub-logo" />
         )}
         <h1>{datos.restaurante.nombre}</h1>
-        <p>Menú{datos.mesa ? ` · ${datos.mesa.nombre}` : ''}</p>
+        <p>Menú{datos.restaurante.local ? ` · ${datos.restaurante.local.nombre}` : ''}{datos.mesa ? ` · ${datos.mesa.nombre}` : ''}</p>
+        {datos.restaurante.local?.direccion && <p className="menu-pub-direccion">📍 {datos.restaurante.local.direccion}</p>}
         {datos.mesa && (
           <div className="menu-pub-llamar">
             <button type="button" onClick={llamarMesero} disabled={llamando}>

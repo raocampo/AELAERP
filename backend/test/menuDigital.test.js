@@ -41,3 +41,66 @@ test('menú público: el precio al consumidor incluye el IVA del producto', () =
   assert.equal(precioConIva(2.5, 0), 2.5);
   assert.equal(precioConIva(null, 15), 0);
 });
+
+// ── Varios locales (2026-12-22) ─────────────────────────────────────────────
+const { idsDeSucursal, platoEnLocal } = require('../utils/menuDigital');
+const routerMenu = require('../routes/menuPublico');
+
+test('idsDeSucursal normaliza la lista y platoEnLocal trata vacío como «todos»', () => {
+  assert.deepEqual(idsDeSucursal(['3', 1, 3, -2, 'x', 0]), [1, 3]);
+  assert.deepEqual(idsDeSucursal('1,2'), []);
+  assert.equal(datosMenuDesdeBody({ sucursalesMenu: [2, '2'] }).sucursalesMenu.length, 1);
+  assert.equal(platoEnLocal({ sucursalesMenu: [] }, 5), true);
+  assert.equal(platoEnLocal({ sucursalesMenu: [1, 2] }, 2), true);
+  assert.equal(platoEnLocal({ sucursalesMenu: [1] }, 2), false);
+  assert.equal(platoEnLocal({ sucursalesMenu: [1] }, null), true);
+});
+
+function dbMenu({ sucursalesHabilitado = true } = {}) {
+  const productos = [
+    { id: 1, nombre: 'Seco de pollo', precioUnitario: 6.087, tarifaIva: 15, categoriaMenu: 'Platos', sucursalesMenu: [] },
+    { id: 2, nombre: 'Ceviche', precioUnitario: 8, tarifaIva: 0, categoriaMenu: 'Platos', sucursalesMenu: [10] },
+    { id: 3, nombre: 'Cuy asado', precioUnitario: 20, tarifaIva: 0, categoriaMenu: 'Platos', sucursalesMenu: [20] },
+  ];
+  return {
+    configuracion_sistema: { findUnique: async () => ({ restauranteHabilitado: true, sucursalesHabilitado }) },
+    empresas: { findFirst: async () => ({ id: 1, razonSocial: 'REST S.A.', nombreComercial: 'El Fogón' }) },
+    configuracion_sri: { findFirst: async () => null },
+    productos_servicios: { findMany: async () => productos },
+    restaurante_mesas: { findFirst: async ({ where }) => (where.id === 7 ? { id: 7, nombre: 'Mesa 1', sucursalId: 20 } : null) },
+    sucursales: {
+      findFirst: async ({ where }) => ({ 10: { id: 10, nombre: 'Costa', direccion: 'Malecón 1' }, 20: { id: 20, nombre: 'Sierra', direccion: null } })[where.id] || null,
+    },
+  };
+}
+
+async function pedirMenu(query, db) {
+  const capa = routerMenu.stack.find((l) => l.route?.path === '/:empresaId' && l.route.methods.get);
+  let cuerpo;
+  const res = { status() { return this; }, json(c) { cuerpo = c; return this; } };
+  await capa.route.stack[0].handle({ params: { empresaId: '1' }, query, prisma: db }, res);
+  return cuerpo;
+}
+
+const nombres = (r) => r.data.categorias.flatMap((c) => c.items.map((i) => i.nombre)).sort();
+
+test('menú público por local: ?local muestra los platos de ese local y los de «todos»', async () => {
+  const r = await pedirMenu({ local: '10' }, dbMenu());
+  assert.deepEqual(nombres(r), ['Ceviche', 'Seco de pollo']);
+  assert.deepEqual(r.data.restaurante.local, { id: 10, nombre: 'Costa', direccion: 'Malecón 1' });
+});
+
+test('menú público: el QR de una mesa abre el menú de su local', async () => {
+  const r = await pedirMenu({ mesa: '7' }, dbMenu());
+  assert.deepEqual(nombres(r), ['Cuy asado', 'Seco de pollo']);
+  assert.equal(r.data.restaurante.local.nombre, 'Sierra');
+  assert.deepEqual(r.data.mesa, { id: 7, nombre: 'Mesa 1' });
+});
+
+test('menú público: sin local, local inválido o sin módulo de sucursales → menú general completo', async () => {
+  assert.equal(nombres(await pedirMenu({}, dbMenu())).length, 3);
+  const invalido = await pedirMenu({ local: '99' }, dbMenu());
+  assert.equal(nombres(invalido).length, 3);
+  assert.equal(invalido.data.restaurante.local, null);
+  assert.equal(nombres(await pedirMenu({ local: '10' }, dbMenu({ sucursalesHabilitado: false }))).length, 3);
+});

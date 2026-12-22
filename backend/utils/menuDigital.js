@@ -44,7 +44,26 @@ function datosMenuDesdeBody(body = {}) {
     data.ordenMenu = Number.isFinite(n) ? Math.max(0, Math.min(n, 9999)) : 0;
   }
   if (body.imagenMenuUrl !== undefined) data.imagenMenuUrl = validarFotoMenu(body.imagenMenuUrl);
+  if (body.sucursalesMenu !== undefined) data.sucursalesMenu = idsDeSucursal(body.sucursalesMenu);
   return data;
 }
 
-module.exports = { validarFotoMenu, datosMenuDesdeBody, ErrorMenu, MAX_FOTO_CARACTERES };
+// ── Varios locales (2026-12-22) ─────────────────────────────────────────────
+// productos_servicios.sucursalesMenu = ids de las sucursales en cuyo menú sale
+// el plato; vacío = en todos los locales.
+
+/** Lista de ids positivos sin repetir (acepta números o textos). */
+function idsDeSucursal(valor) {
+  if (!Array.isArray(valor)) return [];
+  const ids = valor.map((v) => Number.parseInt(v, 10)).filter((n) => Number.isInteger(n) && n > 0 && n < 2 ** 31);
+  return [...new Set(ids)].sort((a, b) => a - b);
+}
+
+/** ¿El plato sale en el menú de este local? Sin local (null) = menú general: todos. */
+function platoEnLocal(plato, localId) {
+  if (!localId) return true;
+  const ids = Array.isArray(plato?.sucursalesMenu) ? plato.sucursalesMenu : [];
+  return ids.length === 0 || ids.includes(localId);
+}
+
+module.exports = { validarFotoMenu, datosMenuDesdeBody, ErrorMenu, MAX_FOTO_CARACTERES, idsDeSucursal, platoEnLocal };

@@ -176,3 +176,19 @@
   .md-pestanas button { flex: 1; padding: 8px 6px; }
 }
 
+
+/* Varios locales */
+.md-locales { display: flex; flex-direction: column; gap: 6px; }
+.md-locales > span { font-size: 12px; font-weight: 600; color: #64748b; }
+.md-locales-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.md-locales-chips button {
+  border: 1px solid #cbd5e1;
+  background: #fff;
+  color: #64748b;
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.md-locales-chips button.marcado { border-color: #7c3aed; background: #f5f3ff; color: #6d28d9; }

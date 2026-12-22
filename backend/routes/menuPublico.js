@@ -17,6 +17,7 @@
 const express = require('express');
 const router  = express.Router();
 const prisma  = require('../config/prisma');
+const { platoEnLocal } = require('../utils/menuDigital');
 
 /** Precio final al consumidor: precio sin IVA + IVA del producto, 2 decimales. */
 function precioConIva(precio, tarifaIva) {
@@ -37,7 +38,7 @@ router.get('/:empresaId', async (req, res) => {
     // empresaId de la URL, no con requiereModulo() que asume una sesión.
     const cfgSistema = await db.configuracion_sistema.findUnique({
       where: { empresaId },
-      select: { restauranteHabilitado: true },
+      select: { restauranteHabilitado: true, sucursalesHabilitado: true },
     });
     if (!cfgSistema?.restauranteHabilitado) {
       return res.status(404).json({ success: false, mensaje: 'Menú no disponible' });
@@ -51,21 +52,32 @@ router.get('/:empresaId', async (req, res) => {
         where: { empresaId, activo: true, visibleEnMenu: true },
         select: {
           id: true, nombre: true, precioUnitario: true, tarifaIva: true,
-          categoriaMenu: true, descripcionMenu: true, imagenMenuUrl: true, ordenMenu: true,
+          categoriaMenu: true, descripcionMenu: true, imagenMenuUrl: true, ordenMenu: true, sucursalesMenu: true,
         },
         orderBy: [{ categoriaMenu: 'asc' }, { ordenMenu: 'asc' }, { nombre: 'asc' }],
       }),
       mesaId
-        ? db.restaurante_mesas.findFirst({ where: { id: mesaId, empresaId, activo: true }, select: { id: true, nombre: true } })
+        ? db.restaurante_mesas.findFirst({ where: { id: mesaId, empresaId, activo: true }, select: { id: true, nombre: true, sucursalId: true } })
         : Promise.resolve(null),
     ]);
 
     if (!empresa) return res.status(404).json({ success: false, mensaje: 'Restaurante no encontrado' });
 
+    // Local (2026-12-22): el de la mesa del QR o ?local=<sucursalId>. Solo con
+    // sucursales activas; un local inválido se ignora (menú general).
+    let local = null;
+    const localPedido = mesa?.sucursalId || parseInt(req.query.local, 10) || null;
+    if (cfgSistema.sucursalesHabilitado && localPedido) {
+      local = await db.sucursales.findFirst({
+        where: { id: localPedido, empresaId, activo: true },
+        select: { id: true, nombre: true, direccion: true },
+      });
+    }
+
     // Agrupar por categoría en el servidor — el frontend solo pinta.
     const categorias = [];
     const porCategoria = new Map();
-    for (const p of productos) {
+    for (const p of productos.filter((x) => platoEnLocal(x, local?.id || null))) {
       const nombreCat = p.categoriaMenu?.trim() || 'Otros';
       if (!porCategoria.has(nombreCat)) {
         const cat = { nombre: nombreCat, items: [] };
@@ -88,9 +100,10 @@ router.get('/:empresaId', async (req, res) => {
         restaurante: {
           nombre: cfgSri?.nombreComercial || empresa.nombreComercial || empresa.razonSocial,
           logoUrl: cfgSri?.logoUrl || null,
+          local: local ? { id: local.id, nombre: local.nombre, direccion: local.direccion || null } : null,
         },
         categorias,
-        mesa: mesa || null,
+        mesa: mesa ? { id: mesa.id, nombre: mesa.nombre } : null,
       },
     });
   } catch (error) {

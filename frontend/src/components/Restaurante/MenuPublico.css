@@ -146,3 +146,5 @@
   .menu-pub-item-img { background: #1e293b; }
   .menu-pub-loading, .menu-pub-footer { color: #94a3b8; }
 }
+
+.menu-pub-header p.menu-pub-direccion { font-size: 0.8rem; margin-top: 2px; text-transform: none; letter-spacing: 0; }

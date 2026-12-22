@@ -18,6 +18,42 @@ const { fechaHoyEC } = require('../utils/fechas');
 const bwipjs = require('bwip-js');
 const { datosMenuDesdeBody } = require('../utils/menuDigital');
 
+// ─── Locales (sucursales) del restaurante (2026-12-22) ──────────────────────
+// Con el módulo de sucursales activo, cada mesa puede pertenecer a un local y
+// cada plato puede salir solo en el menú de algunos locales. Sin el módulo:
+// lista vacía y todo funciona como antes (un solo local).
+async function localesDeEmpresa(empresaId) {
+  const sis = await prisma.configuracion_sistema.findUnique({ where: { empresaId }, select: { sucursalesHabilitado: true } });
+  if (!sis?.sucursalesHabilitado) return [];
+  return prisma.sucursales.findMany({
+    where: { empresaId, activo: true },
+    select: { id: true, nombre: true, establecimiento: true, direccion: true },
+    orderBy: [{ establecimiento: 'asc' }],
+  });
+}
+
+/** sucursalId válido de la empresa, null (sin local) o error 400. undefined = no viene. */
+async function sucursalDeMesa(empresaId, valor) {
+  if (valor === undefined) return undefined;
+  if (valor === null || valor === '' || Number(valor) === 0) return null;
+  const id = Number.parseInt(valor, 10);
+  const locales = await localesDeEmpresa(empresaId);
+  if (!locales.some((l) => l.id === id)) {
+    const e = new Error('El local elegido no existe o está inactivo');
+    e.status = 400;
+    throw e;
+  }
+  return id;
+}
+
+async function nombreMesaRepetido(empresaId, nombre, sucursalId, excluirId = null) {
+  const otra = await prisma.restaurante_mesas.findFirst({
+    where: { empresaId, nombre, sucursalId: sucursalId ?? null, ...(excluirId ? { id: { not: excluirId } } : {}) },
+    select: { id: true },
+  });
+  return Boolean(otra);
+}
+
 router.use(proteger);
 router.use(requiereModulo('restauranteHabilitado'));
 
@@ -50,17 +86,21 @@ const P_MENU = ['mesas.administrar', 'productos.gestionar'];
 const SELECT_PLATO = {
   id: true, codigoPrincipal: true, nombre: true, precioUnitario: true, tarifaIva: true,
   visibleEnMenu: true, categoriaMenu: true, descripcionMenu: true, imagenMenuUrl: true, ordenMenu: true,
+  sucursalesMenu: true,
 };
 
 // GET /api/mesas/menu/platos — productos activos con sus datos de menú
 router.get('/menu/platos', autorizarPermiso(P_MENU), async (req, res) => {
   try {
-    const platos = await prisma.productos_servicios.findMany({
-      where: { empresaId: req.empresa.id, activo: true },
-      select: SELECT_PLATO,
-      orderBy: [{ visibleEnMenu: 'desc' }, { categoriaMenu: 'asc' }, { ordenMenu: 'asc' }, { nombre: 'asc' }],
-    });
-    res.json({ success: true, data: platos.map((p) => ({ ...p, precioUnitario: Number(p.precioUnitario || 0) })) });
+    const [platos, locales] = await Promise.all([
+      prisma.productos_servicios.findMany({
+        where: { empresaId: req.empresa.id, activo: true },
+        select: SELECT_PLATO,
+        orderBy: [{ visibleEnMenu: 'desc' }, { categoriaMenu: 'asc' }, { ordenMenu: 'asc' }, { nombre: 'asc' }],
+      }),
+      localesDeEmpresa(req.empresa.id),
+    ]);
+    res.json({ success: true, data: platos.map((p) => ({ ...p, precioUnitario: Number(p.precioUnitario || 0) })), locales });
   } catch (error) {
     console.error('GET /mesas/menu/platos:', error);
     res.status(500).json({ success: false, mensaje: 'No se pudieron cargar los platos' });
@@ -77,6 +117,12 @@ router.put('/menu/platos/:id', autorizarPermiso(P_MENU), async (req, res) => {
     if (!actual) return res.status(404).json({ success: false, mensaje: 'Producto no encontrado' });
     const data = datosMenuDesdeBody(req.body || {});
     if (!Object.keys(data).length) return res.status(400).json({ success: false, mensaje: 'No hay cambios para guardar' });
+    if (data.sucursalesMenu?.length) {
+      const validos = new Set((await localesDeEmpresa(req.empresa.id)).map((l) => l.id));
+      if (data.sucursalesMenu.some((sid) => !validos.has(sid))) {
+        return res.status(400).json({ success: false, mensaje: 'Uno de los locales elegidos no existe o está inactivo' });
+      }
+    }
     const plato = await prisma.productos_servicios.update({ where: { id }, data, select: SELECT_PLATO });
     req.auditoria = { tabla: 'productos_servicios', registroId: id, descripcion: `Menú digital: ${actual.nombre}` };
     res.json({ success: true, data: { ...plato, precioUnitario: Number(plato.precioUnitario || 0) } });
@@ -160,6 +206,7 @@ router.get('/', autorizarPermiso(P_VER), async (req, res) => {
     const empresaId = req.empresa.id;
     const mesas = await prisma.restaurante_mesas.findMany({
       where: { empresaId, activo: true },
+      include: { sucursal: { select: { id: true, nombre: true } } },
       orderBy: { nombre: 'asc' },
     });
 
@@ -196,6 +243,16 @@ router.get('/', autorizarPermiso(P_VER), async (req, res) => {
   }
 });
 
+// GET /api/mesas/locales — locales (sucursales activas) para filtrar mesas y armar el QR
+router.get('/locales', autorizarPermiso(P_VER), async (req, res) => {
+  try {
+    res.json({ success: true, data: await localesDeEmpresa(req.empresa.id) });
+  } catch (error) {
+    console.error('GET /mesas/locales:', error);
+    res.status(500).json({ success: false, mensaje: 'No se pudieron obtener los locales' });
+  }
+});
+
 // POST /api/mesas — crear mesa (solo administración del local)
 router.post('/', autorizarPermiso('mesas.administrar'), async (req, res) => {
   try {
@@ -204,18 +261,24 @@ router.post('/', autorizarPermiso('mesas.administrar'), async (req, res) => {
     if (!nombre?.trim()) {
       return res.status(400).json({ success: false, mensaje: 'El nombre de la mesa es requerido' });
     }
+    const sucursalId = (await sucursalDeMesa(empresaId, req.body?.sucursalId)) ?? null;
+    if (await nombreMesaRepetido(empresaId, nombre.trim(), sucursalId)) {
+      return res.status(400).json({ success: false, mensaje: 'Ya existe una mesa con ese nombre en ese local' });
+    }
 
     const mesa = await prisma.restaurante_mesas.create({
       data: {
         empresaId,
         nombre: nombre.trim(),
         capacidad: capacidad ? parseInt(capacidad, 10) : null,
+        sucursalId,
       },
     });
     res.status(201).json({ success: true, data: mesa });
   } catch (error) {
+    if (error.status === 400) return res.status(400).json({ success: false, mensaje: error.message });
     if (error.code === 'P2002') {
-      return res.status(400).json({ success: false, mensaje: 'Ya existe una mesa con ese nombre' });
+      return res.status(400).json({ success: false, mensaje: 'Ya existe una mesa con ese nombre en ese local' });
     }
     console.error('POST /mesas:', error);
     res.status(500).json({ success: false, mensaje: 'No se pudo crear la mesa' });
@@ -236,12 +299,20 @@ router.put('/:id', autorizarPermiso('mesas.administrar'), async (req, res) => {
     if (nombre !== undefined) data.nombre = String(nombre).trim();
     if (capacidad !== undefined) data.capacidad = capacidad ? parseInt(capacidad, 10) : null;
     if (activo !== undefined) data.activo = Boolean(activo);
+    const sucursalId = await sucursalDeMesa(empresaId, req.body?.sucursalId);
+    if (sucursalId !== undefined) data.sucursalId = sucursalId;
+    const nombreFinal = data.nombre ?? mesa.nombre;
+    const localFinal = sucursalId !== undefined ? sucursalId : mesa.sucursalId;
+    if ((data.nombre !== undefined || sucursalId !== undefined) && await nombreMesaRepetido(empresaId, nombreFinal, localFinal, id)) {
+      return res.status(400).json({ success: false, mensaje: 'Ya existe una mesa con ese nombre en ese local' });
+    }
 
     const actualizada = await prisma.restaurante_mesas.update({ where: { id }, data });
     res.json({ success: true, data: actualizada });
   } catch (error) {
+    if (error.status === 400) return res.status(400).json({ success: false, mensaje: error.message });
     if (error.code === 'P2002') {
-      return res.status(400).json({ success: false, mensaje: 'Ya existe una mesa con ese nombre' });
+      return res.status(400).json({ success: false, mensaje: 'Ya existe una mesa con ese nombre en ese local' });
     }
     console.error('PUT /mesas/:id:', error);
     res.status(500).json({ success: false, mensaje: 'No se pudo actualizar la mesa' });

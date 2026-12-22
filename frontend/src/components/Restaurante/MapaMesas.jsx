@@ -7,8 +7,12 @@ import { tienePermiso } from '../../utils/roles';
 import ModalMenuQR from './ModalMenuQR';
 import './Restaurante.css';
 
-function ModalMesa({ mesa, onClose, onGuardado }) {
+const CLAVE_LOCAL = 'aela_rest_local';
+
+function ModalMesa({ mesa, locales, localInicial, onClose, onGuardado }) {
   const [nombre, setNombre] = useState(mesa?.nombre || '');
+  // Varios locales: a qué local pertenece la mesa (su QR abre el menú de ese local).
+  const [sucursalId, setSucursalId] = useState(String(mesa ? (mesa.sucursalId || '') : (localInicial || '')));
   const [capacidad, setCapacidad] = useState(mesa?.capacidad || '');
   const [guardando, setGuardando] = useState(false);
 
@@ -18,10 +22,10 @@ function ModalMesa({ mesa, onClose, onGuardado }) {
     setGuardando(true);
     try {
       if (mesa?.id) {
-        await api.put(`/mesas/${mesa.id}`, { nombre, capacidad: capacidad || null });
+        await api.put(`/mesas/${mesa.id}`, { nombre, capacidad: capacidad || null, ...(locales.length > 1 && { sucursalId: sucursalId || null }) });
         toast.success('Mesa actualizada');
       } else {
-        await api.post('/mesas', { nombre, capacidad: capacidad || null });
+        await api.post('/mesas', { nombre, capacidad: capacidad || null, ...(locales.length > 1 && { sucursalId: sucursalId || null }) });
         toast.success('Mesa creada');
       }
       onGuardado();
@@ -45,6 +49,15 @@ function ModalMesa({ mesa, onClose, onGuardado }) {
             <span>Capacidad (personas)</span>
             <input type="number" min="1" value={capacidad} onChange={(e) => setCapacidad(e.target.value)} placeholder="Opcional" />
           </label>
+          {locales.length > 1 && (
+            <label>
+              <span>Local</span>
+              <select value={sucursalId} onChange={(e) => setSucursalId(e.target.value)}>
+                <option value="">Sin local (se ve en todos)</option>
+                {locales.map((l) => <option key={l.id} value={l.id}>{l.nombre}</option>)}
+              </select>
+            </label>
+          )}
           <div className="rest-form-actions">
             <button type="button" className="btn-secondary" onClick={onClose} disabled={guardando}>Cancelar</button>
             <button type="submit" className="btn-primary" disabled={guardando}>{guardando ? 'Guardando...' : 'Guardar'}</button>
@@ -69,6 +82,9 @@ export default function MapaMesas() {
   const [abriendo, setAbriendo] = useState(null);
   const [modalQR, setModalQR] = useState(null); // null=cerrado, true=QR general, {mesa}=QR de una mesa
   const [llamadas, setLlamadas] = useState([]);
+  // Varios locales (2026-12-22): filtro de mesas por local, recordado en este navegador.
+  const [locales, setLocales] = useState([]);
+  const [filtroLocal, setFiltroLocal] = useState(() => localStorage.getItem(CLAVE_LOCAL) || '');
 
   const cargar = () => {
     setLoading(true);
@@ -79,6 +95,28 @@ export default function MapaMesas() {
   };
 
   useEffect(cargar, []);
+
+  useEffect(() => {
+    api.get('/mesas/locales')
+      .then((r) => {
+        const lista = r.data?.data || [];
+        setLocales(lista);
+        // El local guardado ya no existe: volver a «todos».
+        setFiltroLocal((actual) => (actual && !lista.some((l) => String(l.id) === actual) ? '' : actual));
+      })
+      .catch(() => {});
+  }, []);
+
+  const elegirLocal = (valor) => {
+    setFiltroLocal(valor);
+    if (valor) localStorage.setItem(CLAVE_LOCAL, valor);
+    else localStorage.removeItem(CLAVE_LOCAL);
+  };
+  const hayLocales = locales.length > 1;
+  // Las mesas sin local se ven en todos los locales.
+  const mesasVisibles = hayLocales && filtroLocal
+    ? mesas.filter((m) => !m.sucursalId || String(m.sucursalId) === filtroLocal)
+    : mesas;
 
   // Llamadas de servicio (botón "Llamar al mesero" del menú por QR) — se
   // revisan por polling, igual que la Vista de Cocina; no hay WebSocket en
@@ -127,6 +165,12 @@ export default function MapaMesas() {
           <p>Toque una mesa libre para abrirla, o una ocupada para ver/editar su pedido.</p>
         </div>
         <div className="rest-header-actions">
+          {hayLocales && (
+            <select className="rest-filtro-local" value={filtroLocal} onChange={(e) => elegirLocal(e.target.value)} aria-label="Local">
+              <option value="">Todos los locales</option>
+              {locales.map((l) => <option key={l.id} value={l.id}>📍 {l.nombre}</option>)}
+            </select>
+          )}
           {puedeEditarMenu && (
             <button className="btn-secondary" onClick={() => navigate('/restaurante/menu')}>🍲 Editar menú</button>
           )}
@@ -153,14 +197,14 @@ export default function MapaMesas() {
 
       {loading ? (
         <div className="rest-empty">Cargando...</div>
-      ) : mesas.length === 0 ? (
+      ) : mesasVisibles.length === 0 ? (
         <div className="rest-empty">
-          No hay mesas configuradas todavía.{' '}
+          {mesas.length === 0 ? 'No hay mesas configuradas todavía.' : 'Este local todavía no tiene mesas.'}{' '}
           <button className="btn-primary" onClick={() => { setModoAdmin(true); setModalMesa({}); }}>Crear la primera mesa</button>
         </div>
       ) : (
         <div className="rest-grid">
-          {mesas.map((mesa) => {
+          {mesasVisibles.map((mesa) => {
             const ocupada = Boolean(mesa.comanda);
             return (
               <div
@@ -169,6 +213,7 @@ export default function MapaMesas() {
                 onClick={() => (modoAdmin ? setModalMesa(mesa) : abrirMesa(mesa))}
               >
                 <div className="rest-mesa-nombre">{mesa.nombre}</div>
+                {hayLocales && !filtroLocal && mesa.sucursal?.nombre && <div className="rest-mesa-local">📍 {mesa.sucursal.nombre}</div>}
                 {mesa.capacidad && <div className="rest-mesa-cap">👥 {mesa.capacidad}</div>}
                 {ocupada ? (
                   <>
@@ -208,11 +253,13 @@ export default function MapaMesas() {
       {modalMesa && (
         <ModalMesa
           mesa={modalMesa.id ? modalMesa : null}
+          locales={locales}
+          localInicial={filtroLocal}
           onClose={() => setModalMesa(null)}
           onGuardado={() => { setModalMesa(null); cargar(); }}
         />
       )}
-      {modalQR && <ModalMenuQR mesa={modalQR.mesa || null} onClose={() => setModalQR(null)} />}
+      {modalQR && <ModalMenuQR mesa={modalQR.mesa || null} locales={locales} localInicial={filtroLocal} onClose={() => setModalQR(null)} />}
     </div>
   );
 }

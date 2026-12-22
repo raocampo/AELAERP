@@ -297,6 +297,8 @@ model productos_servicios {
   imagenMenuUrl   String?  @db.Text
   visibleEnMenu   Boolean  @default(false)
   ordenMenu       Int      @default(0)
+  // Locales (sucursales) en cuyo menú sale el plato; vacío = en todos (2026-12-22).
+  sucursalesMenu  Int[]    @default([])
   // Módulo Equipos (fase 1): se vende por unidad con IMEI/serie. Sin efecto
   // mientras el módulo esté apagado en la empresa.
   controlSerie    Boolean  @default(false)
@@ -705,15 +707,20 @@ model restaurante_mesas {
   estado    String   @default("LIBRE") @db.VarChar(20)
   // LIBRE | OCUPADA
   activo    Boolean  @default(true)
+  // Local de la mesa (2026-12-22); NULL = sin local. Su QR abre el menú de ese local.
+  sucursalId Int?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   empresa  empresas               @relation(fields: [empresaId], references: [id])
+  sucursal sucursales?            @relation(fields: [sucursalId], references: [id], onDelete: SetNull)
   comandas restaurante_comandas[]
   llamadas restaurante_llamadas[]
 
-  @@unique([empresaId, nombre])
+  // Nombre único POR LOCAL: índice de expresión (empresaId, COALESCE(sucursalId, 0), nombre)
+  // creado en la migración 20261231000000_menu_por_local (Prisma no lo expresa).
   @@index([empresaId])
+  @@index([empresaId, sucursalId])
   @@map("restaurante_mesas")
 }
 
@@ -2045,6 +2052,7 @@ model sucursales {
   puntosEmision         puntos_emision[]
   stock                 stock_sucursal[]
   movimientosInventario movimientos_inventario[]
+  mesas                 restaurante_mesas[]
 
   @@unique([empresaId, establecimiento])
   @@index([empresaId])

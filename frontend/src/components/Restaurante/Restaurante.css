@@ -552,7 +552,6 @@
   .rest-empty { background: #1e293b; color: #94a3b8; }
   .rest-mesa-card.libre { background: rgba(16, 185, 129, 0.12); }
   .rest-mesa-card.ocupada { background: rgba(239, 68, 68, 0.12); }
-  .rest-mesa-nombre, .rest-mesa-total { color: #f1f5f9; }
   .rest-modal, .rest-buscar-drop { background: #1e293b; }
   .rest-modal h2 { color: #f1f5f9; }
   .rest-form label { color: #cbd5e1; }
@@ -577,3 +576,12 @@
   .rest-cocina-card.urgente { background: rgba(239, 68, 68, 0.15); }
   .rest-cocina-item { color: #f1f5f9; }
 }
+
+/* QR del menú: elegir local (varios locales, 2026-12-22) */
+.rest-qr-local { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
+.rest-qr-local span { font-size: .8rem; color: #64748b; font-weight: 600; }
+.rest-qr-local select { padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; }
+
+/* Mesas por local */
+.rest-filtro-local { padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; background: #fff; }
+.rest-mesa-local { font-size: 11px; color: #64748b; margin-top: 2px; }
