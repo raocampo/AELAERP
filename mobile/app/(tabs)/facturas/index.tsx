@@ -12,7 +12,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import api from '../../../services/api';
+import api from '../../../services/api';
+import { fechaCorta } from '../../../utils/fechas';
 import type { Factura } from '../../../types';
 
 const ESTADOS_SRI: Record<string, { label: string; color: string; bg: string }> = {
@@ -71,10 +72,7 @@ export default function FacturasScreen() {
     if (pagina < totalPags) cargar(pagina + 1);
   };
 
-  const formatFecha = (iso: string) => {
-    const d = new Date(iso);
-    return `${d.getDate().toString().padStart(2, '0')}/${(d.getMonth() + 1).toString().padStart(2, '0')}/${d.getFullYear()}`;
-  };
+  const formatFecha = (iso: string) => fechaCorta(iso);
 
   if (cargando) {
     return <View style={s.center}><ActivityIndicator size="large" color="#1e40af" /></View>;

@@ -125,7 +125,16 @@ export default function AgenteImpresion({ ip, puerto, puedeConfigurar, onEstado 
   const comandosMac = `mkdir -p ~/Documents/AELA && cd ~/Documents/AELA\n${comandoNode}`;
   const comandosLinux = `mkdir -p ~/AELA && cd ~/AELA\n${comandoNode}`;
   const inicioMac = "printf '#!/bin/bash\\ncd ~/Documents/AELA && node aela-agente-impresion.cjs\\n' > ~/Documents/AELA/iniciar-agente.command && chmod +x ~/Documents/AELA/iniciar-agente.command";
-  const inicioLinux = '(crontab -l 2>/dev/null; echo "@reboot cd $HOME/AELA && $(command -v node) aela-agente-impresion.cjs") | crontab -';
+  // Arranque automático con un servicio de usuario de systemd (2026-12-22):
+  // viene en Fedora, Ubuntu, Debian y Mint. Antes era crontab, que Fedora no
+  // trae instalado (se quedaba instalando «cronie»). Se reinicia solo si se cae.
+  const inicioLinux = [
+    'mkdir -p ~/.config/systemd/user',
+    "printf '%s\\n' '[Unit]' 'Description=AELA Agente de impresion' 'After=network-online.target' '' '[Service]' 'WorkingDirectory=%h/AELA' \"ExecStart=$(command -v node) %h/AELA/aela-agente-impresion.cjs\" 'Restart=always' 'RestartSec=10' '' '[Install]' 'WantedBy=default.target' > ~/.config/systemd/user/aela-agente.service",
+    'systemctl --user daemon-reload && systemctl --user enable --now aela-agente',
+    'loginctl enable-linger $USER',
+  ].join('\n');
+  const estadoLinux = 'systemctl --user status aela-agente';
 
   const pasoClave = (
     <li>
@@ -238,8 +247,12 @@ export default function AgenteImpresion({ ip, puerto, puedeConfigurar, onEstado 
               <Comando texto={comandosLinux} />
               Deje la terminal abierta. Las siguientes veces basta con <code>cd ~/AELA && node aela-agente-impresion.cjs</code>.
             </li>
-            <li><strong>Opcional: arranque automático</strong> al encender el equipo:
+            <li><strong>Opcional: arranque automático</strong> al encender el equipo. Primero cierre el agente
+              que dejó abierto en la terminal (Ctrl+C) y luego ejecute:
               <Comando texto={inicioLinux} />
+              El agente queda funcionando en segundo plano y se reinicia solo si se cae. Para ver su estado:
+              <Comando texto={estadoLinux} />
+              Para quitarlo: <code>systemctl --user disable --now aela-agente</code>.
             </li>
           </ol>
         </div>

@@ -1939,9 +1939,11 @@ async function generarRIDENotaDebito(nd, configSri, outputPath) {
  */
 async function generarReciboPOS(factura, configSri, outputPath, opciones = {}) {
   return new Promise((resolve, reject) => {
-    // 80 mm de rollo → ~227 pt; zona imprimible ≈204 pt (72 mm)
-    const POS_W = 204;
-    const ML    = 6;
+    // Página del ancho del rollo (80 mm = 227 pt) con 12 pt por lado: el
+    // contenido (≈72 mm) queda centrado en la zona que la impresora alcanza.
+    // Con 204 pt el navegador lo pegaba a la izquierda y se cortaba el borde.
+    const POS_W = 227;
+    const ML    = 12;
     const W     = POS_W - ML * 2;
 
     // Altura generosa; la impresora corta al final del contenido

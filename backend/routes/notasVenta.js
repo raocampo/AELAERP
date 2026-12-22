@@ -500,8 +500,11 @@ async function generarRIDENotaVenta(nota, configSri, outputPath) {
 // ─── Helper: Recibo POS 80mm de Nota de Venta ────────────────────────────────
 async function generarReciboNotaVenta(nota, configSri, outputPath) {
   return new Promise((resolve, reject) => {
-    const POS_W = 204;
-    const ML    = 6;
+    // Página del ancho del rollo (80 mm = 227 pt) con 12 pt por lado: el
+    // contenido (≈72 mm) queda centrado en la zona que la impresora alcanza.
+    // Con 204 pt el navegador lo pegaba a la izquierda y se cortaba el borde.
+    const POS_W = 227;
+    const ML    = 12;
     const W     = POS_W - ML * 2;
 
     const doc    = new PDFDocument({ size: [POS_W, 900], margins: { top: 8, bottom: 8, left: ML, right: ML }, autoFirstPage: true });

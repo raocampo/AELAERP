@@ -12,6 +12,10 @@
  *    si la impresora tiene IP pública).
  * 3. PDF: descarga el recibo y abre el diálogo de compartir/imprimir del
  *    sistema operativo (expo-sharing).
+ *
+ * soloTermica (impresión automática al cobrar, 2026-12-22): intenta 0, 1 y 2
+ * sin preguntar y nunca abre el PDF. Sin impresora configurada no hace nada;
+ * si la impresora falla, avisa y el botón «Imprimir» queda para reintentar.
  */
 import { useCallback, useState } from 'react';
 import { Alert } from 'react-native';
@@ -30,7 +34,7 @@ export function usePrint() {
   const imprimir = useCallback(async (
     id: number,
     tipo: 'nota_venta' | 'factura',
-    opciones?: { silencioso?: boolean },
+    opciones?: { silencioso?: boolean; soloTermica?: boolean },
   ) => {
     setImprimiendo(true);
     try {
@@ -42,7 +46,7 @@ export function usePrint() {
           if (!opciones?.silencioso) Alert.alert('Impreso', 'Recibo impreso en esta terminal.');
           return;
         } catch (errTerminal: any) {
-          const seguir = await new Promise<boolean>((resolve) => {
+          const seguir = opciones?.soloTermica ? true : await new Promise<boolean>((resolve) => {
             Alert.alert(
               'No se pudo imprimir en la terminal',
               `${errTerminal?.message || 'Error de impresora'}
@@ -80,6 +84,15 @@ export function usePrint() {
           return;
         }
       } catch (errRed: any) {
+        if (opciones?.soloTermica) {
+          if (errRed?.response?.status !== 400) {
+            Alert.alert(
+              'No se pudo imprimir el recibo',
+              `${errRed?.response?.data?.mensaje || errRed.message}\n\nRevise la impresora y use «Imprimir» para reintentar.`,
+            );
+          }
+          return;
+        }
         // 400 = impresora no configurada → ir a fallback sin avisar
         // 500 = error de red → avisar y ofrecer fallback
         if (errRed?.response?.status !== 400) {
@@ -98,7 +111,8 @@ export function usePrint() {
         // Si 400 (no configurada) → caer al PDF silenciosamente
       }
 
-      // ── Intento 2: PDF por expo-sharing ────────────────────
+      // ── Intento 3: PDF por expo-sharing ────────────────────
+      if (opciones?.soloTermica) return;
       const token = await getToken();
       if (!token) { Alert.alert('Error', 'No hay sesión activa'); return; }
 

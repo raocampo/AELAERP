@@ -15,6 +15,7 @@ import { useRouter } from 'expo-router';
 import api from '../../../services/api';
 import { useSRILookup } from '../../../hooks/useSRILookup';
 import { usePrint } from '../../../hooks/usePrint';
+import { hoyLocal } from '../../../utils/fechas';
 import { useEscanerVenta } from '../../../hooks/useEscanerVenta';
 import type { ItemCarrito, Producto } from '../../../types';
 import SelectorCaja from '../../../components/SelectorCaja';
@@ -102,12 +103,13 @@ export default function NuevaFacturaScreen() {
         tipoIdentificacionComprador: tipoId,
         identificacionComprador: identificacion,
         razonSocialComprador: razonSocial,
-        fechaEmision: new Date().toISOString().slice(0, 10),
+        fechaEmision: hoyLocal(),
         detalles: carrito.map((i) => ({ codigoPrincipal: i.codigoPrincipal, descripcion: i.descripcion, cantidad: i.cantidad, precioUnitario: i.precioUnitario, descuento: 0, ivaPorcentaje: i.ivaPorcentaje })),
         pagos: [{ formaPago, total: totalConIva, plazo: 0, unidadTiempo: 'dias' }],
       });
       const d = res.data?.data;
       setFacturaEmitida({ id: d?.id, numero: d?.numeroFactura || '—', total: Number(d?.importeTotal || totalConIva) });
+      if (d?.id) void imprimir(d.id, 'factura', { silencioso: true, soloTermica: true });
     } catch (err: any) {
       Alert.alert('Error', err.response?.data?.mensaje || 'No se pudo emitir la factura');
     } finally {

@@ -15,6 +15,43 @@ const {
   generarRecibo, generarComandoCajon, generarTicketPrueba,
 } = require('../utils/impresoraEscPos');
 const { claveDeRequest } = require('../utils/agenteImpresion');
+const { configEmision } = require('../utils/establecimientoEmision');
+const { construirEnlacePublicoFactura } = require('../utils/sri');
+
+/**
+ * Documento y datos del emisor para el recibo térmico (igual para la ruta que
+ * imprime por la red/agente y para …/generar). La dirección es la del
+ * establecimiento que emitió (sucursal), con la matriz como respaldo.
+ */
+async function cargarRecibo(req, tipo, id) {
+  const docId = parseInt(id, 10);
+  let doc;
+  if (tipo === 'nota_venta') {
+    doc = await prisma.notas_venta.findFirst({ where: { id: docId, empresaId: req.empresa.id } });
+  } else if (tipo === 'factura') {
+    doc = await prisma.facturas.findFirst({ where: { id: docId, empresaId: req.empresa.id } });
+  } else {
+    throw Object.assign(new Error('Tipo de documento no válido'), { status: 400 });
+  }
+  if (!doc) throw Object.assign(new Error('Documento no encontrado'), { status: 404 });
+
+  const emp = await prisma.configuracion_sri.findFirst({ where: { empresaId: req.empresa.id } });
+  const cfgDoc = emp
+    ? await configEmision(emp, { empresaId: req.empresa.id, establecimiento: doc.establecimiento, puntoEmision: doc.puntoEmision, db: prisma })
+    : null;
+  const empData = {
+    razonSocial:     emp?.razonSocial     || req.empresa.razonSocial     || '',
+    nombreComercial: emp?.nombreComercial || req.empresa.nombreComercial || '',
+    ruc:             emp?.ruc             || req.empresa.ruc            || '',
+    direccion:       cfgDoc?.dirEstablecimiento || emp?.dirMatriz || '',
+    telefono:        emp?.telefono || '',
+    ambiente:        emp?.ambiente || 1,
+    enlacePublico:   tipo === 'factura'
+      ? construirEnlacePublicoFactura({ tenantSlug: req.tenant?.slug, numeroFactura: doc.numeroFactura })
+      : null,
+  };
+  return { doc: { ...doc, tipo }, empData };
+}
 
 // Todos los endpoints requieren sesión válida
 router.use(proteger);
@@ -127,46 +164,12 @@ router.post('/recibo/:tipo/:id', async (req, res) => {
       });
     }
 
-    // 2. Cargar el documento
-    let doc;
-    const docId = parseInt(id);
-
-    if (tipo === 'nota_venta') {
-      doc = await prisma.notas_venta.findFirst({
-        where: { id: docId, empresaId: req.empresa.id },
-      });
-    } else if (tipo === 'factura') {
-      doc = await prisma.facturas.findFirst({
-        where: { id: docId, empresaId: req.empresa.id },
-      });
-    } else {
-      return res.status(400).json({ success: false, mensaje: 'Tipo de documento no válido' });
-    }
-
-    if (!doc) {
-      return res.status(404).json({ success: false, mensaje: 'Documento no encontrado' });
-    }
-
-    // 3. Cargar datos de la empresa
-    const emp = await prisma.configuracion_sri.findFirst({
-      where: { empresaId: req.empresa.id },
-      select: {
-        razonSocial: true, ruc: true, dirMatriz: true,
-        nombreComercial: true, emailNotificaciones: true,
-      },
-    });
-
-    const empData = {
-      razonSocial:   emp?.razonSocial   || req.empresa.razonSocial || '',
-      nombreComercial: emp?.nombreComercial || req.empresa.nombreComercial || '',
-      ruc:           emp?.ruc            || req.empresa.ruc || '',
-      dirMatriz:     emp?.dirMatriz      || '',
-      emailFactura:  emp?.emailNotificaciones || '',
-    };
+    // 2. Documento y emisor
+    const { doc, empData } = await cargarRecibo(req, tipo, id);
 
     // 4. Enviar a impresora
     await imprimirRecibo(
-      { ...doc, tipo },
+      doc,
       empData,
       {
         ip:         cfg.impresoraIp,
@@ -180,7 +183,7 @@ router.post('/recibo/:tipo/:id', async (req, res) => {
     res.json({ success: true, mensaje: 'Recibo enviado a la impresora' });
   } catch (err) {
     console.error(`POST /impresora/recibo/${tipo}/${id}:`, err);
-    res.status(500).json({ success: false, mensaje: err.message || 'Error al imprimir' });
+    res.status(err.status || 500).json({ success: false, mensaje: err.message || 'Error al imprimir' });
   }
 });
 
@@ -357,36 +360,15 @@ router.post('/recibo/:tipo/:id/generar', async (req, res) => {
       });
     }
 
-    const docId = parseInt(id, 10);
-    let doc;
-    if (tipo === 'nota_venta') {
-      doc = await prisma.notas_venta.findFirst({ where: { id: docId, empresaId: req.empresa.id } });
-    } else if (tipo === 'factura') {
-      doc = await prisma.facturas.findFirst({ where: { id: docId, empresaId: req.empresa.id } });
-    } else {
-      return res.status(400).json({ success: false, mensaje: 'Tipo de documento no válido' });
-    }
-    if (!doc) return res.status(404).json({ success: false, mensaje: 'Documento no encontrado' });
-
-    const emp = await prisma.configuracion_sri.findFirst({
-      where: { empresaId: req.empresa.id },
-      select: { razonSocial: true, ruc: true, dirMatriz: true, nombreComercial: true, emailNotificaciones: true },
-    });
-    const empData = {
-      razonSocial:     emp?.razonSocial     || req.empresa.razonSocial     || '',
-      nombreComercial: emp?.nombreComercial || req.empresa.nombreComercial || '',
-      ruc:             emp?.ruc             || req.empresa.ruc            || '',
-      dirMatriz:       emp?.dirMatriz       || '',
-      emailFactura:    emp?.emailNotificaciones || '',
-    };
+    const { doc, empData } = await cargarRecibo(req, tipo, id);
 
     const ancho = (paraTerminal && anchoTerminal) || cfg?.impresoraAncho || 80;
-    const buffer = generarRecibo({ ...doc, tipo }, empData, ancho, Boolean(cfg?.cajaDineroHabilitada));
+    const buffer = generarRecibo(doc, empData, ancho, Boolean(cfg?.cajaDineroHabilitada));
     res.set('Content-Type', 'application/octet-stream');
     res.send(buffer);
   } catch (err) {
     console.error(`POST /impresora/recibo/${tipo}/${id}/generar:`, err);
-    res.status(500).json({ success: false, mensaje: err.message || 'Error al generar el recibo' });
+    res.status(err.status || 500).json({ success: false, mensaje: err.message || 'Error al generar el recibo' });
   }
 });
 

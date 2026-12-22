@@ -17,6 +17,7 @@ import { usePrint } from '../../../hooks/usePrint';
 import type { ItemCarrito } from '../../../types';
 import SelectorCaja from '../../../components/SelectorCaja';
 import type { CajaActiva } from '../../../utils/cajaActiva';
+import { hoyLocal } from '../../../utils/fechas';
 
 const FORMAS_PAGO_NOTA = ['Efectivo', 'Transferencia', 'Tarjeta débito', 'Tarjeta crédito', 'Aplicaciones'];
 const FORMAS_PAGO_FACTURA = [
@@ -98,7 +99,7 @@ export default function CheckoutScreen() {
 
     setEmitiendo(true);
     try {
-      const fechaEmision = new Date().toISOString().slice(0, 10);
+      const fechaEmision = hoyLocal();
 
       if (tipoDocumento === 'nota_venta') {
         const res = await api.post('/notas-venta', {
@@ -116,7 +117,8 @@ export default function CheckoutScreen() {
         });
         const d = res.data?.data;
         const cierre = await cerrarComandaSiCorresponde('nota_venta', d?.id);
-        setDocEmitido({ id: d?.id, numero: d?.numeroNota || '—', total: d?.total ?? total, tipo: 'nota_venta', cierre });
+        setDocEmitido({ id: d?.id, numero: d?.numeroNota || '—', total: Number(d?.total ?? total) || total, tipo: 'nota_venta', cierre });
+        if (d?.id) void imprimir(d.id, 'nota_venta', { silencioso: true, soloTermica: true });
       } else {
         const res = await api.post('/facturas', {
           tipoIdentificacionComprador: params.tipoId,
@@ -136,7 +138,8 @@ export default function CheckoutScreen() {
         });
         const d = res.data?.data;
         const cierre = await cerrarComandaSiCorresponde('factura', d?.id);
-        setDocEmitido({ id: d?.id, numero: d?.numeroFactura || '—', total: d?.importeTotal ?? total, tipo: 'factura', cierre });
+        setDocEmitido({ id: d?.id, numero: d?.numeroFactura || '—', total: Number(d?.importeTotal ?? total) || total, tipo: 'factura', cierre });
+        if (d?.id) void imprimir(d.id, 'factura', { silencioso: true, soloTermica: true });
       }
     } catch (err: any) {
       Alert.alert('Error al emitir', err.response?.data?.mensaje || err.response?.data?.error || 'No se pudo emitir el documento');
@@ -156,11 +159,11 @@ export default function CheckoutScreen() {
           <Text style={s.exitoTitulo}>¡Documento emitido!</Text>
           <Text style={s.exitoTipo}>{docEmitido.tipo === 'factura' ? 'Factura' : 'Nota de venta'}</Text>
           <Text style={s.exitoNumero}>{docEmitido.numero}</Text>
-          <Text style={s.exitoTotal}>${docEmitido.total.toFixed(2)}</Text>
+          <Text style={s.exitoTotal}>${Number(docEmitido.total || 0).toFixed(2)}</Text>
           {vieneDeComanda && docEmitido.cierre?.ok && (
             <Text style={s.mesaLiberadaTxt}>
               {!docEmitido.cierre.mesaLiberada
-                ? `🔀 Cobrado — quedan $${docEmitido.cierre.totalRestante.toFixed(2)} pendientes en ${params.mesaNombre || 'la mesa'}`
+                ? `🔀 Cobrado — quedan $${Number(docEmitido.cierre.totalRestante || 0).toFixed(2)} pendientes en ${params.mesaNombre || 'la mesa'}`
                 : `🍽️ ${params.mesaNombre || 'Mesa'} liberada`}
             </Text>
           )}

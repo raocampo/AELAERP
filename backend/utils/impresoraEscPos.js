@@ -20,6 +20,9 @@ const CMD = {
   BOLD_OFF:      Buffer.from([ESC, 0x45, 0x00]),
   DOUBLE_ON:     Buffer.from([GS,  0x21, 0x11]),
   DOUBLE_OFF:    Buffer.from([GS,  0x21, 0x00]),
+  DOUBLE_H_ON:   Buffer.from([GS,  0x21, 0x01]),
+  // FS . (salir del modo chino de las genéricas) + ESC t 0 (página PC437)
+  CODEPAGE_437:  Buffer.from([0x1C, 0x2E, ESC, 0x74, 0x00]),
   FEED_1:        Buffer.from([ESC, 0x64, 0x01]),
   FEED_3:        Buffer.from([ESC, 0x64, 0x03]),
   CUT_FULL:      Buffer.from([GS,  0x56, 0x41, 0x03]),
@@ -27,9 +30,36 @@ const CMD = {
   OPEN_DRAWER:   Buffer.from([ESC, 0x70, 0x00, 0x19, 0xFA]),
 };
 
-// ── Helpers ──────────────────────────────────────────────────
+// ── Texto para la impresora ──────────────────────────────────
+// Las térmicas no entienden UTF-8: imprimen "├│" en vez de "ó". Se envía
+// ESC t 0 (página PC437, la de fábrica en casi todas) y cada letra con su
+// byte en esa página. á é í ó ú ü ñ Ñ É ¡ ¿ tienen el MISMO byte en PC437 y
+// PC850, así que salen bien aunque la impresora ignore ESC t. Á Í Ó Ú no
+// existen en PC437: se imprimen sin tilde.
+const BYTES_PC437 = {
+  'á': 0xA0, 'é': 0x82, 'í': 0xA1, 'ó': 0xA2, 'ú': 0xA3, 'ü': 0x81,
+  'ñ': 0xA4, 'Ñ': 0xA5, 'É': 0x90, 'Ü': 0x9A, '¡': 0xAD, '¿': 0xA8, '°': 0xF8,
+};
+
+/** Bytes del texto para la impresora (sin UTF-8). */
+function codificarTexto(texto = '') {
+  const bytes = [];
+  for (const ch of String(texto ?? '').replace(/[\u00A0\u2007\u202F]/g, ' ')) {
+    const code = ch.codePointAt(0);
+    if (code === 0x0A || (code >= 0x20 && code < 0x7F)) { bytes.push(code); continue; }
+    if (BYTES_PC437[ch] !== undefined) { bytes.push(BYTES_PC437[ch]); continue; }
+    if (ch === '“' || ch === '”') { bytes.push(0x22); continue; }
+    if (ch === '‘' || ch === '’') { bytes.push(0x27); continue; }
+    if (ch === '–' || ch === '—') { bytes.push(0x2D); continue; }
+    // Á → A, ç → c…; lo demás (emojis, otros alfabetos) → nada.
+    const base = ch.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    if (base && base.codePointAt(0) < 0x7F && base.codePointAt(0) >= 0x20) bytes.push(...Buffer.from(base, 'ascii'));
+  }
+  return Buffer.from(bytes);
+}
+
 function linea(texto = '') {
-  return Buffer.from(texto + '\n', 'utf8');
+  return Buffer.concat([codificarTexto(texto), Buffer.from([LF])]);
 }
 
 function separador(chars) {
@@ -47,11 +77,107 @@ function truncar(str, max) {
   return (str || '').substring(0, max);
 }
 
+/** Parte un texto en renglones de `ancho` sin cortar palabras (si se puede). */
+function partirTexto(texto, ancho, maxLineas = 99) {
+  const palabras = String(texto || '').replace(/\s+/g, ' ').trim().split(' ').filter(Boolean);
+  const lineas = [];
+  let actual = '';
+  for (let p of palabras) {
+    while (p.length > ancho) {
+      if (actual) { lineas.push(actual); actual = ''; }
+      lineas.push(p.slice(0, ancho));
+      p = p.slice(ancho);
+    }
+    if (!p) continue;
+    if (!actual) actual = p;
+    else if (actual.length + 1 + p.length <= ancho) actual += ` ${p}`;
+    else { lineas.push(actual); actual = p; }
+  }
+  if (actual) lineas.push(actual);
+  if (lineas.length > maxLineas) {
+    const cortadas = lineas.slice(0, maxLineas);
+    cortadas[maxLineas - 1] = `${cortadas[maxLineas - 1].slice(0, ancho - 3)}...`;
+    return cortadas;
+  }
+  return lineas;
+}
+
+const ZONA_ECUADOR = 'America/Guayaquil';
+const dos = (n) => String(n).padStart(2, '0');
+
+/**
+ * Fecha de emisión dd/mm/aaaa. La fecha de emisión se guarda como día (a la
+ * medianoche UTC): se toma tal cual, sin pasarla a la hora de Ecuador (que la
+ * movería al día anterior). Antes salía "Tue Dec 22".
+ */
+function fechaTicket(valor) {
+  const d = valor ? new Date(valor) : new Date();
+  if (Number.isNaN(d.getTime())) return String(valor || '');
+  if (!valor) return fechaHoraEcuador(d).fecha;
+  return `${dos(d.getUTCDate())}/${dos(d.getUTCMonth() + 1)}/${d.getUTCFullYear()}`;
+}
+
+/**
+ * Fecha y hora en Ecuador, 24 horas. El servidor está en UTC: sin la zona la
+ * prueba imprimía 10:05 p. m. a las 17:05 (y el "p. m." con un espacio que la
+ * impresora no conoce).
+ */
+function fechaHoraEcuador(fecha = new Date()) {
+  const partes = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {
+    timeZone: ZONA_ECUADOR, year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
+  }).formatToParts(fecha).map((p) => [p.type, p.value]));
+  return {
+    fecha: `${partes.day}/${partes.month}/${partes.year}`,
+    hora: `${partes.hour}:${partes.minute}`,
+    horaSegundos: `${partes.hour}:${partes.minute}:${partes.second}`,
+  };
+}
+
+// Formas de pago del SRI (tabla 24 de la ficha técnica), con nombre corto.
+const FORMAS_PAGO_SRI = {
+  '01': 'Efectivo',
+  '15': 'Compensacion de deudas',
+  '16': 'Tarjeta de débito',
+  '17': 'Dinero electrónico',
+  '18': 'Tarjeta prepago',
+  '19': 'Tarjeta de crédito',
+  '20': 'Transferencia / otros',
+  '21': 'Endoso de títulos',
+};
+
+function nombreFormaPago(valor) {
+  const v = String(valor || '').trim();
+  return FORMAS_PAGO_SRI[v] || v || 'Efectivo';
+}
+
+/** [{ nombre, total }] de los pagos del documento (factura o nota de venta). */
+function pagosDelDocumento(doc, total) {
+  let lista = doc.pagos;
+  try { if (typeof lista === 'string') lista = JSON.parse(lista); } catch { lista = null; }
+  if (Array.isArray(lista) && lista.length) {
+    return lista.map((p) => ({
+      nombre: nombreFormaPago(p?.formaPago),
+      total: Number(p?.total ?? p?.monto ?? (lista.length === 1 ? total : 0)) || 0,
+    }));
+  }
+  if (doc.formaPago) return [{ nombre: nombreFormaPago(doc.formaPago), total }];
+  return [];
+}
+
+const num = (v) => Number(v || 0) || 0;
+const dinero = (v) => `$${num(v).toFixed(2)}`;
+
 // ── Generador de recibo ───────────────────────────────────────
 /**
- * @param {object} doc  - Datos del documento (nota_venta o factura)
- * @param {object} emp  - Datos de la empresa (razonSocial, ruc, direccion…)
- * @param {number} ancho - 58 o 80 (mm) → 32 o 42 chars por línea
+ * Recibo POS en la térmica (ESC/POS). Es el recibo completo: datos del
+ * emisor y del establecimiento, cliente, detalle, subtotales por tarifa,
+ * forma de pago y, en facturas, clave de acceso y enlace de descarga.
+ *
+ * @param {object} doc  - nota_venta o factura (con `tipo`)
+ * @param {object} emp  - razonSocial, nombreComercial, ruc, direccion,
+ *                        telefono, ambiente, enlacePublico
+ * @param {number} ancho - 58 o 80 (mm) → 32 o 42 caracteres por línea
  * @param {boolean} abrirCajon
  * @returns {Buffer}
  */
@@ -59,104 +185,116 @@ function generarRecibo(doc, emp, ancho = 80, abrirCajon = false) {
   const chars = ancho === 58 ? 32 : 42;
   const sep   = separador(chars);
   const parts = [];
-
-  const add = (...items) => items.forEach(i => parts.push(i));
+  const add = (...items) => items.forEach((i) => parts.push(i));
+  const esFactura = doc.tipo === 'factura';
 
   // ── Encabezado empresa ──
-  add(CMD.INIT);
+  add(CMD.INIT, CMD.CODEPAGE_437);
   if (abrirCajon) add(CMD.OPEN_DRAWER); // abrir cajón ANTES de imprimir
   add(CMD.ALIGN_CENTER);
+  const nombre = emp.nombreComercial || emp.razonSocial || '';
   add(CMD.BOLD_ON, CMD.DOUBLE_ON);
-  add(linea(truncar(emp.nombreComercial || emp.razonSocial, chars - 2)));
+  partirTexto(nombre, Math.floor(chars / 2), 2).forEach((l) => add(linea(l)));
   add(CMD.DOUBLE_OFF, CMD.BOLD_OFF);
+  if (emp.nombreComercial && emp.razonSocial && emp.razonSocial !== emp.nombreComercial) {
+    partirTexto(emp.razonSocial, chars, 2).forEach((l) => add(linea(l)));
+  }
   add(linea(`RUC: ${emp.ruc || ''}`));
-  if (emp.dirMatriz)    add(linea(truncar(emp.dirMatriz, chars - 2)));
-  if (emp.telefono)     add(linea(`Tel: ${emp.telefono}`));
-  if (emp.emailFactura) add(linea(truncar(emp.emailFactura, chars - 2)));
+  const direccion = emp.direccion || emp.dirMatriz;
+  if (direccion) partirTexto(direccion, chars, 3).forEach((l) => add(linea(l)));
+  if (emp.telefono) add(linea(`Tel: ${emp.telefono}`));
 
   // ── Tipo y número de documento ──
-  add(sep);
-  add(CMD.BOLD_ON);
-  const tipoLabel = doc.tipo === 'factura' ? 'FACTURA ELECTRÓNICA' : 'NOTA DE VENTA';
-  add(linea(tipoLabel.padStart(Math.floor((chars + tipoLabel.length) / 2))));
-  const numDoc = doc.numeroFactura || doc.numeroNota || '---';
-  add(linea(numDoc.padStart(Math.floor((chars + numDoc.length) / 2))));
+  add(sep, CMD.BOLD_ON);
+  add(linea(esFactura ? 'FACTURA ELECTRÓNICA' : 'NOTA DE VENTA'));
+  add(linea(`No. ${doc.numeroFactura || doc.numeroNota || '---'}`));
   add(CMD.BOLD_OFF);
+  if (esFactura && Number(emp.ambiente) !== 2) add(linea('Ambiente: PRUEBAS'));
   add(sep);
 
-  // ── Datos cliente ──
+  // ── Fecha y cliente ──
   add(CMD.ALIGN_LEFT);
-  const fecha = doc.fechaEmision ? doc.fechaEmision.toString().slice(0, 10) : new Date().toISOString().slice(0, 10);
-  add(linea(`Fecha  : ${fecha}`));
+  const hora = doc.createdAt ? `  Hora: ${fechaHoraEcuador(new Date(doc.createdAt)).hora}` : '';
+  add(linea(`Fecha: ${fechaTicket(doc.fechaEmision)}${hora}`));
   const cliente = doc.razonSocialComprador || doc.razonSocial || 'CONSUMIDOR FINAL';
   const idCliente = doc.identificacionComprador || doc.identificacion || '9999999999999';
-  add(linea(`Cliente: ${truncar(cliente, chars - 9)}`));
-  add(linea(`RUC/CI : ${idCliente}`));
+  partirTexto(`Cliente: ${cliente}`, chars, 2).forEach((l) => add(linea(l)));
+  add(linea(`RUC/CI: ${idCliente}`));
   add(sep);
 
-  // ── Detalle de items ──
+  // ── Detalle: descripción completa y debajo cantidad x precio = total ──
   const detalles = (() => {
     try { return typeof doc.detalles === 'string' ? JSON.parse(doc.detalles) : (doc.detalles || []); }
     catch { return []; }
   })();
 
-  const lblAncho = chars === 32 ? 16 : 22;
-  const hdr = 'DESCRIPCION'.padEnd(lblAncho) + 'CANT'.padStart(5) + 'TOTAL'.padStart(chars - lblAncho - 5);
-  add(linea(hdr));
+  add(lineaCol('DESCRIPCIÓN', 'TOTAL', chars));
   add(sep);
-
   for (const item of detalles) {
-    const nombre = truncar(item.descripcion || item.nombre || '', lblAncho);
-    const cant   = String(Number(item.cantidad || 1)).padStart(5);
-    const subtLin = (Number(item.cantidad || 1) * Number(item.precioUnitario || 0)).toFixed(2);
-    const total  = ('$' + subtLin).padStart(chars - lblAncho - 5);
-    add(linea(nombre.padEnd(lblAncho) + cant + total));
-    // Segunda línea con precio unitario
-    const precUnit = `  $${Number(item.precioUnitario || 0).toFixed(2)} c/u`;
-    add(linea(precUnit));
-    // IMEI/serie, garantía y condición de equipos (módulo Equipos), en
-    // trozos del ancho del papel.
+    const cant = num(item.cantidad || 1);
+    const precio = num(item.precioUnitario);
+    const desc = Math.max(0, num(item.descuento));
+    const totalLinea = cant * precio - desc;
+    partirTexto(item.descripcion || item.nombre || '', chars, 3).forEach((l) => add(linea(l)));
+    const cantTxt = Number.isInteger(cant) ? String(cant) : cant.toFixed(2);
+    add(lineaCol(`  ${cantTxt} x ${dinero(precio)}`, dinero(totalLinea), chars));
+    if (desc > 0) add(linea(`  Descuento: -${dinero(desc)}`));
+    // IMEI/serie, garantía y condición de equipos (módulo Equipos).
     const adicionales = Array.isArray(item.detallesAdicionales) ? item.detallesAdicionales.slice(0, 3) : [];
     for (const ad of adicionales) {
       if (!ad || !ad.nombre || !ad.valor) continue;
-      // Nombres sin tildes (IMEI, Serie, Garantia, Condicion): la impresora
-      // térmica no siempre trae la página de códigos con acentos.
-      const texto = `  ${ad.nombre}: ${ad.valor}`;
-      for (let i = 0; i < texto.length; i += chars) add(linea(texto.slice(i, i + chars)));
+      partirTexto(`  ${ad.nombre}: ${ad.valor}`, chars, 2).forEach((l) => add(linea(l)));
     }
   }
-
   add(sep);
 
   // ── Totales ──
-  add(CMD.ALIGN_RIGHT);
-  const subtotal = Number(doc.subtotal || doc.subtotal0 || 0) +
-                   Number(doc.subtotal15 || 0) + Number(doc.subtotal5 || 0);
-  if (subtotal > 0) add(lineaCol('Subtotal:', `$${subtotal.toFixed(2)}`, chars));
+  const total = num(doc.importeTotal ?? doc.total);
+  if (esFactura) {
+    const filas = [
+      ['Subtotal 15%:', doc.subtotal15], ['Subtotal 12%:', doc.subtotal12],
+      ['Subtotal 5%:', doc.subtotal5], ['Subtotal 0%:', doc.subtotal0],
+      ['No objeto de IVA:', doc.subtotalNoObjetoIva],
+    ].filter(([, v]) => num(v) > 0);
+    filas.forEach(([lbl, v]) => add(lineaCol(lbl, dinero(v), chars)));
+    if (num(doc.totalDescuento) > 0) add(lineaCol('Descuento:', `-${dinero(doc.totalDescuento)}`, chars));
+    if (num(doc.totalIva) > 0) add(lineaCol('IVA:', dinero(doc.totalIva), chars));
+    if (num(doc.propina) > 0) add(lineaCol('Propina:', dinero(doc.propina), chars));
+  } else {
+    if (num(doc.subtotal) > 0 && num(doc.subtotal) !== total) add(lineaCol('Subtotal:', dinero(doc.subtotal), chars));
+    if (num(doc.descuento) > 0) add(lineaCol('Descuento:', `-${dinero(doc.descuento)}`, chars));
+  }
+  add(CMD.BOLD_ON, CMD.DOUBLE_H_ON);
+  add(lineaCol('TOTAL:', dinero(total), chars));
+  add(CMD.DOUBLE_OFF, CMD.BOLD_OFF);
 
-  const iva = Number(doc.totalIva || 0);
-  if (iva > 0) add(lineaCol('IVA:', `$${iva.toFixed(2)}`, chars));
-
-  const total = Number(doc.importeTotal || doc.total || 0);
-  add(CMD.BOLD_ON);
-  add(lineaCol('TOTAL:', `$${total.toFixed(2)}`, chars));
-  add(CMD.BOLD_OFF);
-
-  const formaPago = doc.formaPago ||
-    (() => { try { const p = typeof doc.pagos === 'string' ? JSON.parse(doc.pagos) : doc.pagos; return p?.[0]?.formaPago || ''; } catch { return ''; } })();
-  if (formaPago) add(lineaCol('Forma pago:', formaPago, chars));
+  const pagos = pagosDelDocumento(doc, total);
+  if (pagos.length) {
+    add(linea('Forma de pago:'));
+    pagos.forEach((p) => add(lineaCol(`  ${p.nombre}`, dinero(p.total), chars)));
+  }
 
   // ── Pie ──
-  add(CMD.ALIGN_CENTER);
-  add(sep);
-  add(CMD.FEED_1);
-  add(linea('¡Gracias por su compra!'));
-  add(linea('Documento autorizado por el SRI'));
-  if (doc.numeroAutorizacion) {
-    add(linea(`Auth: ${truncar(doc.numeroAutorizacion, chars - 6)}`));
+  if (esFactura) {
+    add(sep);
+    if (doc.claveAcceso) {
+      add(linea('Clave de acceso:'));
+      partirTexto(doc.claveAcceso, chars).forEach((l) => add(linea(l)));
+    }
+    if (doc.numeroAutorizacion && doc.estadoSri === 'AUTORIZADO') {
+      add(linea('Autorizada por el SRI'));
+    }
+    if (emp.enlacePublico) {
+      add(linea('Descargue su factura en:'));
+      partirTexto(emp.enlacePublico, chars).forEach((l) => add(linea(l)));
+    }
   }
-  add(CMD.FEED_3);
-  add(CMD.CUT_FULL);
+  add(CMD.ALIGN_CENTER, sep, CMD.FEED_1);
+  add(linea('¡Gracias por su compra!'));
+  if (esFactura) {
+    partirTexto('Representación impresa de comprobante electrónico', chars).forEach((l) => add(linea(l)));
+  }
+  add(CMD.FEED_3, CMD.CUT_FULL);
 
   return Buffer.concat(parts);
 }
@@ -199,6 +337,7 @@ function generarEtiquetaProducto(producto, { ancho = 58, copias = 1 } = {}) {
   for (let i = 0; i < Math.max(1, copias); i++) {
     parts.push(
       CMD.INIT,
+      CMD.CODEPAGE_437,
       CMD.ALIGN_CENTER,
       CMD.BOLD_ON,
       linea(truncar(producto.nombre || '', chars)),
@@ -229,13 +368,13 @@ function generarTicketCocina(mesa, items, { ancho = 80, numeroComensales, mesero
   const parts = [];
   const add = (...i) => i.forEach(x => parts.push(x));
 
-  add(CMD.INIT);
+  add(CMD.INIT, CMD.CODEPAGE_437);
   add(CMD.ALIGN_CENTER, CMD.BOLD_ON, CMD.DOUBLE_ON);
   add(linea('COCINA'));
   add(CMD.DOUBLE_OFF);
   add(linea(truncar(mesa?.nombre || 'Mesa', chars)));
   add(CMD.BOLD_OFF);
-  add(linea(new Date().toLocaleString('es-EC', { timeZone: 'America/Guayaquil' })));
+  add(linea((({ fecha, hora }) => `${fecha} ${hora}`)(fechaHoraEcuador())));
   if (numeroComensales) add(linea(`Comensales: ${numeroComensales}`));
   if (mesero) add(linea(`Mesero: ${truncar(mesero, chars - 8)}`));
   add(sep);
@@ -328,13 +467,14 @@ function generarTicketPrueba(ancho = 80) {
   const chars = ancho === 58 ? 32 : 42;
   return Buffer.concat([
     CMD.INIT,
+    CMD.CODEPAGE_437,
     CMD.ALIGN_CENTER,
     CMD.BOLD_ON,
     linea('AELA ERP'),
     CMD.BOLD_OFF,
     linea('Prueba de impresión'),
     separador(chars),
-    linea(new Date().toLocaleString('es-EC')),
+    linea((({ fecha, horaSegundos }) => `${fecha} ${horaSegundos}`)(fechaHoraEcuador())),
     CMD.FEED_3,
     CMD.CUT_FULL,
   ]);
@@ -381,4 +521,5 @@ module.exports = {
   imprimirRecibo, abrirCajon, probarConexion, generarRecibo,
   generarBarcode128, generarEtiquetaProducto, imprimirBuffer,
   generarComandoCajon, generarTicketPrueba, generarTicketCocina, enviarTCP,
+  _interno: { codificarTexto, partirTexto, fechaTicket, fechaHoraEcuador, nombreFormaPago },
 };

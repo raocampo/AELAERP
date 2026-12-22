@@ -574,8 +574,14 @@ export default function PuntoVenta() {
     setCarrito((prev) => prev.filter((item) => item.uid !== uid));
   };
 
+  // Con impresora térmica configurada, el recibo del cobro es el ticket
+  // térmico (completo: clave de acceso, forma de pago, enlace). El PDF queda
+  // como opción aparte — antes salían los dos y el PDF se cortaba (2026-12-22).
+  const hayTermica = Boolean(sistema?.impresoraHabilitada && sistema?.impresoraModo && sistema.impresoraModo !== 'ninguna');
+
   const abrirReciboEmitido = async (id, tipo) => {
-    await imprimirReciboDoc(id, tipo);
+    if (hayTermica) await imprimirTicketTermico(id, tipo);
+    else await imprimirReciboDoc(id, tipo);
   };
 
   const imprimirReciboDoc = async (id, tipo) => {
@@ -1334,26 +1340,37 @@ export default function PuntoVenta() {
               : 'El RIDE electrónico se enviará al correo del cliente.'}
           </p>
           <p style={{ color: '#64748b', marginTop: 0 }}>
-            {sistema?.impresoraKiosko
+            {hayTermica
+              ? (sistema?.impresionAutoReciboPos ? 'El recibo se envió a la impresora térmica.' : 'Imprima el recibo en la impresora térmica.')
+              : sistema?.impresoraKiosko
               ? `Impresora sugerida: ${sistema.impresoraKiosko}`
               : 'La impresión se controla desde el navegador; el sistema no detecta impresoras automáticamente.'}
           </p>
           <div className="pos-recibo-acciones">
-            <button
-              className="btn-recibo-print"
-              onClick={async () => {
-                await imprimirReciboDoc(docEmitido.id, docEmitido.tipo);
-                setDocEmitido(null);
-              }}
-            >
-              🖨️ Imprimir recibo POS
-            </button>
-            {sistema?.impresoraHabilitada && sistema?.impresoraModo !== 'ninguna' && (
+            {hayTermica ? (
+              <>
+                <button
+                  className="btn-recibo-print"
+                  onClick={() => imprimirTicketTermico(docEmitido.id, docEmitido.tipo)}
+                >
+                  🧾 {sistema?.impresionAutoReciboPos ? 'Reimprimir recibo' : 'Imprimir recibo'}
+                </button>
+                <button
+                  className="btn-recibo-detail"
+                  onClick={() => imprimirReciboDoc(docEmitido.id, docEmitido.tipo)}
+                >
+                  📄 Recibo en PDF
+                </button>
+              </>
+            ) : (
               <button
                 className="btn-recibo-print"
-                onClick={() => imprimirTicketTermico(docEmitido.id, docEmitido.tipo)}
+                onClick={async () => {
+                  await imprimirReciboDoc(docEmitido.id, docEmitido.tipo);
+                  setDocEmitido(null);
+                }}
               >
-                🧾 Imprimir ticket térmico
+                🖨️ Imprimir recibo POS
               </button>
             )}
             {sistema?.cajaDineroHabilitada && (
