@@ -28,6 +28,35 @@ import { imprimirEnTerminal, obtenerConfigTerminal, usaImpresoraDeTerminal } fro
 const API_BASE = (process.env.EXPO_PUBLIC_API_URL || 'https://aelaerp-production.up.railway.app/api')
   .replace(/\/api$/, '');
 
+/**
+ * Descarga el recibo en PDF y abre el menú del sistema para compartirlo
+ * (WhatsApp, correo…) o imprimirlo. Avisa si algo falla; no lanza.
+ */
+export async function compartirReciboPdf(id: number, tipo: 'nota_venta' | 'factura', titulo = 'Compartir recibo') {
+  try {
+    const token = await getToken();
+    if (!token) { Alert.alert('Error', 'No hay sesión activa'); return; }
+    const endpoint = tipo === 'nota_venta'
+      ? `${API_BASE}/api/notas-venta/${id}/recibo`
+      : `${API_BASE}/api/facturas/${id}/recibo`;
+    const localUri = `${FileSystem.cacheDirectory}recibo-${tipo}-${id}.pdf`;
+    const result = await FileSystem.downloadAsync(endpoint, localUri, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (result.status !== 200) {
+      Alert.alert('Error', 'No se pudo descargar el recibo del servidor');
+      return;
+    }
+    if (!(await Sharing.isAvailableAsync())) {
+      Alert.alert('Sin soporte', 'Este dispositivo no puede compartir archivos');
+      return;
+    }
+    await Sharing.shareAsync(result.uri, { mimeType: 'application/pdf', dialogTitle: titulo, UTI: 'com.adobe.pdf' });
+  } catch (err: any) {
+    Alert.alert('Error', err?.message || 'No se pudo preparar el recibo');
+  }
+}
+
 export function usePrint() {
   const [imprimiendo, setImprimiendo] = useState(false);
 
@@ -113,35 +142,7 @@ export function usePrint() {
 
       // ── Intento 3: PDF por expo-sharing ────────────────────
       if (opciones?.soloTermica) return;
-      const token = await getToken();
-      if (!token) { Alert.alert('Error', 'No hay sesión activa'); return; }
-
-      const endpoint = tipo === 'nota_venta'
-        ? `${API_BASE}/api/notas-venta/${id}/recibo`
-        : `${API_BASE}/api/facturas/${id}/recibo`;
-
-      const localUri = `${FileSystem.cacheDirectory}recibo-${tipo}-${id}.pdf`;
-
-      const result = await FileSystem.downloadAsync(endpoint, localUri, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-
-      if (result.status !== 200) {
-        Alert.alert('Error', 'No se pudo descargar el recibo del servidor');
-        return;
-      }
-
-      const puedeCompartir = await Sharing.isAvailableAsync();
-      if (!puedeCompartir) {
-        Alert.alert('Sin soporte', 'Este dispositivo no puede compartir archivos');
-        return;
-      }
-
-      await Sharing.shareAsync(result.uri, {
-        mimeType: 'application/pdf',
-        dialogTitle: 'Imprimir / Compartir recibo',
-        UTI: 'com.adobe.pdf',
-      });
+      await compartirReciboPdf(id, tipo);
     } catch (err: any) {
       Alert.alert('Error al imprimir', err.message || 'No se pudo procesar el recibo');
     } finally {

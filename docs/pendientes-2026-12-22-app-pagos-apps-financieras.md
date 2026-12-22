@@ -33,3 +33,11 @@ Pedido del usuario: con cantidades grandes los botones − / + no alcanzan.
 - `mobile/components/CantidadInput.tsx`: − [cantidad] +; la cantidad se toca y se escribe con el teclado numérico (acepta decimales con punto o coma, hasta 3, p. ej. 1,5 kg). Se aplica al pulsar Listo o al salir del campo; vacío/cero/inválido vuelve al valor anterior.
 - En POS, Nueva factura (antes solo subía tocando otra vez el producto), comanda del restaurante (− hasta 0 quita el plato, como antes) y pedido del vendedor.
 - Probar: en el POS escribir 120 en la cantidad de un producto, pulsar Listo y revisar el total.
+
+## App 1.2.4: venta cerrada al cobrar e «Imprimir» / «Enviar por WhatsApp»
+
+- **El carrito del POS nunca se vaciaba**: después de cobrar, al tocar «POS» (o incluso «Nueva venta») aparecía la misma venta y se podía facturar dos veces. Ahora el cobro avisa (`mobile/utils/ventaPOS.ts`) y el POS vacía el carrito y vuelve a Consumidor final; la pestaña POS usa `popToTopOnBlur` para volver a la venta y no al recibo.
+- Pantalla de éxito (POS y Nueva factura): **«Imprimir recibo»** (térmica; sin impresora, el menú del sistema) y **«Enviar por WhatsApp»** (`mobile/components/EnviarWhatsApp.tsx`):
+  - factura: abre WhatsApp con «Su factura … por $… está disponible aquí: <enlace>» al celular escrito (opcional; sin número se elige el contacto). El servidor ahora devuelve `enlacePublico` al crear la factura (`POST /api/facturas`).
+  - nota de venta: comparte el PDF del recibo (se elige WhatsApp).
+- Probar: cobrar, tocar «POS» → carrito vacío; enviar una factura a su propio WhatsApp y abrir el enlace.

@@ -18,6 +18,8 @@ import type { ItemCarrito } from '../../../types';
 import SelectorCaja from '../../../components/SelectorCaja';
 import type { CajaActiva } from '../../../utils/cajaActiva';
 import { hoyLocal } from '../../../utils/fechas';
+import { avisarVentaCerrada } from '../../../utils/ventaPOS';
+import EnviarWhatsApp from '../../../components/EnviarWhatsApp';
 import DetallePago, { useCuentasBanco } from '../../../components/DetallePago';
 import {
   FORMAS_FACTURA, FORMAS_NOTA, lineaNueva, pagosFactura, pagosNota, validarLineas, type LineaPago,
@@ -53,7 +55,7 @@ export default function CheckoutScreen() {
   const { cuentas, cargando: cargandoCuentas } = useCuentasBanco();
   const [emitiendo, setEmitiendo] = useState(false);
   const [caja, setCaja] = useState<CajaActiva | null>(null);
-  const [docEmitido, setDocEmitido] = useState<{ id: number; numero: string; total: number; tipo: 'nota_venta' | 'factura'; cierre?: { ok: boolean; mesaLiberada: boolean; totalRestante: number } } | null>(null);
+  const [docEmitido, setDocEmitido] = useState<{ id: number; numero: string; total: number; tipo: 'nota_venta' | 'factura'; cierre?: { ok: boolean; mesaLiberada: boolean; totalRestante: number }; enlace?: string | null } | null>(null);
 
   const totalPagos = pagos.reduce((a, p) => a + (parseFloat(p.monto) || 0), 0);
   const cambio = pagos.length === 1 ? Math.max(0, totalPagos - total) : 0;
@@ -109,6 +111,7 @@ export default function CheckoutScreen() {
         });
         const d = res.data?.data;
         const cierre = await cerrarComandaSiCorresponde('nota_venta', d?.id);
+        avisarVentaCerrada();
         setDocEmitido({ id: d?.id, numero: d?.numeroNota || '—', total: Number(d?.total ?? total) || total, tipo: 'nota_venta', cierre });
         if (d?.id) void imprimir(d.id, 'nota_venta', { silencioso: true, soloTermica: true });
       } else {
@@ -127,7 +130,8 @@ export default function CheckoutScreen() {
         });
         const d = res.data?.data;
         const cierre = await cerrarComandaSiCorresponde('factura', d?.id);
-        setDocEmitido({ id: d?.id, numero: d?.numeroFactura || '—', total: Number(d?.importeTotal ?? total) || total, tipo: 'factura', cierre });
+        avisarVentaCerrada();
+        setDocEmitido({ id: d?.id, numero: d?.numeroFactura || '—', total: Number(d?.importeTotal ?? total) || total, tipo: 'factura', cierre, enlace: d?.enlacePublico || null });
         if (d?.id) void imprimir(d.id, 'factura', { silencioso: true, soloTermica: true });
       }
     } catch (err: any) {
@@ -174,10 +178,18 @@ export default function CheckoutScreen() {
               ? <ActivityIndicator color="#1e40af" />
               : <>
                 <Ionicons name="print-outline" size={20} color="#1e40af" />
-                <Text style={s.imprimirBtnTxt}>Imprimir / Compartir recibo</Text>
+                <Text style={s.imprimirBtnTxt}>Imprimir recibo</Text>
               </>
             }
           </TouchableOpacity>
+
+          <EnviarWhatsApp
+            tipo={docEmitido.tipo}
+            id={docEmitido.id}
+            numero={docEmitido.numero}
+            total={docEmitido.total}
+            enlace={docEmitido.enlace}
+          />
 
           <TouchableOpacity
             style={s.nuevoBtn}

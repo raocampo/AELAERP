@@ -14,6 +14,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import api from '../../../services/api';
 import CantidadInput from '../../../components/CantidadInput';
+import { alCerrarVenta } from '../../../utils/ventaPOS';
 import { useAuth } from '../../../context/AuthContext';
 import { useSRILookup } from '../../../hooks/useSRILookup';
 import { useEscanerVenta } from '../../../hooks/useEscanerVenta';
@@ -42,6 +43,16 @@ export default function PosScreen() {
   const [buscandoProd, setBuscandoProd] = useState(false);
   const [carrito, setCarrito] = useState<ItemCarrito[]>([]);
   const busquedaTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Venta emitida en el cobro: carrito vacío y Consumidor final para la siguiente.
+  useEffect(() => alCerrarVenta(() => {
+    setCarrito([]);
+    setBusqueda('');
+    setResultados([]);
+    setTipoId('07');
+    setIdentificacion('9999999999999');
+    setRazonSocial('CONSUMIDOR FINAL');
+  }), []);
 
   const resetCliente = (tipo: string) => {
     if (tipo === '07') {

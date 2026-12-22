@@ -1493,10 +1493,13 @@ router.post('/', permitirEmitirFacturacion, async (req, res) => {
       req,
       datos: req.body || {},
     });
+    // Enlace público de descarga: la app lo manda por WhatsApp al cliente.
+    const enlacePublico = sri.construirEnlacePublicoFactura({ tenantSlug: req.tenant?.slug, numeroFactura: factura?.numeroFactura });
+    const data = factura ? { ...factura, enlacePublico } : factura;
     if (yaExistia) {
-      return res.status(200).json({ ok: true, data: factura, mensaje: 'Ya existía, se devuelve la factura registrada' });
+      return res.status(200).json({ ok: true, data, mensaje: 'Ya existía, se devuelve la factura registrada' });
     }
-    res.status(201).json({ ok: true, data: factura, mensaje: 'Factura creada. Procesando en SRI...' });
+    res.status(201).json({ ok: true, data, mensaje: 'Factura creada. Procesando en SRI...' });
   } catch (err) {
     console.error('Error al crear factura:', err);
     if (err.status && err.status < 500) {

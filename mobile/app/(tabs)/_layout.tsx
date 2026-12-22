@@ -98,6 +98,8 @@ export default function TabsLayout() {
         options={{
           title: 'Punto de Venta',
           tabBarLabel: 'POS',
+          // Al volver a la pestaña se ve la venta nueva, no el recibo anterior.
+          popToTopOnBlur: true,
           href: href(sistema?.posHabilitado, noEsVendedor),
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="cart-outline" size={size} color={color} />

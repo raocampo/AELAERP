@@ -18,6 +18,7 @@ import { usePrint } from '../../../hooks/usePrint';
 import { hoyLocal } from '../../../utils/fechas';
 import DetallePago, { useCuentasBanco } from '../../../components/DetallePago';
 import CantidadInput from '../../../components/CantidadInput';
+import EnviarWhatsApp from '../../../components/EnviarWhatsApp';
 import { FORMAS_FACTURA, lineaNueva, pagosFactura, validarLineas, type LineaPago } from '../../../utils/formasPago';
 import { useEscanerVenta } from '../../../hooks/useEscanerVenta';
 import type { ItemCarrito, Producto } from '../../../types';
@@ -46,7 +47,7 @@ export default function NuevaFacturaScreen() {
   const [buscandoProd, setBuscandoProd] = useState(false);
   const [carrito, setCarrito] = useState<ItemCarrito[]>([]);
   const [emitiendo, setEmitiendo] = useState(false);
-  const [facturaEmitida, setFacturaEmitida] = useState<{ id: number; numero: string; total: number } | null>(null);
+  const [facturaEmitida, setFacturaEmitida] = useState<{ id: number; numero: string; total: number; enlace?: string | null } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const resetCliente = (tipo: string) => {
@@ -109,7 +110,7 @@ export default function NuevaFacturaScreen() {
         pagos: pagosFactura([lineaPago]),
       });
       const d = res.data?.data;
-      setFacturaEmitida({ id: d?.id, numero: d?.numeroFactura || '—', total: Number(d?.importeTotal || totalConIva) });
+      setFacturaEmitida({ id: d?.id, numero: d?.numeroFactura || '—', total: Number(d?.importeTotal || totalConIva), enlace: d?.enlacePublico || null });
       if (d?.id) void imprimir(d.id, 'factura', { silencioso: true, soloTermica: true });
     } catch (err: any) {
       Alert.alert('Error', err.response?.data?.mensaje || 'No se pudo emitir la factura');
@@ -137,10 +138,17 @@ export default function NuevaFacturaScreen() {
               ? <ActivityIndicator color="#1e40af" />
               : <>
                 <Ionicons name="print-outline" size={20} color="#1e40af" />
-                <Text style={s.imprimirBtnTxt}>Imprimir / Compartir</Text>
+                <Text style={s.imprimirBtnTxt}>Imprimir recibo</Text>
               </>
             }
           </TouchableOpacity>
+          <EnviarWhatsApp
+            tipo="factura"
+            id={facturaEmitida.id}
+            numero={facturaEmitida.numero}
+            total={facturaEmitida.total}
+            enlace={facturaEmitida.enlace}
+          />
           <TouchableOpacity style={s.volverBtn} onPress={() => router.back()}>
             <Ionicons name="arrow-back" size={18} color="#fff" />
             <Text style={s.volverBtnTxt}>Volver a facturas</Text>
