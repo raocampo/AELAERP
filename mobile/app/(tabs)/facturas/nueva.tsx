@@ -17,6 +17,8 @@ import { useSRILookup } from '../../../hooks/useSRILookup';
 import { usePrint } from '../../../hooks/usePrint';
 import { useEscanerVenta } from '../../../hooks/useEscanerVenta';
 import type { ItemCarrito, Producto } from '../../../types';
+import SelectorCaja from '../../../components/SelectorCaja';
+import type { CajaActiva } from '../../../utils/cajaActiva';
 
 const TIPOS_ID = [
   { valor: '07', label: 'Consumidor Final' },
@@ -36,6 +38,7 @@ export default function NuevaFacturaScreen() {
   const { imprimir, imprimiendo } = usePrint();
 
   const [tipoId, setTipoId] = useState('07');
+  const [caja, setCaja] = useState<CajaActiva | null>(null);
   const [identificacion, setIdentificacion] = useState('9999999999999');
   const [razonSocial, setRazonSocial] = useState('CONSUMIDOR FINAL');
   const [formaPago, setFormaPago] = useState('01');
@@ -95,6 +98,7 @@ export default function NuevaFacturaScreen() {
     setEmitiendo(true);
     try {
       const res = await api.post('/facturas', {
+        ...(caja && { establecimiento: caja.establecimiento, puntoEmision: caja.puntoEmision }),
         tipoIdentificacionComprador: tipoId,
         identificacionComprador: identificacion,
         razonSocialComprador: razonSocial,
@@ -147,6 +151,7 @@ export default function NuevaFacturaScreen() {
   return (
     <SafeAreaView style={s.safe} edges={['bottom']}>
       <ScrollView contentContainerStyle={s.scroll} keyboardShouldPersistTaps="handled">
+        <SelectorCaja onChange={setCaja} />
         {/* Tipo cliente */}
         <Text style={s.sectionLbl}>Tipo de cliente</Text>
         <View style={s.tipoRow}>

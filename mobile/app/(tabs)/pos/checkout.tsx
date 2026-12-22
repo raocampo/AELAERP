@@ -15,6 +15,8 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import api from '../../../services/api';
 import { usePrint } from '../../../hooks/usePrint';
 import type { ItemCarrito } from '../../../types';
+import SelectorCaja from '../../../components/SelectorCaja';
+import type { CajaActiva } from '../../../utils/cajaActiva';
 
 const FORMAS_PAGO_NOTA = ['Efectivo', 'Transferencia', 'Tarjeta débito', 'Tarjeta crédito', 'Aplicaciones'];
 const FORMAS_PAGO_FACTURA = [
@@ -54,6 +56,7 @@ export default function CheckoutScreen() {
     { formaPago: tipoDocumento === 'factura' ? '01' : 'Efectivo', monto: total.toFixed(2) },
   ]);
   const [emitiendo, setEmitiendo] = useState(false);
+  const [caja, setCaja] = useState<CajaActiva | null>(null);
   const [docEmitido, setDocEmitido] = useState<{ id: number; numero: string; total: number; tipo: 'nota_venta' | 'factura'; cierre?: { ok: boolean; mesaLiberada: boolean; totalRestante: number } } | null>(null);
 
   const totalPagos = pagos.reduce((a, p) => a + (parseFloat(p.monto) || 0), 0);
@@ -105,6 +108,7 @@ export default function CheckoutScreen() {
           formaPago: pagos.length === 1 ? pagos[0].formaPago : 'Mixto',
           pagos: pagos.length > 1 ? pagos.map((p) => ({ formaPago: p.formaPago, total: Number(p.monto) || 0 })) : undefined,
           fechaEmision,
+          ...(caja && { establecimiento: caja.establecimiento, puntoEmision: caja.puntoEmision }),
           detalles: carrito.map((i) => ({
             codigoPrincipal: i.codigoPrincipal, descripcion: i.descripcion,
             cantidad: i.cantidad, precioUnitario: i.precioUnitario, descuento: 0,
@@ -128,6 +132,7 @@ export default function CheckoutScreen() {
             formaPago: FORMAS_PAGO_FACTURA.find((f) => f.value === p.formaPago)?.value || p.formaPago,
             total: Number(p.monto) || 0, plazo: 0, unidadTiempo: 'dias',
           })),
+          ...(caja && { establecimiento: caja.establecimiento, puntoEmision: caja.puntoEmision }),
         });
         const d = res.data?.data;
         const cierre = await cerrarComandaSiCorresponde('factura', d?.id);
@@ -199,6 +204,7 @@ export default function CheckoutScreen() {
   return (
     <SafeAreaView style={s.safe} edges={['bottom']}>
       <ScrollView contentContainerStyle={s.scroll}>
+        <SelectorCaja onChange={setCaja} />
         {/* Cliente */}
         <View style={s.card}>
           <Text style={s.cardTitle}>Cliente</Text>

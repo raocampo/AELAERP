@@ -5,6 +5,7 @@ Este directorio concentra la documentacion funcional y tecnica principal del pro
 ## Indice
 
 - `pendientes-2026-12-22-sucursales-establecimiento-ats.md`
+  - app móvil 1.2.0 con selector de caja (Configuración, cobro del POS y nueva factura; mesas del local de la caja); restaurante con varios locales: menú por local (cada plato marca sus locales), mesas por local, QR por local y nombre de mesa único por local (migración)
   - sucursales para todos los giros: todos los comprobantes emiten desde la caja elegida o la del navegador (trade-in, taller, restaurante), selector «Emitir desde:» en ND, retención, liquidación y nota de venta, notas de venta con secuencial por punto (migración), guías sin «001» fijo; restaurante: pantalla Menú digital (QR) con fotos comprimidas, categorías y orden, precio con IVA en el menú público
   - facturar desde sucursales: el XML lleva estab/ptoEmi y dirección del establecimiento que emite (antes salían los de la configuración); RIDE con la dirección de la sucursal; ATS numEstabRuc como número de establecimientos; pendientes (selector en ND, retenciones y liquidaciones)
 - `pendientes-2026-12-21-cierre-sesion.md`

@@ -14,6 +14,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import api from '../../../services/api';
 import type { LlamadaServicio, Mesa } from '../../../types';
+import { mesasDelLocal, obtenerCajaActiva, type CajaActiva } from '../../../utils/cajaActiva';
 
 const POLL_LLAMADAS_MS = 15_000;
 
@@ -24,11 +25,15 @@ export default function MesasScreen() {
   const [refrescando, setRefrescando] = useState(false);
   const [abriendoId, setAbriendoId] = useState<number | null>(null);
   const [llamadas, setLlamadas] = useState<LlamadaServicio[]>([]);
+  // Varios locales: este equipo ve las mesas del local de su caja (Configuración → Sucursal y caja).
+  const [caja, setCaja] = useState<CajaActiva | null>(null);
+  const [verTodas, setVerTodas] = useState(false);
 
   const cargar = useCallback(async () => {
     try {
-      const res = await api.get('/mesas');
+      const [res, cajaGuardada] = await Promise.all([api.get('/mesas'), obtenerCajaActiva()]);
       setMesas(res.data?.data || []);
+      setCaja(cajaGuardada);
     } catch (err: any) {
       Alert.alert('Error', err.response?.data?.mensaje || 'No se pudieron cargar las mesas');
     } finally {
@@ -119,8 +124,16 @@ export default function MesasScreen() {
         </View>
       )}
 
+      {caja?.sucursalId && mesas.some((m) => m.sucursalId && m.sucursalId !== caja.sucursalId) ? (
+        <TouchableOpacity style={s.localBarra} onPress={() => setVerTodas((v) => !v)} activeOpacity={0.8}>
+          <Ionicons name="location-outline" size={16} color="#6d28d9" />
+          <Text style={s.localTxt}>{verTodas ? 'Todos los locales' : `Local: ${caja.sucursal || 'este local'}`}</Text>
+          <Text style={s.localCambiar}>{verTodas ? 'Solo mi local' : 'Ver todos'}</Text>
+        </TouchableOpacity>
+      ) : null}
+
       <FlatList
-        data={mesas}
+        data={mesasDelLocal(mesas, caja?.sucursalId, verTodas)}
         keyExtractor={(m) => String(m.id)}
         numColumns={2}
         columnWrapperStyle={s.fila}
@@ -142,6 +155,7 @@ export default function MesasScreen() {
               activeOpacity={0.8}
             >
               <Text style={s.mesaNombre}>{item.nombre}</Text>
+              {verTodas && item.sucursal?.nombre ? <Text style={s.mesaCap}>📍 {item.sucursal.nombre}</Text> : null}
               {item.capacidad ? <Text style={s.mesaCap}>👥 {item.capacidad}</Text> : null}
               {ocupada ? (
                 <>
@@ -168,6 +182,13 @@ export default function MesasScreen() {
 }
 
 const s = StyleSheet.create({
+  localBarra: {
+    flexDirection: 'row', alignItems: 'center', gap: 6,
+    marginHorizontal: 16, marginTop: 10, paddingHorizontal: 12, paddingVertical: 8,
+    backgroundColor: '#f5f3ff', borderColor: '#ddd6fe', borderWidth: 1, borderRadius: 10,
+  },
+  localTxt: { flex: 1, color: '#4c1d95', fontWeight: '700', fontSize: 14 },
+  localCambiar: { color: '#6d28d9', fontWeight: '700', fontSize: 13 },
   safe: { flex: 1, backgroundColor: '#f8fafc' },
   centro: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   header: { padding: 16, paddingBottom: 8 },

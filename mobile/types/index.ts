@@ -27,6 +27,7 @@ export interface Sistema {
   equiposOpciones?: { tallerHabilitado?: boolean; [k: string]: unknown } | null;
   documentoPosDefault?: 'factura' | 'nota_venta';
   cajaNombre?: string;
+  sucursalesHabilitado?: boolean;
 }
 
 export interface ItemComanda {
@@ -62,6 +63,8 @@ export interface LlamadaServicio {
 export interface Mesa {
   id: number;
   nombre: string;
+  sucursalId?: number | null;
+  sucursal?: { id: number; nombre: string } | null;
   capacidad?: number | null;
   estado: 'LIBRE' | 'OCUPADA';
   comanda: {

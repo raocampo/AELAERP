@@ -18,6 +18,7 @@ import api from '../../../services/api';
 import { disponible as impresionDirectaDisponible, enviar as enviarDirecto } from '../../../modules/aela-impresora-red';
 import { bytesABase64, invalidarConfigImpresora } from '../../../utils/impresoraRed';
 import ConfigTerminal from '../../../components/ConfigTerminal';
+import SelectorCaja from '../../../components/SelectorCaja';
 
 const ANCHOS = [
   { valor: 58, label: '58 mm', desc: '~32 caracteres por línea' },
@@ -174,6 +175,10 @@ export default function ConfiguracionScreen() {
             <Text style={s.empresaRuc}>RUC: {empresa?.ruc}</Text>
           </View>
         </View>
+
+        {/* ── CAJA DE ESTE EQUIPO (Sucursales) ── */}
+        {sistema?.sucursalesHabilitado && <Text style={s.seccion}>Sucursal y caja</Text>}
+        <SelectorCaja modo="tarjeta" />
 
         {/* ── LECTOR DEL COMPUTADOR ── */}
         <Text style={s.seccion}>Lector de códigos</Text>

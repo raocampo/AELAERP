@@ -1,5 +1,6 @@
 import axios from 'axios';
 import * as SecureStore from 'expo-secure-store';
+import { obtenerCajaActiva } from '../utils/cajaActiva';
 
 export const API_URL = process.env.EXPO_PUBLIC_API_URL || 'https://aelaerp-production.up.railway.app/api';
 
@@ -31,6 +32,9 @@ api.interceptors.request.use(async (config) => {
   if (!config.headers) config.headers = {} as typeof config.headers;
   if (token) config.headers.Authorization = `Bearer ${token}`;
   if (tenantSlug) config.headers['X-Tenant-Slug'] = tenantSlug;
+  // Caja de este equipo (Sucursales): número del punto y caja diaria donde entra el cobro.
+  const caja = await obtenerCajaActiva();
+  if (caja) config.headers['X-Caja-Id'] = String(caja.id);
   return config;
 });
 

@@ -77,13 +77,14 @@ automáticas (backend 469, frontend 81) y CI en cada push.
   - recibos térmicos por red, USB, Bluetooth o el Agente de impresión;
   - etiquetas de productos;
   - impresora interna en terminales Sunmi y lector DataWedge en Zebra.
-- **Restaurante:** mesas, comandas, cocina y menú público con QR; pantalla «Menú digital» para armarlo con fotos, categorías y orden (precios con IVA).
+- **Restaurante:** mesas, comandas, cocina y menú público con QR; pantalla «Menú digital» para armarlo con fotos, categorías y orden (precios con IVA); con varios locales, menú, mesas y QR por local.
 - **Sucursales:**
   - puntos de emisión y varias cajas por punto;
   - stock por sucursal;
   - reportes de ventas e inventario por sucursal;
   - cada comprobante lleva en el XML y el RIDE el establecimiento, el punto y la dirección de la sucursal que lo emite, y el ATS informa el número de establecimientos (22-dic);
-  - todos los comprobantes (también ND, retención, liquidación, guía y nota de venta) salen de la caja elegida o de la del navegador; las notas de venta tienen secuencial por punto (22-dic).
+  - todos los comprobantes (también ND, retención, liquidación, guía y nota de venta) salen de la caja elegida o de la del navegador; las notas de venta tienen secuencial por punto (22-dic);
+  - la app móvil (1.2.0) elige la caja del equipo en Configuración y al cobrar.
 
 ### Productos, inventario y compras
 - **Productos e inventario:**

@@ -103,11 +103,74 @@ El usuario pidió: «sigue con lo que indicas para que todo quede funcional con 
 - Frontend: 84/84, eslint limpio, build correcto. Nueva: `imagenMenu.test.js`.
 - Revisión visual de la pantalla Menú digital en escritorio y celular, con datos simulados.
 
-## 5. Lo que sigue pendiente
-- **App móvil (APK):** cobra con el establecimiento de la configuración porque no tiene selector de caja. Para emitir desde otra sucursal con el celular hay que agregar el selector a la app y publicar un APK nuevo.
+## 5. Tercera parte: caja en la app móvil y menú por local
+
+El usuario pidió: «agrega el selector de caja a la app móvil, y realiza lo que indicas con los menús».
+
+### 5.1 App móvil: caja de este equipo (versión 1.2.0)
+- **Nuevo `mobile/utils/cajaActiva.ts`:** la caja elegida se guarda en el equipo (SecureStore). No se borra al cerrar sesión, porque es una preferencia del celular o la terminal.
+- **Cabecera `X-Caja-Id`:** `services/api.ts` la envía en cada petición, igual que la web. Con ella el servidor:
+  - numera con el punto de esa caja;
+  - registra el cobro en la caja diaria de esa caja.
+- **Nuevo componente `components/SelectorCaja.tsx`.** Solo aparece con el módulo de sucursales activo. Está en tres lugares:
+  - **Configuración → «Sucursal y caja»:** elegir la caja del equipo. Con una sola caja, solo se muestra cuál es.
+  - **Cobro del POS:** «Cobrar en …», para cambiar de caja en el momento. Envía también `establecimiento` y `puntoEmision` en la factura y la nota de venta.
+  - **Nueva factura:** igual que en el cobro del POS.
+- **Restaurante en la app:** el equipo ve las mesas del local de su caja y las que no tienen local. La barra «Local: … / Ver todos» permite ver todas.
+- **Sin conexión:** se usa la caja guardada. El servidor la valida y, si no sirve, emite con la configuración.
+- **Publicación:** el APK se compila y publica solo con el workflow `app-android` al subir los cambios.
+
+### 5.2 Restaurante con varios locales (menú por local)
+- **Migración `20261231000000_menu_por_local`:**
+  - `productos_servicios.sucursalesMenu` (lista de locales; vacío = todos);
+  - `restaurante_mesas.sucursalId` (local de la mesa; vacío = sin local);
+  - el nombre de la mesa pasa a ser único por local, así cada local puede tener su «Mesa 1» (índice con `COALESCE`);
+  - es idempotente y está en `applySchemaFixes`.
+- **Menú digital:**
+  - con más de un local, cada plato muestra los locales donde sale (botones Costa, Sierra…);
+  - desmarcar un local quita el plato del menú de ese local;
+  - no se puede dejar un plato sin ningún local: para ocultarlo se usa el interruptor;
+  - si quedan todos marcados, se guarda como «todos», así que incluye también los locales que se abran después;
+  - el filtro «Menú de …» muestra cómo queda el menú de cada local.
+- **Mesas:**
+  - filtro por local, recordado en el navegador;
+  - al crear o editar una mesa se elige su local;
+  - con «Todos los locales» cada tarjeta muestra su local.
+- **QR:**
+  - el de una mesa abre el menú de su local;
+  - el QR general permite elegir «Menú de: Todos los locales / Costa / …» (`?local=<id>`).
+- **Menú público:** muestra el nombre y la dirección del local. Un local inválido, o el módulo de sucursales apagado, muestra el menú general completo.
+- **API:**
+  - nuevo `GET /api/mesas/locales`;
+  - `GET /api/mesas/menu/platos` devuelve también `locales`;
+  - `PUT /api/mesas/menu/platos/:id` acepta `sucursalesMenu` y valida que los locales sean de la empresa;
+  - mesas con `sucursalId`, con aviso si el nombre se repite en ese local.
+- **Corrección de paso:** en el mapa de mesas, con el sistema en modo oscuro, los nombres de las mesas y los totales salían en blanco sobre fondo claro y no se leían.
+
+### 5.3 Pruebas
+- Backend 485/485. Nuevas, en `menuDigital.test.js`:
+  - reglas de locales;
+  - menú público por `?local`;
+  - QR de la mesa abre el menú de su local;
+  - local inválido o módulo apagado muestran el menú general.
+- Frontend 89/89 (nueva: `menuLocales.test.js`), eslint limpio, build correcto.
+- App: TypeScript sin errores (`tsc --noEmit`).
+- Revisión visual con dos locales simulados:
+  - Menú digital;
+  - mapa de mesas (3 mesas en total; 2 en el local «Sierra», incluida la mesa sin local);
+  - menú público del local «Costa».
+
+## 6. Lo que sigue pendiente
+- **Precio distinto por local:** hoy el precio es el mismo en todos los locales. Si se necesita, analizar precios por local.
 - **Puntos no registrados:** `siguienteSecuencialFacturaAtomico` crea el punto de emisión si no existe (por las ventas sin conexión). Conviene registrar siempre los puntos en Sucursales con su secuencial inicial.
 - **Datos de la sucursal:** registrar en cada sucursal la dirección exacta que figura en el RUC.
-- **Menú por sucursal:** hoy el menú digital es uno por empresa (todas las sucursales muestran los mismos platos). Si un restaurante con varios locales necesita menús distintos, hay que analizarlo.
 - **Pruebas del usuario:**
   - Emitir en el ambiente de pruebas desde una caja del establecimiento 002 una factura, una nota de venta, una retención y una guía. Revisar el número, el XML y el RIDE.
-  - En Restaurante → Menú digital: activar platos, subir fotos desde el celular, imprimir el QR y abrirlo desde otro teléfono.
+  - **App 1.2.0:**
+    - instalar el APK nuevo;
+    - en Configuración → «Sucursal y caja» elegir la caja;
+    - cobrar en el POS y revisar el número (002-001-…) y la caja diaria de esa caja.
+  - **Restaurante:**
+    - asignar el local a cada mesa;
+    - desmarcar en Menú digital los platos que no se ofrecen en un local;
+    - imprimir el QR de una mesa y abrirlo desde otro teléfono.
