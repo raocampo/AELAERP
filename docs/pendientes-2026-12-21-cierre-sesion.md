@@ -78,3 +78,10 @@ Están completos en [estado-proyecto.md](estado-proyecto.md), sección 5.
   - AVALAB;
   - SDK de PAX;
   - firma para Play Store (EAS o clave propia).
+
+## 5. Puesta al día en la otra máquina (21-dic, noche)
+
+- `git pull` de los 58 commits del 19 al 21-dic; documentación revisada: `estado-proyecto.md`, este cierre y el índice están al día y sin enlaces rotos.
+- **Variables de entorno:** el backend usaba 26 variables que no estaban en ningún ejemplo. Se agregaron a `backend/.env.example` las que importan en producción: `APP_BASE_URL`, `API_PUBLIC_URL`, `SUPER_ADMIN_KEY`, `SMTP_*_BACKUP`, `ALERTAS_ERRORES`, `VAPID_*`, `PUPPETEER_EXECUTABLE_PATH`, `CONTACTO_SECRETO`, `DB_ENCRYPT_KEY_PREVIOUS` y las de mantenimiento y pruebas.
+- El `.env.example` de la raíz era del antiguo SCFI (`SCFI_EDITION`, `UPLOAD_MAX_MB`, que ya no se usan). Ahora solo remite a los ejemplos de `backend/`, `frontend/` y `mobile/`.
+- **Tabla de IR 2027:** el 21-dic el SRI todavía no la había publicado. La de 2026 salió el 29-dic-2025; hay que volver a revisar la última semana de diciembre.
