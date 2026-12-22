@@ -1,0 +1,27 @@
+# 2026-12-22 — App 1.2.2: cobro con apps financieras (De Una, Ahorita…)
+
+El POS web ya permitía cobrar con las apps de los bancos; la app móvil no.
+
+## Lo que faltaba o fallaba en la app
+
+| Antes | Ahora |
+|---|---|
+| Factura: solo efectivo, tarjetas y transferencia | Igual que la web: Efectivo, **App financiera** (SRI 17, `uid: 'APP'`), Transferencia (`TRF`, SRI 20), Tarjeta débito/crédito, Cheque (`CHQ`, SRI 20) |
+| Factura con tarjeta: el servidor la rechazaba («Debe seleccionar una cuenta bancaria…») porque la app no enviaba `bancoId` | La app pide la cuenta donde entra el dinero (app, transferencia, tarjeta); con una sola cuenta se elige sola |
+| Nota de venta «Aplicaciones»: el servidor la contaba como **efectivo** (entraba a la caja) | Valor «Aplicaciones (Ahorita/De Una)» como en la web: va al banco elegido |
+| Transferencia en factura como SRI 20 sin cuenta (no llegaba a Bancos) | `TRF` con cuenta y N° de comprobante |
+| Cobro del vendedor: efectivo o transferencia | También «App financiera» (el servidor la registra como transferencia a la cuenta elegida) |
+
+App financiera: elegir De Una (Banco Pichincha), Ahorita (Banco de Loja) u «Otra» (se escribe el nombre) y el código de la transacción (opcional). Se guarda en la referencia del pago: «De Una ABC123».
+
+## Archivos
+
+- `mobile/utils/formasPago.ts` — formas de pago, clasificación igual a `backend/utils/formasPago.js`, validación y armado de `pagos` para factura y nota de venta.
+- `mobile/components/DetallePago.tsx` — app + código, N° de comprobante, cuenta bancaria (`GET /bancos`, permiso `bancos.consultar` que tienen cajero, facturador y vendedor).
+- `mobile/app/(tabs)/pos/checkout.tsx`, `facturas/nueva.tsx`, `vendedor/cobro.tsx`; `app.json` 1.2.2.
+
+## Para probar
+
+- Cobrar en el POS de la app con «App financiera» → De Una, elegir la cuenta: la factura sale con forma de pago 17 y el movimiento aparece en Bancos.
+- Nota de venta con «App financiera»: no debe sumar al efectivo de la caja diaria.
+- Si no hay cuentas bancarias registradas, la app lo avisa: crearlas en la web (Bancos).

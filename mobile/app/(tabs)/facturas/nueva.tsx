@@ -16,6 +16,8 @@ import api from '../../../services/api';
 import { useSRILookup } from '../../../hooks/useSRILookup';
 import { usePrint } from '../../../hooks/usePrint';
 import { hoyLocal } from '../../../utils/fechas';
+import DetallePago, { useCuentasBanco } from '../../../components/DetallePago';
+import { FORMAS_FACTURA, lineaNueva, pagosFactura, validarLineas, type LineaPago } from '../../../utils/formasPago';
 import { useEscanerVenta } from '../../../hooks/useEscanerVenta';
 import type { ItemCarrito, Producto } from '../../../types';
 import SelectorCaja from '../../../components/SelectorCaja';
@@ -25,12 +27,6 @@ const TIPOS_ID = [
   { valor: '07', label: 'Consumidor Final' },
   { valor: '05', label: 'Cédula' },
   { valor: '04', label: 'RUC' },
-];
-const FORMAS_PAGO = [
-  { value: '01', label: 'Efectivo' },
-  { value: '16', label: 'Tarjeta débito' },
-  { value: '19', label: 'Tarjeta crédito' },
-  { value: '20', label: 'Transferencia' },
 ];
 
 export default function NuevaFacturaScreen() {
@@ -42,7 +38,8 @@ export default function NuevaFacturaScreen() {
   const [caja, setCaja] = useState<CajaActiva | null>(null);
   const [identificacion, setIdentificacion] = useState('9999999999999');
   const [razonSocial, setRazonSocial] = useState('CONSUMIDOR FINAL');
-  const [formaPago, setFormaPago] = useState('01');
+  const [pago, setPago] = useState<LineaPago>(lineaNueva('factura'));
+  const { cuentas, cargando: cargandoCuentas } = useCuentasBanco();
   const [busqueda, setBusqueda] = useState('');
   const [resultados, setResultados] = useState<Producto[]>([]);
   const [buscandoProd, setBuscandoProd] = useState(false);
@@ -96,6 +93,9 @@ export default function NuevaFacturaScreen() {
   const emitir = async () => {
     if (carrito.length === 0) { Alert.alert('Carrito vacío', 'Agregue al menos un producto.'); return; }
     if (tipoId !== '07' && !identificacion.trim()) { Alert.alert('Identificación requerida'); return; }
+    const lineaPago: LineaPago = { ...pago, monto: totalConIva.toFixed(2) };
+    const faltaDato = validarLineas([lineaPago]);
+    if (faltaDato) { Alert.alert('Revise la forma de pago', faltaDato); return; }
     setEmitiendo(true);
     try {
       const res = await api.post('/facturas', {
@@ -105,7 +105,7 @@ export default function NuevaFacturaScreen() {
         razonSocialComprador: razonSocial,
         fechaEmision: hoyLocal(),
         detalles: carrito.map((i) => ({ codigoPrincipal: i.codigoPrincipal, descripcion: i.descripcion, cantidad: i.cantidad, precioUnitario: i.precioUnitario, descuento: 0, ivaPorcentaje: i.ivaPorcentaje })),
-        pagos: [{ formaPago, total: totalConIva, plazo: 0, unidadTiempo: 'dias' }],
+        pagos: pagosFactura([lineaPago]),
       });
       const d = res.data?.data;
       setFacturaEmitida({ id: d?.id, numero: d?.numeroFactura || '—', total: Number(d?.importeTotal || totalConIva) });
@@ -242,11 +242,19 @@ export default function NuevaFacturaScreen() {
         {/* Forma de pago */}
         <Text style={s.sectionLbl}>Forma de pago</Text>
         <View style={s.fpRow}>
-          {FORMAS_PAGO.map((fp) => (
-            <TouchableOpacity key={fp.value} style={[s.fpBt, formaPago === fp.value && s.fpBtActive]} onPress={() => setFormaPago(fp.value)}>
-              <Text style={[s.fpBtTxt, formaPago === fp.value && s.fpBtTxtActive]}>{fp.label}</Text>
+          {FORMAS_FACTURA.map((fp) => (
+            <TouchableOpacity key={fp.value} style={[s.fpBt, pago.formaPago === fp.value && s.fpBtActive]} onPress={() => setPago((p) => ({ ...p, formaPago: fp.value }))}>
+              <Text style={[s.fpBtTxt, pago.formaPago === fp.value && s.fpBtTxtActive]}>{fp.label}</Text>
             </TouchableOpacity>
           ))}
+        </View>
+        <View style={{ marginBottom: 12 }}>
+          <DetallePago
+            linea={pago}
+            cuentas={cuentas}
+            cargandoCuentas={cargandoCuentas}
+            onChange={(cambios) => setPago((p) => ({ ...p, ...cambios }))}
+          />
         </View>
 
         <TouchableOpacity style={[s.emitirBtn, emitiendo && s.btnDisabled]} onPress={emitir} disabled={emitiendo} activeOpacity={0.85}>

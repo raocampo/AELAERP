@@ -13,6 +13,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import api from '../../../services/api';
+import { APPS_FINANCIERAS } from '../../../utils/formasPago';
 
 interface Banco { id: number; nombre: string; banco: string; }
 
@@ -28,7 +29,12 @@ export default function CobrarScreen() {
 
   const saldo = Number(params.saldo || 0);
   const [monto, setMonto] = useState(saldo > 0 ? saldo.toFixed(2) : '');
-  const [metodoPago, setMetodoPago] = useState<'efectivo' | 'transferencia'>('efectivo');
+  // 'app' = app financiera del banco (De Una, Ahorita…): para el servidor es
+  // una transferencia (entra a la cuenta bancaria); la app va en la referencia.
+  const [metodoPago, setMetodoPago] = useState<'efectivo' | 'transferencia' | 'app'>('efectivo');
+  const [app, setApp] = useState('De Una');
+  const [otraApp, setOtraApp] = useState('');
+  const alBanco = metodoPago !== 'efectivo';
   const [bancos, setBancos] = useState<Banco[]>([]);
   const [bancoId, setBancoId] = useState<number | null>(null);
   const [referencia, setReferencia] = useState('');
@@ -40,7 +46,7 @@ export default function CobrarScreen() {
   }, [params.numeroFactura, navigation]);
 
   useEffect(() => {
-    if (metodoPago === 'transferencia' && bancos.length === 0) {
+    if (alBanco && bancos.length === 0) {
       api.get('/bancos').then((res) => setBancos(res.data?.data || [])).catch(() => {});
     }
   }, [metodoPago]);
@@ -49,8 +55,8 @@ export default function CobrarScreen() {
     const montoNum = Number(monto);
     if (!(montoNum > 0)) { Alert.alert('Monto inválido', 'Ingrese un monto mayor a cero.'); return; }
     if (montoNum > saldo + 0.01) { Alert.alert('Monto excede el saldo', `El saldo pendiente es $${saldo.toFixed(2)}.`); return; }
-    if (metodoPago === 'transferencia' && !bancoId) {
-      Alert.alert('Banco requerido', 'Seleccione la cuenta bancaria donde se depositó la transferencia.');
+    if (alBanco && !bancoId) {
+      Alert.alert('Banco requerido', 'Seleccione la cuenta bancaria donde entró el pago.');
       return;
     }
     setEnviando(true);
@@ -58,9 +64,11 @@ export default function CobrarScreen() {
       await api.post('/vendedor/cobros', {
         facturaId: Number(params.facturaId),
         monto: montoNum,
-        metodoPago,
-        bancoId: metodoPago === 'transferencia' ? bancoId : undefined,
-        referencia: referencia.trim() || undefined,
+        metodoPago: alBanco ? 'transferencia' : 'efectivo',
+        bancoId: alBanco ? bancoId : undefined,
+        referencia: metodoPago === 'app'
+          ? `${app === 'Otra' ? (otraApp.trim() || 'App') : app}${referencia.trim() ? ` ${referencia.trim()}` : ''}`
+          : referencia.trim() || undefined,
         observaciones: observaciones.trim() || undefined,
       });
       Alert.alert(
@@ -96,27 +104,54 @@ export default function CobrarScreen() {
 
         <Text style={s.label}>Forma de pago</Text>
         <View style={s.opcionesRow}>
-          {(['efectivo', 'transferencia'] as const).map((m) => (
+          {(['efectivo', 'app', 'transferencia'] as const).map((m) => (
             <TouchableOpacity
               key={m}
               style={[s.opcionBt, metodoPago === m && s.opcionBtActive]}
               onPress={() => setMetodoPago(m)}
             >
               <Ionicons
-                name={m === 'efectivo' ? 'cash-outline' : 'swap-horizontal-outline'}
+                name={m === 'efectivo' ? 'cash-outline' : m === 'app' ? 'phone-portrait-outline' : 'swap-horizontal-outline'}
                 size={18}
                 color={metodoPago === m ? '#1e40af' : '#64748b'}
               />
               <Text style={[s.opcionBtTxt, metodoPago === m && s.opcionBtTxtActive]}>
-                {m === 'efectivo' ? 'Efectivo' : 'Transferencia'}
+                {m === 'efectivo' ? 'Efectivo' : m === 'app' ? 'App financiera' : 'Transferencia'}
               </Text>
             </TouchableOpacity>
           ))}
         </View>
 
-        {metodoPago === 'transferencia' && (
+        {metodoPago === 'app' && (
           <>
-            <Text style={s.label}>Cuenta bancaria (donde se depositó)</Text>
+            <Text style={s.label}>App con la que pagó</Text>
+            <View style={s.bancosList}>
+              {APPS_FINANCIERAS.map((a) => (
+                <TouchableOpacity
+                  key={a.value}
+                  style={[s.bancoItem, app === a.value && s.bancoItemActive]}
+                  onPress={() => setApp(a.value)}
+                >
+                  <Text style={[s.bancoTxt, app === a.value && s.bancoTxtActive]}>{a.label}</Text>
+                  {app === a.value && <Ionicons name="checkmark-circle" size={18} color="#1e40af" />}
+                </TouchableOpacity>
+              ))}
+            </View>
+            {app === 'Otra' && (
+              <TextInput
+                style={s.input}
+                value={otraApp}
+                onChangeText={setOtraApp}
+                placeholder="Nombre de la app"
+                placeholderTextColor="#94a3b8"
+              />
+            )}
+          </>
+        )}
+
+        {alBanco && (
+          <>
+            <Text style={s.label}>Cuenta bancaria (donde entró el pago)</Text>
             {bancos.length === 0 ? (
               <Text style={s.sinBancos}>No hay cuentas bancarias configuradas.</Text>
             ) : (
@@ -141,7 +176,7 @@ export default function CobrarScreen() {
           style={s.input}
           value={referencia}
           onChangeText={setReferencia}
-          placeholder={metodoPago === 'transferencia' ? '# de comprobante' : 'Opcional'}
+          placeholder={metodoPago === 'app' ? 'Código de la transacción' : metodoPago === 'transferencia' ? '# de comprobante' : 'Opcional'}
           placeholderTextColor="#94a3b8"
         />
 
@@ -184,9 +219,9 @@ const s = StyleSheet.create({
     borderRadius: 8, padding: 12, fontSize: 15, color: '#1e293b',
   },
   inputMultiline: { minHeight: 60, textAlignVertical: 'top' },
-  opcionesRow: { flexDirection: 'row', gap: 10 },
+  opcionesRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   opcionBt: {
-    flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
+    flex: 1, minWidth: 100, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
     padding: 12, borderRadius: 10, borderWidth: 1.5, borderColor: '#e2e8f0', backgroundColor: '#fff',
   },
   opcionBtActive: { borderColor: '#1e40af', backgroundColor: '#eff6ff' },

@@ -4,6 +4,8 @@ Este directorio concentra la documentacion funcional y tecnica principal del pro
 
 ## Indice
 
+- `pendientes-2026-12-22-app-pagos-apps-financieras.md`
+  - app 1.2.2: cobro con apps financieras (De Una, Ahorita u otra, con código de transacción) en POS, nueva factura y cobro del vendedor; cuenta bancaria en app/transferencia/tarjeta (antes la tarjeta se rechazaba y «Aplicaciones» contaba como efectivo)
 - `pendientes-2026-12-22-impresion-termica.md`
   - app 1.2.1: ya no se cierra al cobrar (totales Decimal como texto) e imprime sola el recibo; ticket térmico completo (tildes PC437, hora de Ecuador, forma de pago, clave de acceso, enlace, dirección de la sucursal); web sin recibo doble; PDF del recibo a 80 mm; agente en Linux con systemd en vez de crontab
 - `pendientes-2026-12-22-sucursales-establecimiento-ats.md`

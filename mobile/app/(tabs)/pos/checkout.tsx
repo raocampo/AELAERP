@@ -18,14 +18,10 @@ import type { ItemCarrito } from '../../../types';
 import SelectorCaja from '../../../components/SelectorCaja';
 import type { CajaActiva } from '../../../utils/cajaActiva';
 import { hoyLocal } from '../../../utils/fechas';
-
-const FORMAS_PAGO_NOTA = ['Efectivo', 'Transferencia', 'Tarjeta débito', 'Tarjeta crédito', 'Aplicaciones'];
-const FORMAS_PAGO_FACTURA = [
-  { value: '01', label: 'Efectivo' },
-  { value: '16', label: 'Tarjeta débito' },
-  { value: '19', label: 'Tarjeta crédito' },
-  { value: '20', label: 'Transferencia' },
-];
+import DetallePago, { useCuentasBanco } from '../../../components/DetallePago';
+import {
+  FORMAS_FACTURA, FORMAS_NOTA, lineaNueva, pagosFactura, pagosNota, validarLineas, type LineaPago,
+} from '../../../utils/formasPago';
 
 export default function CheckoutScreen() {
   const router = useRouter();
@@ -53,9 +49,8 @@ export default function CheckoutScreen() {
   // con 2+ líneas la suma debe cuadrar EXACTO con el total (mismo criterio
   // que PuntoVenta.jsx en la web — no tiene sentido "dar vuelto" repartido
   // entre varias formas de pago).
-  const [pagos, setPagos] = useState<{ formaPago: string; monto: string }[]>([
-    { formaPago: tipoDocumento === 'factura' ? '01' : 'Efectivo', monto: total.toFixed(2) },
-  ]);
+  const [pagos, setPagos] = useState<LineaPago[]>([lineaNueva(tipoDocumento, total.toFixed(2))]);
+  const { cuentas, cargando: cargandoCuentas } = useCuentasBanco();
   const [emitiendo, setEmitiendo] = useState(false);
   const [caja, setCaja] = useState<CajaActiva | null>(null);
   const [docEmitido, setDocEmitido] = useState<{ id: number; numero: string; total: number; tipo: 'nota_venta' | 'factura'; cierre?: { ok: boolean; mesaLiberada: boolean; totalRestante: number } } | null>(null);
@@ -66,14 +61,11 @@ export default function CheckoutScreen() {
   const pagosCuadran = pagos.length === 1 ? totalPagos >= total : Math.abs(restante) < 0.01;
 
   const agregarLineaPago = () => {
-    setPagos((prev) => [
-      ...prev,
-      { formaPago: tipoDocumento === 'factura' ? '01' : 'Efectivo', monto: restante > 0 ? restante.toFixed(2) : '' },
-    ]);
+    setPagos((prev) => [...prev, lineaNueva(tipoDocumento, restante > 0 ? restante.toFixed(2) : '')]);
   };
   const quitarLineaPago = (index: number) => setPagos((prev) => (prev.length > 1 ? prev.filter((_, i) => i !== index) : prev));
-  const actualizarLineaPago = (index: number, campo: 'formaPago' | 'monto', valor: string) =>
-    setPagos((prev) => prev.map((p, i) => (i === index ? { ...p, [campo]: valor } : p)));
+  const actualizarLineaPago = (index: number, cambios: Partial<LineaPago>) =>
+    setPagos((prev) => prev.map((p, i) => (i === index ? { ...p, ...cambios } : p)));
 
   const cerrarComandaSiCorresponde = async (tipo: 'factura' | 'nota_venta', documentoId: number) => {
     if (!vieneDeComanda || !documentoId) return undefined;
@@ -88,8 +80,9 @@ export default function CheckoutScreen() {
   };
 
   const emitir = async () => {
-    if (pagos.some((p) => !(parseFloat(p.monto) > 0))) {
-      Alert.alert('Falta el monto', 'Cada forma de pago necesita un monto mayor a cero');
+    const faltaDato = validarLineas(pagos);
+    if (faltaDato) {
+      Alert.alert('Revise la forma de pago', faltaDato);
       return;
     }
     if (!pagosCuadran) {
@@ -106,8 +99,7 @@ export default function CheckoutScreen() {
           tipoIdentificacion: params.tipoId,
           identificacion: params.identificacion,
           razonSocial: params.razonSocial,
-          formaPago: pagos.length === 1 ? pagos[0].formaPago : 'Mixto',
-          pagos: pagos.length > 1 ? pagos.map((p) => ({ formaPago: p.formaPago, total: Number(p.monto) || 0 })) : undefined,
+          ...pagosNota(pagos),
           fechaEmision,
           ...(caja && { establecimiento: caja.establecimiento, puntoEmision: caja.puntoEmision }),
           detalles: carrito.map((i) => ({
@@ -130,10 +122,7 @@ export default function CheckoutScreen() {
             cantidad: i.cantidad, precioUnitario: i.precioUnitario,
             descuento: 0, ivaPorcentaje: i.ivaPorcentaje,
           })),
-          pagos: pagos.map((p) => ({
-            formaPago: FORMAS_PAGO_FACTURA.find((f) => f.value === p.formaPago)?.value || p.formaPago,
-            total: Number(p.monto) || 0, plazo: 0, unidadTiempo: 'dias',
-          })),
+          pagos: pagosFactura(pagos),
           ...(caja && { establecimiento: caja.establecimiento, puntoEmision: caja.puntoEmision }),
         });
         const d = res.data?.data;
@@ -248,24 +237,21 @@ export default function CheckoutScreen() {
           {pagos.map((pago, index) => (
             <View key={index} style={s.pagoLinea}>
               <View style={s.pagoLineaOpts}>
-                {(tipoDocumento === 'nota_venta' ? FORMAS_PAGO_NOTA : FORMAS_PAGO_FACTURA.map((f) => f.value)).map((valor) => {
-                  const label = tipoDocumento === 'factura' ? FORMAS_PAGO_FACTURA.find((f) => f.value === valor)?.label : valor;
-                  return (
-                    <TouchableOpacity
-                      key={valor}
-                      style={[s.fpChip, pago.formaPago === valor && s.fpChipActive]}
-                      onPress={() => actualizarLineaPago(index, 'formaPago', valor)}
-                    >
-                      <Text style={[s.fpChipTxt, pago.formaPago === valor && s.fpChipTxtActive]}>{label}</Text>
-                    </TouchableOpacity>
-                  );
-                })}
+                {(tipoDocumento === 'nota_venta' ? FORMAS_NOTA : FORMAS_FACTURA).map(({ value, label }) => (
+                  <TouchableOpacity
+                    key={value}
+                    style={[s.fpChip, pago.formaPago === value && s.fpChipActive]}
+                    onPress={() => actualizarLineaPago(index, { formaPago: value })}
+                  >
+                    <Text style={[s.fpChipTxt, pago.formaPago === value && s.fpChipTxtActive]}>{label}</Text>
+                  </TouchableOpacity>
+                ))}
               </View>
               <View style={s.pagoMontoRow}>
                 <TextInput
                   style={s.pagoMontoInput}
                   value={pago.monto}
-                  onChangeText={(v) => actualizarLineaPago(index, 'monto', v)}
+                  onChangeText={(v) => actualizarLineaPago(index, { monto: v })}
                   keyboardType="decimal-pad"
                   placeholder="0.00"
                   placeholderTextColor="#94a3b8"
@@ -276,6 +262,12 @@ export default function CheckoutScreen() {
                   </TouchableOpacity>
                 )}
               </View>
+              <DetallePago
+                linea={pago}
+                cuentas={cuentas}
+                cargandoCuentas={cargandoCuentas}
+                onChange={(cambios) => actualizarLineaPago(index, cambios)}
+              />
             </View>
           ))}
           <TouchableOpacity onPress={agregarLineaPago} style={s.agregarPagoBtn}>
