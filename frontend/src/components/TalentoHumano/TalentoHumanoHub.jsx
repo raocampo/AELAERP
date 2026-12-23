@@ -43,7 +43,7 @@ const TalentoHumanoHub = () => {
           <span className="metric-icon">💰</span>
           <span className="metric-value">
             {nominaMes
-              ? `$${Number(nominaMes.totalNeto).toLocaleString('es-EC', { minimumFractionDigits: 2 })}`
+              ? `$${Number(nominaMes.totalNeto).toLocaleString('en-US', { minimumFractionDigits: 2 })}`
               : '—'}
           </span>
           <span className="metric-label">Nómina {meses[hoy.getMonth()]} {hoy.getFullYear()}</span>

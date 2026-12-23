@@ -11,7 +11,7 @@ const TIPOS = [
   { value: 'LIQUIDACION', label: 'Liquidación de Haberes', icon: '🧾' },
 ];
 
-const fmt = (n) => `$${Number(n || 0).toLocaleString('es-EC', { minimumFractionDigits: 2 })}`;
+const fmt = (n) => `$${Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}`;
 
 const etiquetaTipo = (tipo) => TIPOS.find((t) => t.value === tipo)?.label || tipo;
 

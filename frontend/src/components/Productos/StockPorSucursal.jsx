@@ -7,7 +7,7 @@ import { useCallback, useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import api from '../../services/api';
 
-const fmt = (n) => Number(n || 0).toLocaleString('es-EC', { maximumFractionDigits: 3 });
+const fmt = (n) => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 3 });
 
 export default function StockPorSucursal({ busqueda = '', onCambio }) {
   const [datos, setDatos] = useState(null);

@@ -9,7 +9,7 @@ import api from '../../services/api';
 import { hoyLocal } from '../../utils/fecha';
 import { descargarCsvLocal } from '../../utils/exportCsv';
 
-const fmt = (n) => new Intl.NumberFormat('es-EC', { style: 'currency', currency: 'USD' }).format(Number(n || 0));
+const fmt = (n) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(Number(n || 0));
 
 export default function VentasPorSucursal() {
   const hoy = hoyLocal();
@@ -137,7 +137,7 @@ export default function VentasPorSucursal() {
                     {data.inventario.map((v) => (
                       <tr key={v.sucursalId}>
                         <td>{v.nombre}{v.esMatriz ? ' ★' : ''}</td>
-                        <td>{Number(v.unidades).toLocaleString('es-EC')}</td>
+                        <td>{Number(v.unidades).toLocaleString('en-US')}</td>
                         <td className="est-td-total">{fmt(v.valor)}</td>
                         <td>{v.productosSinStock}</td>
                       </tr>

@@ -21,6 +21,22 @@ Pedido: «Sí, haz un reel solo del POS».
 - `reel-aela-pos.mp4`: 1080 × 1920, 37 s, sin audio (≈9 MB).
 - El generador ahora arma los reels desde una configuración (portada, escenas, beneficios), así que hacer otro por tema es rápido.
 
+## Revisión de UX sobre las capturas (análisis externo)
+
+El usuario pegó un análisis de las capturas. Se verificó cada punto contra el código:
+
+| Punto | ¿Era cierto? | Qué se hizo |
+|---|---|---|
+| POS sin desglose de IVA (Subtotal $35.75 → Total $40.25 sin explicar los $4.50) | Sí | El resumen del POS (factura) muestra «Base IVA 15%», «Base IVA 0%», «IVA 15%» (una fila por tarifa, ya con descuentos) y «Subtotal con descuento» cuando hay descuento general. Base + IVA = total cobrado. |
+| Separador decimal mezclado ($486,35 en el Dashboard, $14.32 en Facturas, 40,25 en el pago) | Sí | Formato único con punto decimal y coma de miles ($6,120.50), igual que RIDE, ticket y XML: `fmtNumero` / `fmtMoneda` en `frontend/src/utils/formato.js` (con pruebas). 'es-EC' → 'en-US' solo en formato de números de 26 archivos (Dashboard, Estadísticas, Bancos, Cuentas por cobrar/pagar, Talento humano, Compras, Contabilidad…); las fechas siguen en 'es-EC'. |
+| Montos del POS con coma (pago «40,25», precio «6,5») | Sí: los campos type="number" muestran la coma según el idioma del navegador | Cantidad, precio, descuento de línea, descuento general y monto de cada pago son ahora campos de texto con teclado decimal; aceptan coma o punto y guardan punto (`normalizarDecimal`). |
+| Descripción truncada en el carrito | Sí | `title` y `aria-label` con la descripción completa. Además la tabla se compactó: a 1440 px la columna Total de cada línea quedaba fuera de la vista; ahora se ve, alineada a la derecha. |
+| Íconos de acciones en Facturas sin leyenda | No | Ya tenían `title` (Ver detalle, Descargar RIDE PDF, Descargar XML, Reenviar al SRI, Anular). |
+| El menú lateral de Facturación «omite» módulos | No | Es el mismo menú: en Facturación el grupo VENTAS está abierto y empuja el resto hacia abajo (se ve con desplazamiento). Sin cambios. |
+| Badge de reintento/contingencia y fechas dd/mm/aaaa | No aplica | La lista ya muestra cada estado del SRI (pendiente, devuelta, error) y la cola SRI; la contingencia offline ya no existe en el esquema actual. Los filtros de fecha usan el selector nativo del navegador. |
+
+Las capturas y los dos reels se regeneraron con el POS nuevo (desglose de IVA, montos con punto, total por línea).
+
 ## Para el usuario
 
 - Publicar el MP4 tal cual en Reels / TikTok / estados de WhatsApp, agregando música desde la propia app; o abrir el .pptx, ajustar y volver a exportarlo (Archivo → Exportar → Crear un video).

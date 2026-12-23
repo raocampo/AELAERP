@@ -13,7 +13,7 @@ import { SelectCuenta, Modal } from '../ActivosFijos/ActivosFijosComunes';
 import '../ActivosFijos/ActivosFijos.css';
 import './BajasInventario.css';
 
-const cant = (v) => Number(v || 0).toLocaleString('es-EC', { maximumFractionDigits: 3 });
+const cant = (v) => Number(v || 0).toLocaleString('en-US', { maximumFractionDigits: 3 });
 
 function BadgeJustificacion({ baja }) {
   if (baja.estado === 'ANULADA') return <span className="af-badge af-badge-baja">Anulada</span>;

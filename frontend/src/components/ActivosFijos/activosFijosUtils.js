@@ -4,7 +4,7 @@ import api from '../../services/api';
 
 // ─── Utilidades ──────────────────────────────────────────────────────────────
 export function formatMoney(v) {
-  return Number(v || 0).toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 // Las fechas "solo fecha" llegan como medianoche UTC: se muestran en UTC para
@@ -108,7 +108,7 @@ export function valorCampoFicha(campo, valor) {
   if (campo.tipo === 'numero') {
     const n = Number(valor);
     // Años y cantidades pequeñas sin separador de miles (2024, no 2.024).
-    return Number.isInteger(n) && Math.abs(n) < 10000 ? String(n) : n.toLocaleString('es-EC');
+    return Number.isInteger(n) && Math.abs(n) < 10000 ? String(n) : n.toLocaleString('en-US');
   }
   return String(valor);
 }

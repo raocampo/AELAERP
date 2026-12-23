@@ -44,7 +44,7 @@ const TIPOS_META = {
 const TIPOS_PAGO_OPT = ['EFECTIVO', 'CHEQUE', 'TRANSFERENCIA', 'TARJETA_DEBITO', 'TARJETA_CREDITO'];
 
 function formatMoney(v) {
-  return parseFloat(v || 0).toLocaleString('es-EC', { minimumFractionDigits: 2 });
+  return parseFloat(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2 });
 }
 function formatFecha(d) { return d ? formatFechaCorta(d) : '—'; }
 

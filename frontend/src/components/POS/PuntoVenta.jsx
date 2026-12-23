@@ -11,6 +11,7 @@ import { apiOffline, estaOnline } from '../../utils/syncQueue';
 import { fechaLocalOffset, hoyLocal } from '../../utils/fecha';
 import { distribuirDescuentoGeneral, subtotalBase } from '../../utils/descuentoGeneral';
 import { requiereBanco } from '../../utils/formasPago';
+import { fmtMoneda, normalizarDecimal } from '../../utils/formato';
 import { useBancos } from '../../hooks/useBancos';
 import SelectorPuntoVenta from '../shared/SelectorPuntoVenta';
 import SelectorIvaFactura from '../shared/SelectorIvaFactura';
@@ -296,6 +297,23 @@ export default function PuntoVenta() {
     }, 0),
     [carritoConDescGeneral],
   );
+
+  // Desglose para el resumen de la factura: base imponible por tarifa (ya con
+  // los descuentos de línea y el general) y el IVA de cada tarifa. Base + IVA
+  // = totalConIva, así el cajero ve de dónde sale el total que cobra.
+  const desgloseIva = useMemo(() => {
+    const porTarifa = new Map();
+    carritoConDescGeneral.forEach((item) => {
+      const pct = Number(item.ivaPorcentaje || 0);
+      const linea = Number(item.cantidad || 0) * Number(item.precioUnitario || 0) - Number(item.descuento || 0);
+      porTarifa.set(pct, (porTarifa.get(pct) || 0) + linea);
+    });
+    return [...porTarifa.entries()]
+      .filter(([, base]) => Math.abs(base) > 0.000001)
+      .sort(([a], [b]) => b - a)
+      .map(([pct, base]) => ({ pct, base, iva: base * pct / 100 }));
+  }, [carritoConDescGeneral]);
+  const descuentoGeneralNum = Math.min(Number(descuentoGeneral) || 0, subtotalAntesDescGeneral);
 
   // Total a cobrar: con IVA para facturas, sin IVA para notas de venta (RIMPE)
   const total = tipoDocumento === 'factura' ? totalConIva : subtotal;
@@ -1028,9 +1046,9 @@ export default function PuntoVenta() {
                     )}
                     <div className="pos-pago-linea-row">
                       <input
-                        type="number" min="0" step="0.01"
+                        type="text" inputMode="decimal"
                         value={pago.monto}
-                        onChange={(e) => actualizarLineaPago(index, 'monto', e.target.value)}
+                        onChange={(e) => actualizarLineaPago(index, 'monto', normalizarDecimal(e.target.value))}
                         placeholder="Monto"
                         className="pos-pago-monto"
                       />
@@ -1171,6 +1189,8 @@ export default function PuntoVenta() {
                     <td>
                       <input value={item.descripcion}
                         onChange={(e) => actualizarLinea(item.uid, 'descripcion', e.target.value)}
+                        title={item.descripcion || undefined}
+                        aria-label={`Descripción: ${item.descripcion || 'sin descripción'}`}
                         placeholder="Descripción" style={{ width: '100%', minWidth: 140 }} />
                     </td>
                     <td>
@@ -1183,11 +1203,11 @@ export default function PuntoVenta() {
                           {Number(item.cantidad) || 0} · IMEI
                         </button>
                       ) : (
-                        <input type="number" min="1" step="1" value={item.cantidad} onChange={(e) => actualizarLinea(item.uid, 'cantidad', e.target.value)} />
+                        <input className="pos-num" type="text" inputMode="decimal" aria-label="Cantidad" value={item.cantidad} onChange={(e) => actualizarLinea(item.uid, 'cantidad', normalizarDecimal(e.target.value))} />
                       )}
                     </td>
                     <td>
-                      <input type="number" min="0" step="0.000001" value={item.precioUnitario} onChange={(e) => actualizarLinea(item.uid, 'precioUnitario', e.target.value)} />
+                      <input className="pos-num" type="text" inputMode="decimal" aria-label="Precio unitario" value={item.precioUnitario} onChange={(e) => actualizarLinea(item.uid, 'precioUnitario', normalizarDecimal(e.target.value))} />
                     </td>
                     {tipoDocumento === 'factura' && (
                       <td>
@@ -1196,9 +1216,9 @@ export default function PuntoVenta() {
                       </td>
                     )}
                     <td>
-                      <input type="number" min="0" step="0.01" value={item.descuento || 0} onChange={(e) => actualizarLinea(item.uid, 'descuento', e.target.value)} />
+                      <input className="pos-num" type="text" inputMode="decimal" aria-label="Descuento de la línea" value={item.descuento || 0} onChange={(e) => actualizarLinea(item.uid, 'descuento', normalizarDecimal(e.target.value))} />
                     </td>
-                    <td>${(Number(item.cantidad || 0) * Number(item.precioUnitario || 0) - Number(item.descuento || 0)).toFixed(2)}</td>
+                    <td className="pos-linea-total">{fmtMoneda(Number(item.cantidad || 0) * Number(item.precioUnitario || 0) - Number(item.descuento || 0))}</td>
                     <td><button type="button" className="btn-link danger" onClick={() => quitarLinea(item.uid)}>Quitar</button></td>
                   </tr>
                 ))}
@@ -1216,18 +1236,40 @@ export default function PuntoVenta() {
             <div className="pos-resumen">
               <div className="pos-resumen-fila">
                 <span>Subtotal</span>
-                <span>${subtotalAntesDescGeneral.toFixed(2)}</span>
+                <span>{fmtMoneda(subtotalAntesDescGeneral)}</span>
               </div>
               <div className="pos-resumen-fila pos-resumen-dcto">
                 <label htmlFor="pos-dcto-general">Dcto. general</label>
-                <input id="pos-dcto-general" type="number" min="0" step="0.01"
+                <input id="pos-dcto-general" type="text" inputMode="decimal"
                   value={descuentoGeneral}
-                  onChange={(e) => setDescuentoGeneral(e.target.value)}
+                  onChange={(e) => setDescuentoGeneral(normalizarDecimal(e.target.value))}
                   placeholder="0.00" title="Descuento sobre el total de la venta — se reparte entre los productos al emitir" />
               </div>
+              {tipoDocumento === 'factura' && carrito.length > 0 && (
+                <>
+                  {descuentoGeneralNum > 0 && (
+                    <div className="pos-resumen-fila">
+                      <span>Subtotal con descuento</span>
+                      <span>{fmtMoneda(subtotal)}</span>
+                    </div>
+                  )}
+                  {desgloseIva.map(({ pct, base }) => (
+                    <div className="pos-resumen-fila" key={`base-${pct}`}>
+                      <span>Base IVA {pct}%</span>
+                      <span>{fmtMoneda(base)}</span>
+                    </div>
+                  ))}
+                  {desgloseIva.filter(({ pct }) => pct > 0).map(({ pct, iva }) => (
+                    <div className="pos-resumen-fila pos-resumen-iva" key={`iva-${pct}`}>
+                      <span>IVA {pct}%</span>
+                      <span>{fmtMoneda(iva)}</span>
+                    </div>
+                  ))}
+                </>
+              )}
               <div className="pos-total">
                 <span>Total</span>
-                <strong>${total.toFixed(2)}</strong>
+                <strong>{fmtMoneda(total)}</strong>
               </div>
             </div>
             <div className="pos-actions">

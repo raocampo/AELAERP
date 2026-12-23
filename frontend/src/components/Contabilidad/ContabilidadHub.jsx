@@ -9,7 +9,7 @@ import { IcVer, IcEditar, IcPDF, IcDuplicar, IcCandado, IcCandadoAbierto, IcActi
 import ConfiguracionCuentasReferencia from './ConfiguracionCuentasReferencia';
 import './ContabilidadHub.css';
 
-const toMoney = (n) => Number(n || 0).toLocaleString('es-EC', { style: 'currency', currency: 'USD' });
+const toMoney = (n) => Number(n || 0).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
 const crearDetalleVacio = () => ({ cuentaId: '', centroCostoId: '', descripcion: '', debe: '', haber: '' });
 
 const TABS_VALIDOS = ['resumen', 'diario', 'mayor', 'cierre', 'periodos', 'plan', 'centros-costo'];

@@ -13,7 +13,7 @@ const TIPOS_MOV = ['DEPOSITO', 'RETIRO', 'TRANSFERENCIA_IN', 'TRANSFERENCIA_OUT'
 const ESTADOS_CHEQUE = ['PENDIENTE', 'COBRADO', 'ANULADO', 'PROTESTADO'];
 
 function formatMoney(v) {
-  return parseFloat(v || 0).toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return parseFloat(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 function formatDate(d) {

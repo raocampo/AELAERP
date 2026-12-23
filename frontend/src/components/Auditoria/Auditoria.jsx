@@ -180,7 +180,7 @@ export default function Auditoria() {
       </div>
 
       <footer className="aud-paginacion">
-        <span>{datos.total.toLocaleString('es-EC')} movimiento{datos.total === 1 ? '' : 's'}</span>
+        <span>{datos.total.toLocaleString('en-US')} movimiento{datos.total === 1 ? '' : 's'}</span>
         <div>
           <button type="button" className="btn-secondary" disabled={pagina <= 1 || cargando} onClick={() => setPagina((p) => p - 1)}>‹ Anterior</button>
           <span>Página {pagina} de {paginas}</span>

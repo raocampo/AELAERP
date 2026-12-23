@@ -12,7 +12,7 @@ import './Bancos.css';
 const TAB_POR_TIPO_COMPROBANTE = { INGRESO: 'ingreso', PAGO: 'pago', CREDITO: 'credito', DEBITO: 'debito' };
 
 function formatMoney(v) {
-  return parseFloat(v || 0).toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return parseFloat(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 function useCuentasContables() {

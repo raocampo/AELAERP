@@ -11,7 +11,7 @@ const METODO_PAGO_LABEL = {
 };
 
 function formatMoney(v) {
-  return parseFloat(v || 0).toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return parseFloat(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 function useFondosCajaChica() {
@@ -452,11 +452,11 @@ function TabTarjetasCredito() {
                 <div style={{ textAlign: 'right', minWidth: 120 }}>
                   <div style={{ fontSize: '0.75rem', color: '#64748b' }}>Saldo pendiente</div>
                   <div style={{ fontWeight: 800, color: t.saldo > 0 ? '#dc2626' : '#16a34a' }}>
-                    ${t.saldo.toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    ${t.saldo.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </div>
                   {t.limiteCredito > 0 && (
                     <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
-                      Límite: ${t.limiteCredito.toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      Límite: ${t.limiteCredito.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </div>
                   )}
                 </div>
@@ -488,7 +488,7 @@ function TabTarjetasCredito() {
                             <td>{m.concepto}</td>
                             <td><span style={{ color: m.tipo === 'CARGO' ? '#dc2626' : '#16a34a', fontWeight: 600, fontSize: '0.8rem' }}>{m.tipo}</span></td>
                             <td style={{ textAlign: 'right', fontWeight: 600, color: m.tipo === 'CARGO' ? '#dc2626' : '#16a34a' }}>
-                              {m.tipo === 'CARGO' ? '+' : '-'}${m.monto.toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                              {m.tipo === 'CARGO' ? '+' : '-'}${m.monto.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                             </td>
                             <td style={{ fontSize: '0.8rem', color: '#64748b' }}>{m.estado}</td>
                           </tr>
@@ -582,12 +582,12 @@ function TabLibroTarjetas() {
 
         {(totalCargos > 0 || totalPagos > 0) && (
           <span style={{ marginLeft: 'auto', fontSize: '0.85rem', color: '#64748b' }}>
-            Cargos: <strong style={{ color: '#dc2626' }}>${totalCargos.toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong>
+            Cargos: <strong style={{ color: '#dc2626' }}>${totalCargos.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong>
             {' · '}
-            Pagos: <strong style={{ color: '#16a34a' }}>${totalPagos.toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong>
+            Pagos: <strong style={{ color: '#16a34a' }}>${totalPagos.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong>
             {' · '}
             Saldo: <strong style={{ color: totalCargos - totalPagos > 0 ? '#dc2626' : '#16a34a' }}>
-              ${(totalCargos - totalPagos).toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              ${(totalCargos - totalPagos).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </strong>
           </span>
         )}
@@ -623,7 +623,7 @@ function TabLibroTarjetas() {
                     <span style={{ fontWeight: 700, fontSize: '0.8rem', color: m.tipo === 'CARGO' ? '#dc2626' : '#16a34a' }}>{m.tipo}</span>
                   </td>
                   <td style={{ textAlign: 'right', fontWeight: 600, color: m.tipo === 'CARGO' ? '#dc2626' : '#16a34a' }}>
-                    {m.tipo === 'CARGO' ? '+' : '-'}${m.monto.toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    {m.tipo === 'CARGO' ? '+' : '-'}${m.monto.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </td>
                   <td style={{ fontSize: '0.8rem', color: '#64748b' }}>{m.estado}</td>
                 </tr>
@@ -698,14 +698,14 @@ function TabReportesCxP() {
                   <div key={r.key} className="saldo-item">
                     <div className="saldo-item-label">{r.label}</div>
                     <div className="saldo-item-valor" style={{ color: antiguedad.totales[r.key] > 0 ? (r.key === 'd91_mas' ? '#dc2626' : r.key === 'd61_90' ? '#d97706' : '#2563eb') : 'inherit' }}>
-                      ${parseFloat(antiguedad.totales[r.key] || 0).toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      ${parseFloat(antiguedad.totales[r.key] || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </div>
                   </div>
                 ))}
                 <div className="saldo-item">
                   <div className="saldo-item-label">TOTAL</div>
                   <div className="saldo-item-valor" style={{ fontWeight: 800 }}>
-                    ${parseFloat(antiguedad.totalGeneral || 0).toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    ${parseFloat(antiguedad.totalGeneral || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </div>
                 </div>
               </div>
@@ -733,10 +733,10 @@ function TabReportesCxP() {
                             <td>{c.razonSocialProveedor}</td>
                             <td>{formatFechaCorta(c.fechaEmision)}</td>
                             <td style={{ textAlign: 'center', fontWeight: 600, color: r.key === 'd91_mas' ? '#dc2626' : 'inherit' }}>{c.diasVencidos}</td>
-                            <td style={{ textAlign: 'right' }}>${parseFloat(c.importeTotal).toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-                            <td style={{ textAlign: 'right' }}>${parseFloat(c.pagado).toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                            <td style={{ textAlign: 'right' }}>${parseFloat(c.importeTotal).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                            <td style={{ textAlign: 'right' }}>${parseFloat(c.pagado).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                             <td style={{ textAlign: 'right' }}>{parseFloat(c.notaCredito || 0) > 0 ? `-$${parseFloat(c.notaCredito).toFixed(2)}` : '—'}</td>
-                            <td style={{ textAlign: 'right', fontWeight: 700 }}>${parseFloat(c.saldoPendiente).toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                            <td style={{ textAlign: 'right', fontWeight: 700 }}>${parseFloat(c.saldoPendiente).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -772,7 +772,7 @@ function TabReportesCxP() {
                     <div style={{ fontWeight: 600, fontSize: '0.82rem' }}>{p.razonSocial}</div>
                     <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted, #64748b)' }}>{p.identificacion}</div>
                     <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#dc2626', marginTop: '0.25rem' }}>
-                      ${parseFloat(p.saldoTotal).toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      ${parseFloat(p.saldoTotal).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </div>
                   </button>
                 ))}
@@ -806,11 +806,11 @@ function TabReportesCxP() {
                           <tr key={c.id}>
                             <td style={{ fontWeight: 600 }}>{c.numeroFactura}</td>
                             <td>{formatFechaCorta(c.fechaEmision)}</td>
-                            <td style={{ textAlign: 'right' }}>${parseFloat(c.importeTotal).toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-                            <td style={{ textAlign: 'right' }}>${parseFloat(c.pagado).toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                            <td style={{ textAlign: 'right' }}>${parseFloat(c.importeTotal).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                            <td style={{ textAlign: 'right' }}>${parseFloat(c.pagado).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                             <td style={{ textAlign: 'right' }}>{parseFloat(c.notaCredito || 0) > 0 ? `-$${parseFloat(c.notaCredito).toFixed(2)}` : '—'}</td>
                             <td style={{ textAlign: 'right', fontWeight: 700, color: c.saldoPendiente > 0 ? '#dc2626' : '#16a34a' }}>
-                              ${parseFloat(c.saldoPendiente).toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                              ${parseFloat(c.saldoPendiente).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                             </td>
                           </tr>
                         ))}
@@ -833,7 +833,7 @@ function TabReportesCxP() {
                                 <td>{formatFechaCorta(p.fecha)}</td>
                                 <td>{p.metodoPago}</td>
                                 <td style={{ textAlign: 'right', fontWeight: 700 }} className="monto-haber">
-                                  ${parseFloat(p.monto).toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                  ${parseFloat(p.monto).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                 </td>
                               </tr>
                             ))}

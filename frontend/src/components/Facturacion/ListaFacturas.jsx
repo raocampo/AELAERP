@@ -13,7 +13,7 @@ import { IcVer, IcPDF, IcDescargar, IcReenviar, IcAnular } from '../../utils/ico
 import { descargarExcel, descargarPdf, descargarXml, abrirBlobEnNuevaPestana } from '../../utils/exportCsv';
 import './ListaFacturas.css';
 
-const fmtMoneda = (v) => `$${(Number(v) || 0).toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const fmtMoneda = (v) => `$${(Number(v) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 // ─── Badge de estado SRI ─────────────────────────────────────────────────────
 // Una factura anulada en AELA puede seguir vigente en el SRI: si se compensó

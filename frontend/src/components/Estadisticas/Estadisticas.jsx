@@ -10,7 +10,7 @@ import { hoyLocal } from '../../utils/fecha';
 import VentasPorSucursal from './VentasPorSucursal';
 import './Estadisticas.css';
 
-const fmt = (n) => `$${Number(n || 0).toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const fmt = (n) => `$${Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 // Mismo criterio de "año actual" usado en el resto del sistema esta sesión
 // (diaCalendarioEC en el backend): hoyLocal() usa la hora LOCAL del

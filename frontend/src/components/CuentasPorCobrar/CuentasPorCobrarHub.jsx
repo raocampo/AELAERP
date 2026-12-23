@@ -7,7 +7,7 @@ import '../Bancos/Bancos.css';
 const METODOS_PAGO = ['efectivo', 'transferencia', 'cheque', 'tarjeta'];
 
 function formatMoney(v) {
-  return parseFloat(v || 0).toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return parseFloat(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 // ─── Abrir PDF (recibo) en nueva pestaña, con auth ────────────────────────────
@@ -567,7 +567,7 @@ function TabChequesRecibidos() {
         <button className="btn btn-primary" onClick={() => setModalNuevo(true)}>+ Registrar Cheque</button>
         {totalPendiente > 0 && (
           <span style={{ marginLeft: 'auto', fontSize: '0.88rem', color: '#2563eb', fontWeight: 600 }}>
-            Pendiente total: ${totalPendiente.toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            Pendiente total: ${totalPendiente.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </span>
         )}
       </div>
@@ -603,7 +603,7 @@ function TabChequesRecibidos() {
                   <td>{formatFechaCorta(c.fecha)}</td>
                   <td>{c.fechaDeposito ? formatFechaCorta(c.fechaDeposito) : '—'}</td>
                   <td style={{ textAlign: 'right', fontWeight: 600 }}>
-                    ${c.monto.toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    ${c.monto.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </td>
                   <td>
                     <span style={{ fontSize: '0.8rem', fontWeight: 700, color: ESTADO_COLOR[c.estado] || '#64748b' }}>
@@ -727,14 +727,14 @@ function TabReportesCxC() {
                   <div key={r.key} className="saldo-item">
                     <div className="saldo-item-label">{r.label}</div>
                     <div className="saldo-item-valor" style={{ color: antiguedad.totales[r.key] > 0 ? (r.key === 'd91_mas' ? '#dc2626' : r.key === 'd61_90' ? '#d97706' : '#2563eb') : 'inherit' }}>
-                      ${parseFloat(antiguedad.totales[r.key] || 0).toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      ${parseFloat(antiguedad.totales[r.key] || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </div>
                   </div>
                 ))}
                 <div className="saldo-item">
                   <div className="saldo-item-label">TOTAL</div>
                   <div className="saldo-item-valor" style={{ fontWeight: 800 }}>
-                    ${parseFloat(antiguedad.totalGeneral || 0).toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    ${parseFloat(antiguedad.totalGeneral || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </div>
                 </div>
               </div>
@@ -762,10 +762,10 @@ function TabReportesCxC() {
                             <td>{f.razonSocialComprador}</td>
                             <td>{formatFechaCorta(f.fechaEmision)}</td>
                             <td style={{ textAlign: 'center', fontWeight: 600, color: r.key === 'd91_mas' ? '#dc2626' : 'inherit' }}>{f.diasVencidos}</td>
-                            <td style={{ textAlign: 'right' }}>${parseFloat(f.importeTotal).toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-                            <td style={{ textAlign: 'right' }}>${parseFloat(f.cobrado).toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                            <td style={{ textAlign: 'right' }}>${parseFloat(f.importeTotal).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                            <td style={{ textAlign: 'right' }}>${parseFloat(f.cobrado).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                             <td style={{ textAlign: 'right' }}>{parseFloat(f.notaCredito || 0) > 0 ? `-$${parseFloat(f.notaCredito).toFixed(2)}` : '—'}</td>
-                            <td style={{ textAlign: 'right', fontWeight: 700 }}>${parseFloat(f.saldoPendiente).toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                            <td style={{ textAlign: 'right', fontWeight: 700 }}>${parseFloat(f.saldoPendiente).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -801,7 +801,7 @@ function TabReportesCxC() {
                     <div style={{ fontWeight: 600, fontSize: '0.82rem' }}>{c.razonSocial}</div>
                     <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted, #64748b)' }}>{c.identificacion}</div>
                     <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#2563eb', marginTop: '0.25rem' }}>
-                      ${parseFloat(c.saldoTotal).toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      ${parseFloat(c.saldoTotal).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </div>
                   </button>
                 ))}
@@ -835,11 +835,11 @@ function TabReportesCxC() {
                           <tr key={f.id}>
                             <td style={{ fontWeight: 600 }}>{f.numeroFactura}</td>
                             <td>{formatFechaCorta(f.fechaEmision)}</td>
-                            <td style={{ textAlign: 'right' }}>${parseFloat(f.importeTotal).toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-                            <td style={{ textAlign: 'right' }}>${parseFloat(f.cobrado).toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                            <td style={{ textAlign: 'right' }}>${parseFloat(f.importeTotal).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                            <td style={{ textAlign: 'right' }}>${parseFloat(f.cobrado).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                             <td style={{ textAlign: 'right' }}>{parseFloat(f.notaCredito || 0) > 0 ? `-$${parseFloat(f.notaCredito).toFixed(2)}` : '—'}</td>
                             <td style={{ textAlign: 'right', fontWeight: 700, color: f.saldoPendiente > 0 ? '#2563eb' : '#16a34a' }}>
-                              ${parseFloat(f.saldoPendiente).toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                              ${parseFloat(f.saldoPendiente).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                             </td>
                           </tr>
                         ))}
@@ -862,7 +862,7 @@ function TabReportesCxC() {
                                 <td>{formatFechaCorta(c.fecha)}</td>
                                 <td>{c.metodoPago}</td>
                                 <td style={{ textAlign: 'right', fontWeight: 700 }} className="monto-debe">
-                                  ${parseFloat(c.monto).toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                  ${parseFloat(c.monto).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                 </td>
                               </tr>
                             ))}

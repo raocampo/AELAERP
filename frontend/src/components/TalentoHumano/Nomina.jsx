@@ -5,7 +5,7 @@ import './TalentoHumano.css';
 
 const MESES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
 
-const fmt = (n) => `$${Number(n || 0).toLocaleString('es-EC', { minimumFractionDigits: 2 })}`;
+const fmt = (n) => `$${Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}`;
 const fmtN = (n) => Number(n || 0).toFixed(2);
 
 const badgeEstado = (estado) => {

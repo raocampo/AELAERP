@@ -113,7 +113,7 @@ const ListaEmpleados = () => {
                     <td style={{ fontWeight: 500 }}>{emp.apellidos}, {emp.nombres}</td>
                     <td>{emp.cargo?.nombre || <span style={{ color:'#a0aec0' }}>—</span>}</td>
                     <td>{emp.departamento?.nombre || <span style={{ color:'#a0aec0' }}>—</span>}</td>
-                    <td>${Number(emp.salarioBase).toLocaleString('es-EC', { minimumFractionDigits: 2 })}</td>
+                    <td>${Number(emp.salarioBase).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
                     <td>{emp.fechaIngreso ? formatFechaCorta(emp.fechaIngreso) : '—'}</td>
                     <td>
                       <span className={emp.activo ? 'badge-activo' : 'badge-inactivo'}>

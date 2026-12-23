@@ -69,7 +69,7 @@ function fmtFecha(valor) {
 }
 
 function fmtMoneda(valor) {
-  return new Intl.NumberFormat('es-EC', {
+  return new Intl.NumberFormat('en-US', {
     style: 'currency', currency: 'USD', minimumFractionDigits: 2,
   }).format(Number(valor || 0));
 }

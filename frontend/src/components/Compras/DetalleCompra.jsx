@@ -35,11 +35,11 @@ function fmtFecha(valor, withTime = false) {
 }
 
 function fmtMoneda(valor, decimales = 2) {
-  return new Intl.NumberFormat('es-EC', { style: 'currency', currency: 'USD', minimumFractionDigits: decimales, maximumFractionDigits: decimales }).format(Number(valor || 0));
+  return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: decimales, maximumFractionDigits: decimales }).format(Number(valor || 0));
 }
 
 function fmtNumero(valor, digits = 2) {
-  return new Intl.NumberFormat('es-EC', { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(Number(valor || 0));
+  return new Intl.NumberFormat('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(Number(valor || 0));
 }
 
 function fmtBool(valor, yes = 'Sí', no = 'No') { return valor ? yes : no; }

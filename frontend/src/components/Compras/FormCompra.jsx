@@ -625,7 +625,7 @@ export default function FormCompra() {
           <div className="compra-success-icon">{guardado.sinConexion ? '⏳' : '✓'}</div>
           <h1>{guardado.sinConexion ? 'Compra guardada sin conexión' : 'Compra registrada'}</h1>
           <p>{guardado.numeroFactura} · {guardado.razonSocialProveedor}</p>
-          <strong>{new Intl.NumberFormat('es-EC', { style: 'currency', currency: 'USD' }).format(Number(guardado.importeTotal || 0))}</strong>
+          <strong>{new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(Number(guardado.importeTotal || 0))}</strong>
 
           {guardado.sinConexion ? (
             <p className="compra-helper-text">

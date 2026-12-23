@@ -7,7 +7,7 @@ import { ocultoPorNegocioPopular } from '../../utils/sistema';
 import './Dashboard.css';
 
 const fmt = (n) =>
-  n == null ? '–' : Number(n).toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  n == null ? '–' : Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 const MESES = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
 
