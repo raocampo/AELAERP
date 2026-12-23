@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AELA ERP — De cero a experto (infografía)</title>
+<style>
+  :root {
+    --violeta: #7C3AED; --violeta-osc: #4C1D95; --violeta-claro: #EDE9FE;
+    --cian: #06B6D4; --cian-claro: #CFFAFE;
+    --fondo: #0F0A1E; --superficie: #1A1030; --texto: #1e1b2e; --suave: #5b5675;
+    --verde: #059669; --ambar: #d97706; --rosa: #db2777; --azul: #2563eb;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: #ece9f5; color: var(--texto);
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .poster { width: 1080px; margin: 24px auto; background: #fff; border-radius: 24px; overflow: hidden; box-shadow: 0 20px 60px rgba(76,29,149,.18); }
+
+  /* Encabezado */
+  .cabecera {
+    background: radial-gradient(circle at 85% 10%, rgba(6,182,212,.35), transparent 40%), linear-gradient(135deg, var(--fondo), var(--violeta-osc));
+    color: #F1F0FF; padding: 56px 64px 48px; position: relative;
+  }
+  .marca { display: inline-flex; align-items: center; gap: 12px; font-weight: 800; letter-spacing: .5px; }
+  .marca .logo { width: 44px; height: 44px; border-radius: 12px; background: linear-gradient(135deg, var(--violeta), var(--cian)); display: grid; place-items: center; font-size: 22px; }
+  .cabecera h1 { font-size: 54px; line-height: 1.05; margin: 22px 0 12px; }
+  .cabecera h1 span { background: linear-gradient(90deg, #A78BFA, #67E8F9); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .cabecera p { font-size: 20px; color: #c9c2e6; max-width: 760px; margin: 0; }
+  .escalera { display: flex; gap: 8px; margin-top: 30px; }
+  .escalera div { flex: 1; text-align: center; font-size: 13px; font-weight: 700; padding: 10px 4px; border-radius: 10px; background: rgba(255,255,255,.08); border: 1px solid rgba(167,139,250,.35); }
+  .escalera div b { display: block; font-size: 22px; color: #67E8F9; }
+
+  /* Niveles */
+  .contenido { padding: 40px 56px 24px; }
+  .nivel { display: grid; grid-template-columns: 120px 1fr; gap: 24px; margin-bottom: 30px; position: relative; }
+  .nivel::before { content: ""; position: absolute; left: 59px; top: 112px; bottom: -34px; width: 3px; background: linear-gradient(var(--c), transparent); opacity: .5; }
+  .nivel:last-child::before { display: none; }
+  .insignia { width: 120px; height: 120px; border-radius: 28px; background: var(--c); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 10px 24px color-mix(in srgb, var(--c) 40%, transparent); }
+  .insignia .num { font-size: 46px; font-weight: 900; line-height: 1; }
+  .insignia .eti { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; opacity: .9; }
+  .tarjeta { border: 2px solid color-mix(in srgb, var(--c) 30%, #fff); border-radius: 20px; padding: 20px 24px 22px; background: color-mix(in srgb, var(--c) 5%, #fff); }
+  .tarjeta h2 { margin: 0 0 4px; font-size: 26px; color: var(--c); }
+  .tarjeta .meta { margin: 0 0 14px; color: var(--suave); font-size: 15px; }
+  .pasos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .paso { background: #fff; border-radius: 14px; padding: 12px 14px; border: 1px solid #ebe7f5; }
+  .paso .ico { font-size: 24px; }
+  .paso h3 { margin: 4px 0 4px; font-size: 15.5px; }
+  .paso p { margin: 0; font-size: 13.5px; color: var(--suave); line-height: 1.4; }
+  .ruta { margin-top: 12px; font-size: 13px; color: var(--suave); }
+  .ruta code { background: #fff; border: 1px solid #e5e1f2; border-radius: 6px; padding: 2px 7px; font-family: inherit; font-weight: 600; color: var(--texto); }
+
+  /* Franja de consejos */
+  .consejos { margin: 8px 56px 36px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .consejo { border-radius: 16px; padding: 16px; background: var(--violeta-claro); }
+  .consejo:nth-child(2) { background: var(--cian-claro); }
+  .consejo:nth-child(3) { background: #fef3c7; }
+  .consejo:nth-child(4) { background: #dcfce7; }
+  .consejo b { display: block; font-size: 15px; margin-bottom: 4px; }
+  .consejo span { font-size: 13px; color: #3f3a55; line-height: 1.4; }
+
+  .pie { background: var(--fondo); color: #9488BC; padding: 22px 56px; display: flex; justify-content: space-between; align-items: center; font-size: 14px; }
+  .pie strong { color: #F1F0FF; }
+
+  @media print {
+    body { background: #fff; }
+    .poster { margin: 0; box-shadow: none; border-radius: 0; width: 100%; }
+    @page { size: 1080px 3720px; margin: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="poster">
+
+  <header class="cabecera">
+    <div class="marca"><div class="logo">✦</div> AELA ERP</div>
+    <h1>De cero a <span>experto</span></h1>
+    <p>La ruta para dominar el sistema paso a paso: desde la primera factura electrónica hasta varias sucursales, contabilidad y la app móvil.</p>
+    <div class="escalera">
+      <div><b>0</b>Primeros pasos</div>
+      <div><b>1</b>Vender</div>
+      <div><b>2</b>Inventario y compras</div>
+      <div><b>3</b>Tributario SRI</div>
+      <div><b>4</b>Gestión y contabilidad</div>
+      <div><b>5</b>Experto</div>
+    </div>
+  </header>
+
+  <main class="contenido">
+
+    <section class="nivel" style="--c: var(--violeta)">
+      <div class="insignia"><span class="num">0</span><span class="eti">Inicio</span></div>
+      <div class="tarjeta">
+        <h2>Primeros pasos</h2>
+        <p class="meta">Deje la empresa lista para emitir. Se hace una sola vez.</p>
+        <div class="pasos">
+          <div class="paso"><div class="ico">📝</div><h3>Cree su cuenta</h3><p>Regístrese con el RUC de la empresa. El plan Lite es gratis; Medium y Pro tienen 15 días de prueba.</p></div>
+          <div class="paso"><div class="ico">🏛️</div><h3>Configuración SRI</h3><p>Datos del emisor, establecimiento y punto de emisión, ambiente (pruebas o producción) y régimen.</p></div>
+          <div class="paso"><div class="ico">🔐</div><h3>Firma electrónica</h3><p>Suba su archivo .p12 y su clave. Sin firma no se pueden autorizar los comprobantes.</p></div>
+          <div class="paso"><div class="ico">⚙️</div><h3>Configuración del sistema</h3><p>Active los módulos que usará: POS, caja, inventario, compras, contabilidad…</p></div>
+          <div class="paso"><div class="ico">👥</div><h3>Usuarios y roles</h3><p>Cree un usuario por persona: administrador, supervisor, contador, facturador, cajero, vendedor.</p></div>
+          <div class="paso"><div class="ico">🧪</div><h3>Pruebe primero</h3><p>Emita en ambiente de PRUEBAS; cuando todo salga bien, cambie a PRODUCCIÓN.</p></div>
+        </div>
+        <p class="ruta">Dónde: <code>Configuración → Config SRI</code> · <code>Configuración → Config Sistema</code> · <code>Administración → Usuarios</code></p>
+      </div>
+    </section>
+
+    <section class="nivel" style="--c: var(--azul)">
+      <div class="insignia"><span class="num">1</span><span class="eti">Básico</span></div>
+      <div class="tarjeta">
+        <h2>Vender todos los días</h2>
+        <p class="meta">Cobre rápido, imprima el recibo y cuadre la caja al final del día.</p>
+        <div class="pasos">
+          <div class="paso"><div class="ico">💰</div><h3>Abra la caja</h3><p>Caja diaria: registre el dinero inicial antes de vender.</p></div>
+          <div class="paso"><div class="ico">🛒</div><h3>POS</h3><p>Busque o escanee productos, elija cliente y cobre con una o varias formas de pago.</p></div>
+          <div class="paso"><div class="ico">🧾</div><h3>Factura o nota de venta</h3><p>La factura electrónica se firma y se envía al SRI sola; el RIDE llega al correo del cliente.</p></div>
+          <div class="paso"><div class="ico">📱</div><h3>Apps financieras</h3><p>Cobre con De Una, Ahorita, transferencia o tarjeta indicando la cuenta bancaria.</p></div>
+          <div class="paso"><div class="ico">🖨️</div><h3>Recibo térmico</h3><p>Impresora de red, USB o del celular; el Agente de impresión conecta las del local.</p></div>
+          <div class="paso"><div class="ico">🔒</div><h3>Cierre de caja</h3><p>Cuente el efectivo; AELA muestra la diferencia y guarda el resumen del día.</p></div>
+        </div>
+        <p class="ruta">Dónde: <code>POS</code> · <code>Ventas → Facturas / Notas de venta / Caja diaria</code></p>
+      </div>
+    </section>
+
+    <section class="nivel" style="--c: var(--verde)">
+      <div class="insignia"><span class="num">2</span><span class="eti">Intermedio</span></div>
+      <div class="tarjeta">
+        <h2>Inventario y compras</h2>
+        <p class="meta">Sepa qué tiene, qué compró y cuánto le costó.</p>
+        <div class="pasos">
+          <div class="paso"><div class="ico">📦</div><h3>Productos</h3><p>Uno por uno o en bloque con la plantilla de Excel; precio, IVA, código de barras.</p></div>
+          <div class="paso"><div class="ico">🏷️</div><h3>Etiquetas</h3><p>Imprima etiquetas con código de barras en la impresora térmica.</p></div>
+          <div class="paso"><div class="ico">📥</div><h3>Compras con XML</h3><p>Cargue la compra desde el XML o la clave de acceso: crea productos y suma stock.</p></div>
+          <div class="paso"><div class="ico">📬</div><h3>Buzón SRI</h3><p>Traiga los comprobantes que le emitieron sus proveedores sin digitarlos.</p></div>
+          <div class="paso"><div class="ico">🤝</div><h3>Clientes y proveedores</h3><p>Consulte el RUC o la cédula y AELA completa los datos.</p></div>
+          <div class="paso"><div class="ico">📉</div><h3>Control y bajas</h3><p>Kardex, ajustes y bajas por destrucción o donación con su acta.</p></div>
+        </div>
+        <p class="ruta">Dónde: <code>Inventario → Productos / Etiquetas / Bajas</code> · <code>Compras → Compras / Buzón SRI</code></p>
+      </div>
+    </section>
+
+    <section class="nivel" style="--c: var(--ambar)">
+      <div class="insignia"><span class="num">3</span><span class="eti">Avanzado</span></div>
+      <div class="tarjeta">
+        <h2>Tributario SRI</h2>
+        <p class="meta">Todos los comprobantes electrónicos y los anexos, en un solo lugar.</p>
+        <div class="pasos">
+          <div class="paso"><div class="ico">↩️</div><h3>Notas de crédito y débito</h3><p>Devoluciones, descuentos o recargos sobre una factura emitida.</p></div>
+          <div class="paso"><div class="ico">✂️</div><h3>Retenciones</h3><p>Emítalas desde la compra: el proveedor y el documento se llenan solos.</p></div>
+          <div class="paso"><div class="ico">📄</div><h3>Liquidaciones de compra</h3><p>Para compras a personas que no emiten factura.</p></div>
+          <div class="paso"><div class="ico">🚚</div><h3>Guías de remisión</h3><p>Traslado de mercadería con transportista y destino.</p></div>
+          <div class="paso"><div class="ico">📊</div><h3>ATS y declaraciones</h3><p>Genere el ATS y los reportes para el IVA y la renta.</p></div>
+          <div class="paso"><div class="ico">🚫</div><h3>Anular bien</h3><p>En el portal del SRI hasta el día 7 del mes siguiente; después, nota de crédito.</p></div>
+        </div>
+        <p class="ruta">Dónde: <code>Ventas → Notas de Crédito / Débito / Guías de Remisión</code> · <code>Tributario → Retenciones / Liquidaciones / ATS / Declaraciones</code></p>
+      </div>
+    </section>
+
+    <section class="nivel" style="--c: var(--rosa)">
+      <div class="insignia"><span class="num">4</span><span class="eti">Gestión</span></div>
+      <div class="tarjeta">
+        <h2>Gestión y contabilidad</h2>
+        <p class="meta">Los asientos se generan solos con cada venta, compra y pago.</p>
+        <div class="pasos">
+          <div class="paso"><div class="ico">📚</div><h3>Contabilidad</h3><p>Plan de cuentas, libro diario y mayor, balances y estados financieros.</p></div>
+          <div class="paso"><div class="ico">🏦</div><h3>Bancos</h3><p>Libro de bancos, cheques y movimientos de transferencias y tarjetas.</p></div>
+          <div class="paso"><div class="ico">📈</div><h3>Cobrar y pagar</h3><p>Cuentas por cobrar y por pagar, abonos y anticipos de clientes.</p></div>
+          <div class="paso"><div class="ico">🧑‍💼</div><h3>Talento humano</h3><p>Empleados, rol de pagos, décimos, vacaciones y permisos.</p></div>
+          <div class="paso"><div class="ico">🏢</div><h3>Activos fijos</h3><p>Registro y depreciación de equipos, vehículos y muebles.</p></div>
+          <div class="paso"><div class="ico">📊</div><h3>Estadísticas</h3><p>Ventas por día, producto, vendedor y sucursal; Asistente IA para consultas.</p></div>
+        </div>
+        <p class="ruta">Dónde: <code>Contabilidad</code> · <code>Bancos</code> · <code>Cuentas por Cobrar / Pagar</code> · <code>Talento Humano</code> · <code>Estadísticas</code></p>
+      </div>
+    </section>
+
+    <section class="nivel" style="--c: var(--cian)">
+      <div class="insignia"><span class="num">5</span><span class="eti">Experto</span></div>
+      <div class="tarjeta">
+        <h2>Nivel experto</h2>
+        <p class="meta">Haga crecer el negocio sin cambiar de sistema.</p>
+        <div class="pasos">
+          <div class="paso"><div class="ico">🏬</div><h3>Sucursales y cajas</h3><p>Cada local con su establecimiento, sus cajas, su stock y su numeración.</p></div>
+          <div class="paso"><div class="ico">📲</div><h3>App móvil</h3><p>Venda, facture, cobre en ruta y atienda mesas desde el celular o una terminal Sunmi.</p></div>
+          <div class="paso"><div class="ico">🍽️</div><h3>Restaurante</h3><p>Mesas, comandas, cocina y menú digital con fotos por código QR.</p></div>
+          <div class="paso"><div class="ico">🔧</div><h3>Servicio técnico</h3><p>Equipos por IMEI, órdenes de taller, presupuestos y avisos por WhatsApp.</p></div>
+          <div class="paso"><div class="ico">📶</div><h3>Sin conexión</h3><p>Si se cae el internet, las ventas quedan en cola y se envían al volver.</p></div>
+          <div class="paso"><div class="ico">🛡️</div><h3>Auditoría</h3><p>Quién cambió qué y cuándo, con el antes y el después.</p></div>
+        </div>
+        <p class="ruta">Dónde: <code>Configuración → Sucursales y Puntos de Venta</code> · <code>Restaurante</code> · <code>Equipos y Servicio Técnico</code> · <code>Administración → Auditoría</code></p>
+      </div>
+    </section>
+
+  </main>
+
+  <section class="consejos">
+    <div class="consejo"><b>💡 Un usuario por persona</b><span>Así la auditoría y la caja diaria muestran quién hizo cada venta.</span></div>
+    <div class="consejo"><b>🧪 Primero en pruebas</b><span>Verifique en ambiente de pruebas antes de facturar en producción.</span></div>
+    <div class="consejo"><b>📅 Fechas del SRI</b><span>Anule en el portal hasta el día 7 del mes siguiente; luego use nota de crédito.</span></div>
+    <div class="consejo"><b>🔄 Cierre la caja</b><span>Cerrar cada día evita diferencias acumuladas y facilita la contabilidad.</span></div>
+  </section>
+
+  <footer class="pie">
+    <span><strong>AELA ERP</strong> · Facturación electrónica y gestión para negocios del Ecuador</span>
+    <span>Ayuda en el sistema: menú <strong>Ayuda</strong></span>
+  </footer>
+</div>
+</body>
+</html>

@@ -4,6 +4,8 @@ Este directorio concentra la documentacion funcional y tecnica principal del pro
 
 ## Indice
 
+- `infografia/` — infografía y diapositivas «AELA ERP de cero a experto» (HTML sin internet; guardar como PDF con Ctrl+P)
+
 - `pendientes-2026-12-22-app-pagos-apps-financieras.md`
   - app 1.2.4: al cobrar se cierra la venta (el carrito del POS ya no queda lleno); «Imprimir recibo» y «Enviar por WhatsApp» (enlace de la factura al celular del cliente)
   - app 1.2.3: cantidad editable con el teclado numérico (POS, nueva factura, comanda, pedido del vendedor)

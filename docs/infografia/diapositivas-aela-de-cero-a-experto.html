@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AELA ERP — De cero a experto (diapositivas)</title>
+<style>
+  :root {
+    --violeta: #7C3AED; --violeta-osc: #4C1D95; --violeta-claro: #EDE9FE;
+    --cian: #06B6D4; --fondo: #0F0A1E; --superficie: #1A1030;
+    --texto: #1e1b2e; --suave: #5b5675;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #0a0716; font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .escenario { position: fixed; inset: 0; display: grid; place-items: center; }
+  .diapo {
+    width: 1280px; height: 720px; position: absolute; display: none; overflow: hidden;
+    background: #fff; color: var(--texto); border-radius: 18px; padding: 64px 80px;
+    transform-origin: center center;
+  }
+  .diapo.activa { display: block; }
+  .diapo.oscura { background: radial-gradient(circle at 85% 15%, rgba(6,182,212,.3), transparent 40%), linear-gradient(135deg, var(--fondo), var(--violeta-osc)); color: #F1F0FF; }
+  .diapo h1 { font-size: 72px; line-height: 1.05; margin: 0 0 20px; }
+  .diapo h2 { font-size: 46px; margin: 0 0 10px; color: var(--violeta-osc); }
+  .oscura h2 { color: #fff; }
+  .diapo .sub { font-size: 24px; color: var(--suave); margin: 0 0 34px; }
+  .oscura .sub { color: #c9c2e6; }
+  .grad { background: linear-gradient(90deg, #A78BFA, #67E8F9); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .etiqueta { display: inline-block; font-size: 16px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; color: var(--violeta); background: var(--violeta-claro); padding: 6px 14px; border-radius: 999px; margin-bottom: 18px; }
+  .oscura .etiqueta { background: rgba(255,255,255,.1); color: #67E8F9; }
+  .marca { position: absolute; left: 80px; bottom: 34px; font-size: 15px; font-weight: 700; color: #a7a1bf; }
+  .num { position: absolute; right: 80px; bottom: 34px; font-size: 15px; color: #a7a1bf; }
+  .oscura .marca, .oscura .num { color: #9488BC; }
+
+  .cols { display: grid; gap: 22px; }
+  .c2 { grid-template-columns: 1fr 1fr; } .c3 { grid-template-columns: repeat(3, 1fr); } .c4 { grid-template-columns: repeat(4, 1fr); }
+  .caja { border-radius: 18px; padding: 22px 24px; background: #f7f5fc; border: 1px solid #ebe7f5; }
+  .caja .ico { font-size: 34px; }
+  .caja h3 { font-size: 23px; margin: 8px 0 6px; }
+  .caja p { font-size: 18px; margin: 0; color: var(--suave); line-height: 1.4; }
+  .oscura .caja { background: rgba(255,255,255,.06); border-color: rgba(167,139,250,.3); }
+  .oscura .caja p { color: #c9c2e6; }
+
+  ol.pasos { list-style: none; counter-reset: p; padding: 0; margin: 0; display: grid; gap: 16px; }
+  ol.pasos li { counter-increment: p; display: grid; grid-template-columns: 56px 1fr; gap: 18px; align-items: center; font-size: 23px; }
+  ol.pasos li::before { content: counter(p); width: 56px; height: 56px; border-radius: 16px; background: var(--violeta); color: #fff; font-weight: 800; font-size: 26px; display: grid; place-items: center; }
+  ol.pasos li small { display: block; font-size: 17px; color: var(--suave); }
+  .ruta { margin-top: 26px; font-size: 18px; color: var(--suave); }
+  .ruta code { font-family: inherit; font-weight: 700; color: var(--texto); background: var(--violeta-claro); padding: 3px 10px; border-radius: 8px; }
+
+  .niveles { display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px; margin-top: 30px; }
+  .niveles div { border-radius: 18px; padding: 18px 14px; text-align: center; background: rgba(255,255,255,.07); border: 1px solid rgba(167,139,250,.35); font-size: 18px; font-weight: 700; }
+  .niveles b { display: block; font-size: 44px; color: #67E8F9; }
+  .aviso { margin-top: 24px; padding: 16px 22px; border-radius: 14px; background: #fef3c7; color: #78350f; font-size: 19px; }
+  .ok { background: #dcfce7; color: #14532d; }
+
+  .nav { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; align-items: center; z-index: 5; color: #c9c2e6; font-size: 14px; }
+  .nav button { background: rgba(124,58,237,.85); color: #fff; border: 0; border-radius: 10px; padding: 8px 16px; font-size: 16px; cursor: pointer; }
+
+  @media print {
+    html, body { background: #fff; height: auto; }
+    .escenario { position: static; display: block; }
+    .diapo { display: block !important; position: relative; transform: none !important; border-radius: 0; page-break-after: always; break-after: page; }
+    .nav { display: none; }
+    @page { size: 1280px 720px; margin: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="escenario">
+
+<!-- 1 Portada -->
+<section class="diapo oscura">
+  <span class="etiqueta">Guía de uso</span>
+  <h1>AELA ERP<br><span class="grad">de cero a experto</span></h1>
+  <p class="sub">Facturación electrónica, ventas, inventario, contabilidad y más — paso a paso.</p>
+  <div class="niveles">
+    <div><b>0</b>Primeros pasos</div><div><b>1</b>Vender</div><div><b>2</b>Inventario y compras</div>
+    <div><b>3</b>Tributario</div><div><b>4</b>Gestión</div><div><b>5</b>Experto</div>
+  </div>
+  <span class="marca">AELA ERP</span>
+</section>
+
+<!-- 2 Qué es -->
+<section class="diapo">
+  <span class="etiqueta">Introducción</span>
+  <h2>¿Qué es AELA ERP?</h2>
+  <p class="sub">Un sistema en la nube para manejar su negocio desde el navegador o el celular.</p>
+  <div class="cols c3">
+    <div class="caja"><div class="ico">🧾</div><h3>Factura electrónica</h3><p>Firma y envía al SRI automáticamente; el cliente recibe su RIDE y XML por correo.</p></div>
+    <div class="caja"><div class="ico">🛒</div><h3>Vende y controla</h3><p>POS, caja diaria, inventario y compras conectados entre sí.</p></div>
+    <div class="caja"><div class="ico">📚</div><h3>Contabilidad sola</h3><p>Cada venta, compra y pago genera su asiento contable.</p></div>
+  </div>
+  <div class="aviso ok">Planes: <b>Lite</b> gratis para siempre; <b>Medium</b> y <b>Pro</b> con 15 días de prueba. Lo que su plan no incluye aparece con un candado 🔒.</div>
+  <span class="marca">AELA ERP</span>
+</section>
+
+<!-- 3 Nivel 0 -->
+<section class="diapo oscura">
+  <span class="etiqueta">Nivel 0</span>
+  <h1>Primeros pasos</h1>
+  <p class="sub">Deje la empresa lista para emitir. Se hace una sola vez.</p>
+  <span class="marca">AELA ERP</span>
+</section>
+
+<!-- 4 Registro y Config SRI -->
+<section class="diapo">
+  <span class="etiqueta">Nivel 0 · Configuración</span>
+  <h2>Configure su empresa</h2>
+  <ol class="pasos">
+    <li><span>Cree su cuenta con el RUC<small>En la página de registro. AELA consulta los datos en el SRI.</small></span></li>
+    <li><span>Complete la Configuración SRI<small>Razón social, dirección, establecimiento (001), punto de emisión (001), régimen.</small></span></li>
+    <li><span>Suba la firma electrónica (.p12) y su clave<small>Sin firma no se pueden autorizar comprobantes.</small></span></li>
+    <li><span>Elija el ambiente: primero PRUEBAS<small>Cuando sus pruebas salgan autorizadas, cambie a PRODUCCIÓN.</small></span></li>
+  </ol>
+  <p class="ruta">Menú: <code>Configuración → Config SRI</code></p>
+  <span class="marca">AELA ERP</span>
+</section>
+
+<!-- 5 Módulos y usuarios -->
+<section class="diapo">
+  <span class="etiqueta">Nivel 0 · Equipo</span>
+  <h2>Módulos y usuarios</h2>
+  <div class="cols c2">
+    <div class="caja"><div class="ico">⚙️</div><h3>Active lo que va a usar</h3><p>En Config Sistema: POS, caja diaria, inventario, compras, contabilidad, retenciones, restaurante, servicio técnico, sucursales… Lo que no use, déjelo apagado.</p></div>
+    <div class="caja"><div class="ico">👥</div><h3>Un usuario por persona</h3><p>Roles: administrador, supervisor, contador, facturador, cajero, vendedor. Cada uno ve solo lo que le corresponde y la auditoría registra quién hizo qué.</p></div>
+  </div>
+  <p class="ruta">Menú: <code>Configuración → Config Sistema</code> · <code>Administración → Usuarios</code></p>
+  <span class="marca">AELA ERP</span>
+</section>
+
+<!-- 6 Nivel 1 -->
+<section class="diapo oscura">
+  <span class="etiqueta">Nivel 1</span>
+  <h1>Vender todos los días</h1>
+  <p class="sub">Abrir caja → cobrar → imprimir → cerrar caja.</p>
+  <span class="marca">AELA ERP</span>
+</section>
+
+<!-- 7 POS -->
+<section class="diapo">
+  <span class="etiqueta">Nivel 1 · POS</span>
+  <h2>Su primera venta en el POS</h2>
+  <ol class="pasos">
+    <li><span>Abra la caja diaria con el dinero inicial</span></li>
+    <li><span>Busque o escanee los productos<small>Con pistola lectora, por nombre o por código. La cantidad se puede escribir.</small></span></li>
+    <li><span>Elija factura o nota de venta y el cliente<small>Consumidor final o busque la cédula/RUC: los datos se completan solos.</small></span></li>
+    <li><span>Cobre<small>Efectivo, tarjeta, transferencia, app financiera (De Una, Ahorita) o varias formas a la vez.</small></span></li>
+    <li><span>Imprima el recibo o envíelo por WhatsApp</span></li>
+  </ol>
+  <p class="ruta">Menú: <code>POS</code> · <code>Ventas → Caja Diaria</code></p>
+  <span class="marca">AELA ERP</span>
+</section>
+
+<!-- 8 Factura e impresión -->
+<section class="diapo">
+  <span class="etiqueta">Nivel 1 · Comprobantes</span>
+  <h2>Factura, nota de venta e impresión</h2>
+  <div class="cols c3">
+    <div class="caja"><div class="ico">🧾</div><h3>Factura electrónica</h3><p>Se firma y se envía al SRI sola. Revise su estado en Ventas → Facturas: Autorizada, Pendiente o Error.</p></div>
+    <div class="caja"><div class="ico">📝</div><h3>Nota de venta</h3><p>Para negocios RIMPE que la usan. También sale del POS.</p></div>
+    <div class="caja"><div class="ico">🖨️</div><h3>Impresora térmica</h3><p>Configure la impresora de red o USB. Para las de red del local instale el Agente de impresión (Windows, Mac o Linux).</p></div>
+  </div>
+  <p class="ruta">Menú: <code>Ventas → Facturas / Notas de Venta</code> · <code>Configuración → Config Sistema → Impresión</code></p>
+  <span class="marca">AELA ERP</span>
+</section>
+
+<!-- 9 Cierre de caja -->
+<section class="diapo">
+  <span class="etiqueta">Nivel 1 · Caja</span>
+  <h2>Cierre de caja</h2>
+  <ol class="pasos">
+    <li><span>Revise los movimientos del día<small>Ventas en efectivo, ingresos y egresos manuales.</small></span></li>
+    <li><span>Cuente el efectivo y regístrelo</span></li>
+    <li><span>AELA muestra la diferencia<small>Sobrante o faltante, con el detalle por forma de pago.</small></span></li>
+    <li><span>Cierre: el resumen queda guardado</span></li>
+  </ol>
+  <div class="aviso">Lo cobrado con tarjeta, transferencia o app va a la cuenta bancaria, no al efectivo de la caja.</div>
+  <span class="marca">AELA ERP</span>
+</section>
+
+<!-- 10 Nivel 2 -->
+<section class="diapo oscura">
+  <span class="etiqueta">Nivel 2</span>
+  <h1>Inventario y compras</h1>
+  <p class="sub">Sepa qué tiene, qué compró y cuánto le costó.</p>
+  <span class="marca">AELA ERP</span>
+</section>
+
+<!-- 11 Productos y compras -->
+<section class="diapo">
+  <span class="etiqueta">Nivel 2 · Inventario</span>
+  <h2>Productos y compras sin digitar</h2>
+  <div class="cols c4">
+    <div class="caja"><div class="ico">📦</div><h3>Productos</h3><p>Uno a uno o con la plantilla de Excel.</p></div>
+    <div class="caja"><div class="ico">🏷️</div><h3>Etiquetas</h3><p>Código de barras en la impresora térmica.</p></div>
+    <div class="caja"><div class="ico">📥</div><h3>Compra con XML</h3><p>Desde el XML o la clave de acceso: crea productos y suma stock.</p></div>
+    <div class="caja"><div class="ico">📬</div><h3>Buzón SRI</h3><p>Trae los comprobantes de sus proveedores.</p></div>
+  </div>
+  <div class="cols c2" style="margin-top:22px">
+    <div class="caja"><div class="ico">🤝</div><h3>Clientes y proveedores</h3><p>Consulta al SRI por cédula o RUC.</p></div>
+    <div class="caja"><div class="ico">📉</div><h3>Control y bajas</h3><p>Kardex, ajustes y bajas por destrucción o donación con acta.</p></div>
+  </div>
+  <span class="marca">AELA ERP</span>
+</section>
+
+<!-- 12 Nivel 3 -->
+<section class="diapo oscura">
+  <span class="etiqueta">Nivel 3</span>
+  <h1>Tributario SRI</h1>
+  <p class="sub">Todos los comprobantes electrónicos y los anexos en un solo lugar.</p>
+  <span class="marca">AELA ERP</span>
+</section>
+
+<!-- 13 Comprobantes SRI -->
+<section class="diapo">
+  <span class="etiqueta">Nivel 3 · Comprobantes</span>
+  <h2>Los demás comprobantes</h2>
+  <div class="cols c3">
+    <div class="caja"><div class="ico">↩️</div><h3>Notas de crédito y débito</h3><p>Devoluciones, descuentos o recargos sobre una factura.</p></div>
+    <div class="caja"><div class="ico">✂️</div><h3>Retenciones</h3><p>Desde la compra: proveedor y documento se llenan solos.</p></div>
+    <div class="caja"><div class="ico">📄</div><h3>Liquidaciones de compra</h3><p>Compras a quien no emite factura.</p></div>
+    <div class="caja"><div class="ico">🚚</div><h3>Guías de remisión</h3><p>Traslado de mercadería.</p></div>
+    <div class="caja"><div class="ico">📊</div><h3>ATS y declaraciones</h3><p>Anexo transaccional y reportes para IVA y renta.</p></div>
+    <div class="caja"><div class="ico">🔢</div><h3>Importar históricas</h3><p>Traiga facturas emitidas en el portal del SRI.</p></div>
+  </div>
+  <span class="marca">AELA ERP</span>
+</section>
+
+<!-- 14 Anular -->
+<section class="diapo">
+  <span class="etiqueta">Nivel 3 · Importante</span>
+  <h2>¿Cómo anular una factura?</h2>
+  <ol class="pasos">
+    <li><span>Hasta el día 7 del mes siguiente<small>Anúlela en el portal del SRI (con aceptación del cliente) y confírmela en AELA.</small></span></li>
+    <li><span>Después del día 7<small>Solo con nota de crédito.</small></span></li>
+    <li><span>Consumidor final<small>No se anula ni se emite nota de crédito.</small></span></li>
+  </ol>
+  <div class="aviso">La nota de crédito no anula la factura: la factura se sigue declarando como venta y la nota de crédito se resta en su mes.</div>
+  <span class="marca">AELA ERP</span>
+</section>
+
+<!-- 15 Nivel 4 -->
+<section class="diapo">
+  <span class="etiqueta">Nivel 4 · Gestión</span>
+  <h2>Gestión y contabilidad</h2>
+  <div class="cols c3">
+    <div class="caja"><div class="ico">📚</div><h3>Contabilidad</h3><p>Plan de cuentas, diario, mayor, balances y estados financieros.</p></div>
+    <div class="caja"><div class="ico">🏦</div><h3>Bancos</h3><p>Libro de bancos, cheques, transferencias y tarjetas.</p></div>
+    <div class="caja"><div class="ico">📈</div><h3>Cobrar y pagar</h3><p>Cuentas por cobrar y pagar, abonos y anticipos.</p></div>
+    <div class="caja"><div class="ico">🧑‍💼</div><h3>Talento humano</h3><p>Empleados, rol de pagos, décimos, vacaciones.</p></div>
+    <div class="caja"><div class="ico">🏢</div><h3>Activos fijos</h3><p>Registro y depreciación.</p></div>
+    <div class="caja"><div class="ico">📊</div><h3>Estadísticas e IA</h3><p>Ventas por día, producto y sucursal; Asistente IA.</p></div>
+  </div>
+  <span class="marca">AELA ERP</span>
+</section>
+
+<!-- 16 Nivel 5 -->
+<section class="diapo oscura">
+  <span class="etiqueta">Nivel 5 · Experto</span>
+  <h2>Haga crecer su negocio</h2>
+  <div class="cols c3" style="margin-top:26px">
+    <div class="caja"><div class="ico">🏬</div><h3>Sucursales y cajas</h3><p>Cada local con su establecimiento, cajas, stock y numeración.</p></div>
+    <div class="caja"><div class="ico">📲</div><h3>App móvil</h3><p>POS, facturas, mesas y cobros en ruta desde el celular o una terminal Sunmi.</p></div>
+    <div class="caja"><div class="ico">🍽️</div><h3>Restaurante</h3><p>Mesas, comandas, cocina y menú digital con fotos por QR.</p></div>
+    <div class="caja"><div class="ico">🔧</div><h3>Servicio técnico</h3><p>Equipos por IMEI, órdenes, presupuestos y avisos por WhatsApp.</p></div>
+    <div class="caja"><div class="ico">📶</div><h3>Sin conexión</h3><p>Si se cae el internet, las ventas quedan en cola.</p></div>
+    <div class="caja"><div class="ico">🛡️</div><h3>Auditoría</h3><p>Quién cambió qué y cuándo.</p></div>
+  </div>
+  <span class="marca">AELA ERP</span>
+</section>
+
+<!-- 17 Rutina del experto -->
+<section class="diapo">
+  <span class="etiqueta">Rutina recomendada</span>
+  <h2>La rutina del usuario experto</h2>
+  <div class="cols c3">
+    <div class="caja"><div class="ico">☀️</div><h3>Cada día</h3><p>Abrir caja, vender, revisar facturas con error o pendientes, cerrar caja.</p></div>
+    <div class="caja"><div class="ico">📅</div><h3>Cada semana</h3><p>Cargar compras del Buzón SRI, emitir retenciones, revisar stock y cobros pendientes.</p></div>
+    <div class="caja"><div class="ico">🗓️</div><h3>Cada mes</h3><p>Anulaciones antes del día 7, conciliar bancos, rol de pagos, ATS y declaraciones.</p></div>
+  </div>
+  <span class="marca">AELA ERP</span>
+</section>
+
+<!-- 18 Cierre -->
+<section class="diapo oscura">
+  <span class="etiqueta">¡Listo!</span>
+  <h1>Ya es <span class="grad">experto</span></h1>
+  <p class="sub">¿Dudas? Use el menú <b>Ayuda</b> dentro del sistema o escriba a soporte.</p>
+  <div class="cols c3">
+    <div class="caja"><div class="ico">💡</div><h3>Ayuda</h3><p>Guías dentro del sistema.</p></div>
+    <div class="caja"><div class="ico">🤖</div><h3>Asistente IA</h3><p>Pregunte en lenguaje natural.</p></div>
+    <div class="caja"><div class="ico">💬</div><h3>Soporte</h3><p>Le acompañamos en la configuración.</p></div>
+  </div>
+  <span class="marca">AELA ERP</span>
+</section>
+
+</div>
+
+<div class="nav">
+  <button type="button" id="ant" aria-label="Anterior">◀</button>
+  <span id="contador"></span>
+  <button type="button" id="sig" aria-label="Siguiente">▶</button>
+  <span>· Flechas para avanzar · F pantalla completa</span>
+</div>
+
+<script>
+  const diapos = [...document.querySelectorAll('.diapo')];
+  let actual = Math.max(0, Math.min(diapos.length - 1, (parseInt(location.hash.slice(1), 10) || 1) - 1));
+  diapos.forEach((d, i) => {
+    const n = document.createElement('span');
+    n.className = 'num'; n.textContent = `${i + 1} / ${diapos.length}`;
+    d.appendChild(n);
+  });
+  function escalar() {
+    const s = Math.min(window.innerWidth / 1300, (window.innerHeight - 60) / 740);
+    diapos.forEach((d) => { d.style.transform = `scale(${s})`; });
+  }
+  function mostrar(i) {
+    actual = Math.max(0, Math.min(diapos.length - 1, i));
+    diapos.forEach((d, k) => d.classList.toggle('activa', k === actual));
+    document.getElementById('contador').textContent = `${actual + 1} / ${diapos.length}`;
+    history.replaceState(null, '', `#${actual + 1}`);
+  }
+  document.addEventListener('keydown', (e) => {
+    if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); mostrar(actual + 1); }
+    if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); mostrar(actual - 1); }
+    if (e.key === 'Home') mostrar(0);
+    if (e.key === 'End') mostrar(diapos.length - 1);
+    if (e.key.toLowerCase() === 'f') { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); }
+  });
+  document.getElementById('ant').onclick = () => mostrar(actual - 1);
+  document.getElementById('sig').onclick = () => mostrar(actual + 1);
+  window.addEventListener('resize', escalar);
+  escalar(); mostrar(actual);
+</script>
+</body>
+</html>
