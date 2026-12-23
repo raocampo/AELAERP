@@ -45,9 +45,19 @@ Las capturas y los dos reels se regeneraron con el POS nuevo (desglose de IVA, m
   - Detalle de factura: la forma de pago mostraba el código del SRI («01:») → ahora el nombre («Efectivo», «Tarjeta de crédito», «Transferencia»…) con `nombreFormaPago` (`utils/formasPago.js`, con pruebas). Los totales usan `fmtMoneda` y muestran $0.00 si falta un valor en vez de «$NaN».
   - Nueva factura: cantidad, precio, descuento, descuento general y valor del pago son campos de texto con teclado decimal (aceptan coma o punto, guardan punto), igual que el POS. El selector de IVA es más ancho (antes se veía cortado).
 
+## Reel de inventario
+
+- **Reel nuevo** `docs/infografia/reel-aela-inventario.pptx` / `.mp4` (1080 × 1920, 42 s, 9 diapositivas): portada «Sepa cuánto tiene sin contar a mano», stock con alertas, registrar entrada, kardex, historial de un producto, stock por sucursal, transferencia y bajas de inventario. Capturas en `capturas/reel/inv-*.png` (datos ficticios; sucursales «Matriz Centro», «Sucursal Norte», «Sucursal Sur»).
+- Mejoras encontradas al capturar:
+  - Movimientos de inventario: el tipo salía como código interno («AJUSTE_POSITIVO», «VENTA_FACTURA», «TRANSFERENCIA_IN»). Ahora muestra un nombre legible («Ajuste +», «Venta (factura)», «Transferencia recibida»…) con `nombreMovimiento` (`utils/movimientosInventario.js`, con pruebas) y se pinta verde si el stock subió o rojo si bajó.
+  - La fecha de los movimientos es corta («23/12/2026 10:34» en lugar de «23/12/2026, 10:34:00 a. m.») y el nombre del producto va en una sola línea.
+  - Registrar movimiento y Transferir entre sucursales: cantidad y costo aceptan coma o punto y guardan punto, como en el POS y la factura. El campo Observación ya no sale con letra de máquina de escribir.
+- Nota técnica de las capturas: un recorte de Puppeteer más grande que la ventana provoca un cambio de tamaño momentáneo que expandía el menú; se usa `captureBeyondViewport: false`. No es un fallo del sistema.
+
+## Para el usuario
 
 - Publicar el MP4 tal cual en Reels / TikTok / estados de WhatsApp, agregando música desde la propia app; o abrir el .pptx, ajustar y volver a exportarlo (Archivo → Exportar → Crear un video).
-- Hay reels de: recorrido general, POS y facturación electrónica. Se pueden hacer más por tema (inventario, contabilidad, app móvil) con el mismo método.
+- Hay reels de: recorrido general, POS, facturación electrónica e inventario. Se pueden hacer más por tema (contabilidad, app móvil) con el mismo método.
 
 ## Pendiente / ideas
 

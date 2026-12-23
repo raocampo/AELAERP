@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import api from '../../services/api';
+import { normalizarDecimal } from '../../utils/formato';
 
 const fmt = (n) => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 3 });
 
@@ -172,8 +173,8 @@ export default function StockPorSucursal({ busqueda = '', onCambio }) {
               </label>
               <label>
                 <span>Cantidad (disponible {fmt(disponibleOrigen)})</span>
-                <input type="number" min="0.001" step="0.001" value={transferir.cantidad} required
-                  onChange={(e) => setTransferir((t) => ({ ...t, cantidad: e.target.value }))} />
+                <input type="text" inputMode="decimal" value={transferir.cantidad} required
+                  onChange={(e) => setTransferir((t) => ({ ...t, cantidad: normalizarDecimal(e.target.value) }))} />
               </label>
               <label>
                 <span>Observación</span>

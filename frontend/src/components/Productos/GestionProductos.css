@@ -492,3 +492,13 @@
   .prod-modal         { max-width: 100%; border-radius: .75rem; }
   .prod-modal-body    { padding: 1rem; }
 }
+
+/* Movimiento que sube (verde) o baja (rojo) el stock */
+.prod-tipo-chip.entrada { background: #dcfce7; color: #166534; }
+.prod-tipo-chip.salida { background: #fee2e2; color: #991b1b; }
+
+/* Movimientos: el nombre del producto en una sola línea (la tabla tiene scroll horizontal) */
+.prod-link-btn.prod-link-nowrap { white-space: nowrap; text-align: left; }
+.prod-tipo-chip { white-space: nowrap; }
+/* El textarea no hereda la fuente del sistema por defecto (salía monoespaciada) */
+.prod-form textarea { font: inherit; }

@@ -14,6 +14,9 @@ import RegistrarSeriesProducto from '../Equipos/RegistrarSeriesProducto';
 import StockPorSucursal from './StockPorSucursal';
 import { useLectorCodigo } from '../../context/useLectorCodigo';
 import { campoDestinoLector, NOMBRE_CAMPO_CODIGO as NOMBRE_CAMPO } from '../../utils/lectorProducto';
+import { nombreMovimiento, sentidoMovimiento } from '../../utils/movimientosInventario';
+import { normalizarDecimal } from '../../utils/formato';
+import { formatFechaHora } from '../../utils/fecha';
 import './GestionProductos.css';
 
 const FORM_INICIAL = {
@@ -763,12 +766,12 @@ export default function GestionProductos({ initialTab = 'catalogo' }) {
               <tbody>
                 {movEnPagina.map((movimiento) => (
                   <tr key={movimiento.id}>
-                    <td style={{ whiteSpace: 'nowrap', fontSize: '.82rem' }}>{new Date(movimiento.createdAt).toLocaleString('es-EC')}</td>
+                    <td style={{ whiteSpace: 'nowrap', fontSize: '.82rem' }}>{formatFechaHora(movimiento.createdAt)}</td>
                     <td>
                       {movimiento.producto?.id ? (
                         <button
                           type="button"
-                          className="prod-link-btn"
+                          className="prod-link-btn prod-link-nowrap"
                           title="Ver historial completo de este producto"
                           onClick={() => filtrarMovimientosPorProducto({ id: movimiento.producto.id, nombre: movimiento.producto.nombre })}
                         >
@@ -776,7 +779,7 @@ export default function GestionProductos({ initialTab = 'catalogo' }) {
                         </button>
                       ) : (movimiento.producto?.nombre || '—')}
                     </td>
-                    <td><span className="prod-tipo-chip">{movimiento.tipo}</span></td>
+                    <td><span className={`prod-tipo-chip ${sentidoMovimiento(movimiento)}`} title={movimiento.tipo}>{nombreMovimiento(movimiento.tipo)}</span></td>
                     <td className="text-right">{Number(movimiento.stockAnterior || 0).toFixed(2)}</td>
                     <td className="text-right">{Number(movimiento.cantidad || 0).toFixed(2)}</td>
                     <td className="text-right">{Number(movimiento.stockNuevo || 0).toFixed(2)}</td>
@@ -1303,13 +1306,13 @@ export default function GestionProductos({ initialTab = 'catalogo' }) {
               )}
               <label>
                 <span>Cantidad</span>
-                <input type="number" min="0.001" step="0.001" value={movimientoForm.cantidad}
-                  onChange={(e) => setMovimientoForm((prev) => ({ ...prev, cantidad: e.target.value }))} required />
+                <input type="text" inputMode="decimal" value={movimientoForm.cantidad}
+                  onChange={(e) => setMovimientoForm((prev) => ({ ...prev, cantidad: normalizarDecimal(e.target.value) }))} required />
               </label>
               <label>
                 <span>Costo unitario</span>
-                <input type="number" min="0" step="0.0001" value={movimientoForm.costoUnitario}
-                  onChange={(e) => setMovimientoForm((prev) => ({ ...prev, costoUnitario: e.target.value }))} />
+                <input type="text" inputMode="decimal" value={movimientoForm.costoUnitario}
+                  onChange={(e) => setMovimientoForm((prev) => ({ ...prev, costoUnitario: normalizarDecimal(e.target.value) }))} />
               </label>
               <label>
                 <span>Referencia</span>
