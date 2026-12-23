@@ -12,6 +12,15 @@ Pedido: «Agrega capturas reales del sistema a las diapositivas, para luego pode
 - **Video listo** (`reel-aela-asi-se-ve.mp4`): lo exportó PowerPoint en 1080 × 1920, 30 fps, 37 s, sin audio (≈10 MB).
 - `docs/infografia/README.md`: explica los archivos nuevos y cómo volver a exportar el video o grabar la voz desde PowerPoint.
 
+## Reel solo del POS
+
+Pedido: «Sí, haz un reel solo del POS».
+
+- Capturas nuevas del flujo de una venta, con los mismos datos ficticios (`capturas/reel/pos-*.png`): búsqueda con la lista de resultados, carrito lleno, cliente con cédula (datos completados), cobro combinado efectivo + De Una con cuenta bancaria, ventana «Factura emitida» y la pantalla completa del POS para la portada.
+- `reel-aela-pos.pptx`: portada «Cobre en segundos con el POS de AELA», 6 pasos (el último, la caja del día) y cierre con «Pruebe AELA ERP gratis». Notas con la voz en off sugerida, transiciones y tiempos.
+- `reel-aela-pos.mp4`: 1080 × 1920, 37 s, sin audio (≈9 MB).
+- El generador ahora arma los reels desde una configuración (portada, escenas, beneficios), así que hacer otro por tema es rápido.
+
 ## Para el usuario
 
 - Publicar el MP4 tal cual en Reels / TikTok / estados de WhatsApp, agregando música desde la propia app; o abrir el .pptx, ajustar y volver a exportarlo (Archivo → Exportar → Crear un video).
