@@ -15,8 +15,10 @@ Material para enseñar a los usuarios (dueños de negocio, cajeros, contadores) 
 
 - `infografia-aela-de-cero-a-experto.html` — póster vertical de una página.
 - `diapositivas-aela-de-cero-a-experto.html` — presentación de 18 diapositivas (16:9).
+- `diapositivas-aela-de-cero-a-experto.pptx` — las mismas 18 diapositivas en PowerPoint, editables: una sección por nivel, notas del presentador en la portada y diseños de diapositiva (Portada, Nivel, Contenido, Contenido oscuro) con los colores de AELA en el tema (Diseño → Variantes → Colores).
+- `infografia-aela-de-cero-a-experto.pptx` — la infografía en PowerPoint: una sola lámina vertical (11 × 36,5 pulgadas), editable.
 
-Ambos funcionan sin internet: doble clic para abrirlos en el navegador (Chrome o Edge).
+Los HTML funcionan sin internet: doble clic para abrirlos en el navegador (Chrome o Edge). Los .pptx se abren con PowerPoint (o Google Slides / LibreOffice Impress); los íconos son emojis, que PowerPoint en Windows muestra con la fuente Segoe UI Emoji.
 
 ## Presentar las diapositivas
 
