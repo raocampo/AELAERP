@@ -1,0 +1,23 @@
+# 2026-12-23 — Capturas reales en las diapositivas y reel para redes
+
+Pedido: «Agrega capturas reales del sistema a las diapositivas, para luego poder crear un video corto o reels, poder compartir en cortos en la red.»
+
+## Qué se hizo
+
+- **Capturas reales con datos ficticios** (`docs/infografia/capturas/`). Se tomaron con la app web corriendo en local y una API simulada, con un negocio de ejemplo: «Comercial Ejemplo», RUC 0999999999001, clientes y proveedores inventados (cédulas/RUC con ceros). Así se pueden publicar sin datos de clientes reales. **No se usó** `docs/CAPTURAS SISTEMA`, que tiene capturas antiguas con datos reales.
+  - 7 pantallas a 1440 × 900: Dashboard, POS con una venta en el carrito, lista de facturas, productos (pestaña Lista), caja diaria (Movimientos del día), estadísticas y compras.
+  - `capturas/reel/`: recortes ampliados para el formato vertical. Dashboard, caja y estadísticas se tomaron con la ventana angosta para que la pantalla quede en columnas y se lea en el celular.
+- **Diapositivas 16:9 (HTML y PowerPoint): de 18 a 25.** Se agregaron 7 diapositivas «Así se ve», cada una dentro de su nivel: captura a la izquierda, 3 puntos clave y la ruta del menú a la derecha. Las del PowerPoint traen notas del presentador.
+- **Reel vertical 9:16** (`reel-aela-asi-se-ve.pptx`): portada («Factura electrónica, caja e inventario en un solo sistema»), 6 pantallas con título corto y cierre con «Pruebe AELA ERP gratis» y aela.corpsimtelec.com. Las notas de cada diapositiva tienen el texto sugerido para la voz en off. Tiene transición de desvanecido y avance automático (3,5 s en la portada, 4 s en cada pantalla, 5 s en el cierre).
+- **Video listo** (`reel-aela-asi-se-ve.mp4`): lo exportó PowerPoint en 1080 × 1920, 30 fps, 37 s, sin audio (≈10 MB).
+- `docs/infografia/README.md`: explica los archivos nuevos y cómo volver a exportar el video o grabar la voz desde PowerPoint.
+
+## Para el usuario
+
+- Publicar el MP4 tal cual en Reels / TikTok / estados de WhatsApp, agregando música desde la propia app; o abrir el .pptx, ajustar y volver a exportarlo (Archivo → Exportar → Crear un video).
+- Si quiere un reel por tema (por ejemplo, solo POS o solo facturación), se pueden hacer con el mismo método.
+
+## Pendiente / ideas
+
+- Capturas de la app móvil (requieren el celular o un emulador).
+- Versión con voz en off grabada.

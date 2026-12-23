@@ -14,9 +14,24 @@ Material para enseñar a los usuarios (dueños de negocio, cajeros, contadores) 
 ## Archivos
 
 - `infografia-aela-de-cero-a-experto.html` — póster vertical de una página.
-- `diapositivas-aela-de-cero-a-experto.html` — presentación de 18 diapositivas (16:9).
-- `diapositivas-aela-de-cero-a-experto.pptx` — las mismas 18 diapositivas en PowerPoint, editables: una sección por nivel, notas del presentador en la portada y diseños de diapositiva (Portada, Nivel, Contenido, Contenido oscuro) con los colores de AELA en el tema (Diseño → Variantes → Colores).
+- `diapositivas-aela-de-cero-a-experto.html` — presentación de 25 diapositivas (16:9), con 7 diapositivas «Así se ve» que muestran capturas reales del sistema.
+- `diapositivas-aela-de-cero-a-experto.pptx` — las mismas 25 diapositivas en PowerPoint, editables: una sección por nivel, notas del presentador en la portada y diseños de diapositiva (Portada, Nivel, Contenido, Contenido oscuro) con los colores de AELA en el tema (Diseño → Variantes → Colores).
 - `infografia-aela-de-cero-a-experto.pptx` — la infografía en PowerPoint: una sola lámina vertical (11 × 36,5 pulgadas), editable.
+- `reel-aela-asi-se-ve.pptx` — presentación vertical 9:16 para reels, TikTok o estados: portada, 6 pantallas del sistema y cierre con la invitación a probarlo. Cada diapositiva trae en las notas un texto sugerido para la voz en off; ya tiene transiciones y tiempos.
+- `reel-aela-asi-se-ve.mp4` — el reel listo para publicar: video vertical 1080 × 1920, 37 segundos, sin audio (agregue música o voz en la app de la red social o en CapCut).
+- `capturas/` — las capturas del sistema (1440 × 900) y, en `capturas/reel/`, los recortes ampliados que usa el reel.
+
+## Capturas del sistema
+
+Las capturas son de la aplicación real, pero con **datos ficticios** de un negocio de ejemplo («Comercial Ejemplo», RUC 0999999999001, clientes y proveedores inventados), así que se pueden publicar sin mostrar datos de clientes reales. Se tomaron con el sistema funcionando en local y una API simulada.
+
+Pantallas: Dashboard, POS con una venta, lista de facturas, productos, caja diaria, estadísticas y compras.
+
+## Hacer otro video desde el PowerPoint
+
+1. Abra `reel-aela-asi-se-ve.pptx` y cambie lo que quiera (textos, orden, tiempos en **Transiciones → Después de**).
+2. **Archivo → Exportar → Crear un video** → calidad **Full HD (1080p)** → «Usar intervalos y narraciones grabados» → **Crear video**.
+3. Para grabar su voz encima: **Presentación con diapositivas → Grabar**, y luego exporte igual que en el paso 2.
 
 Los HTML funcionan sin internet: doble clic para abrirlos en el navegador (Chrome o Edge). Los .pptx se abren con PowerPoint (o Google Slides / LibreOffice Impress); los íconos son emojis, que PowerPoint en Windows muestra con la fuente Segoe UI Emoji.
 
