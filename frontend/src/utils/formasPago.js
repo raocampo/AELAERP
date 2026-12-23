@@ -18,3 +18,24 @@ const REQUIERE_BANCO = new Set(['TRANSFERENCIA', 'TARJETA', 'APP']);
 
 export const requiereBanco = (pago) => REQUIERE_BANCO.has(categoriaFormaPago(pago));
 export const esEfectivo = (pago) => categoriaFormaPago(pago) === 'EFECTIVO';
+
+// Nombre legible de una forma de pago guardada en la factura (código SRI o
+// uid interno), para no mostrar «01» o «20» al usuario.
+const NOMBRES_POR_UID = { TRF: 'Transferencia', CHQ: 'Cheque', APP: 'App móvil (De Una, Ahorita…)', TI: 'Saldo a favor (compensación)', ANT: 'Anticipo (compensación)' };
+const NOMBRES_POR_CODIGO = {
+  '01': 'Efectivo',
+  15: 'Compensación de deudas',
+  16: 'Tarjeta de débito',
+  17: 'Dinero electrónico / app móvil',
+  18: 'Tarjeta prepago',
+  19: 'Tarjeta de crédito',
+  20: 'Otros con utilización del sistema financiero',
+  21: 'Endoso de títulos',
+};
+export function nombreFormaPago({ uid, formaPago } = {}) {
+  const porUid = NOMBRES_POR_UID[String(uid ?? '').toUpperCase()];
+  if (porUid) return porUid;
+  const codigo = String(formaPago ?? uid ?? '').trim();
+  const porCodigo = NOMBRES_POR_CODIGO[codigo] || NOMBRES_POR_CODIGO[codigo.padStart(2, '0')];
+  return porCodigo || codigo || 'Sin especificar';
+}

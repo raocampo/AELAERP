@@ -20,13 +20,14 @@ Material para enseñar a los usuarios (dueños de negocio, cajeros, contadores) 
 - `reel-aela-asi-se-ve.pptx` — presentación vertical 9:16 para reels, TikTok o estados: portada, 6 pantallas del sistema y cierre con la invitación a probarlo. Cada diapositiva trae en las notas un texto sugerido para la voz en off; ya tiene transiciones y tiempos.
 - `reel-aela-asi-se-ve.mp4` — el reel listo para publicar: video vertical 1080 × 1920, 37 segundos, sin audio (agregue música o voz en la app de la red social o en CapCut).
 - `reel-aela-pos.pptx` y `reel-aela-pos.mp4` — reel solo del POS (1080 × 1920, 37 s): buscar o escanear, carrito, cliente con cédula, cobro combinado (efectivo + De Una), factura emitida y caja del día.
+- `reel-aela-facturacion.pptx` y `reel-aela-facturacion.mp4` — reel de facturación electrónica (1080 × 1920, 37 s): cliente con cédula y consulta SRI, productos, totales con IVA 15 % / 0 % y forma de pago, firmada y autorizada por el SRI, RIDE por correo y lista de facturas.
 - `capturas/` — las capturas del sistema (1440 × 900) y, en `capturas/reel/`, los recortes ampliados que usa el reel.
 
 ## Capturas del sistema
 
 Las capturas son de la aplicación real, pero con **datos ficticios** de un negocio de ejemplo («Comercial Ejemplo», RUC 0999999999001, clientes y proveedores inventados), así que se pueden publicar sin mostrar datos de clientes reales. Se tomaron con el sistema funcionando en local y una API simulada.
 
-Pantallas: Dashboard, POS con una venta, lista de facturas, productos, caja diaria, estadísticas y compras. Para el reel del POS, los pasos de una venta (`capturas/reel/pos-*.png`).
+Pantallas: Dashboard, POS con una venta, lista de facturas, productos, caja diaria, estadísticas y compras. Para el reel del POS, los pasos de una venta (`capturas/reel/pos-*.png`); para el de facturación, los pasos de una factura (`capturas/reel/fac-*.png`).
 
 ## Hacer otro video desde el PowerPoint
 

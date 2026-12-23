@@ -11,6 +11,8 @@ import { formatFechaLarga, formatFechaHora, formatFechaCorta, fechaLimiteAnulaci
 import { abrirBlobEnNuevaPestana, descargarXml } from '../../utils/exportCsv';
 import { errorIvaFactura } from '../../utils/ivaFactura';
 import { useAuth } from '../../context/useAuth';
+import { nombreFormaPago } from '../../utils/formasPago';
+import { fmtMoneda } from '../../utils/formato';
 import './DetalleFactura.css';
 // ─── Timeline de estado SRI ───────────────────────────────────────────────────
 const PASOS_SRI = [
@@ -477,14 +479,14 @@ const DetalleFactura = () => {
 
         {/* Totales */}
         <div className="det-totales">
-          <div className="det-total-fila"><span>Subtotal 0%:</span><span>${parseFloat(factura.subtotal0).toFixed(2)}</span></div>
-          <div className="det-total-fila"><span>Subtotal 15%:</span><span>${parseFloat(factura.subtotal15).toFixed(2)}</span></div>
-          <div className="det-total-fila"><span>Total Descuento:</span><span>-${parseFloat(factura.totalDescuento).toFixed(2)}</span></div>
-          <div className="det-total-fila"><span>IVA:</span><span>${parseFloat(factura.totalIva).toFixed(2)}</span></div>
+          <div className="det-total-fila"><span>Subtotal 0%:</span><span>{fmtMoneda(factura.subtotal0 || 0)}</span></div>
+          <div className="det-total-fila"><span>Subtotal 15%:</span><span>{fmtMoneda(factura.subtotal15 || 0)}</span></div>
+          <div className="det-total-fila"><span>Total Descuento:</span><span>-{fmtMoneda(factura.totalDescuento || 0)}</span></div>
+          <div className="det-total-fila"><span>IVA:</span><span>{fmtMoneda(factura.totalIva || 0)}</span></div>
           {parseFloat(factura.propina) > 0 && (
-            <div className="det-total-fila"><span>Propina:</span><span>${parseFloat(factura.propina).toFixed(2)}</span></div>
+            <div className="det-total-fila"><span>Propina:</span><span>{fmtMoneda(factura.propina || 0)}</span></div>
           )}
-          <div className="det-total-fila principal"><span>TOTAL:</span><span>${parseFloat(factura.importeTotal).toFixed(2)}</span></div>
+          <div className="det-total-fila principal"><span>TOTAL:</span><span>{fmtMoneda(factura.importeTotal || 0)}</span></div>
         </div>
       </div>
 
@@ -493,8 +495,8 @@ const DetalleFactura = () => {
         <h2>💳 Forma de Pago</h2>
         {pagos?.map((p, i) => (
           <div key={i} className="det-row">
-            <span>{p.formaPago}:</span>
-            <strong>${parseFloat(p.total).toFixed(2)}</strong>
+            <span>{nombreFormaPago(p)}{p.referencia ? ` · ${p.referencia}` : ''}:</span>
+            <strong>{fmtMoneda(p.total || 0)}</strong>
           </div>
         ))}
       </div>

@@ -10,7 +10,7 @@ import { format } from 'date-fns';
 import api from '../../services/api';
 import toast from 'react-hot-toast';
 import CrearProductoRapido from '../shared/CrearProductoRapido';
-import { fmtLinea } from '../../utils/formato';
+import { fmtLinea, normalizarDecimal } from '../../utils/formato';
 import { distribuirDescuentoGeneral, subtotalBase } from '../../utils/descuentoGeneral';
 import { requiereBanco } from '../../utils/formasPago';
 import { useBancos } from '../../hooks/useBancos';
@@ -234,8 +234,8 @@ const ModalPago = ({ inicial, onGuardar, onCerrar }) => {
         <div className="pago-modal-grid">
           <div className="fact-field">
             <label>Valor *</label>
-            <input type="number" name="valor" value={pago.valor}
-              onChange={handleChange} min="0.01" step="0.01" placeholder="0.00" />
+            <input type="text" inputMode="decimal" name="valor" value={pago.valor}
+              onChange={(e) => handleChange({ target: { name: 'valor', value: normalizarDecimal(e.target.value) } })} placeholder="0.00" />
           </div>
           <div className="fact-field">
             <label>Plazo</label>
@@ -895,7 +895,7 @@ const FormFactura = () => {
               <span style={{ flex: '0 0 50px', textAlign: 'center' }}>Cant.</span>
               <span style={{ flex: 1, minWidth: 100 }}>Descripción *</span>
               <span style={{ flex: '0 0 62px', textAlign: 'right' }}>P. Unit.</span>
-              <span style={{ flex: '0 0 46px', textAlign: 'center' }}>IVA</span>
+              <span style={{ flex: '0 0 62px', textAlign: 'center' }}>IVA</span>
               <span style={{ flex: '0 0 48px', textAlign: 'right' }}>Desc.</span>
               <span style={{ flex: '0 0 60px', textAlign: 'right' }}>Total</span>
               <span style={{ flex: '0 0 20px' }}></span>
@@ -927,26 +927,26 @@ const FormFactura = () => {
                         {Number(det.cantidad) || 0} IMEI
                       </button>
                     ) : (
-                      <input type="number" min="0.01" step="0.01"
+                      <input type="text" inputMode="decimal" aria-label="Cantidad"
                         style={{ flex: '0 0 50px', textAlign: 'center' }}
                         value={det.cantidad}
-                        onChange={e => actualizarDetalle(idx, 'cantidad', e.target.value)} />
+                        onChange={e => actualizarDetalle(idx, 'cantidad', normalizarDecimal(e.target.value))} />
                     )}
                     <input style={{ flex: 1, minWidth: 100 }}
                       value={det.descripcion}
                       onChange={e => actualizarDetalle(idx, 'descripcion', e.target.value)}
                       placeholder="Descripción" required />
-                    <input type="number" min="0" step="0.000001"
+                    <input type="text" inputMode="decimal" aria-label="Precio unitario"
                       style={{ flex: '0 0 72px', textAlign: 'right' }}
                       value={det.precioUnitario}
-                      onChange={e => actualizarDetalle(idx, 'precioUnitario', e.target.value)}
+                      onChange={e => actualizarDetalle(idx, 'precioUnitario', normalizarDecimal(e.target.value))}
                       placeholder="0.0000" required />
-                    <SelectorIvaFactura style={{ flex: '0 0 46px' }} value={det.ivaPorcentaje} fechaEmision={fechaEmision}
+                    <SelectorIvaFactura style={{ flex: '0 0 62px' }} value={det.ivaPorcentaje} fechaEmision={fechaEmision}
                       onChange={e => actualizarDetalle(idx, 'ivaPorcentaje', parseInt(e.target.value))} />
-                    <input type="number" min="0" step="0.01"
+                    <input type="text" inputMode="decimal" aria-label="Descuento de la línea"
                       style={{ flex: '0 0 48px', textAlign: 'right' }}
                       value={det.descuento}
-                      onChange={e => actualizarDetalle(idx, 'descuento', e.target.value)} />
+                      onChange={e => actualizarDetalle(idx, 'descuento', normalizarDecimal(e.target.value))} />
                     <span style={{ flex: '0 0 60px', textAlign: 'right', fontWeight: 700, fontSize: '0.78rem', lineHeight: '26px' }}>
                       ${sub}
                     </span>
@@ -1061,9 +1061,9 @@ const FormFactura = () => {
             <div className="total-fila"><span>Subtotal 0%:</span><span>${totales.sub0.toFixed(2)}</span></div>
             <div className="total-fila total-fila-dcto-general">
               <label htmlFor="fact-dcto-general">Dcto. general (sobre el total):</label>
-              <input id="fact-dcto-general" type="number" min="0" step="0.01"
+              <input id="fact-dcto-general" type="text" inputMode="decimal"
                 value={descuentoGeneral}
-                onChange={e => setDescuentoGeneral(e.target.value)}
+                onChange={e => setDescuentoGeneral(normalizarDecimal(e.target.value))}
                 placeholder="0.00"
                 title="Se reparte a prorrata entre los ítems al emitir (el SRI no tiene un campo de descuento general)" />
             </div>

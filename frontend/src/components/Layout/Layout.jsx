@@ -299,14 +299,17 @@ export default function Layout() {
       .catch(() => setClienteLogo(null));
   }, [empresa?.id]);
 
-  // ── Sidebar colapsable — persiste en localStorage (mobile siempre expandido) ─
+  // ── Sidebar colapsable (mobile siempre expandido) ───────────────────────────
+  // Al abrir el sistema sale compacto (solo íconos). Si el usuario lo expande,
+  // se recuerda en sessionStorage: sigue expandido mientras navega o recarga
+  // en esa pestaña, y vuelve a salir compacto la próxima vez que abra AELA.
   const [sidebarColapsado, setSidebarColapsado] = useState(() => {
     if (typeof window !== 'undefined' && window.innerWidth <= 768) return false;
-    return localStorage.getItem('aela_sidebar_colapsado') === 'true';
+    return sessionStorage.getItem('aela_sidebar_colapsado') !== 'false';
   });
   const toggleSidebar = () => {
     setSidebarColapsado((prev) => {
-      localStorage.setItem('aela_sidebar_colapsado', String(!prev));
+      sessionStorage.setItem('aela_sidebar_colapsado', String(!prev));
       return !prev;
     });
   };

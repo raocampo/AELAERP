@@ -37,10 +37,17 @@ El usuario pegó un análisis de las capturas. Se verificó cada punto contra el
 
 Las capturas y los dos reels se regeneraron con el POS nuevo (desglose de IVA, montos con punto, total por línea).
 
-## Para el usuario
+## Reel de facturación electrónica y menú lateral compacto
+
+- **Reel nuevo** `docs/infografia/reel-aela-facturacion.pptx` / `.mp4` (1080 × 1920, 37 s, 8 diapositivas): portada «Su factura autorizada por el SRI en un minuto», cliente con cédula + botón SRI, productos (cantidades 2/3/1/4), totales con IVA 15 % y 0 % + forma de pago, estado SRI (Generado → Enviado → Autorizado), RIDE enviado al correo, lista de facturas y cierre. Capturas en `capturas/reel/fac-*.png` (datos ficticios: Comercial Ejemplo, María Fernanda Torres).
+- **Menú lateral compacto al abrir el sistema** (`Layout.jsx`): sale solo con íconos en cada sesión nueva. Si el usuario lo expande, se recuerda mientras dure la sesión de la pestaña (sessionStorage); en celular (≤ 768 px) sigue como siempre.
+- Errores encontrados al capturar y corregidos:
+  - Detalle de factura: la forma de pago mostraba el código del SRI («01:») → ahora el nombre («Efectivo», «Tarjeta de crédito», «Transferencia»…) con `nombreFormaPago` (`utils/formasPago.js`, con pruebas). Los totales usan `fmtMoneda` y muestran $0.00 si falta un valor en vez de «$NaN».
+  - Nueva factura: cantidad, precio, descuento, descuento general y valor del pago son campos de texto con teclado decimal (aceptan coma o punto, guardan punto), igual que el POS. El selector de IVA es más ancho (antes se veía cortado).
+
 
 - Publicar el MP4 tal cual en Reels / TikTok / estados de WhatsApp, agregando música desde la propia app; o abrir el .pptx, ajustar y volver a exportarlo (Archivo → Exportar → Crear un video).
-- Si quiere un reel por tema (por ejemplo, solo POS o solo facturación), se pueden hacer con el mismo método.
+- Hay reels de: recorrido general, POS y facturación electrónica. Se pueden hacer más por tema (inventario, contabilidad, app móvil) con el mismo método.
 
 ## Pendiente / ideas
 
