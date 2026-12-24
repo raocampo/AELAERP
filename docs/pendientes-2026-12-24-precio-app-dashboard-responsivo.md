@@ -48,5 +48,5 @@ Después de los arreglos, la auditoría ya no encuentra desbordes a 768 px ni a 
 
 ## Pendiente / ideas para seguir subiendo de nivel
 
-- ¿Permiso para cambiar precios? Hoy, como en la web, cualquiera que vende puede cambiar el precio de la línea. Si se quiere controlar (p. ej. solo supervisor, o un descuento máximo), se puede agregar un permiso «Cambiar precio al vender».
+- **Control del precio al vender — decisión del usuario (24-dic): se deja libre por ahora.** Cualquiera que vende puede cambiar el precio de la línea, en la web y en la app. Si un cliente pide controlarlo, agregar un permiso «Cambiar precio al vender» (p. ej. solo supervisor, o con descuento máximo) en web, app y backend.
 - Auditoría responsiva con datos reales de cada módulo (las listas vacías no muestran todos los casos).

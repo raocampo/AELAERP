@@ -210,6 +210,9 @@ automáticas (backend 469, frontend 81) y CI en cada push.
   - fichas de Activos Fijos;
   - Buzón SRI con Chromium en Railway.
 
+### Solo si lo piden
+- Control del precio al vender: hoy queda libre en web y app (decisión del 24-dic). Si un cliente lo pide, permiso «Cambiar precio al vender» (solo supervisor o descuento máximo): ver [pendientes-2026-12-24-precio-app-dashboard-responsivo.md](pendientes-2026-12-24-precio-app-dashboard-responsivo.md).
+
 ### Esperando decisión del usuario
 - Precios de la firma electrónica (landing y respuesta sugerida).
 - Trato de «tú» o «usted» en la landing.
