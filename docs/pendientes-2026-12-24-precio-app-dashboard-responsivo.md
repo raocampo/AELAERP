@@ -41,6 +41,12 @@ Se abrieron las 64 pantallas de la web con un navegador automático y datos fict
 
 Después de los arreglos, la auditoría ya no encuentra desbordes a 768 px ni a 1024 px; en el celular solo quedan dos detalles menores (un botón ancho en Importar facturas históricas y unos píxeles en Nuevo empleado).
 
+### POS para contador y asistente de contabilidad (app 1.2.6)
+
+- Pedido del usuario: el POS también debe aparecer para contador y asistente de contabilidad (admin y supervisor ya lo tenían).
+- Se agregaron a `pos.usar` y también a `notasVenta.gestionar`: el POS emite notas de venta y el servidor exige ese permiso; sin él, el contador vería el POS pero le daría error al cobrar con nota de venta. Cambio en `backend/utils/roles.js`, `frontend/src/utils/roles.js` y `mobile/utils/roles.ts`; prueba en `backend/test/rolesPos.test.js`.
+- Roles que ven el POS: Administrador, Supervisor, Contador / Financiero, Asistente de Contabilidad, Facturador, Secretaria, Operador y Cajero. No lo ven: Mesero, Cocina, Agente Vendedor y Técnico (salvo que se les dé el permiso extra «Usar POS» en Usuarios).
+
 ## Para el usuario
 
 - Instalar el APK 1.2.5 (enlace de pruebas de siempre) y probar en el POS: tocar el precio de una línea, cambiarlo y cobrar.

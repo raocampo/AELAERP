@@ -76,14 +76,14 @@ const PERMISSIONS = {
   'productos.ver':        ['admin', 'supervisor', 'contador', 'asistente_contabilidad', 'facturador', 'secretaria', 'operador', 'mesero', 'cajero', 'vendedor', 'tecnico'],
   'productos.gestionar':  ['admin', 'supervisor', 'facturador', 'secretaria'],
   'productos.eliminar':   ['admin', 'supervisor'],
-  'notasVenta.gestionar': ['admin', 'supervisor', 'facturador', 'secretaria', 'operador', 'cajero'],
+  'notasVenta.gestionar': ['admin', 'supervisor', 'contador', 'asistente_contabilidad', 'facturador', 'secretaria', 'operador', 'cajero'],
   'inventario.ver':       ['admin', 'supervisor', 'contador', 'asistente_contabilidad', 'facturador', 'secretaria', 'operador'],
   'inventario.gestionar': ['admin', 'supervisor', 'facturador', 'secretaria'],
   // Bajas de inventario (destrucción/donación con asiento): también contabilidad.
   'inventario.bajas':     ['admin', 'supervisor', 'contador', 'asistente_contabilidad', 'facturador', 'secretaria'],
   'caja.ver':             ['admin', 'supervisor', 'contador', 'asistente_contabilidad', 'facturador', 'secretaria', 'operador', 'cajero'],
   'caja.gestionar':       ['admin', 'supervisor', 'facturador', 'secretaria', 'operador', 'cajero'],
-  'pos.usar':             ['admin', 'supervisor', 'facturador', 'secretaria', 'operador', 'cajero'],
+  'pos.usar':             ['admin', 'supervisor', 'contador', 'asistente_contabilidad', 'facturador', 'secretaria', 'operador', 'cajero'],
 
   'rrhh.ver':             ['admin', 'supervisor', 'contador'],
   'rrhh.gestionar':       ['admin', 'supervisor'],

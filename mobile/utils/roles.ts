@@ -46,8 +46,8 @@ const PERMISSIONS: Record<string, string[]> = {
   'productos.ver':      ['admin', 'supervisor', 'contador', 'asistente_contabilidad', 'facturador', 'secretaria', 'operador', 'mesero', 'cajero', 'vendedor', 'tecnico'],
   'productos.gestionar': ['admin', 'supervisor', 'facturador', 'secretaria'],
   'inventario.ver':     ['admin', 'supervisor', 'contador', 'asistente_contabilidad', 'facturador', 'secretaria', 'operador'],
-  'notasVenta.gestionar': ['admin', 'supervisor', 'facturador', 'secretaria', 'operador', 'cajero'],
-  'pos.usar':           ['admin', 'supervisor', 'facturador', 'secretaria', 'operador', 'cajero'],
+  'notasVenta.gestionar': ['admin', 'supervisor', 'contador', 'asistente_contabilidad', 'facturador', 'secretaria', 'operador', 'cajero'],
+  'pos.usar':           ['admin', 'supervisor', 'contador', 'asistente_contabilidad', 'facturador', 'secretaria', 'operador', 'cajero'],
 
   'proformas.gestionar': ['admin', 'supervisor', 'facturador', 'secretaria'],
 
