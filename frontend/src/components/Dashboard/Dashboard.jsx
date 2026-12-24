@@ -3,7 +3,6 @@ import { Link, Navigate } from 'react-router-dom';
 import api from '../../services/api';
 import { useAuth } from '../../context/useAuth';
 import { tienePermiso, normalizarRol } from '../../utils/roles';
-import { ocultoPorNegocioPopular } from '../../utils/sistema';
 import './Dashboard.css';
 
 const fmt = (n) =>
@@ -48,22 +47,6 @@ export default function Dashboard() {
   const ahora = new Date();
   const mesLabel = `${MESES[ahora.getMonth()]} ${ahora.getFullYear()}`;
 
-  // Quick links según plan y permisos
-  const accesos = [
-    { to: '/pos',         label: '🛍️ POS',             show: sistema?.posHabilitado && tienePermiso(usuario?.rol, 'pos.usar', usuario?.permisosExtra) },
-    { to: '/caja',        label: '💵 Caja Diaria',     show: sistema?.cajaDiariaHabilitada && tienePermiso(usuario?.rol, 'caja.ver', usuario?.permisosExtra) },
-    { to: '/notas-venta', label: '🗒️ Notas de Venta',  show: tienePermiso(usuario?.rol, 'notasVenta.gestionar', usuario?.permisosExtra) },
-    { to: '/facturas',    label: '🧾 Facturas',         show: !esLite && tienePermiso(usuario?.rol, 'facturacion.ver', usuario?.permisosExtra) },
-    { to: '/estadisticas', label: '📈 Estadísticas',    show: tienePermiso(usuario?.rol, 'estadisticas.ver', usuario?.permisosExtra) },
-    { to: '/inventario',  label: '📚 Inventario',      show: sistema?.inventarioHabilitado && tienePermiso(usuario?.rol, 'inventario.ver', usuario?.permisosExtra) },
-    { to: '/clientes',    label: '👤 Clientes',         show: tienePermiso(usuario?.rol, 'clientes.gestionar', usuario?.permisosExtra) },
-    { to: '/productos',   label: '📦 Productos',        show: tienePermiso(usuario?.rol, 'productos.ver', usuario?.permisosExtra) },
-    { to: '/compras',     label: '🛒 Compras',          show: sistema?.comprasHabilitadas && tienePermiso(usuario?.rol, 'compras.gestionar', usuario?.permisosExtra) },
-    { to: '/retenciones', label: '📋 Retenciones',      show: sistema?.retencionesHabilitadas && tienePermiso(usuario?.rol, 'retenciones.gestionar', usuario?.permisosExtra) },
-    { to: '/configuracion-sri',    label: '⚙️ Config SRI',     show: tienePermiso(usuario?.rol, 'sri.configurar') },
-    { to: '/configuracion-sistema', label: '🛠️ Config Sistema', show: tienePermiso(usuario?.rol, 'sistema.configurar') },
-  ].filter((item) => item.show && !ocultoPorNegocioPopular(item.to, sistema));
-
   // Negocio Popular no usa retenciones ni ATS (régimen general) — se
   // quitan de la lista en vez de solo mostrarse "apagados", para no
   // insinuar que son módulos que se podrían activar para este régimen.
@@ -86,6 +69,12 @@ export default function Dashboard() {
 
   const planColor = esLite ? '#F9A825' : esMedium ? '#7C3AED' : '#1976D2';
 
+  // Ventas: toda la empresa (admin, supervisor, contador) o solo las del
+  // usuario (cajero, facturador…) — lo decide el backend según sus permisos.
+  const misVentas = stats?.alcanceVentas === 'usuario';
+  const verCompras = sistema?.comprasHabilitadas && stats?.comprasMes != null;
+  const puedeConfigurar = tienePermiso(usuario?.rol, 'sistema.configurar', usuario?.permisosExtra);
+
   // Alerta stock bajo
   const hayStockBajo = (stats?.stockBajo ?? 0) > 0;
 
@@ -107,14 +96,17 @@ export default function Dashboard() {
       </div>
 
       {/* MÉTRICAS DEL MES */}
-      <p className="dash-section-label">Resumen de {mesLabel}</p>
+      <p className="dash-section-label">
+        {misVentas ? `Sus ventas de ${mesLabel}` : `Resumen de ${mesLabel}`}
+        {misVentas && <span className="dash-alcance" title="Solo se suman los comprobantes que usted emitió">· solo lo que usted vendió</span>}
+      </p>
       <div className="dash-metrics">
         <div className="dash-metric dash-metric--green">
-          <span>Ventas de hoy</span>
+          <span>{misVentas ? 'Mis ventas de hoy' : 'Ventas de hoy'}</span>
           <strong>{cargando ? '…' : `$${fmt(stats?.ventasHoy)}`}</strong>
           <small>{cargando ? '' : `Efectivo $${fmt(stats?.ventasHoyEfectivo)} · Bancos $${fmt(stats?.ventasHoyBancos)}`}</small>
         </div>
-        {sistema?.comprasHabilitadas && (
+        {verCompras && (
           <div className="dash-metric dash-metric--red">
             <span>Compras de hoy</span>
             <strong>{cargando ? '…' : `$${fmt(stats?.comprasHoy)}`}</strong>
@@ -122,11 +114,11 @@ export default function Dashboard() {
           </div>
         )}
         <div className="dash-metric dash-metric--green">
-          <span>Ventas del mes</span>
+          <span>{misVentas ? 'Mis ventas del mes' : 'Ventas del mes'}</span>
           <strong>{cargando ? '…' : `$${fmt(stats?.ventasMes)}`}</strong>
           <small>{cargando ? '' : `${(stats?.facturasMes ?? 0) + (stats?.notasVentaMes ?? 0)} comprobantes`}</small>
         </div>
-        {sistema?.comprasHabilitadas && (
+        {verCompras && (
           <div className="dash-metric dash-metric--red">
             <span>Compras del mes</span>
             <strong>{cargando ? '…' : `$${fmt(stats?.comprasMes)}`}</strong>
@@ -281,34 +273,24 @@ export default function Dashboard() {
           </div>
         </section>
 
-        {/* MÓDULOS */}
-        <section className="dash-card">
-          <h2>Módulos activos</h2>
-          <div className="dash-badges">
-            {modulos.map((modulo) => (
-              <span key={modulo.label} className={`dash-badge ${modulo.activo ? 'on' : 'off'}`}>
-                {modulo.label}
-              </span>
-            ))}
-          </div>
-          <p className="dash-note">
-            Active o desactive módulos desde{' '}
-            <Link to="/configuracion-sistema" style={{ color: '#0f766e' }}>Configuración del Sistema</Link>.
-          </p>
-        </section>
+        {/* MÓDULOS — solo para quien puede activarlos/desactivarlos */}
+        {puedeConfigurar && (
+          <section className="dash-card">
+            <h2>Módulos activos</h2>
+            <div className="dash-badges">
+              {modulos.map((modulo) => (
+                <span key={modulo.label} className={`dash-badge ${modulo.activo ? 'on' : 'off'}`}>
+                  {modulo.label}
+                </span>
+              ))}
+            </div>
+            <p className="dash-note">
+              Active o desactive módulos desde{' '}
+              <Link to="/configuracion-sistema" style={{ color: '#0f766e' }}>Configuración del Sistema</Link>.
+            </p>
+          </section>
+        )}
       </div>
-
-      {/* ACCESOS RÁPIDOS */}
-      <section className="dash-card" style={{ marginTop: 18 }}>
-        <h2>Accesos rápidos</h2>
-        <div className="dash-links">
-          {accesos.map((acceso) => (
-            <Link key={acceso.to} to={acceso.to} className="dash-link">
-              {acceso.label}
-            </Link>
-          ))}
-        </div>
-      </section>
     </div>
   );
 }

@@ -122,7 +122,7 @@ const PagosEspeciales = () => {
         Empleados → 🧾 Liquidar.
       </p>
 
-      <div style={{ display: 'grid', gridTemplateColumns: pagoSel ? '1fr 1.4fr' : '1fr', gap: '1rem' }}>
+      <div className={`th-split${pagoSel ? ' th-split--detalle' : ''}`}>
         <div>
           {loading ? (
             <div className="th-loading">Cargando…</div>

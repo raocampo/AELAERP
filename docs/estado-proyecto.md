@@ -197,6 +197,7 @@ automáticas (backend 469, frontend 81) y CI en cada push.
   - paginación de facturas;
   - agente de impresión;
   - auditoría.
+- App 1.2.5: cambiar el precio de una línea en el POS y cobrar; panel web con un usuario cajero (solo sus ventas): ver [pendientes-2026-12-24-precio-app-dashboard-responsivo.md](pendientes-2026-12-24-precio-app-dashboard-responsivo.md).
 - App en equipos reales:
   - Sunmi (V2, V2s o T2) y Zebra (TC21, TC26 o TC52);
   - impresora Bluetooth de 58 mm;

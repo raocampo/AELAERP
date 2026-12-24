@@ -17,3 +17,9 @@ button { font-family: inherit; }
   align-items: center;
   flex-wrap: nowrap;
 }
+
+/* Red de seguridad responsiva: un fieldset por defecto no se encoge más que
+   su contenido (min-width: min-content) y empuja el formulario fuera de la
+   pantalla en el celular. */
+fieldset { min-width: 0; }
+img, video { max-width: 100%; }

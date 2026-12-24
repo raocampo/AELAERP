@@ -61,6 +61,15 @@
     padding-left: 44px;
   }
   .quickbar-label { display: none; }
+  /* En celular, una sola fila que se desliza con el dedo (no ocupa media pantalla) */
+  .quickbar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .quickbar::-webkit-scrollbar { display: none; }
+  .quickbar-btn { flex-shrink: 0; }
   .quickbar-btn {
     padding: 5px 10px;
     font-size: 12px;
@@ -68,6 +77,5 @@
 }
 
 @media (max-width: 400px) {
-  .quickbar-btn span:not(.quickbar-icon) { display: none; }
   .quickbar-btn { padding: 6px 8px; }
 }

@@ -133,6 +133,10 @@
   font-size: 12.5px;
   margin: 8px 0 14px;
 }
+/* En celular la tabla se desliza de lado en vez de salirse de la pantalla */
+@media (max-width: 600px) {
+  .ayuda-tabla { display: block; overflow-x: auto; }
+}
 .ayuda-tabla th {
   background: #f8f8ff;
   color: #475569;

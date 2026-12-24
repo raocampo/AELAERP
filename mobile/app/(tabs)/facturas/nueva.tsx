@@ -18,6 +18,7 @@ import { usePrint } from '../../../hooks/usePrint';
 import { hoyLocal } from '../../../utils/fechas';
 import DetallePago, { useCuentasBanco } from '../../../components/DetallePago';
 import CantidadInput from '../../../components/CantidadInput';
+import PrecioInput from '../../../components/PrecioInput';
 import EnviarWhatsApp from '../../../components/EnviarWhatsApp';
 import { FORMAS_FACTURA, lineaNueva, pagosFactura, validarLineas, type LineaPago } from '../../../utils/formasPago';
 import { useEscanerVenta } from '../../../hooks/useEscanerVenta';
@@ -85,6 +86,12 @@ export default function NuevaFacturaScreen() {
     setBusqueda(''); setResultados([]);
   }, []);
   const escaner = useEscanerVenta(agregar);
+
+  // Precio de esta factura (no cambia el del catálogo), como en la web.
+  const fijarPrecio = (codigo: string, precioUnitario: number) => {
+    if (!(precioUnitario >= 0)) return;
+    setCarrito((prev) => prev.map((i) => (i.codigoPrincipal === codigo ? { ...i, precioUnitario } : i)));
+  };
 
   const quitar = (codigo: string) => setCarrito((prev) => prev.filter((i) => i.codigoPrincipal !== codigo));
 
@@ -233,7 +240,10 @@ export default function NuevaFacturaScreen() {
               <View key={item.codigoPrincipal} style={s.carritoItem}>
                 <View style={{ flex: 1 }}>
                   <Text style={s.carritoNombre} numberOfLines={1}>{item.descripcion}</Text>
-                  <Text style={s.carritoSub}>${item.precioUnitario.toFixed(2)} c/u{item.ivaPorcentaje > 0 ? ` +IVA${item.ivaPorcentaje}%` : ''}</Text>
+                  <View style={s.precioFila}>
+                    <PrecioInput valor={item.precioUnitario} onCambiar={(p) => fijarPrecio(item.codigoPrincipal, p)} />
+                    <Text style={s.carritoSub}> c/u{item.ivaPorcentaje > 0 ? ` +IVA${item.ivaPorcentaje}%` : ''}</Text>
+                  </View>
                 </View>
                 <View style={{ marginHorizontal: 8 }}>
                   <CantidadInput
@@ -319,6 +329,7 @@ const s = StyleSheet.create({
   carritoItem: { flexDirection: 'row', alignItems: 'center', marginBottom: 10 },
   carritoNombre: { fontSize: 14, fontWeight: '600', color: '#1e293b' },
   carritoSub: { fontSize: 12, color: '#94a3b8', marginTop: 2 },
+  precioFila: { flexDirection: 'row', alignItems: 'center' },
   carritoTotal: { fontSize: 14, fontWeight: '700', color: '#1e40af' },
   totalRow: { flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: '#e2e8f0', paddingTop: 10, marginTop: 6 },
   totalLbl: { fontSize: 14, fontWeight: '700', color: '#1e293b' },

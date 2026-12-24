@@ -9,12 +9,18 @@ import { ocultoPorNegocioPopular } from '../../utils/sistema';
 import './QuickBar.css';
 
 // Cada entrada: { label, icon, to, permiso?, planMin?, modulo? }
+// modulo: clave de configuracion_sistema que debe estar activa (p. ej. posHabilitado).
 const QUICK_LINKS = {
+  // Panel principal: única barra de accesos (antes había otra al pie del
+  // dashboard con enlaces repetidos).
   '/dashboard': [
+    { label: 'POS',            icon: '🛍️', to: '/pos',              permiso: 'pos.usar',           modulo: 'posHabilitado' },
+    { label: 'Caja',           icon: '💵', to: '/caja',             permiso: 'caja.ver',           modulo: 'cajaDiariaHabilitada' },
     { label: 'Nueva Factura',  icon: '🧾', to: '/facturas/nueva',   permiso: 'facturacion.emitir', planMin: 'medium' },
-    { label: 'Nueva Compra',   icon: '🛒', to: '/compras/nueva',    permiso: 'compras.gestionar',  planMin: 'medium' },
-    { label: 'Nuevo Cliente',  icon: '👤', to: '/clientes',          permiso: 'clientes.gestionar' },
     { label: 'Nota de Venta',  icon: '🗒️', to: '/notas-venta/nueva', permiso: 'notasVenta.gestionar' },
+    { label: 'Nueva Compra',   icon: '🛒', to: '/compras/nueva',    permiso: 'compras.gestionar',  planMin: 'medium', modulo: 'comprasHabilitadas' },
+    { label: 'Clientes',       icon: '👤', to: '/clientes',          permiso: 'clientes.gestionar' },
+    { label: 'Estadísticas',   icon: '📈', to: '/estadisticas',     permiso: 'estadisticas.ver' },
     { label: 'Buzón SRI',      icon: '📥', to: '/buzon',            permiso: 'compras.gestionar',  planMin: 'medium' },
   ],
   '/facturas': [
@@ -103,6 +109,7 @@ export default function QuickBar() {
   const links = (QUICK_LINKS[baseKey] || []).filter((l) => {
     if (l.permiso && !tienePermiso(usuario?.rol, l.permiso, usuario?.permisosExtra)) return false;
     if (l.planMin && PLAN_PESO[l.planMin] > planPeso) return false;
+    if (l.modulo && !sistema?.[l.modulo]) return false;
     if (ocultoPorNegocioPopular(l.to, sistema)) return false;
     return true;
   });

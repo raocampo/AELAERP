@@ -293,6 +293,14 @@
 
 .th-form-grid .full { grid-column: 1 / -1; }
 
+/* Lista + detalle lado a lado; en pantallas chicas, uno debajo del otro.
+   minmax(0, …) evita que una tabla ancha estire la página. */
+.th-split { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.th-split--detalle { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); }
+@media (max-width: 900px) {
+  .th-split--detalle { grid-template-columns: minmax(0, 1fr); }
+}
+
 .th-form-group {
   display: flex;
   flex-direction: column;

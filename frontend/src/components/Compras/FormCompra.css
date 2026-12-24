@@ -1,5 +1,8 @@
 ﻿.compra-page {
   display: grid;
+  /* minmax(0, 1fr): la tabla de detalle (min-width 1200px) se desplaza dentro
+     de su caja en vez de estirar toda la página en pantallas chicas. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.25rem;
 }
 
@@ -41,9 +44,11 @@
 
 .compra-grid {
   display: grid;
-  grid-template-columns: 1.3fr 1fr;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
   gap: 1.25rem;
 }
+
+.compra-grid > * { min-width: 0; }
 
 .compra-card-wide {
   grid-column: 1 / -1;
@@ -308,7 +313,7 @@
   .compra-fields,
   .compra-grid,
   .compra-success-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     flex-direction: column;
     align-items: stretch;
   }

@@ -225,6 +225,14 @@ router.get('/estadisticas', proteger, async (req, res) => {
     const [añoEC, mesEC] = diaCalendarioEC().split('-').map(Number);
     const eId        = req.empresa.id;
 
+    // Alcance de las ventas en el panel (2026-12-24): quien ve estadísticas
+    // (admin, supervisor, contador o permiso extra) ve las de toda la
+    // empresa; los demás (cajero, facturador, operador…) solo las que ellos
+    // emitieron. Compras e ingresos del año solo con el permiso respectivo.
+    const verVentasEmpresa = tienePermiso(req.usuario.rol, 'estadisticas.ver', req.usuario.permisosExtra);
+    const verCompras = tienePermiso(req.usuario.rol, 'compras.gestionar', req.usuario.permisosExtra);
+    const filtroEmisor = verVentasEmpresa ? {} : { emisorId: req.usuario.id };
+
     const [
       facturasAño, notasVentaAño,
       facturasRes, notasVentaRes,
@@ -248,12 +256,12 @@ router.get('/estadisticas', proteger, async (req, res) => {
 
       // Ventas del mes (suma importeTotal / total)
       req.prisma.facturas.aggregate({
-        where: { empresaId: eId, anulada: false, estadoSri: { in: ESTADOS_FACTURA_VALIDOS }, fechaEmision: { gte: inicioMes, lt: finMes } },
+        where: { empresaId: eId, anulada: false, estadoSri: { in: ESTADOS_FACTURA_VALIDOS }, fechaEmision: { gte: inicioMes, lt: finMes }, ...filtroEmisor },
         _sum: { importeTotal: true },
         _count: { id: true },
       }),
       req.prisma.notas_venta.aggregate({
-        where: { empresaId: eId, anulada: false, fechaEmision: { gte: inicioMes, lt: finMes } },
+        where: { empresaId: eId, anulada: false, fechaEmision: { gte: inicioMes, lt: finMes }, ...filtroEmisor },
         _sum: { total: true },
         _count: { id: true },
       }),
@@ -299,11 +307,11 @@ router.get('/estadisticas', proteger, async (req, res) => {
       // en vez de un simple `aggregate` porque el desglose por forma de pago
       // vive DENTRO del JSON de cada fila, no es una columna agregable.
       req.prisma.facturas.findMany({
-        where: { empresaId: eId, anulada: false, estadoSri: { in: ESTADOS_FACTURA_VALIDOS }, fechaEmision: { gte: hoyInicio, lt: hoyFin } },
+        where: { empresaId: eId, anulada: false, estadoSri: { in: ESTADOS_FACTURA_VALIDOS }, fechaEmision: { gte: hoyInicio, lt: hoyFin }, ...filtroEmisor },
         select: { importeTotal: true, pagos: true },
       }),
       req.prisma.notas_venta.findMany({
-        where: { empresaId: eId, anulada: false, fechaEmision: { gte: hoyInicio, lt: hoyFin } },
+        where: { empresaId: eId, anulada: false, fechaEmision: { gte: hoyInicio, lt: hoyFin }, ...filtroEmisor },
         select: { total: true, formaPago: true, pagos: true },
       }),
       req.prisma.facturas_compra.aggregate({
@@ -417,18 +425,20 @@ router.get('/estadisticas', proteger, async (req, res) => {
         restantes: limite ? Math.max(0, limite - (facturasAño + notasVentaAño)) : null,
 
         // Mes actual
+        // 'empresa' = todas las ventas; 'usuario' = solo las que emitió quien consulta.
+        alcanceVentas: verVentasEmpresa ? 'empresa' : 'usuario',
         ventasMes,
         facturasMes: facturasRes._count.id,
         notasVentaMes: notasVentaRes._count.id,
-        comprasMes,
-        comprasMesCount: comprasRes._count.id,
+        comprasMes: verCompras ? comprasMes : null,
+        comprasMesCount: verCompras ? comprasRes._count.id : null,
 
         // Hoy
         ventasHoy,
         ventasHoyEfectivo,
         ventasHoyBancos,
-        comprasHoy,
-        comprasHoyCount: comprasHoyRes._count.id,
+        comprasHoy: verCompras ? comprasHoy : null,
+        comprasHoyCount: verCompras ? comprasHoyRes._count.id : null,
 
         // Maestros
         clientes,
@@ -443,8 +453,8 @@ router.get('/estadisticas', proteger, async (req, res) => {
         plan: req.empresa.plan,
 
         // RIMPE — tope de ingresos anuales
-        ingresosAnio,
-        alertaRimpe,
+        ingresosAnio: verVentasEmpresa ? ingresosAnio : null,
+        alertaRimpe: verVentasEmpresa ? alertaRimpe : null,
       },
     });
   } catch (err) {

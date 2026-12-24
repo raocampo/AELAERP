@@ -6,6 +6,9 @@ Este directorio concentra la documentacion funcional y tecnica principal del pro
 
 - `infografia/` — infografía y diapositivas «AELA ERP de cero a experto» en HTML (sin internet; PDF con Ctrl+P) y en PowerPoint (.pptx editables), con capturas reales del sistema; reel vertical 9:16 (.pptx y .mp4 listo para redes)
 
+- `pendientes-2026-12-24-precio-app-dashboard-responsivo.md`
+  - app 1.2.5: precio editable al vender (POS, factura, pedido); dashboard con una sola barra de accesos rápidos y ventas según el usuario (cajero ve solo las suyas); revisión responsiva de 64 pantallas (Nueva compra, Usuarios, Notas de venta, Pagos especiales, Ayuda, barra superior en celular)
+
 - `pendientes-2026-12-23-capturas-reels.md`
   - capturas reales con datos ficticios (7 pantallas), 7 diapositivas «Así se ve» en las presentaciones 16:9 (25 en total), reel vertical en PowerPoint y video MP4 1080 × 1920 de 37 s para Reels/TikTok; reel solo del POS (buscar, carrito, cliente, cobro con De Una, factura emitida, caja); reels de facturación electrónica e inventario (tipos de movimiento con nombre legible); menú lateral compacto al abrir el sistema; nombre de la forma de pago en el detalle de factura
 

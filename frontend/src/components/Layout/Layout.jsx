@@ -655,7 +655,7 @@ export default function Layout() {
           <VincularCelular />
           <NotificacionesCampana />
           <NavLink to="/ayuda" className="layout-help-btn" title="Ayuda del sistema">
-            ❓ Ayuda
+            ❓ <span className="layout-help-txt">Ayuda</span>
           </NavLink>
         </div>
         <OutletErrorBoundary>

@@ -14,6 +14,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import api from '../../../services/api';
 import CantidadInput from '../../../components/CantidadInput';
+import PrecioInput from '../../../components/PrecioInput';
 import { useEscanerVenta } from '../../../hooks/useEscanerVenta';
 import type { ItemCarrito, Producto } from '../../../types';
 
@@ -72,6 +73,12 @@ export default function NuevoPedidoScreen() {
   const fijarCantidad = (codigo: string, cantidad: number) => {
     if (!(cantidad > 0)) return;
     setCarrito((prev) => prev.map((i) => i.codigoPrincipal === codigo ? { ...i, cantidad } : i));
+  };
+
+  // Precio de esta venta (no cambia el del catálogo), como en el POS web.
+  const fijarPrecio = (codigo: string, precioUnitario: number) => {
+    if (!(precioUnitario >= 0)) return;
+    setCarrito((prev) => prev.map((i) => i.codigoPrincipal === codigo ? { ...i, precioUnitario } : i));
   };
 
   const quitarItem = (codigo: string) =>
@@ -172,7 +179,10 @@ export default function NuevoPedidoScreen() {
           <View style={s.carritoItem}>
             <View style={s.carritoInfo}>
               <Text style={s.carritoNombre} numberOfLines={2}>{item.descripcion}</Text>
-              <Text style={s.carritoSub}>${item.precioUnitario.toFixed(2)} c/u{item.ivaPorcentaje > 0 ? ` + IVA ${item.ivaPorcentaje}%` : ''}</Text>
+              <View style={s.precioFila}>
+                <PrecioInput valor={item.precioUnitario} onCambiar={(p) => fijarPrecio(item.codigoPrincipal, p)} />
+                <Text style={s.carritoSub}> c/u{item.ivaPorcentaje > 0 ? ` + IVA ${item.ivaPorcentaje}%` : ''}</Text>
+              </View>
             </View>
             <View style={s.carritoCtrl}>
               <CantidadInput valor={item.cantidad} onCambiar={(n) => fijarCantidad(item.codigoPrincipal, n)} />
@@ -240,6 +250,7 @@ const s = StyleSheet.create({
   carritoInfo: { flex: 1 },
   carritoNombre: { fontSize: 14, fontWeight: '600', color: '#1e293b' },
   carritoSub: { fontSize: 12, color: '#94a3b8', marginTop: 2 },
+  precioFila: { flexDirection: 'row', alignItems: 'center' },
   carritoCtrl: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 10 },
   ctrBtn: { width: 28, height: 28, borderRadius: 14, backgroundColor: '#eff6ff', alignItems: 'center', justifyContent: 'center' },
   ctrQty: { fontSize: 15, fontWeight: '700', color: '#1e293b', minWidth: 24, textAlign: 'center' },

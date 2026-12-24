@@ -142,7 +142,7 @@ export default function ListaNotasVenta() {
       {cargando ? (
         <div style={{ textAlign: 'center', padding: 40 }}>Cargando...</div>
       ) : (
-        <div style={{ background: 'white', borderRadius: 8, boxShadow: '0 1px 4px rgba(0,0,0,0.08)', overflow: 'hidden' }}>
+        <div style={{ background: 'white', borderRadius: 8, boxShadow: '0 1px 4px rgba(0,0,0,0.08)', overflowX: 'auto' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}>
             <thead>
               <tr style={{ background: '#192C4A', color: '#fff' }}>
