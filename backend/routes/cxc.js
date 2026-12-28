@@ -1,3 +1,4 @@
+const conContextoSubida = require('../utils/subidaConContexto');
 /**
  * AELA — Cuentas por Cobrar (CxC)
  * Subledger de cobros contra facturas de venta. El saldo pendiente se calcula
@@ -711,7 +712,7 @@ router.get('/cobros/importar/plantilla', autorizarPermiso('cxc.ver'), (req, res)
 });
 
 // POST /api/cxc/cobros/importar — importar cobros masivos desde Excel
-router.post('/cobros/importar', autorizarPermiso('cxc.gestionar'), _upload.single('archivo'), async (req, res) => {
+router.post('/cobros/importar', autorizarPermiso('cxc.gestionar'), conContextoSubida(_upload.single('archivo')), async (req, res) => {
   try {
     if (!req.file?.buffer) {
       return res.status(400).json({ success: false, mensaje: 'Adjunte un archivo Excel (.xlsx / .xls / .csv)' });

@@ -1,3 +1,4 @@
+const conContextoSubida = require('../utils/subidaConContexto');
 // ============================================================
 //  AELA — Buzón SRI: rutas de importación en lote
 //  backend/routes/buzon.js
@@ -534,7 +535,7 @@ async function _generarAsientoSiAplicaDb(resultado, usuarioId, db) {
 // con { jobId } y procesa en background para no depender del timeout de
 // 60 s del proxy de Railway, sin importar cuántos archivos traiga (solo
 // lectura local del archivo + escritura en BD, sin SRI).
-router.post('/importar-zip', upload.single('archivo'), async (req, res) => {
+router.post('/importar-zip', conContextoSubida(upload.single('archivo')), async (req, res) => {
   try {
     if (!req.file) {
       return res.status(400).json({ success: false, mensaje: 'No se recibió ningún archivo' });
@@ -580,7 +581,7 @@ router.post('/importar-zip', upload.single('archivo'), async (req, res) => {
 // ─── POST /importar-xml ──────────────────────────────────────
 // Permite subir uno o varios archivos XML directamente (sin ZIP). Mismo
 // patrón de job en background que /importar-zip — ver comentario arriba.
-router.post('/importar-xml', upload.array('archivos', MAX_ARCHIVOS_LOCAL), async (req, res) => {
+router.post('/importar-xml', conContextoSubida(upload.array('archivos', MAX_ARCHIVOS_LOCAL)), async (req, res) => {
   try {
     const archivosSubidos = req.files || [];
     if (archivosSubidos.length === 0) {

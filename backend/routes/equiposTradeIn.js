@@ -1,3 +1,4 @@
+const conContextoSubida = require('../utils/subidaConContexto');
 // ====================================
 // routes/equiposTradeIn.js — AELA
 // Módulo Equipos, fase 4: trade-in (equipo usado recibido como parte de pago).
@@ -302,7 +303,7 @@ router.get('/:id/acta', autorizarPermiso(P_VER), async (req, res) => {
 
 // Fotos del equipo recibido (reducidas en el navegador antes de subir).
 router.post('/:id/fotos', autorizarPermiso(P_APROBAR), (req, res, next) => {
-  subirFoto.single('foto')(req, res, (err) => {
+  conContextoSubida(subirFoto.single('foto'))(req, res, (err) => {
     if (err) return res.status(400).json({ success: false, mensaje: err.code === 'LIMIT_FILE_SIZE' ? 'La foto supera 6 MB' : err.message });
     return next();
   });

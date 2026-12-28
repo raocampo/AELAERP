@@ -1,3 +1,4 @@
+const conContextoSubida = require('../utils/subidaConContexto');
 // ====================================
 // CLIENTES / PROVEEDORES
 // backend/routes/clientes.js
@@ -449,7 +450,7 @@ router.put('/:id', proteger, async (req, res) => {
 });
 
 // POST /api/clientes/importar-excel
-router.post('/importar-excel', proteger, upload.single('archivo'), async (req, res) => {
+router.post('/importar-excel', proteger, conContextoSubida(upload.single('archivo')), async (req, res) => {
   try {
     if (!req.file) {
       return res.status(400).json({ success: false, mensaje: 'No se recibió ningún archivo' });

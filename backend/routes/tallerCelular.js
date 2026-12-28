@@ -1,3 +1,4 @@
+const conContextoSubida = require('../utils/subidaConContexto');
 // ====================================
 // routes/tallerCelular.js — Fotos del equipo desde el celular
 // /api/taller-celular
@@ -75,7 +76,7 @@ router.get('/t/:token', limite, async (req, res) => {
 });
 
 router.post('/t/:token/fotos', limite, (req, res, next) => {
-  subir.single('foto')(req, res, (err) => {
+  conContextoSubida(subir.single('foto'))(req, res, (err) => {
     if (err) return res.status(400).json({ success: false, mensaje: err.code === 'LIMIT_FILE_SIZE' ? 'La foto supera 6 MB' : err.message });
     return next();
   });

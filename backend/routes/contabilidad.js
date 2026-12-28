@@ -1,3 +1,4 @@
+const conContextoSubida = require('../utils/subidaConContexto');
 const express = require('express');
 const multer  = require('multer');
 const PDFDocument = require('pdfkit');
@@ -17,7 +18,7 @@ const { parsearBuffer, parsearPlanCuentas, generarPlantillaPlanCuentas } = requi
 // Multer para importación de plan de cuentas (memoria, max 10 MB)
 const _uploadPC = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } });
 function multerPlanCuentas(req, res, next) {
-  _uploadPC.single('archivo')(req, res, (err) => {
+  conContextoSubida(_uploadPC.single('archivo'))(req, res, (err) => {
     if (err) return res.status(400).json({ success: false, mensaje: err.message });
     next();
   });

@@ -1,3 +1,4 @@
+const conContextoSubida = require('../utils/subidaConContexto');
 // ====================================
 // RUTAS: FACTURACIÓN ELECTRÓNICA SRI — AELA
 // backend/routes/facturas.js
@@ -547,7 +548,7 @@ router.post('/configuracion/verificar-regimen', permitirConfigurarSri, async (re
 // POST /api/facturas/configuracion/logo
 // Convierte la imagen a data URI (base64) y la guarda en la BD.
 // Así el logo persiste aunque el servidor se reinicie o redeploy (Railway).
-router.post('/configuracion/logo', permitirConfigurarSri, uploadLogo.single('logo'), async (req, res) => {
+router.post('/configuracion/logo', permitirConfigurarSri, conContextoSubida(uploadLogo.single('logo')), async (req, res) => {
   if (!req.file) return res.status(400).json({ ok: false, error: 'No se recibió imagen' });
   try {
     const db = req.prisma || prisma;
@@ -567,7 +568,7 @@ router.post('/configuracion/logo', permitirConfigurarSri, uploadLogo.single('log
 });
 
 // POST /api/facturas/configuracion/firma
-router.post('/configuracion/firma', permitirConfigurarSri, uploadLogo.single('firma'), async (req, res) => {
+router.post('/configuracion/firma', permitirConfigurarSri, conContextoSubida(uploadLogo.single('firma')), async (req, res) => {
   if (!req.file) return res.status(400).json({ ok: false, error: 'No se recibió imagen' });
   try {
     const db = req.prisma || prisma;
@@ -582,7 +583,7 @@ router.post('/configuracion/firma', permitirConfigurarSri, uploadLogo.single('fi
 });
 
 // POST /api/facturas/configuracion/sello
-router.post('/configuracion/sello', permitirConfigurarSri, uploadLogo.single('sello'), async (req, res) => {
+router.post('/configuracion/sello', permitirConfigurarSri, conContextoSubida(uploadLogo.single('sello')), async (req, res) => {
   if (!req.file) return res.status(400).json({ ok: false, error: 'No se recibió imagen' });
   try {
     const db = req.prisma || prisma;
@@ -597,7 +598,7 @@ router.post('/configuracion/sello', permitirConfigurarSri, uploadLogo.single('se
 });
 
 // POST /api/facturas/configuracion/certificado
-router.post('/configuracion/certificado', permitirConfigurarSri, uploadCert.single('certificado'), async (req, res) => {
+router.post('/configuracion/certificado', permitirConfigurarSri, conContextoSubida(uploadCert.single('certificado')), async (req, res) => {
   if (!req.file) return res.status(400).json({ ok: false, error: 'No se recibió archivo .p12' });
 
   try {
@@ -2556,7 +2557,7 @@ const uploadImportacion = multer({
 
 // Wrapper que convierte errores de multer en respuestas JSON
 function multerImportacion(req, res, next) {
-  uploadImportacion.single('archivo')(req, res, (err) => {
+  conContextoSubida(uploadImportacion.single('archivo'))(req, res, (err) => {
     if (err) return res.status(400).json({ ok: false, error: err.message });
     next();
   });
@@ -2579,7 +2580,7 @@ const uploadImportacionXml = multer({
   },
 });
 function multerImportacionXml(req, res, next) {
-  uploadImportacionXml.fields([{ name: 'archivos', maxCount: lote.MAX_ARCHIVOS }, { name: 'archivo', maxCount: 1 }])(req, res, (err) => {
+  conContextoSubida(uploadImportacionXml.fields([{ name: 'archivos', maxCount: lote.MAX_ARCHIVOS }, { name: 'archivo', maxCount: 1 }]))(req, res, (err) => {
     if (err) return res.status(400).json({ ok: false, error: err.message });
     req.archivosXml = [...(req.files?.archivos || []), ...(req.files?.archivo || [])];
     next();

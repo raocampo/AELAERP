@@ -1,3 +1,4 @@
+const conContextoSubida = require('../utils/subidaConContexto');
 // ====================================
 // routes/servicioTecnico.js — AELA
 // Taller del módulo Equipos y Servicio Técnico: órdenes de servicio
@@ -989,7 +990,7 @@ router.get('/fotos/:fid', autorizarPermiso(P_VER), async (req, res) => {
 
 // POST /api/servicio-tecnico/ordenes/:id/fotos (multipart: foto, etapa, descripcion)
 router.post('/ordenes/:id/fotos', autorizarPermiso(P_VER), (req, res, next) => {
-  subirFoto.single('foto')(req, res, (err) => {
+  conContextoSubida(subirFoto.single('foto'))(req, res, (err) => {
     if (err) return res.status(400).json({ success: false, mensaje: err.code === 'LIMIT_FILE_SIZE' ? 'La foto supera 6 MB' : err.message });
     return next();
   });

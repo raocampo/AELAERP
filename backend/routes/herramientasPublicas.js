@@ -1,3 +1,4 @@
+const conContextoSubida = require('../utils/subidaConContexto');
 // ====================================
 // routes/herramientasPublicas.js — Herramientas SRI gratuitas (página web)
 // /api/herramientas — SIN autenticación ni tenant.
@@ -196,7 +197,7 @@ router.get('/comprobante/:clave/pdf', limiteSri, async (req, res) => {
 
 // ─── XML a PDF ───────────────────────────────────────────────────────
 router.post('/xml-a-pdf', limiteLocal, (req, res, next) => {
-  upload.single('archivo')(req, res, (err) => {
+  conContextoSubida(upload.single('archivo'))(req, res, (err) => {
     if (err) return res.status(400).json({ ok: false, error: err.code === 'LIMIT_FILE_SIZE' ? 'El archivo supera 2 MB' : err.message });
     return next();
   });
