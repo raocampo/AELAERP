@@ -25,5 +25,7 @@ test('descarga de nota de débito con sesión y empresa real en PostgreSQL', asy
     assert.equal(Buffer.from(await propia.arrayBuffer()).subarray(0, 4).toString(), '%PDF');
     const ajena = await fetch(`${base}/${notas[1].id}/pdf`, { headers: { Authorization: `Bearer ${token}` } });
     assert.equal(ajena.status, 404);
+    const retirada = await fetch(`http://127.0.0.1:${server.address().port}/api/facturas/configuracion/mover-cert?to=prueba`, { headers: { Authorization: `Bearer ${token}` } });
+    assert.equal(retirada.status, 404);
   } finally { await new Promise((resolve) => server.close(resolve)); }
 });
