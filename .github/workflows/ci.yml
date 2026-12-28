@@ -11,7 +11,7 @@ jobs:
     env:
       DATABASE_URL: postgresql://scfi:scfi@localhost:5432/scfi_test
       JWT_SECRET: scfi-test-secret
-      SCFI_EDITION: pro
+      AELA_EDITION: pro
       MODO_EMPRESA: monoempresa
       FRONTEND_URL: http://localhost:5174
       VITE_API_URL: http://localhost:5600/api
@@ -77,7 +77,7 @@ jobs:
       JWT_SECRET: scfi-test-secret
       # Clave de prueba (solo CI) para cifrar claves de desbloqueo y push.
       DB_ENCRYPT_KEY: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
-      SCFI_EDITION: pro
+      AELA_EDITION: pro
       MODO_EMPRESA: monoempresa
       FRONTEND_URL: http://localhost:5174
     steps:
