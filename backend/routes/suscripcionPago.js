@@ -1,3 +1,4 @@
+const { claveIgual, limiteSuperAdmin } = require('../utils/intentosAcceso');
 // ====================================
 // RUTAS: Pagos de Suscripción — AELA ERP
 // /api/suscripcion-pago/*
@@ -240,13 +241,13 @@ router.get('/mis-solicitudes', proteger, async (req, res) => {
 
 // ─── POST /api/super-admin/pagos/:id/aprobar ─────────────────────────────────
 // Para SuperAdmin: aprobar manualmente una solicitud de transferencia
-router.post('/admin/aprobar/:id', async (req, res) => {
+router.post('/admin/aprobar/:id', limiteSuperAdmin, async (req, res) => {
   // Verificar clave super-admin
   const key = process.env.SUPER_ADMIN_KEY;
   if (!key) return res.status(503).json({ success: false, mensaje: 'Panel admin no configurado' });
   const auth  = req.headers.authorization || '';
   const token = auth.startsWith('Bearer ') ? auth.slice(7) : null;
-  if (!token || token !== key) return res.status(401).json({ success: false, mensaje: 'No autorizado' });
+  if (!claveIgual(token, key)) return res.status(401).json({ success: false, mensaje: 'No autorizado' });
 
   const master = getMaster(res);
   if (!master) return;

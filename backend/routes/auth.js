@@ -1,3 +1,4 @@
+const { limiteLogin } = require('../utils/intentosAcceso');
 // ====================================
 // AUTH — Login y perfil
 // backend/routes/auth.js
@@ -182,7 +183,7 @@ router.post('/bootstrap', async (req, res) => {
 });
 
 // POST /api/auth/login
-router.post('/login', async (req, res) => {
+router.post('/login', limiteLogin, async (req, res) => {
   try {
     const { login, email, password } = req.body;
     const identificador = normalizarLogin(login || email);

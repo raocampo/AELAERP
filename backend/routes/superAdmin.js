@@ -1,3 +1,4 @@
+const { claveIgual, limiteSuperAdmin } = require('../utils/intentosAcceso');
 // ====================================
 // RUTAS: PANEL SUPER-ADMIN SaaS
 // backend/routes/superAdmin.js
@@ -7,6 +8,7 @@
 
 const express = require('express');
 const router  = express.Router();
+router.use(limiteSuperAdmin);
 const { getPrismaMaster } = require('../config/prismaMaster');
 const { getTenantPrisma, removeTenantFromPool } = require('../config/prismaTenant');
 const {
@@ -25,7 +27,7 @@ function verificarSuperAdmin(req, res, next) {
   }
   const auth  = req.headers.authorization || '';
   const token = auth.startsWith('Bearer ') ? auth.slice(7) : null;
-  if (!token || token !== key) {
+  if (!claveIgual(token, key)) {
     return res.status(401).json({ success: false, mensaje: 'Clave de administración inválida' });
   }
   next();
@@ -47,7 +49,7 @@ router.post('/verificar', (req, res) => {
   const key   = process.env.SUPER_ADMIN_KEY;
   const { clave } = req.body;
   if (!key) return res.status(503).json({ success: false, mensaje: 'Panel admin no configurado' });
-  if (!clave || clave !== key) {
+  if (!claveIgual(clave, key)) {
     return res.status(401).json({ success: false, mensaje: 'Clave incorrecta' });
   }
   res.json({ success: true });
