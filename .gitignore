@@ -67,3 +67,6 @@ backend/scripts/_backup_*.json
 
 # Agente de impresión (.exe armado con scripts/agente-impresion/construir-exe.js)
 dist-agente/
+
+# Cachés locales de los módulos Android
+mobile/modules/*/android/.gradle/
