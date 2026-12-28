@@ -4,12 +4,20 @@
 // ====================================
 
 import { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import api from '../../services/api';
 import './PagarSuscripcion.css';
 
 const PLAN_LABELS = { lite: 'Lite', medium: 'Medium', pro: 'Pro' };
 
 export default function PagarSuscripcion() {
+  const [parametros] = useSearchParams();
+  const avisoPago = parametros.get('avisoPago');
+  const aviso = avisoPago === 'revision'
+    ? 'Su aviso de pago fue recibido. El pago está en revisión; el equipo lo verificará antes de activar su plan.'
+    : avisoPago === 'cancelado' ? 'El pago fue cancelado. Puede elegir otra forma de pago.'
+    : avisoPago === 'no-registrado' ? 'No pudimos registrar el aviso de pago. Revise sus solicitudes o contacte a soporte antes de intentar otro pago.' : '';
+  const mensajeAviso = aviso ? <p role="status" className="suscr-aviso-pago">{aviso}</p> : null;
   const [info, setInfo]         = useState(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError]       = useState('');
@@ -57,11 +65,12 @@ export default function PagarSuscripcion() {
     }
   };
 
-  if (cargando) return <div className="suscr-loading">Cargando información…</div>;
-  if (error)    return <div className="suscr-error">{error}</div>;
+  if (cargando) return <div className="suscr-loading">{mensajeAviso}Cargando información…</div>;
+  if (error)    return <div className="suscr-error">{mensajeAviso}{error}</div>;
 
   return (
     <div className="suscr-wrapper">
+      {mensajeAviso}
       <div className="suscr-header">
         <h1>Suscripción y Pagos</h1>
         <p>Gestione su plan y forma de pago</p>

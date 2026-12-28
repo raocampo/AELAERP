@@ -18,7 +18,7 @@ const router  = express.Router();
 const { getPrismaMaster } = require('../config/prismaMaster');
 const { proteger }        = require('../middleware/auth');
 const { invalidarCacheTenant } = require('../middleware/tenant');
-const { urlAvisoPago, registrarAvisoPago } = require('../utils/avisosPago');
+const { urlAvisoPago, registrarAvisoPago, urlRegresoPago } = require('../utils/avisosPago');
 
 // Precios de referencia (USD) — ajustables por env o por suscripción manual
 const PRECIOS = {
@@ -145,9 +145,9 @@ router.post('/payphone', proteger, async (req, res) => {
       data: { tenantId: tenant.id, plan, periodo, monto, proveedor: 'payphone', estado: 'pendiente' },
     });
 
-    const appBase      = process.env.APP_BASE_URL || 'https://aela.corpsimtelec.com';
     const responseUrl  = urlAvisoPago();
-    const cancelUrl    = `${appBase}/${tenantSlug}/suscripcion?cancelado=1`;
+    const cancelUrl    = new URL(urlRegresoPago(tenantSlug, false));
+    cancelUrl.searchParams.set('avisoPago', 'cancelado');
 
     // Llamar a PayPhone API
     const ppRes = await fetch('https://pay.payphoneapp.com/api/Sale', {
@@ -164,7 +164,7 @@ router.post('/payphone', proteger, async (req, res) => {
         clientTransactionId:   String(solicitud.id),
         storeId:               process.env.PAYPHONE_STORE_ID || undefined,
         responseUrl,
-        cancellationUrl:       cancelUrl,
+        cancellationUrl:       cancelUrl.toString(),
         currency:              'USD',
         reference:             `AELA ${plan.toUpperCase()} ${periodo}`,
       }),
@@ -203,16 +203,21 @@ router.post('/payphone', proteger, async (req, res) => {
 });
 
 // ─── POST /api/suscripcion-pago/payphone-callback ────────────────────────────
-// Webhook que PayPhone llama cuando se completa el pago (público — sin JWT)
+// Aviso POST del servidor y retorno GET del navegador (públicos, sin JWT).
 async function recibirAvisoPayphone(req, res) {
   const master = getPrismaMaster();
-  if (!master) return responderErrorPublico(res, 503, { ok: false });
+  if (!master) {
+    if (req.method === 'GET') return res.redirect(303, urlRegresoPago(null, false));
+    return responderErrorPublico(res, 503, { ok: false, codigo: 'PAGO_NO_REGISTRADO', mensaje: 'No se pudo registrar el aviso. Contacte a soporte.' });
+  }
   try {
     const resultado = await registrarAvisoPago(master, req.method === 'GET' ? req.query : req.body || {});
     if (resultado.notificacion) await _notificarSoporte(resultado.notificacion);
+    if (req.method === 'GET') return res.redirect(303, urlRegresoPago(resultado.tenantSlug, resultado.status === 200));
     return res.status(resultado.status).json(resultado.body);
   } catch (err) {
     console.error('[payphone-callback]', err);
+    if (req.method === 'GET') return res.redirect(303, urlRegresoPago(null, false));
     return res.status(500).json({ ok: false, error: 'No se pudo registrar el aviso de pago' });
   }
 }

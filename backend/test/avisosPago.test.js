@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { registrarAvisoPago, urlAvisoPago } = require('../utils/avisosPago');
+const { registrarAvisoPago, urlAvisoPago, urlRegresoPago } = require('../utils/avisosPago');
 
 test('un aviso de pago queda pendiente de revisión y no escribe el plan', async () => {
   const solicitud = { id: 4, proveedor: 'payphone', estado: 'pendiente', transactionId: 'TX-ORIGINAL', metadatos: { checkout: true }, tenant: { slug: 'prueba', plan: 'lite' } };
@@ -37,4 +37,14 @@ test('la dirección del aviso usa la API pública y no el sitio web', (t) => {
   t.after(() => { if (previo === undefined) delete process.env.API_PUBLIC_URL; else process.env.API_PUBLIC_URL = previo; });
   process.env.API_PUBLIC_URL = 'https://api.example.test/api';
   assert.equal(urlAvisoPago(), 'https://api.example.test/api/suscripcion-pago/payphone-callback');
+});
+
+
+test('el regreso usa una pantalla válida y nunca un destino recibido del navegador', (t) => {
+  const previo = process.env.APP_BASE_URL;
+  t.after(() => { if (previo === undefined) delete process.env.APP_BASE_URL; else process.env.APP_BASE_URL = previo; });
+  process.env.APP_BASE_URL = 'https://app.example.test';
+  const destino = new URL(urlRegresoPago('empresa-ci'));
+  assert.equal(destino.pathname, '/suscripcion');assert.equal(destino.searchParams.get('avisoPago'), 'revision');
+  assert.equal(new URL(urlRegresoPago(null, false)).searchParams.get('avisoPago'), 'no-registrado');
 });
