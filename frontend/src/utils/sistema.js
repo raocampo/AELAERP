@@ -66,10 +66,10 @@ export function capacidadesModulos(empresa = {}) {
   return capacidadesPlan(empresa?.plan);
 }
 
-export function normalizarTipoSistema(value, fallback = 'pro') {
-  const raw = String(value || fallback || 'pro').trim().toLowerCase();
+export function normalizarTipoSistema(value, fallback = 'lite') {
+  const raw = String(value ?? fallback ?? 'lite').trim().toLowerCase();
   if (raw === 'full') return 'pro';
-  return ['lite', 'medium', 'pro'].includes(raw) ? raw : 'pro';
+  return ['lite', 'medium', 'pro'].includes(raw) ? raw : 'lite';
 }
 
 export function normalizarModoOperacion(value, fallback = 'monoempresa') {
@@ -79,7 +79,7 @@ export function normalizarModoOperacion(value, fallback = 'monoempresa') {
 }
 
 export function capacidadesPlan(plan) {
-  return CAPACIDADES_PLAN[normalizarTipoSistema(plan)] || CAPACIDADES_PLAN.pro;
+  return CAPACIDADES_PLAN[normalizarTipoSistema(plan)] || CAPACIDADES_PLAN.lite;
 }
 
 export function construirSistemaFallback(empresaActual = null, {

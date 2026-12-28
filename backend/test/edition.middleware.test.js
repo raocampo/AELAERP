@@ -22,10 +22,10 @@ function crearRes() {
   };
 }
 
-test('obtenerPlan normaliza full y usa pro como fallback seguro', () => {
+test('obtenerPlan normaliza full y rechaza planes desconocidos', () => {
   assert.equal(obtenerPlan({ empresa: { plan: 'full' } }), 'pro');
   assert.equal(obtenerPlan({ empresa: { plan: 'medium' } }), 'medium');
-  assert.equal(obtenerPlan({ empresa: { plan: 'desconocido' } }), 'pro');
+  assert.equal(obtenerPlan({ empresa: { plan: 'desconocido' } }), null);
 });
 
 test('soloMediumOPro bloquea Lite y permite Medium/Pro', () => {

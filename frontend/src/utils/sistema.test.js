@@ -18,7 +18,7 @@ describe('sistema utils', () => {
   it('normaliza plan, modo y etiquetas con compatibilidad legacy', () => {
     expect(normalizarTipoSistema('full')).toBe('pro');
     expect(normalizarTipoSistema('medium')).toBe('medium');
-    expect(normalizarTipoSistema('otra-cosa')).toBe('pro');
+    expect(normalizarTipoSistema('otra-cosa')).toBe('lite');
     expect(normalizarModoOperacion('multi')).toBe('multiempresa');
     expect(normalizarModoOperacion('otro')).toBe('monoempresa');
     expect(obtenerPlanLabel('full')).toBe('Pro');
