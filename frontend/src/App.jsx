@@ -256,7 +256,7 @@ function App() {
                 {/* Facturas — requieren Medium o superior */}
                 <Route path="facturas"                   element={<MediumRoute><ModuleRoute moduleKey="facturacion"><PermissionRoute permission="facturacion.ver"><ListaFacturas /></PermissionRoute></ModuleRoute></MediumRoute>} />
                 <Route path="facturas/nueva"             element={<MediumRoute><ModuleRoute moduleKey="facturacion"><PermissionRoute permission="facturacion.emitir"><FormFactura /></PermissionRoute></ModuleRoute></MediumRoute>} />
-                <Route path="facturas/importar-historicas" element={<MediumRoute><ModuleRoute moduleKey="facturacion"><PermissionRoute permission="facturacion.emitir"><ImportarFacturasHistoricas /></PermissionRoute></ModuleRoute></MediumRoute>} />
+                <Route path="facturas/importar-historicas" element={<MediumRoute><ModuleRoute moduleKey="facturacion"><PermissionRoute permission="facturacion.importar"><ImportarFacturasHistoricas /></PermissionRoute></ModuleRoute></MediumRoute>} />
                 <Route path="facturas/:id"               element={<MediumRoute><ModuleRoute moduleKey="facturacion"><PermissionRoute permission="facturacion.ver"><DetalleFactura /></PermissionRoute></ModuleRoute></MediumRoute>} />
 
                 {/* Clientes */}

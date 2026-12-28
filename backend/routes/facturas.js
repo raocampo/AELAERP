@@ -2643,7 +2643,7 @@ async function importarFilas(db, req, filas, etiquetaAuditoria) {
 }
 
 // GET /api/facturas/importar/xml-instrucciones
-router.get('/importar/xml-instrucciones', (_req, res) => {
+router.get('/importar/xml-instrucciones', autorizarPermiso('facturacion.importar'), (_req, res) => {
   res.json({
     ok: true,
     texto: 'Suba los XML autorizados de sus facturas de venta (descargados de srienlinea.sri.gob.ec, '
@@ -2652,7 +2652,7 @@ router.get('/importar/xml-instrucciones', (_req, res) => {
 });
 
 // POST /api/facturas/importar/xml-preview — valida los XML sin importar
-router.post('/importar/xml-preview', multerImportacionXml, async (req, res) => {
+router.post('/importar/xml-preview', autorizarPermiso('facturacion.importar'), multerImportacionXml, async (req, res) => {
   try {
     if (!req.archivosXml.length) return res.status(400).json({ ok: false, error: 'No se recibió ningún archivo' });
     const db = req.prisma || prisma;
@@ -2668,7 +2668,7 @@ router.post('/importar/xml-preview', multerImportacionXml, async (req, res) => {
 });
 
 // POST /api/facturas/importar/xml-ejecutar — importa las facturas válidas
-router.post('/importar/xml-ejecutar', multerImportacionXml, async (req, res) => {
+router.post('/importar/xml-ejecutar', autorizarPermiso('facturacion.importar'), multerImportacionXml, async (req, res) => {
   try {
     if (!req.archivosXml.length) return res.status(400).json({ ok: false, error: 'No se recibió ningún archivo' });
     const db = req.prisma || prisma;
@@ -2708,7 +2708,7 @@ async function revisarClaves(db, req) {
 }
 
 // POST /api/facturas/importar/claves-preview { texto }
-router.post('/importar/claves-preview', async (req, res) => {
+router.post('/importar/claves-preview', autorizarPermiso('facturacion.importar'), async (req, res) => {
   try {
     const db = req.prisma || prisma;
     const filas = await revisarClaves(db, req);
@@ -2723,7 +2723,7 @@ router.post('/importar/claves-preview', async (req, res) => {
 
 // POST /api/facturas/importar/claves-ejecutar { texto } — descarga del SRI el
 // XML autorizado de cada clave válida y la importa.
-router.post('/importar/claves-ejecutar', async (req, res) => {
+router.post('/importar/claves-ejecutar', autorizarPermiso('facturacion.importar'), async (req, res) => {
   try {
     const db = req.prisma || prisma;
     const revisadas = await revisarClaves(db, req);
@@ -2756,7 +2756,7 @@ router.post('/importar/claves-ejecutar', async (req, res) => {
 });
 
 // GET /api/facturas/importar/plantilla — descarga la plantilla Excel
-router.get('/importar/plantilla', async (_req, res) => {
+router.get('/importar/plantilla', autorizarPermiso('facturacion.importar'), async (_req, res) => {
   try {
     const buffer = generarPlantilla();
     res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
@@ -2823,7 +2823,7 @@ router.post('/:id/regenerar-asiento', permitirEmitirFacturacion, async (req, res
 // claveAcceso los bloquearía), esto genera el asiento faltante directamente sobre
 // las facturas que YA existen — es idempotente, no crea duplicados, no requiere
 // el archivo original.
-router.post('/importar/generar-asientos-faltantes', async (req, res) => {
+router.post('/importar/generar-asientos-faltantes', autorizarPermiso('facturacion.importar'), async (req, res) => {
   try {
     const db = req.prisma || prisma;
     const empresaId = req.empresa.id;
@@ -2865,7 +2865,7 @@ router.post('/importar/generar-asientos-faltantes', async (req, res) => {
   }
 });
 
-router.post('/importar/preview', multerImportacion, async (req, res) => {
+router.post('/importar/preview', autorizarPermiso('facturacion.importar'), multerImportacion, async (req, res) => {
   try {
     if (!req.file) return res.status(400).json({ ok: false, error: 'No se recibió archivo' });
 
@@ -2889,7 +2889,7 @@ router.post('/importar/preview', multerImportacion, async (req, res) => {
 });
 
 // POST /api/facturas/importar/ejecutar — importa las filas válidas
-router.post('/importar/ejecutar', multerImportacion, async (req, res) => {
+router.post('/importar/ejecutar', autorizarPermiso('facturacion.importar'), multerImportacion, async (req, res) => {
   try {
     if (!req.file) return res.status(400).json({ ok: false, error: 'No se recibió archivo' });
 

@@ -9,7 +9,7 @@
 const express = require('express');
 const router  = express.Router();
 const prisma  = require('../config/prisma');
-const { proteger } = require('../middleware/auth');
+const { proteger, autorizarPermiso } = require('../middleware/auth');
 const {
   imprimirRecibo, abrirCajon, probarConexion, generarEtiquetaProducto, imprimirBuffer,
   generarRecibo, generarComandoCajon, generarTicketPrueba,
@@ -83,7 +83,7 @@ router.get('/config', async (req, res) => {
 });
 
 // ── PUT /api/impresora/config ─────────────────────────────────
-router.put('/config', async (req, res) => {
+router.put('/config', autorizarPermiso('sistema.configurar'), async (req, res) => {
   try {
     const {
       impresoraModo,

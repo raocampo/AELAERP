@@ -11,7 +11,7 @@ const os          = require('os');
 const nodePath    = require('path');
 const PDFDocument = require('pdfkit');
 const { registrarFuentesPdf } = require('../utils/pdfFonts');
-const { proteger, permitir } = require('../middleware/auth');
+const { proteger, permitir, autorizarPermiso } = require('../middleware/auth');
 const { normalizarRol }      = require('../utils/roles');
 const prisma                 = require('../config/prisma');
 const { enviarConFallback }  = require('../utils/email');
@@ -432,7 +432,7 @@ router.get('/', async (req, res) => {
 });
 
 // ─── POST / — crear proforma ──────────────────────────────────────────────────
-router.post('/', async (req, res) => {
+router.post('/', autorizarPermiso('facturacion.emitir'), async (req, res) => {
   try {
     const {
       tipoIdentificacion = '07',
@@ -473,7 +473,7 @@ router.get('/:id', async (req, res) => {
 });
 
 // ─── PUT /:id — editar (solo BORRADOR o ENVIADA) ──────────────────────────────
-router.put('/:id', async (req, res) => {
+router.put('/:id', autorizarPermiso('facturacion.emitir'), async (req, res) => {
   try {
     const empresaId = req.empresa.id;
     const id        = parseInt(req.params.id);
@@ -527,7 +527,7 @@ router.put('/:id', async (req, res) => {
 });
 
 // ─── POST /:id/estado — cambiar estado (enviar, aceptar, rechazar) ────────────
-router.post('/:id/estado', async (req, res) => {
+router.post('/:id/estado', autorizarPermiso('facturacion.emitir'), async (req, res) => {
   try {
     const { nuevoEstado } = req.body;
     const id        = parseInt(req.params.id);
@@ -561,7 +561,7 @@ router.post('/:id/estado', async (req, res) => {
 });
 
 // ─── POST /:id/marcar-convertida — marcar como CONVERTIDA con facturaId ───────
-router.post('/:id/marcar-convertida', async (req, res) => {
+router.post('/:id/marcar-convertida', autorizarPermiso('facturacion.emitir'), async (req, res) => {
   try {
     const { facturaId } = req.body;
     const id        = parseInt(req.params.id);
@@ -725,7 +725,7 @@ async function enviarProformaPorCorreo(db, empresaId, id, emailDestino) {
   });
 }
 
-router.post('/:id/enviar-email', async (req, res) => {
+router.post('/:id/enviar-email', autorizarPermiso('facturacion.emitir'), async (req, res) => {
   try {
     const { emailDestino } = req.body; // opcional: sobreescribe el email del cliente
     const r = await enviarProformaPorCorreo(req.prisma, req.empresa.id, parseInt(req.params.id), emailDestino);
@@ -739,7 +739,7 @@ router.post('/:id/enviar-email', async (req, res) => {
 });
 
 // ─── POST /:id/anular ─────────────────────────────────────────────────────────
-router.post('/:id/anular', async (req, res) => {
+router.post('/:id/anular', autorizarPermiso('facturacion.emitir'), async (req, res) => {
   try {
     const id        = parseInt(req.params.id);
     const empresaId = req.empresa.id;

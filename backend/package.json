@@ -22,7 +22,7 @@
     "catastro:replace": "node scripts/dbMaintenance.js backup && node scripts/importarCatastroSRI.js --replace",
     "fix-cert:check": "node scripts/fixCertMismatch.js --from main --to mprq --dry-run",
     "fix-cert:apply": "node scripts/fixCertMismatch.js --from main --to mprq",
-    "test:integracion": "node scripts/prepararBdIntegracion.js && node --test --test-concurrency=1 test-integracion/flujos.integracion.js test-integracion/ivaTuristico.integracion.js test-integracion/zArchivos.integracion.js test-integracion/zPagos.integracion.js test-integracion/zPdf.integracion.js test-integracion/zSubidas.integracion.js"
+    "test:integracion": "node scripts/prepararBdIntegracion.js && node --test --test-concurrency=1 test-integracion/flujos.integracion.js test-integracion/ivaTuristico.integracion.js test-integracion/zArchivos.integracion.js test-integracion/zPagos.integracion.js test-integracion/zPdf.integracion.js test-integracion/zPermisos.integracion.js test-integracion/zSubidas.integracion.js"
   },
   "keywords": [
     "sri",

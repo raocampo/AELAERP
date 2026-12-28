@@ -82,6 +82,8 @@ const PERMISSIONS = {
 
   'facturacion.ver':    ['admin', 'supervisor', 'contador', 'asistente_contabilidad', 'facturador', 'secretaria', 'operador', 'cajero'],
   'facturacion.emitir': ['admin', 'supervisor', 'contador', 'asistente_contabilidad', 'facturador', 'secretaria', 'operador', 'cajero'],
+  'facturacion.importar': ['admin', 'supervisor', 'contador'],
+  'clientes.importar': ['admin', 'supervisor', 'contador'],
   'facturacion.anular': ['admin', 'supervisor', 'contador'],
 
   'compras.gestionar':        ['admin', 'supervisor', 'contador'],
