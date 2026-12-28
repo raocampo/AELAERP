@@ -50,9 +50,10 @@ export default function DetalleProforma() {
   const [modalWA, setModalWA] = useState(false);
   const [waMensaje, setWaMensaje] = useState('');
 
-  const puedeConvertir = tienePermiso(usuario?.rol, 'proformas.convertir');
-  const puedeAnular    = tienePermiso(usuario?.rol, 'proformas.anular');
-  const puedeEditar    = tienePermiso(usuario?.rol, 'proformas.gestionar');
+  const puedeConvertir = tienePermiso(usuario?.rol, 'proformas.convertir', usuario?.permisosExtra)
+    && tienePermiso(usuario?.rol, 'facturacion.emitir', usuario?.permisosExtra);
+  const puedeAnular    = tienePermiso(usuario?.rol, 'proformas.anular', usuario?.permisosExtra);
+  const puedeEditar    = tienePermiso(usuario?.rol, 'proformas.gestionar', usuario?.permisosExtra);
 
   // eslint-disable-next-line react-hooks/exhaustive-deps -- solo al cambiar de proforma; cargar se recrea en cada render
   useEffect(() => { cargar(); }, [id]);

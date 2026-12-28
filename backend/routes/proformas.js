@@ -11,8 +11,7 @@ const os          = require('os');
 const nodePath    = require('path');
 const PDFDocument = require('pdfkit');
 const { registrarFuentesPdf } = require('../utils/pdfFonts');
-const { proteger, permitir, autorizarPermiso } = require('../middleware/auth');
-const { normalizarRol }      = require('../utils/roles');
+const { proteger, autorizarPermiso } = require('../middleware/auth');
 const prisma                 = require('../config/prisma');
 const { enviarConFallback }  = require('../utils/email');
 const { calcularTotales, crearProforma, vincularFacturaAProforma } = require('../utils/proformas');
@@ -432,7 +431,7 @@ router.get('/', async (req, res) => {
 });
 
 // ─── POST / — crear proforma ──────────────────────────────────────────────────
-router.post('/', autorizarPermiso('facturacion.emitir'), async (req, res) => {
+router.post('/', autorizarPermiso('proformas.gestionar'), async (req, res) => {
   try {
     const {
       tipoIdentificacion = '07',
@@ -473,7 +472,7 @@ router.get('/:id', async (req, res) => {
 });
 
 // ─── PUT /:id — editar (solo BORRADOR o ENVIADA) ──────────────────────────────
-router.put('/:id', autorizarPermiso('facturacion.emitir'), async (req, res) => {
+router.put('/:id', autorizarPermiso('proformas.gestionar'), async (req, res) => {
   try {
     const empresaId = req.empresa.id;
     const id        = parseInt(req.params.id);
@@ -527,12 +526,11 @@ router.put('/:id', autorizarPermiso('facturacion.emitir'), async (req, res) => {
 });
 
 // ─── POST /:id/estado — cambiar estado (enviar, aceptar, rechazar) ────────────
-router.post('/:id/estado', autorizarPermiso('facturacion.emitir'), async (req, res) => {
+router.post('/:id/estado', autorizarPermiso('proformas.gestionar'), async (req, res) => {
   try {
     const { nuevoEstado } = req.body;
     const id        = parseInt(req.params.id);
     const empresaId = req.empresa.id;
-    const rol       = normalizarRol(req.usuario.rol);
 
     const TRANSICIONES = {
       BORRADOR: ['ENVIADA'],
@@ -561,16 +559,12 @@ router.post('/:id/estado', autorizarPermiso('facturacion.emitir'), async (req, r
 });
 
 // ─── POST /:id/marcar-convertida — marcar como CONVERTIDA con facturaId ───────
-router.post('/:id/marcar-convertida', autorizarPermiso('facturacion.emitir'), async (req, res) => {
+router.post('/:id/marcar-convertida', autorizarPermiso('proformas.convertir'), async (req, res) => {
   try {
     const { facturaId } = req.body;
     const id        = parseInt(req.params.id);
     const empresaId = req.empresa.id;
-    const rol       = normalizarRol(req.usuario.rol);
 
-    if (!['admin', 'supervisor', 'facturador'].includes(rol)) {
-      return res.status(403).json({ ok: false, mensaje: 'Sin permiso para convertir proformas' });
-    }
 
     const [actual] = await req.prisma.$queryRawUnsafe(
       `SELECT estado, "vendedorId" FROM proformas WHERE id = $1 AND "empresaId" = $2`, id, empresaId
@@ -725,7 +719,7 @@ async function enviarProformaPorCorreo(db, empresaId, id, emailDestino) {
   });
 }
 
-router.post('/:id/enviar-email', autorizarPermiso('facturacion.emitir'), async (req, res) => {
+router.post('/:id/enviar-email', autorizarPermiso('proformas.gestionar'), async (req, res) => {
   try {
     const { emailDestino } = req.body; // opcional: sobreescribe el email del cliente
     const r = await enviarProformaPorCorreo(req.prisma, req.empresa.id, parseInt(req.params.id), emailDestino);
@@ -739,15 +733,11 @@ router.post('/:id/enviar-email', autorizarPermiso('facturacion.emitir'), async (
 });
 
 // ─── POST /:id/anular ─────────────────────────────────────────────────────────
-router.post('/:id/anular', autorizarPermiso('facturacion.emitir'), async (req, res) => {
+router.post('/:id/anular', autorizarPermiso('proformas.anular'), async (req, res) => {
   try {
     const id        = parseInt(req.params.id);
     const empresaId = req.empresa.id;
-    const rol       = normalizarRol(req.usuario.rol);
 
-    if (!['admin', 'supervisor'].includes(rol)) {
-      return res.status(403).json({ ok: false, mensaje: 'Solo admin o supervisor puede anular proformas' });
-    }
 
     const [actual] = await req.prisma.$queryRawUnsafe(
       `SELECT estado FROM proformas WHERE id = $1 AND "empresaId" = $2`, id, empresaId

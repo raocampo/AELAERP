@@ -40,4 +40,27 @@ test('permisos de clientes, importación, proformas e impresora con usuarios rea
   assert.equal(proforma.status, 201, JSON.stringify(proforma));
   const [fila] = await prisma.$queryRaw`SELECT id FROM proformas WHERE id=${proforma.body.data.id} AND "empresaId"=${empresa.id}`;
   assert.ok(fila);
+  // Un permiso adicional funciona igual en la pantalla y en las escrituras API.
+  const extra = await prisma.usuarios.create({ data: { nombre: 'Extra CI', username: 'proformas_extra_ci', email: 'extra@permisos.ci', password: 'sin-uso', rol: 'mesero', empresaId: empresa.id, permisosExtra: ['proformas.gestionar'] } });
+  tokens.extra = jwt.sign({ id: extra.id, empresaId: empresa.id, rol: 'mesero', tenantSlug: null }, process.env.JWT_SECRET);
+  const datos = { tipoIdentificacion: '06', identificacion: 'CI-EXTRA', razonSocial: 'Cliente extra', detalles: [{ descripcion: 'Servicio extra', cantidad: 1, precioUnitario: 10, ivaPorcentaje: 0 }] };
+  const nueva = await peticion('extra', '/proformas', datos);
+  assert.equal(nueva.status, 201, JSON.stringify(nueva));
+  assert.equal((await peticion('extra', `/proformas/${nueva.body.data.id}`, datos, 'PUT')).status, 200);
+  assert.equal((await peticion('extra', `/proformas/${nueva.body.data.id}/estado`, { nuevoEstado: 'ENVIADA' })).status, 200);
+  for (const rol of ['extra','facturador','contador','cajero']) {
+    if (!tokens[rol]) continue;
+    assert.equal((await peticion(rol, `/proformas/${nueva.body.data.id}/anular`)).status, 403);
+    if (rol !== 'facturador') assert.equal((await peticion(rol, `/proformas/${nueva.body.data.id}/marcar-convertida`)).status, 403);
+  }
+  await prisma.usuarios.update({ where: { id: extra.id }, data: { permisosExtra: ['proformas.gestionar', 'proformas.anular'] } });
+  assert.equal((await peticion('extra', `/proformas/${nueva.body.data.id}/anular`)).status, 200);
+  const otra = await peticion('extra', '/proformas', datos);
+  assert.equal(otra.status, 201);
+  await prisma.usuarios.update({ where: { id: extra.id }, data: { permisosExtra: ['proformas.gestionar', 'proformas.convertir'] } });
+  assert.equal((await peticion('extra', `/proformas/${otra.body.data.id}/marcar-convertida`)).status, 200);
+  assert.equal((await peticion('extra', '/facturas', {})).status, 403, 'Convertir no concede permiso para emitir facturas');
+  await prisma.usuarios.update({ where: { id: extra.id }, data: { permisosExtra: [] } });
+  assert.equal((await peticion('extra', '/proformas', datos)).status, 403);
+
 });
