@@ -1,3 +1,4 @@
+const { conPdfTemporal, enviarArchivoPdf } = require('../utils/archivoTemporal');
 // ====================================
 // RUTAS: NOTAS DE VENTA — AELA
 // Para RIMPE Negocio Popular (no XML electrónico)
@@ -1108,8 +1109,8 @@ router.post('/', checkLimiteNotasVenta, async (req, res) => {
 
     // Enviar PDF al cliente en background si tiene email
     if (nota.email) {
-      const outPath = path.join(os.tmpdir(), `nv-email-${nota.id}-${Date.now()}.pdf`);
-      generarRIDENotaVenta(nota, config, outPath)
+      return conPdfTemporal(async (outPath) => {
+      await generarRIDENotaVenta(nota, config, outPath)
         .then(() => enviarDocumentoFiscal({
           tipo:                  'NOTA_VENTA',
           numero:                nota.numeroNota,
@@ -1122,8 +1123,8 @@ router.post('/', checkLimiteNotasVenta, async (req, res) => {
           fecha:                 nota.fechaEmision,
           total:                 nota.total,
         }))
-        .then(() => { try { fs.unlinkSync(outPath); } catch (_) {} })
         .catch(err => console.error('[email] NV:', err.message));
+      });
     }
   } catch (err) {
     console.error('Error crear nota de venta:', err);
@@ -1139,6 +1140,7 @@ router.post('/', checkLimiteNotasVenta, async (req, res) => {
 
 // ─── GET /api/notas-venta/:id/pdf  (RIDE A4 estilo SRI) ─────────────────────
 router.get('/:id/pdf', async (req, res) => {
+  return conPdfTemporal(async (outPath) => {
   try {
     const nota = await prisma.notas_venta.findFirst({
       where: { id: parseInt(req.params.id), empresaId: req.empresa.id },
@@ -1146,23 +1148,22 @@ router.get('/:id/pdf', async (req, res) => {
     if (!nota) return res.status(404).json({ success: false, mensaje: 'Nota de venta no encontrada' });
 
     const config = await getConfigSRI(req.empresa.id) || {};
-    const outPath = path.join(os.tmpdir(), `nv-${nota.id}-${Date.now()}.pdf`);
+
     await generarRIDENotaVenta(nota, config, outPath);
 
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `inline; filename="NV-${nota.numeroNota}.pdf"`);
-    const stream = fs.createReadStream(outPath);
-    stream.pipe(res);
-    stream.on('end', () => { try { fs.unlinkSync(outPath); } catch (_) {} });
-    stream.on('error', () => { if (!res.headersSent) res.status(500).end(); });
+    await enviarArchivoPdf(res, outPath);
   } catch (err) {
     console.error('Error generar PDF nota de venta:', err);
     if (!res.headersSent) res.status(500).json({ success: false, mensaje: 'Error al generar el PDF' });
   }
+  });
 });
 
 // ─── GET /api/notas-venta/:id/recibo  (recibo POS 80mm) ─────────────────────
 router.get('/:id/recibo', async (req, res) => {
+  return conPdfTemporal(async (outPath) => {
   try {
     const nota = await prisma.notas_venta.findFirst({
       where: { id: parseInt(req.params.id), empresaId: req.empresa.id },
@@ -1170,19 +1171,17 @@ router.get('/:id/recibo', async (req, res) => {
     if (!nota) return res.status(404).json({ success: false, mensaje: 'Nota de venta no encontrada' });
 
     const config = await getConfigSRI(req.empresa.id) || {};
-    const outPath = path.join(os.tmpdir(), `nv-recibo-${nota.id}-${Date.now()}.pdf`);
+
     await generarReciboNotaVenta(nota, config, outPath);
 
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `inline; filename="Recibo-NV-${nota.numeroNota}.pdf"`);
-    const stream = fs.createReadStream(outPath);
-    stream.pipe(res);
-    stream.on('end', () => { try { fs.unlinkSync(outPath); } catch (_) {} });
-    stream.on('error', () => { if (!res.headersSent) res.status(500).end(); });
+    await enviarArchivoPdf(res, outPath);
   } catch (err) {
     console.error('Error generar recibo nota de venta:', err);
     if (!res.headersSent) res.status(500).json({ success: false, mensaje: 'Error al generar el recibo' });
   }
+  });
 });
 
 // ─── PUT /api/notas-venta/:id/anular ─────────────────────────────────────────

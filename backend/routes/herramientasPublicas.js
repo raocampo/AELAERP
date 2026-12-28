@@ -1,3 +1,4 @@
+const { conPdfTemporal, enviarArchivoPdf } = require('../utils/archivoTemporal');
 const conContextoSubida = require('../utils/subidaConContexto');
 // ====================================
 // routes/herramientasPublicas.js — Herramientas SRI gratuitas (página web)
@@ -81,15 +82,11 @@ function errorSri(res, err, contexto) {
 
 async function enviarRide({ xmlComprobante, numeroAutorizacion, fechaAutorizacion }, res) {
   const datos = h.facturaParaRide({ xmlComprobante, numeroAutorizacion, fechaAutorizacion });
-  const tmp = path.join(os.tmpdir(), `ride-herr-${Date.now()}-${Math.random().toString(36).slice(2)}.pdf`);
-  try {
+  return conPdfTemporal(async (tmp) => {
     await sri.generarRIDEFactura(datos.factura, datos.config, tmp, { camposAdicionales: datos.camposAdicionales });
-    res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `inline; filename="RIDE-${datos.factura.numeroFactura}.pdf"`);
-    res.send(fs.readFileSync(tmp));
-  } finally {
-    fs.unlink(tmp, () => {});
-  }
+    await enviarArchivoPdf(res, tmp);
+  });
 }
 
 // ─── RUC ─────────────────────────────────────────────────────────────

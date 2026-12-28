@@ -1,3 +1,4 @@
+const { conPdfTemporal, enviarArchivoPdf } = require('../utils/archivoTemporal');
 const conContextoSubida = require('../utils/subidaConContexto');
 // ====================================
 // RUTAS: FACTURACIÓN ELECTRÓNICA SRI — AELA
@@ -182,6 +183,7 @@ async function enriquecerClienteDesdeFactura(empresaId, facturaId, datos) {
 
 // ─── Helper: ejecutar flujo SRI completo ────────────────────────────────────
 async function procesarFacturaEnSRI(facturaId, xmlGenerado, config, tenantSlug = null) {
+  return conPdfTemporal(async (pdfPath) => {
   try {
     // Si usa token físico, el usuario firma manualmente — no procesar aquí
     if (config.tipoCertificado === 'token') {
@@ -229,7 +231,7 @@ async function procesarFacturaEnSRI(facturaId, xmlGenerado, config, tenantSlug =
 
     if (autorizacion.autorizado) {
       // Generar RIDE PDF
-      const pdfPath = path.join(DIR_FACTURAS, `factura-${facturaId}.pdf`);
+
       const enlacePublico = sri.construirEnlacePublicoFactura({ tenantSlug, numeroFactura: factura.numeroFactura });
       await sri.generarRIDEFactura(
         { ...factura, xmlAutorizado: autorizacion.xmlAutorizado,
@@ -239,7 +241,7 @@ async function procesarFacturaEnSRI(facturaId, xmlGenerado, config, tenantSlug =
         pdfPath,
         { enlacePublico }
       );
-      const pdfUrl = `/uploads/facturas/factura-${facturaId}.pdf`;
+      const pdfUrl = `/api/facturas/${facturaId}/pdf`;
 
       const actualizada = await prisma.facturas.updateMany({
         where: { id: facturaId, empresaId: factura.empresaId, anulada: false,
@@ -278,7 +280,7 @@ async function procesarFacturaEnSRI(facturaId, xmlGenerado, config, tenantSlug =
       }
 
       // Envío del RIDE al comprador; el resultado queda registrado en la factura.
-      enviarCorreoFactura({
+      await enviarCorreoFactura({
         db: prisma, factura, config, pdfPath, numeroAutorizacion: autorizacion.numeroAutorizacion,
       });
     } else {
@@ -306,6 +308,7 @@ async function procesarFacturaEnSRI(facturaId, xmlGenerado, config, tenantSlug =
       data:  { estadoSri: nuevoEstado, mensajesSri: { error: err.message, code: err.code } },
     }).catch(() => {});
   }
+  });
 }
 
 // ────────────────────────────────────────────────────────────────────────────
@@ -313,6 +316,7 @@ async function procesarFacturaEnSRI(facturaId, xmlGenerado, config, tenantSlug =
 // Espejo de procesarFacturaEnSRI pero para el modelo notas_credito.
 // ────────────────────────────────────────────────────────────────────────────
 async function procesarNCEnSRI(ncId, xmlGenerado, config) {
+  return conPdfTemporal(async (pdfPath) => {
   try {
     if (config.tipoCertificado === 'token') return; // firma manual
     if (!tieneCertificado(config)) {
@@ -350,7 +354,7 @@ async function procesarNCEnSRI(ncId, xmlGenerado, config) {
     }
 
     if (autorizacion.autorizado) {
-      const pdfPath = path.join(DIR_FACTURAS, `nc-${ncId}.pdf`);
+
       await sri.generarRIDENotaCredito(
         { ...nc, xmlAutorizado: autorizacion.xmlAutorizado },
         config,
@@ -364,7 +368,7 @@ async function procesarNCEnSRI(ncId, xmlGenerado, config) {
           fechaAutorizacion:  autorizacion.fechaAutorizacion,
           xmlAutorizado:      autorizacion.xmlAutorizado,
           mensajesSri:        { autorizacion: autorizacion.estado },
-          pdfUrl:             `/uploads/facturas/nc-${ncId}.pdf`,
+          pdfUrl:             `/api/facturas/notas-credito/${ncId}/pdf`,
         },
       });
 
@@ -378,7 +382,7 @@ async function procesarNCEnSRI(ncId, xmlGenerado, config) {
         emailNC = factRel?.emailComprador || null;
       }
       if (emailNC) {
-        enviarDocumentoFiscal({
+        await enviarDocumentoFiscal({
           tipo:                  'NOTA_CREDITO',
           numero:                nc.numeroNC,
           email:                 emailNC,
@@ -411,6 +415,7 @@ async function procesarNCEnSRI(ncId, xmlGenerado, config) {
       data:  { estadoSri: nuevoEstado, mensajesSri: { error: err.message, code: err.code } },
     }).catch(() => {});
   }
+  });
 }
 
 // ────────────────────────────────────────────────────────────────────────────
@@ -1819,6 +1824,7 @@ router.post('/:id/anular-con-nc', permitirAnularFacturacion, async (req, res) =>
 
 // GET /api/facturas/:id/pdf — descarga RIDE PDF
 router.get('/:id/pdf', permitirVerFacturacion, async (req, res) => {
+  return conPdfTemporal(async (pdfPath) => {
   try {
     const factura = await prisma.facturas.findFirst({
       where: { id: parseInt(req.params.id, 10), empresaId: req.empresa.id },
@@ -1826,7 +1832,7 @@ router.get('/:id/pdf', permitirVerFacturacion, async (req, res) => {
     if (!factura) return res.status(404).json({ ok: false, error: 'Factura no encontrada' });
 
     const config  = await getConfigSRI(req.empresa.id);
-    const pdfPath = path.join(DIR_FACTURAS, `factura-${factura.id}.pdf`);
+
 
     // Siempre regenerar: el logo o el estado de autorización pueden haber cambiado
     const enlacePublico = sri.construirEnlacePublicoFactura({ tenantSlug: req.tenant?.slug, numeroFactura: factura.numeroFactura });
@@ -1834,15 +1840,17 @@ router.get('/:id/pdf', permitirVerFacturacion, async (req, res) => {
 
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `inline; filename=factura-${factura.numeroFactura}.pdf`);
-    fs.createReadStream(pdfPath).pipe(res);
+    await enviarArchivoPdf(res, pdfPath);
   } catch (err) {
     res.status(500).json({ ok: false, error: err.message });
   }
+  });
 });
 
 // POST /api/facturas/:id/reenviar-correo — reenvía el RIDE de una factura
 // autorizada al comprador (o a otro correo indicado) y registra el resultado.
 router.post('/:id/reenviar-correo', permitirEmitirFacturacion, async (req, res) => {
+  return conPdfTemporal(async (pdfPath) => {
   try {
     const factura = await prisma.facturas.findFirst({
       where: { id: parseInt(req.params.id, 10), empresaId: req.empresa.id },
@@ -1858,7 +1866,7 @@ router.post('/:id/reenviar-correo', permitirEmitirFacturacion, async (req, res) 
     }
 
     const config  = await getConfigSRI(req.empresa.id);
-    const pdfPath = path.join(DIR_FACTURAS, `factura-${factura.id}.pdf`);
+
     const enlacePublico = sri.construirEnlacePublicoFactura({ tenantSlug: req.tenant?.slug, numeroFactura: factura.numeroFactura });
     await sri.generarRIDEFactura(factura, config || {}, pdfPath, { enlacePublico });
 
@@ -1875,10 +1883,12 @@ router.post('/:id/reenviar-correo', permitirEmitirFacturacion, async (req, res) 
     console.error('POST /facturas/:id/reenviar-correo:', err);
     res.status(500).json({ ok: false, error: err.message });
   }
+  });
 });
 
 // GET /api/facturas/:id/recibo — recibo POS (pequeño, para impresora térmica)
 router.get('/:id/recibo', permitirVerFacturacion, async (req, res) => {
+  return conPdfTemporal(async (pdfPath) => {
   try {
     const factura = await prisma.facturas.findFirst({
       where: { id: parseInt(req.params.id, 10), empresaId: req.empresa.id },
@@ -1886,7 +1896,7 @@ router.get('/:id/recibo', permitirVerFacturacion, async (req, res) => {
     if (!factura) return res.status(404).json({ ok: false, error: 'Factura no encontrada' });
 
     const config  = await getConfigSRI(req.empresa.id);
-    const pdfPath = path.join(DIR_FACTURAS, `recibo-${factura.id}.pdf`);
+
 
     // Siempre regenerar (el recibo es pequeño y cambia si se autoriza)
     const enlacePublico = sri.construirEnlacePublicoFactura({ tenantSlug: req.tenant?.slug, numeroFactura: factura.numeroFactura });
@@ -1894,10 +1904,11 @@ router.get('/:id/recibo', permitirVerFacturacion, async (req, res) => {
 
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `inline; filename=recibo-${factura.numeroFactura}.pdf`);
-    fs.createReadStream(pdfPath).pipe(res);
+    await enviarArchivoPdf(res, pdfPath);
   } catch (err) {
     res.status(500).json({ ok: false, error: err.message });
   }
+  });
 });
 
 // GET /api/facturas/:id/xml — descarga XML
@@ -2239,6 +2250,7 @@ router.post('/notas-credito', permitirEmitirFacturacion, async (req, res) => {
 
 // GET /api/facturas/notas-credito/:id/pdf
 router.get('/notas-credito/:id/pdf', permitirVerFacturacion, async (req, res) => {
+  return conPdfTemporal(async (pdfPath) => {
   try {
     const nc = await prisma.notas_credito.findFirst({
       where: { id: parseInt(req.params.id, 10), empresaId: req.empresa.id },
@@ -2246,18 +2258,17 @@ router.get('/notas-credito/:id/pdf', permitirVerFacturacion, async (req, res) =>
     if (!nc) return res.status(404).json({ ok: false, error: 'NC no encontrada' });
 
     const config  = await getConfigSRI(req.empresa.id);
-    const pdfPath = path.join(DIR_FACTURAS, `nc-${nc.id}.pdf`);
 
-    if (!fs.existsSync(pdfPath)) {
-      await sri.generarRIDENotaCredito(nc, config || {}, pdfPath);
-    }
+
+    await sri.generarRIDENotaCredito(nc, config || {}, pdfPath);
 
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `inline; filename=nc-${nc.numeroNC}.pdf`);
-    fs.createReadStream(pdfPath).pipe(res);
+    await enviarArchivoPdf(res, pdfPath);
   } catch (err) {
     res.status(500).json({ ok: false, error: err.message });
   }
+  });
 });
 
 // POST /api/facturas/notas-credito/:id/reenviar — reintento manual de firma/envío al SRI

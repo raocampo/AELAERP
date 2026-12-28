@@ -1,3 +1,4 @@
+const { conPdfTemporal, enviarArchivoPdf } = require('./archivoTemporal');
 // ============================================================
 //  AELA — Cola SRI: Worker de reintentos automáticos
 //  backend/utils/colaSRI.js
@@ -128,6 +129,7 @@ async function notificarFacturaAutorizada(factura, config, autorizacion, pdfPath
 
 // ─── Reintento: Factura ─────────────────────────────────────
 async function reintentarFactura(factura) {
+  return conPdfTemporal(async (pdfPath) => {
   // Espera por límite diario del SRI (error 90)
   if (estaEnEspera(factura.mensajesSri)) {
     const hasta = factura.mensajesSri.reintentarDesde;
@@ -163,7 +165,7 @@ async function reintentarFactura(factura) {
 
       if (autorizacionDirecta && autorizacionDirecta.autorizado) {
         const DIR_FACTURAS = path.join(__dirname, '..', 'uploads', 'facturas');
-        const pdfPath = path.join(DIR_FACTURAS, `factura-${factura.id}.pdf`);
+
         await sri.generarRIDEFactura(
           { ...factura, xmlAutorizado: autorizacionDirecta.xmlAutorizado,
             numeroAutorizacion: autorizacionDirecta.numeroAutorizacion,
@@ -180,7 +182,7 @@ async function reintentarFactura(factura) {
             fechaAutorizacion:  autorizacionDirecta.fechaAutorizacion,
             xmlAutorizado:      autorizacionDirecta.xmlAutorizado,
             mensajesSri:        { autorizacion: autorizacionDirecta.estado },
-            pdfUrl:             `/uploads/facturas/factura-${factura.id}.pdf`,
+            pdfUrl:             `/api/facturas/${factura.id}/pdf`,
           },
         });
         // Otro proceso pudo completar la autorización mientras consultábamos al SRI.
@@ -231,7 +233,7 @@ async function reintentarFactura(factura) {
     const autorizacion_result = await sri.autorizarComprobanteSRI(factura.claveAcceso, config.ambiente);
     if (autorizacion_result.autorizado) {
       const DIR_FACTURAS = path.join(__dirname, '..', 'uploads', 'facturas');
-      const pdfPath = path.join(DIR_FACTURAS, `factura-${factura.id}.pdf`);
+
       await sri.generarRIDEFactura(
         { ...factura, xmlAutorizado: autorizacion_result.xmlAutorizado,
           numeroAutorizacion: autorizacion_result.numeroAutorizacion,
@@ -249,7 +251,7 @@ async function reintentarFactura(factura) {
           fechaAutorizacion:  autorizacion_result.fechaAutorizacion,
           xmlAutorizado:      autorizacion_result.xmlAutorizado,
           mensajesSri:        { autorizacion: autorizacion_result.estado },
-          pdfUrl:             `/uploads/facturas/factura-${factura.id}.pdf`,
+          pdfUrl:             `/api/facturas/${factura.id}/pdf`,
         },
       });
       if (!actualizada.count) return;
@@ -295,10 +297,12 @@ async function reintentarFactura(factura) {
       console.error(`[ColaSRI] Error no recuperable en factura #${factura.id}:`, err.message);
     }
   }
+  });
 }
 
 // ─── Reintento: Retención ───────────────────────────────────
 async function reintentarRetencion(retencion) {
+  return conPdfTemporal(async (pdfPath) => {
   if (estaEnEspera(retencion.mensajesSri)) {
     console.log(`[ColaSRI] Retención #${retencion.id} en espera hasta ${retencion.mensajesSri.reintentarDesde} (límite SRI error 90)`);
     return;
@@ -347,7 +351,7 @@ async function reintentarRetencion(retencion) {
     if (autorizacion.autorizado) {
       const DIR_RETENCIONES = path.join(__dirname, '..', 'uploads', 'retenciones');
       const pdfFilename = `retencion-${retencion.claveAcceso}.pdf`;
-      const pdfPath = path.join(DIR_RETENCIONES, pdfFilename);
+
       await sri.generarRIDERetencion(
         { ...retencion, numeroAutorizacion: autorizacion.numeroAutorizacion, fechaAutorizacion: autorizacion.fechaAutorizacion },
         config,
@@ -361,7 +365,7 @@ async function reintentarRetencion(retencion) {
           numeroAutorizacion: autorizacion.numeroAutorizacion,
           fechaAutorizacion:  autorizacion.fechaAutorizacion,
           xmlAutorizado:      autorizacion.xmlAutorizado || xmlFirmado,
-          pdfUrl:             `/uploads/retenciones/${pdfFilename}`,
+          pdfUrl:             `/api/retenciones/${retencion.id}/pdf`,
           mensajesSri:        autorizacion.mensajes,
         },
       });
@@ -396,6 +400,7 @@ async function reintentarRetencion(retencion) {
       console.error(`[ColaSRI] Error no recuperable en retención #${retencion.id}:`, err.message);
     }
   }
+  });
 }
 
 // ─── Reintento: Liquidación de compra ───────────────────────
@@ -480,6 +485,7 @@ async function reintentarLiquidacion(liq) {
 
 // ─── Reintento: Nota de Débito ──────────────────────────────
 async function reintentarNotaDebito(nd) {
+  return conPdfTemporal(async (pdfPath) => {
   if (estaEnEspera(nd.mensajesSri)) {
     console.log(`[ColaSRI] Nota Débito #${nd.id} en espera hasta ${nd.mensajesSri.reintentarDesde} (límite SRI error 90)`);
     return;
@@ -522,7 +528,8 @@ async function reintentarNotaDebito(nd) {
     if (autorizacion.autorizado) {
       const DIR_ND = path.join(__dirname, '..', 'uploads', 'notas_debito');
       const pdfFilename = `nd-${nd.claveAcceso}.pdf`;
-      await sri.generarRIDENotaDebito({ ...nd, motivos: nd.motivos }, config, path.join(DIR_ND, pdfFilename));
+
+      await sri.generarRIDENotaDebito({ ...nd, motivos: nd.motivos }, config, pdfPath);
       await prisma.notas_debito.update({
         where: { id: nd.id },
         data: {
@@ -530,7 +537,7 @@ async function reintentarNotaDebito(nd) {
           numeroAutorizacion: autorizacion.numeroAutorizacion,
           fechaAutorizacion:  autorizacion.fechaAutorizacion,
           xmlAutorizado:      autorizacion.xmlAutorizado || xmlFirmado,
-          pdfUrl:             `/uploads/notas_debito/${pdfFilename}`,
+          pdfUrl:             `/api/notas-debito/${nd.id}/pdf`,
           mensajesSri:        { autorizacion: autorizacion.estado },
         },
       });
@@ -545,10 +552,12 @@ async function reintentarNotaDebito(nd) {
       await prisma.notas_debito.update({ where: { id: nd.id }, data: { estadoSri: 'ERROR', mensajesSri: { error: err.message } } }).catch(() => {});
     }
   }
+  });
 }
 
 // ─── Reintento: Nota de Crédito ─────────────────────────────
 async function reintentarNotaCredito(nc) {
+  return conPdfTemporal(async (pdfPath) => {
   if (estaEnEspera(nc.mensajesSri)) {
     console.log(`[ColaSRI] Nota Crédito #${nc.id} en espera hasta ${nc.mensajesSri.reintentarDesde} (límite SRI error 90)`);
     return;
@@ -596,7 +605,7 @@ async function reintentarNotaCredito(nc) {
     const autorizacion = await sri.autorizarComprobanteSRI(nc.claveAcceso, config.ambiente);
     if (autorizacion.autorizado) {
       const DIR_FACTURAS = path.join(__dirname, '..', 'uploads', 'facturas');
-      const pdfPath = path.join(DIR_FACTURAS, `nc-${nc.id}.pdf`);
+
       await sri.generarRIDENotaCredito(
         { ...nc, xmlAutorizado: autorizacion.xmlAutorizado },
         config,
@@ -609,7 +618,7 @@ async function reintentarNotaCredito(nc) {
           numeroAutorizacion: autorizacion.numeroAutorizacion,
           fechaAutorizacion:  autorizacion.fechaAutorizacion,
           xmlAutorizado:      autorizacion.xmlAutorizado || xmlFirmado,
-          pdfUrl:             `/uploads/facturas/nc-${nc.id}.pdf`,
+          pdfUrl:             `/api/facturas/notas-credito/${nc.id}/pdf`,
           mensajesSri:        { autorizacion: autorizacion.estado },
         },
       });
@@ -638,6 +647,7 @@ async function reintentarNotaCredito(nc) {
       console.error(`[ColaSRI] Error no recuperable en NC #${nc.id}:`, err.message);
     }
   }
+  });
 }
 
 // ─── Ciclo principal del worker ─────────────────────────────

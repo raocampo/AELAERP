@@ -1,3 +1,4 @@
+const { conPdfTemporal, enviarArchivoPdf } = require('../utils/archivoTemporal');
 // ====================================
 // RUTAS: COMPROBANTES DE RETENCIÓN SRI
 // backend/routes/retenciones.js
@@ -99,6 +100,7 @@ async function obtenerCompraRetencion(compraId, empresaId, tx = prisma) {
 
 // ─── Helper: procesar retención en SRI (firma → envío → autorización) ────────
 async function procesarRetencionEnSRI(retencionId, xmlGenerado, config) {
+  return conPdfTemporal(async (pdfPath) => {
   try {
     if (config.tipoCertificado === 'token') return;
     if (!tieneCertificado(config)) return;
@@ -125,7 +127,7 @@ async function procesarRetencionEnSRI(retencionId, xmlGenerado, config) {
 
     if (autorizacion.autorizado) {
       const pdfFilename = `retencion-${retencion.claveAcceso}.pdf`;
-      const pdfPath     = path.join(DIR_RETENCIONES, pdfFilename);
+
       await sri.generarRIDERetencion(
         { ...retencion, numeroAutorizacion: autorizacion.numeroAutorizacion, fechaAutorizacion: autorizacion.fechaAutorizacion },
         config,
@@ -139,7 +141,7 @@ async function procesarRetencionEnSRI(retencionId, xmlGenerado, config) {
           numeroAutorizacion: autorizacion.numeroAutorizacion,
           fechaAutorizacion:  autorizacion.fechaAutorizacion,
           xmlAutorizado:      autorizacion.xmlAutorizado || xmlFirmado,
-          pdfUrl:            `/uploads/retenciones/${pdfFilename}`,
+          pdfUrl:            `/api/retenciones/${retencion.id}/pdf`,
           mensajesSri:       autorizacion.mensajes,
         },
       });
@@ -170,6 +172,7 @@ async function procesarRetencionEnSRI(retencionId, xmlGenerado, config) {
       data:  { estadoSri: nuevoEstado, mensajesSri: { error: err.message, code: err.code } },
     }).catch(() => {});
   }
+  });
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -532,6 +535,7 @@ router.put('/:id', async (req, res) => {
 // }
 // ─────────────────────────────────────────────────────────────────────────────
 router.post('/', async (req, res) => {
+  return conPdfTemporal(async (pdfPath) => {
   try {
     const config = await getConfigSRI(req.empresa.id);
     const {
@@ -662,11 +666,11 @@ router.post('/', async (req, res) => {
     // Generar RIDE preliminar (sin autorización)
     try {
       const pdfFilename = `retencion-${claveAcceso}.pdf`;
-      const pdfPath     = path.join(DIR_RETENCIONES, pdfFilename);
+
       await sri.generarRIDERetencion(retencion, config, pdfPath);
       await prisma.retenciones.update({
         where: { id: retencion.id },
-        data:  { pdfUrl: `/uploads/retenciones/${pdfFilename}` },
+        data:  { pdfUrl: `/api/retenciones/${retencion.id}/pdf` },
       });
     } catch (pdfErr) {
       console.error('Error generando RIDE retención:', pdfErr.message);
@@ -682,12 +686,14 @@ router.post('/', async (req, res) => {
     console.error(err);
     res.status(500).json({ ok: false, error: err.message });
   }
+  });
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
 // GET /api/retenciones/:id/pdf — Descargar RIDE PDF
 // ─────────────────────────────────────────────────────────────────────────────
 router.get('/:id/pdf', async (req, res) => {
+  return conPdfTemporal(async (pdfPath) => {
   try {
     const ret = await prisma.retenciones.findFirst({
       where: {
@@ -699,19 +705,18 @@ router.get('/:id/pdf', async (req, res) => {
 
     const config = await getConfigSRI(req.empresa.id);
     const pdfFilename = `retencion-${ret.claveAcceso}.pdf`;
-    const pdfPath     = path.join(DIR_RETENCIONES, pdfFilename);
+
 
     // Regenerar si no existe
-    if (!fs.existsSync(pdfPath)) {
-      await sri.generarRIDERetencion(ret, config, pdfPath);
-    }
+    await sri.generarRIDERetencion(ret, config, pdfPath);
 
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${pdfFilename}"`);
-    fs.createReadStream(pdfPath).pipe(res);
+    await enviarArchivoPdf(res, pdfPath);
   } catch (err) {
     res.status(500).json({ ok: false, error: err.message });
   }
+  });
 });
 
 // ─────────────────────────────────────────────────────────────────────────────

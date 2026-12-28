@@ -1,3 +1,4 @@
+const { conPdfTemporal, enviarArchivoPdf } = require('../utils/archivoTemporal');
 // ====================================
 // RUTAS: PROFORMAS (Cotizaciones / Presupuestos)
 // backend/routes/proformas.js
@@ -593,6 +594,7 @@ router.post('/:id/marcar-convertida', async (req, res) => {
 // Envía la proforma por correo con su PDF. La usan POST /:id/enviar-email y
 // el asistente IA (utils/mcpAcciones.js). Lanza Error con .status (404/400).
 async function enviarProformaPorCorreo(db, empresaId, id, emailDestino) {
+  return conPdfTemporal(async (pdfTmpPath) => {
   const [p] = await db.$queryRawUnsafe(
     `SELECT p.*, e."razonSocial" AS "razonSocialEmisor", e."nombreComercial" AS "nombreComercialEmisor"
      FROM proformas p
@@ -699,10 +701,10 @@ async function enviarProformaPorCorreo(db, empresaId, id, emailDestino) {
 </html>`;
 
   // Generar PDF con PDFKit y adjuntar al email
-  let pdfTmpPath = null;
+
   const attachments = [];
   try {
-    pdfTmpPath = nodePath.join(os.tmpdir(), `prf-${id}-${Date.now()}.pdf`);
+
     await _generarPdfProforma(p, configSri, pdfTmpPath);
     attachments.push({ filename: `${(p.numero || 'proforma').replace(/\//g, '-')}.pdf`, path: pdfTmpPath });
   } catch (pdfErr) {
@@ -717,11 +719,10 @@ async function enviarProformaPorCorreo(db, empresaId, id, emailDestino) {
       html,
       attachments,
     });
-  } finally {
-    if (pdfTmpPath && fs.existsSync(pdfTmpPath)) fs.unlinkSync(pdfTmpPath);
-  }
+  } finally { /* El temporal se elimina al terminar el envío. */ }
 
   return { destino, numero: p.numero, conPdf: attachments.length > 0 };
+  });
 }
 
 router.post('/:id/enviar-email', async (req, res) => {
@@ -768,7 +769,8 @@ router.post('/:id/anular', async (req, res) => {
 
 // ─── GET /:id/pdf — descargar proforma como PDF ───────────────────────────────
 router.get('/:id/pdf', async (req, res) => {
-  let tmpPath = null;
+  return conPdfTemporal(async (tmpPath) => {
+
   try {
     const id        = parseInt(req.params.id);
     const empresaId = req.empresa.id;
@@ -782,20 +784,18 @@ router.get('/:id/pdf', async (req, res) => {
     const configSri = await req.prisma.configuracion_sri.findFirst({ where: { empresaId, activo: true } }) || {};
 
     const nombre = `${(p.numero || 'proforma').replace(/\//g, '-')}.pdf`;
-    tmpPath = nodePath.join(os.tmpdir(), `prf-dl-${id}-${Date.now()}.pdf`);
+
 
     await _generarPdfProforma(p, configSri, tmpPath);
 
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${nombre}"`);
-    fs.createReadStream(tmpPath).pipe(res).on('finish', () => {
-      fs.unlink(tmpPath, () => {});
-    });
+    await enviarArchivoPdf(res, tmpPath);
   } catch (err) {
-    if (tmpPath) fs.unlink(tmpPath, () => {});
     console.error('[proformas] GET /:id/pdf', err.message);
     res.status(500).json({ ok: false, mensaje: 'Error al generar PDF: ' + err.message });
   }
+  });
 });
 
 module.exports = router;

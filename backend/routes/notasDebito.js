@@ -16,7 +16,7 @@ const { esErrorConectividad } = require('../utils/colaSRI');
 const { construirConfiguracionSriBase } = require('../utils/sriContribuyente');
 const { getCertBuffer, tieneCertificado } = require('../utils/certUtils');
 const { enviarDocumentoFiscal } = require('../utils/email');
-const { descargarPdfTemporal } = require('../utils/archivoTemporal');
+const { conPdfTemporal, descargarPdfTemporal } = require('../utils/archivoTemporal');
 
 router.use(proteger);
 router.use(requiereModulo('facturacionHabilitada'));
@@ -52,6 +52,7 @@ async function getConfigSRI(empresaId) {
 
 // ─── Helper SRI ────────────────────────────────────────────────────────────────
 async function procesarNotaDebitoEnSRI(ndId, xmlGenerado, config) {
+  return conPdfTemporal(async (pdfPath) => {
   try {
     if (config.tipoCertificado === 'token') return;
     if (!tieneCertificado(config)) return;
@@ -78,7 +79,7 @@ async function procesarNotaDebitoEnSRI(ndId, xmlGenerado, config) {
 
     if (autorizacion.autorizado) {
       const pdfFilename = `nd-${nd.claveAcceso}.pdf`;
-      const pdfPath = path.join(DIR_NOTAS_DEBITO, pdfFilename);
+
       await sri.generarRIDENotaDebito({ ...nd, motivos: nd.motivos }, config, pdfPath);
 
       await prisma.notas_debito.update({
@@ -88,7 +89,7 @@ async function procesarNotaDebitoEnSRI(ndId, xmlGenerado, config) {
           numeroAutorizacion: autorizacion.numeroAutorizacion,
           fechaAutorizacion:  autorizacion.fechaAutorizacion,
           xmlAutorizado:      autorizacion.xmlAutorizado || xmlFirmado,
-          pdfUrl:             `/uploads/notas_debito/${pdfFilename}`,
+          pdfUrl:             `/api/notas-debito/${nd.id}/pdf`,
           mensajesSri:        { autorizacion: autorizacion.estado },
         },
       });
@@ -99,7 +100,7 @@ async function procesarNotaDebitoEnSRI(ndId, xmlGenerado, config) {
         select: { email: true },
       }).catch(() => null);
       if (clienteND?.email) {
-        enviarDocumentoFiscal({
+        await enviarDocumentoFiscal({
           tipo:                  'NOTA_DEBITO',
           numero:                nd.numero,
           email:                 clienteND.email,
@@ -128,6 +129,7 @@ async function procesarNotaDebitoEnSRI(ndId, xmlGenerado, config) {
       data:  { estadoSri: nuevoEstado, mensajesSri: { error: err.message, code: err.code } },
     }).catch(() => {});
   }
+  });
 }
 
 // ─── GET / — Lista con filtros ─────────────────────────────────────────────────

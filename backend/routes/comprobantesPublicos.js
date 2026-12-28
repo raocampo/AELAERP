@@ -1,3 +1,4 @@
+const { conPdfTemporal, enviarArchivoPdf } = require('../utils/archivoTemporal');
 // ====================================
 // routes/comprobantesPublicos.js — AELA
 // Consulta y descarga pública de facturas electrónicas — SIN autenticación,
@@ -142,7 +143,8 @@ router.post('/buscar', rateLimitBasico, async (req, res) => {
 
 // GET /api/comprobantes-publicos/pdf?identificacion=...&numeroFactura=...
 router.get('/pdf', rateLimitBasico, async (req, res) => {
-  const outPath = path.join(os.tmpdir(), `factura-publica-${Date.now()}-${Math.round(Math.random() * 1e6)}.pdf`);
+  return conPdfTemporal(async (outPath) => {
+
   try {
     const db = req.prisma || prisma;
     const { factura, ambiguo } = await buscarFacturaPublica(db, req.query);
@@ -155,18 +157,12 @@ router.get('/pdf', rateLimitBasico, async (req, res) => {
 
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="factura-${factura.numeroFactura}.pdf"`);
-    const lectura = fs.createReadStream(outPath);
-    lectura.pipe(res);
-    lectura.on('end', () => { try { fs.unlinkSync(outPath); } catch { /* noop */ } });
-    lectura.on('error', () => {
-      try { fs.unlinkSync(outPath); } catch { /* noop */ }
-      if (!res.headersSent) res.status(500).json({ success: false, mensaje: 'No se pudo generar el PDF' });
-    });
+    await enviarArchivoPdf(res, outPath);
   } catch (error) {
-    try { fs.unlinkSync(outPath); } catch { /* noop */ }
     console.error('GET /comprobantes-publicos/pdf:', error);
     if (!res.headersSent) res.status(500).json({ success: false, mensaje: 'No se pudo generar el PDF' });
   }
+  });
 });
 
 // GET /api/comprobantes-publicos/xml?identificacion=...&numeroFactura=...

@@ -1,3 +1,4 @@
+const { conPdfTemporal, enviarArchivoPdf } = require('./archivoTemporal');
 /**
  * PDF de comprobantes de Bancos (ingreso / egreso / nota de crédito / débito /
  * ajuste). Mismo diseño que el Recibo de Cobro de CxC (routes/cxc.js
@@ -194,21 +195,10 @@ function generarComprobanteBancarioPdf(datos, cfg, outputPath) {
 
 // Genera el PDF en un temporal y lo envía inline (mismo patrón del recibo de CxC).
 async function enviarComprobanteBancarioPdf(res, datos, cfg, nombreArchivo) {
-  const outPath = path.join(os.tmpdir(), `banco-comprobante-${Date.now()}-${Math.round(Math.random() * 1e6)}.pdf`);
-  try {
+  return conPdfTemporal(async (outPath) => {
     await generarComprobanteBancarioPdf(datos, cfg, outPath);
-  } catch (error) {
-    try { fs.unlinkSync(outPath); } catch { /* noop */ }
-    throw error;
-  }
-  res.setHeader('Content-Type', 'application/pdf');
-  res.setHeader('Content-Disposition', `inline; filename="${nombreArchivo}.pdf"`);
-  const lectura = fs.createReadStream(outPath);
-  lectura.pipe(res);
-  lectura.on('end', () => { try { fs.unlinkSync(outPath); } catch { /* noop */ } });
-  lectura.on('error', () => {
-    try { fs.unlinkSync(outPath); } catch { /* noop */ }
-    if (!res.headersSent) res.status(500).end(); else res.end();
+    res.setHeader('Content-Disposition', `inline; filename="${nombreArchivo}.pdf"`);
+    await enviarArchivoPdf(res, outPath);
   });
 }
 
