@@ -64,4 +64,11 @@ async function enviarCorreoFactura({ db, factura, config, pdfPath, numeroAutoriz
   return resultado;
 }
 
-module.exports = { enviarCorreoFactura, registrarResultadoCorreo };
+// Traducir fallos de entrega conocidos; no exponer trazas ni respuestas SMTP internas.
+function errorCorreoPublico(resultado) {
+  const detalle = String(resultado.error || '');
+  if (/buz[oó]n.*inexistente|mailbox.*(not found|unavailable)|user unknown|5\.1\.1/i.test(detalle)) return 'El buzón de correo no existe o no acepta mensajes.';
+  return 'No se pudo entregar el correo. Revise el destinatario e intente nuevamente.';
+}
+
+module.exports = { enviarCorreoFactura, registrarResultadoCorreo, errorCorreoPublico };

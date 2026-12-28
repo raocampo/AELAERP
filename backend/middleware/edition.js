@@ -1,3 +1,4 @@
+const { responderErrorPublico } = require('../utils/respuestasSeguras');
 // Control de capacidades y límites. Los errores de verificación bloquean la operación.
 const prisma = require('../config/prisma');
 const { normalizarPlan } = require('../utils/planes');
@@ -24,7 +25,7 @@ const soloMono = (req, res, next) => {
 };
 function contexto(req, res) {
   if (!req.empresa?.id) {
-    res.status(503).json({ success: false, codigo: 'PLAN_NO_VERIFICADO', mensaje: 'No se pudo verificar la empresa y su plan. Intente nuevamente.' });
+    responderErrorPublico(res, 503, { success: false, codigo: 'PLAN_NO_VERIFICADO', mensaje: 'No se pudo verificar la empresa y su plan. Intente nuevamente.' });
     return null;
   }
   const plan = obtenerPlan(req);
@@ -43,7 +44,7 @@ function limiteConfigurado(empresa, campo, plan) {
 }
 function errorVerificacion(res, error) {
   console.error('Verificación de límite:', error);
-  return res.status(503).json({ success: false, codigo: 'PLAN_NO_VERIFICADO', mensaje: 'No se pudo verificar el límite del plan. Intente nuevamente.' });
+  return responderErrorPublico(res, 503, { success: false, codigo: 'PLAN_NO_VERIFICADO', mensaje: 'No se pudo verificar el límite del plan. Intente nuevamente.' });
 }
 
 const LIMITE_PRODUCTOS_LITE = 200;

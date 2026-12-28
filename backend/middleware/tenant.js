@@ -1,3 +1,4 @@
+const { responderErrorPublico } = require('../utils/respuestasSeguras');
 // ====================================
 // MIDDLEWARE — Resolución de Tenant
 // Determina qué tenant corresponde al request actual.
@@ -155,7 +156,7 @@ async function resolverTenant(req, res, next) {
     }
 
     if (tenant.estado === 'provisioning') {
-      return res.status(503).json({
+      return responderErrorPublico(res, 503, {
         success: false,
         mensaje: 'Su cuenta está siendo configurada. Intente en unos minutos.',
         codigo: 'TENANT_PROVISIONING',
@@ -163,7 +164,7 @@ async function resolverTenant(req, res, next) {
     }
 
     if (tenant.estado === 'error') {
-      return res.status(503).json({
+      return responderErrorPublico(res, 503, {
         success: false,
         mensaje: 'Hubo un problema al configurar su cuenta. Contacte a soporte en soporte@corpsimtelec.com.',
         codigo: 'TENANT_ERROR',

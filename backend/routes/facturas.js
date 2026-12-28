@@ -1,3 +1,4 @@
+const { responderErrorPublico } = require('../utils/respuestasSeguras');
 const { cifrar } = require('../utils/cifrado');
 const { conPdfTemporal, enviarArchivoPdf } = require('../utils/archivoTemporal');
 const conContextoSubida = require('../utils/subidaConContexto');
@@ -37,7 +38,7 @@ const { aplicarMovimientosVentaDesdeDetalles } = require('../utils/inventario');
 const { esErrorConectividad } = require('../utils/colaSRI');
 const { getCertBuffer, tieneCertificado, getCertInfo, getClaveCertificado, configuracionSriPublica } = require('../utils/certUtils');
 const { enviarDocumentoFiscal } = require('../utils/email');
-const { enviarCorreoFactura } = require('../utils/correoFacturas');
+const { enviarCorreoFactura, errorCorreoPublico } = require('../utils/correoFacturas');
 const { condicionComprasDeducibles } = require('../utils/comprasFiscal');
 const { requiereNCAutomaticaPorVentana, fechaLimiteAnulacionSri, MODOS_ANULACION } = require('../utils/anulacionFactura');
 const { validarIvaFactura } = require('../utils/ivaFactura');
@@ -538,7 +539,7 @@ router.post('/configuracion/verificar-regimen', permitirConfigurarSri, async (re
     if (!config) return res.status(400).json({ ok: false, error: 'Configure primero los datos del SRI' });
     const r = await sincronizarRegimenConfig({ db: prisma, config });
     if (r.estado === 'sri_no_disponible') {
-      return res.status(503).json({ ok: false, error: 'El SRI no respondió o no devolvió el régimen; intente más tarde' });
+      return responderErrorPublico(res, 503, { ok: false, error: 'El SRI no respondió o no devolvió el régimen; intente más tarde' });
     }
     res.json({ ok: true, data: r });
   } catch (err) {
@@ -1839,7 +1840,7 @@ router.post('/:id/reenviar-correo', permitirEmitirFacturacion, async (req, res) 
       select: { correoEstado: true, correoDestinatario: true, correoEnviadoEn: true, correoError: true, correoIntentos: true },
     });
     if (resultado.estado !== 'ENVIADO') {
-      return res.status(502).json({ ok: false, error: `No se pudo enviar el correo: ${resultado.error || resultado.estado}`, data: actualizada });
+      return responderErrorPublico(res, 502, { ok: false, codigo: 'CORREO_NO_ENTREGADO', error: errorCorreoPublico(resultado), data: { ...actualizada, correoError: errorCorreoPublico(resultado) } });
     }
     res.json({ ok: true, mensaje: `Factura enviada a ${destinatario}`, data: actualizada });
   } catch (err) {

@@ -1,3 +1,4 @@
+const { responderErrorPublico } = require('../utils/respuestasSeguras');
 const { claveIgual, limiteSuperAdmin } = require('../utils/intentosAcceso');
 // ====================================
 // RUTAS: PANEL SUPER-ADMIN SaaS
@@ -23,7 +24,7 @@ const { obtenerEmpresaSri } = require('../utils/sriContribuyente');
 function verificarSuperAdmin(req, res, next) {
   const key = process.env.SUPER_ADMIN_KEY;
   if (!key) {
-    return res.status(503).json({ success: false, mensaje: 'Panel admin no configurado (falta SUPER_ADMIN_KEY)' });
+    return responderErrorPublico(res, 503, { success: false, mensaje: 'Panel admin no configurado (falta SUPER_ADMIN_KEY)' });
   }
   const auth  = req.headers.authorization || '';
   const token = auth.startsWith('Bearer ') ? auth.slice(7) : null;
@@ -35,7 +36,7 @@ function verificarSuperAdmin(req, res, next) {
 
 function getMaster(res) {
   const m = getPrismaMaster();
-  if (!m) res.status(503).json({ success: false, mensaje: 'Base de datos master no disponible' });
+  if (!m) responderErrorPublico(res, 503, { success: false, mensaje: 'Base de datos master no disponible' });
   return m;
 }
 
@@ -48,7 +49,7 @@ function sinDbPass({ dbPass, ...t }) {
 router.post('/verificar', (req, res) => {
   const key   = process.env.SUPER_ADMIN_KEY;
   const { clave } = req.body;
-  if (!key) return res.status(503).json({ success: false, mensaje: 'Panel admin no configurado' });
+  if (!key) return responderErrorPublico(res, 503, { success: false, mensaje: 'Panel admin no configurado' });
   if (!claveIgual(clave, key)) {
     return res.status(401).json({ success: false, mensaje: 'Clave incorrecta' });
   }

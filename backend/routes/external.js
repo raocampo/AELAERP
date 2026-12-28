@@ -1,3 +1,4 @@
+const { responderErrorPublico } = require('../utils/respuestasSeguras');
 // ====================================
 // RUTAS: WebService Externo — AELA ERP
 // /api/ext/v1/*
@@ -182,7 +183,7 @@ async function autenticarApiKey(req, res, next) {
 
   const master = getPrismaMaster();
   if (!master) {
-    return res.status(503).json({ success: false, error: 'Modo monoinstancia: WebService no disponible' });
+    return responderErrorPublico(res, 503, { success: false, error: 'Modo monoinstancia: WebService no disponible' });
   }
 
   try {

@@ -1,3 +1,11 @@
+const RESPUESTA_PUBLICA = Symbol('respuestaPublica');
+
+// Solo el código del servidor puede marcar una respuesta operativa como pública.
+function responderErrorPublico(res, estado, cuerpo) {
+  res[RESPUESTA_PUBLICA] = cuerpo;
+  return typeof cuerpo === 'string' ? res.status(estado).send(cuerpo) : res.status(estado).json(cuerpo);
+}
+
 const MENSAJE_INTERNO = 'No se pudo completar la operación. Intente nuevamente; si persiste, contacte a soporte.';
 
 function respuestasSeguras(req, res, next) {
@@ -13,14 +21,14 @@ function respuestasSeguras(req, res, next) {
     if (res.statusCode < 500 || res.headersSent || procesando) return json.call(this, cuerpo);
     registrar(cuerpo);
     procesando = true;
-    try { return json.call(this, { ok: false, success: false, error: mensaje(), mensaje: mensaje() }); }
+    try { return json.call(this, Object.hasOwn(res, RESPUESTA_PUBLICA) && res[RESPUESTA_PUBLICA] === cuerpo ? cuerpo : { ok: false, success: false, error: mensaje(), mensaje: mensaje() }); }
     finally { procesando = false; }
   };
   res.send = function (cuerpo) {
     if (res.statusCode < 500 || res.headersSent || procesando) return send.call(this, cuerpo);
     registrar(cuerpo);
     procesando = true;
-    try { return send.call(this, mensaje()); }
+    try { return send.call(this, Object.hasOwn(res, RESPUESTA_PUBLICA) && res[RESPUESTA_PUBLICA] === cuerpo ? cuerpo : mensaje()); }
     finally { procesando = false; }
   };
   next();
@@ -36,4 +44,4 @@ function manejarErrorInterno(err, req, res, next) {
   return res.status(500).json({ success: false, mensaje: MENSAJE_INTERNO });
 }
 
-module.exports = { respuestasSeguras, manejarErrorInterno, MENSAJE_INTERNO };
+module.exports = { responderErrorPublico, respuestasSeguras, manejarErrorInterno, MENSAJE_INTERNO };

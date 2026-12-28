@@ -1,3 +1,4 @@
+const { responderErrorPublico } = require('../utils/respuestasSeguras');
 const { claveIgual, limiteSuperAdmin } = require('../utils/intentosAcceso');
 // ====================================
 // RUTAS: Pagos de Suscripción — AELA ERP
@@ -28,7 +29,7 @@ const PRECIOS = {
 
 function getMaster(res) {
   const m = getPrismaMaster();
-  if (!m) res.status(503).json({ success: false, mensaje: 'Modo SaaS no disponible' });
+  if (!m) responderErrorPublico(res, 503, { success: false, mensaje: 'Modo SaaS no disponible' });
   return m;
 }
 
@@ -122,7 +123,7 @@ router.post('/transferencia', proteger, async (req, res) => {
 router.post('/payphone', proteger, async (req, res) => {
   const token = process.env.PAYPHONE_API_TOKEN;
   if (!token) {
-    return res.status(503).json({ success: false, mensaje: 'PayPhone no está configurado en este servidor.' });
+    return responderErrorPublico(res, 503, { success: false, mensaje: 'PayPhone no está configurado en este servidor.' });
   }
 
   const master = getMaster(res);
@@ -172,7 +173,7 @@ router.post('/payphone', proteger, async (req, res) => {
     if (!ppRes.ok) {
       const errBody = await ppRes.text();
       console.error('[payphone] Error al crear pago:', errBody);
-      return res.status(502).json({ success: false, mensaje: 'PayPhone rechazó la solicitud. Intente de nuevo.' });
+      return responderErrorPublico(res, 502, { success: false, mensaje: 'PayPhone rechazó la solicitud. Intente de nuevo.' });
     }
 
     const ppData = await ppRes.json();
@@ -205,7 +206,7 @@ router.post('/payphone', proteger, async (req, res) => {
 // Webhook que PayPhone llama cuando se completa el pago (público — sin JWT)
 async function recibirAvisoPayphone(req, res) {
   const master = getPrismaMaster();
-  if (!master) return res.status(503).json({ ok: false });
+  if (!master) return responderErrorPublico(res, 503, { ok: false });
   try {
     const resultado = await registrarAvisoPago(master, req.method === 'GET' ? req.query : req.body || {});
     if (resultado.notificacion) await _notificarSoporte(resultado.notificacion);
@@ -244,7 +245,7 @@ router.get('/mis-solicitudes', proteger, async (req, res) => {
 router.post('/admin/aprobar/:id', limiteSuperAdmin, async (req, res) => {
   // Verificar clave super-admin
   const key = process.env.SUPER_ADMIN_KEY;
-  if (!key) return res.status(503).json({ success: false, mensaje: 'Panel admin no configurado' });
+  if (!key) return responderErrorPublico(res, 503, { success: false, mensaje: 'Panel admin no configurado' });
   const auth  = req.headers.authorization || '';
   const token = auth.startsWith('Bearer ') ? auth.slice(7) : null;
   if (!claveIgual(token, key)) return res.status(401).json({ success: false, mensaje: 'No autorizado' });
