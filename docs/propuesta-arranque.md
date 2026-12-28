@@ -2,6 +2,8 @@
 
 Estado: propuesta para revisar antes de cambiar el arranque o desplegar. La configuración de CI ya usa `AELA_EDITION` y Node.js 24.
 
+Situación actual del cifrado de claves existentes: el backfill se ejecuta al arrancar mediante applySchemaFixes.js, solo si está configurada DB_ENCRYPT_KEY. Véase el [procedimiento de respaldo y reversión](despliegue-claves-certificado.md) antes de desplegar.
+
 ## Resultado propuesto
 
 `npm start` y `start.sh` deben ejecutar el mismo orquestador de Node.js. El shell quedaría reducido a `exec npm start`, sin repetir migraciones ni mantenimiento. El orquestador ejecutaría cada paso en orden, comprobaría su código de salida y arrancaría `server.js` solo cuando todos hayan terminado correctamente.

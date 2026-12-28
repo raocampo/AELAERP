@@ -4,6 +4,10 @@ Este directorio concentra la documentacion funcional y tecnica principal del pro
 
 ## Indice
 
+- [Retorno PayPhone](retorno-payphone.md) — regreso del navegador, aviso POST y validación pendiente del circuito de pago.
+
+- [Despliegue de claves de certificado](despliegue-claves-certificado.md) — backfill automático al arrancar, respaldo previo y reversión.
+
 - [Guardar factura sin firmar (28-dic)](pendientes-2026-12-28-guardar-factura-sin-firmar.md) — acciones separadas, contrato API y verificaciones; pendiente de publicación.
 
 - [Dependencias y entorno](dependencias.md) — Node.js 24, instalación reproducible, compatibilidad y pruebas locales.
