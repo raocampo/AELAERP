@@ -4,6 +4,8 @@ Este directorio concentra la documentacion funcional y tecnica principal del pro
 
 ## Indice
 
+- [Puesta al día y error al registrar una nota de venta en Compras (28-dic)](pendientes-2026-12-28-compra-nota-venta.md) — **leer primero para retomar**: pull de 125 commits, respaldo de cambios locales, validaciones de longitud y comprobaciones pendientes del incidente.
+
 - `infografia/` — infografía y diapositivas «AELA ERP de cero a experto» en HTML (sin internet; PDF con Ctrl+P) y en PowerPoint (.pptx editables), con capturas reales del sistema; reel vertical 9:16 (.pptx y .mp4 listo para redes)
 
 - `pendientes-2026-12-24-precio-app-dashboard-responsivo.md`
@@ -35,7 +37,7 @@ Este directorio concentra la documentacion funcional y tecnica principal del pro
   - sucursales fase 4: Estadísticas → ventas por sucursal y punto de venta (rango de fechas, CSV) y valor del inventario por sucursal
   - sucursales fase 3: stock por sucursal (la Matriz tiene el resto del total), transferencias, anulaciones vuelven a la sucursal de origen
   - modo sin conexión en Compras y Caja Diaria; la cola reenvía con la sesión actual y muestra las rechazadas (panel Reintentar/Descartar); se eliminó /api/sync sin uso
-- `pendientes-2026-12-20-cierre-sesion.md` (**leer primero para retomar**)
+- `pendientes-2026-12-20-cierre-sesion.md` (historial del cierre del 20-dic)
   - cierre del 20-dic: 24 commits (taller completo, notificaciones, anticipos generales y por banco, CI con PostgreSQL, monitoreo de errores, avisos push gratis al cliente, menú Restaurante), pruebas en producción pendientes, AELA Tienda esperando decisiones del usuario, notas técnicas
 - `plan-2026-12-20-tienda-en-linea.md` (PLAN, sin implementar)
   - AELA Tienda: producto propio que funciona sola y se une a AELA ERP con un conector (API con clave: productos/stock del ERP a la tienda, pedido pagado al ERP con factura); fases 0 a 4, diseños de referencia y decisiones pendientes
@@ -183,7 +185,7 @@ Este directorio concentra la documentacion funcional y tecnica principal del pro
 - `api.md`
   - endpoints principales del backend
   - notas sobre autenticacion y bloqueos por rol o modulo
-- `estado-proyecto.md` (limpiado el 21-dic-2026)
+- `estado-proyecto.md` (foto actual revisada el 28-dic-2026)
   - foto actual: plataforma e infraestructura, qué hace el sistema por área, buzones de correo
   - valores que se actualizan cada año (SBU, tabla de IR, canasta básica)
   - consideraciones técnicas y pendientes vigentes

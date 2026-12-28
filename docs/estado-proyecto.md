@@ -1,6 +1,12 @@
 # Estado del Proyecto AELA ERP
 
-Fecha de referencia: **21 de diciembre de 2026**
+Fecha de referencia: **28 de diciembre de 2026**
+
+Última revisión: copia local actualizada hasta `8926db2` (125 commits desde
+`ca020d1`). Prioridad antes de continuar con funciones nuevas: comprobar en
+producción el error de longitud al registrar una nota de venta de un proveedor
+en Compras. Las validaciones están implementadas; falta comprobar su despliegue y el campo original
+todavía no está identificado. Ver [seguimiento del 28-dic](pendientes-2026-12-28-compra-nota-venta.md).
 
 Este documento es la **foto actual** del sistema: qué hace, cómo está montado,
 qué hay que actualizar cada año y qué queda pendiente. No es un historial:
@@ -12,7 +18,8 @@ qué hay que actualizar cada año y qué queda pendiente. No es un historial:
 
 Estado general: **en producción, en desarrollo activo.** Hay empresas facturando
 con certificado real. Las funciones nuevas se publican a diario con pruebas
-automáticas (backend 469, frontend 81) y CI en cada push.
+automáticas y CI en cada push. Los resultados de la revisión local del 28-dic
+constan en el [seguimiento de la sesión](pendientes-2026-12-28-compra-nota-venta.md).
 
 ---
 
@@ -84,7 +91,7 @@ automáticas (backend 469, frontend 81) y CI en cada push.
   - reportes de ventas e inventario por sucursal;
   - cada comprobante lleva en el XML y el RIDE el establecimiento, el punto y la dirección de la sucursal que lo emite, y el ATS informa el número de establecimientos (22-dic);
   - todos los comprobantes (también ND, retención, liquidación, guía y nota de venta) salen de la caja elegida o de la del navegador; las notas de venta tienen secuencial por punto (22-dic);
-  - la app móvil (1.2.0) elige la caja del equipo en Configuración y al cobrar.
+  - la app móvil elige la caja del equipo en Configuración y al cobrar.
 
 ### Productos, inventario y compras
 - **Productos e inventario:**
@@ -143,6 +150,7 @@ automáticas (backend 469, frontend 81) y CI en cada push.
   - Impresión y Equipos, con menú lateral;
   - Utilitarios: Agente de impresión por sistema operativo y QR del APK.
 - **App móvil Android:**
+  - versión de referencia 1.2.6 (24-dic): precios editables al vender y POS/notas de venta para contador y asistente de contabilidad;
   - POS y lector;
   - Taller;
   - pantalla Terminal (Sunmi, Zebra e impresoras Bluetooth).
@@ -182,7 +190,13 @@ automáticas (backend 469, frontend 81) y CI en cada push.
 - **Copia de trabajo en MEGA:** no restaurar archivos sin revisar antes.
 - **Pruebas:** nunca hacen llamadas reales al SRI ni envían correos reales.
 
-## 5. Pendientes vigentes (21-dic-2026)
+## 5. Pendientes vigentes (28-dic-2026)
+
+### Prioridad: compra con nota de venta
+- Comprobar el despliegue y las validaciones de longitud en `POST /api/compras`; probar una nota de venta física de USD 50, con secuencial corto y con el número completo.
+- El usuario no recuerda los datos que originaron el error. No se ha confirmado qué columna excedió su longitud ni si el esquema del tenant difiere del esquema versionado. No ampliar columnas sin comprobarlo.
+- Si reaparece con datos válidos, consultar los tamaños reales de `facturas_compra` en la BD de la empresa afectada y contrastarlos con `schema.prisma`. Instrucciones y pruebas en [pendientes-2026-12-28-compra-nota-venta.md](pendientes-2026-12-28-compra-nota-venta.md).
+- Mantener los pendientes anteriores; revisar la tabla de IR 2027 en fuente oficial antes de la nómina de enero. En esta sesión no se consultaron novedades normativas.
 
 ### Con fecha
 - **Tabla de impuesto a la renta 2027:** cargarla apenas la publique el SRI y antes de la nómina de enero.

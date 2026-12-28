@@ -86,6 +86,9 @@ Campos principales:
 
 Notas:
 - `GET /api/compras/:id` devuelve tambien proveedor maestro vinculado y retenciones no anuladas asociadas cuando existan.
+- `POST /api/compras` valida los tamaños de los textos antes de iniciar la transacción. Si un dato excede el límite, responde `400` con `{ success: false, campo, mensaje }`, indicando el campo y el máximo admitido. No recorta datos fiscales. Límites: número del comprobante 17; autorización y clave de acceso 49; identificación del proveedor 20; razón social, nombre comercial y dirección 300 caracteres.
+- Se mantiene la normalización existente: 15 dígitos juntos se guardan con guiones. Los números cortos ya admitidos se conservan como antes; el formato completo es `001-001-000000001`. Un secuencial con más de 9 dígitos en ese formato completo devuelve `400` por superar los 17 caracteres.
+- Si la BD rechaza un texto con `P2000`, responde `400` con un mensaje legible, sin exponer la invocación de Prisma. Si Prisma no identifica la columna, se indica revisar los datos y, de persistir con datos válidos, el esquema de la empresa.
 
 - `POST /api/compras/:id/conciliar-xml` requiere el permiso `compras.gestionar` y usa el XML guardado de la compra de la empresa activa. La solicitud no lleva importes. Valida la clave, el emisor, el número del comprobante y la correspondencia de las líneas.
 - Devuelve `200` con `conciliada: true` cuando actualiza el registro o `conciliada: false` cuando ya coincide con el XML. Devuelve `404` si la compra no existe en la empresa activa y `409` cuando no puede conciliarse, con el motivo en `mensaje`.

@@ -24,6 +24,7 @@ const {
 const { extraerIdentificacionReceptorXml } = require('../utils/buzon');
 const { necesitaRevisionCedula } = require('../utils/comprasFiscal');
 const { ErrorEquipos } = require('../utils/equipos');
+const { validarTextosCompra, mensajeLongitudCompra } = require('../utils/validacionCompra');
 const { darDeBajaUnidadesCompra } = require('../utils/equiposVenta');
 const {
   construirWhereCompras, estadoDeclaracionCompra, ACCIONES_LOTE, MAX_LOTE, aplicarCambioLote,
@@ -1308,6 +1309,18 @@ router.post('/', async (req, res) => {
       return res.status(400).json({ success: false, mensaje: 'El número de factura de compra es requerido' });
     }
 
+    const validacionTexto = validarTextosCompra({
+      tipoIdentificacionProveedor, identificacionProveedor, razonSocialProveedor,
+      nombreComercialProveedor, direccionProveedor,
+      numeroFactura: normalizarNumeroFactura(numeroFactura),
+      numeroAutorizacion, claveAcceso, origenRegistro: limpiarTexto(origenRegistro || 'MANUAL').toUpperCase(),
+      tipoGasto, categoriaGastoPersonal,
+      ...(normalizarTipoComprobante(tipoComprobante) === 'IMPORTACION' ? { numeroDim, paisOrigenProveedor } : {}),
+    });
+    if (validacionTexto) {
+      return res.status(400).json({ success: false, ...validacionTexto });
+    }
+
     // Blindaje en backend: un gasto personal (ej. medicina para consumo
     // propio) nunca debe crear productos ni afectar el inventario de
     // reventa, sin importar lo que envíe el cliente — no basta con que el
@@ -1620,6 +1633,9 @@ router.post('/', async (req, res) => {
     });
   } catch (error) {
     console.error('POST /compras:', error);
+    if (error.code === 'P2000') {
+      return res.status(400).json({ success: false, mensaje: mensajeLongitudCompra(error) });
+    }
     if (error.code === 'P2002') {
       return res.status(409).json({ success: false, mensaje: 'Ya existe una compra con ese proveedor y número de factura' });
     }

@@ -827,8 +827,9 @@ export default function FormCompra() {
               )}
             </label>
             <label>
-              <span>Número de factura</span>
+              <span>{form.tipoComprobante === 'NOTA_VENTA' ? 'Número de nota de venta' : 'Número de factura'}</span>
               <input value={form.numeroFactura} onChange={(e) => actualizarForm('numeroFactura', e.target.value)} placeholder="001-001-000000001" />
+              <small className="compra-helper-text">Formato 001-001-000000001: hasta 17 caracteres, con un secuencial de hasta 9 dígitos.</small>
             </label>
             <label>
               <span>Número autorización</span>
