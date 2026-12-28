@@ -13,13 +13,14 @@
 
 const fs = require('fs');
 const path = require('path');
+const os = require('os');
 const { spawnSync } = require('child_process');
 require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
 
 const PROJECT_ROOT = path.resolve(__dirname, '..', '..');
 const DEFAULT_BACKUP_DIR = process.env.NODE_ENV === 'production'
   ? '/tmp/aela-backups'
-  : path.join(PROJECT_ROOT, 'backups');
+  : path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), '.local', 'share'), 'AELA', 'backups');
 const BACKUP_DIR = process.env.DB_BACKUP_DIR || DEFAULT_BACKUP_DIR;
 
 function log(msg) {
@@ -226,7 +227,7 @@ Uso:
   npm run db:backup
   npm run db:migrate:safe
   npm run db:migrate:dev:safe -- --name nombre_migracion
-  npm run db:restore -- backups/aela_scfi_dev_YYYYMMDD_HHMMSS.sql
+  npm run db:restore -- <ruta-del-respaldo.sql>
 
 Variables:
   DATABASE_URL   conexión PostgreSQL
