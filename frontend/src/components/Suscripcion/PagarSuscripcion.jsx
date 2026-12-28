@@ -221,7 +221,7 @@ export default function PagarSuscripcion() {
             <div className="suscr-section">
               <p className="suscr-instr">
                 Serás redirigido al checkout de PayPhone para pagar con tarjeta o la app PayPhone.
-                El pago se confirma automáticamente.
+                El equipo verificará el pago antes de activar su plan.
               </p>
             </div>
           )}
