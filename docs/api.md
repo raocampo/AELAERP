@@ -1,5 +1,10 @@
 # API principal
 
+El [índice completo de prefijos y routers](api-prefijos.md) se genera desde la aplicación. Para regenerarlo: `node backend/scripts/generarIndiceApi.js`.
+
+Las llamadas internas usan `Authorization: Bearer <token>` y, para un tenant externo, `X-Tenant-Slug` coherente con la sesión. Las descargas autenticadas de PDF pasan por la API y las mismas cabeceras.
+
+
 ## Autenticacion
 
 - `GET /api/auth/bootstrap-status`
