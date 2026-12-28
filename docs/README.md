@@ -4,6 +4,8 @@ Este directorio concentra la documentacion funcional y tecnica principal del pro
 
 ## Indice
 
+- [Guardar factura sin firmar (28-dic)](pendientes-2026-12-28-guardar-factura-sin-firmar.md) — acciones separadas, contrato API y verificaciones; pendiente de publicación.
+
 - [Dependencias y entorno](dependencias.md) — Node.js 24, instalación reproducible, compatibilidad y pruebas locales.
 - [Índice completo de la API](api-prefijos.md) — los 60 prefijos y sus routers, generados desde la aplicación.
 - [Almacenamiento local](almacenamiento-local.md) — ubicación de respaldos y certificados heredados fuera del repositorio.

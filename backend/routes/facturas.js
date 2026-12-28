@@ -1039,6 +1039,10 @@ async function emitirFacturaVenta({ empresaId, usuario, tenantSlug = null, req =
 }
 
 async function emitirFacturaVentaInterno({ empresaId, usuario, tenantSlug, req, datos }) {
+    const procesarSri = datos.procesarSri === undefined ? true : datos.procesarSri;
+    if (typeof procesarSri !== 'boolean') {
+      throw errorFactura('procesarSri debe ser verdadero o falso.');
+    }
     const config = await getConfigSRI(empresaId);
     if (!config) {
       throw errorFactura('Configure primero los datos del SRI (RUC, razón social, etc.)');
@@ -1372,8 +1376,11 @@ async function emitirFacturaVentaInterno({ empresaId, usuario, tenantSlug, req, 
       req,
     });
 
-    // Procesar en SRI y enriquecer cliente — ambos en background
-    procesarFacturaEnSRI(factura.id, xml, config, tenantSlug).catch(err => console.error('SRI background:', err));
+    // Guardar sin firmar conserva PENDIENTE_FIRMA, fuera de la cola de reintentos.
+    // POS, app e integraciones conservan el envío predeterminado si omiten el campo.
+    if (procesarSri) {
+      procesarFacturaEnSRI(factura.id, xml, config, tenantSlug).catch(err => console.error('SRI background:', err));
+    }
     enriquecerClienteDesdeFactura(empresaId, factura.id, {
       clienteId:         clienteId ? parseInt(clienteId, 10) : null,
       tipoIdentificacion:tipoIdentificacionComprador,
@@ -1384,13 +1391,13 @@ async function emitirFacturaVentaInterno({ empresaId, usuario, tenantSlug, req, 
       direccion:         direccionComprador,
     });
 
-    return { factura, yaExistia: false, config };
+    return { factura, yaExistia: false, config, procesarSri };
 }
 
 // POST /api/facturas  — crear factura
 router.post('/', permitirEmitirFacturacion, async (req, res) => {
   try {
-    const { factura, yaExistia } = await emitirFacturaVenta({
+    const { factura, yaExistia, procesarSri } = await emitirFacturaVenta({
       empresaId: req.empresa.id,
       usuario: req.usuario,
       tenantSlug: req.tenant?.slug || null,
@@ -1403,7 +1410,9 @@ router.post('/', permitirEmitirFacturacion, async (req, res) => {
     if (yaExistia) {
       return res.status(200).json({ ok: true, data, mensaje: 'Ya existía, se devuelve la factura registrada' });
     }
-    res.status(201).json({ ok: true, data, mensaje: 'Factura creada. Procesando en SRI...' });
+    res.status(201).json({ ok: true, data, mensaje: procesarSri
+      ? 'Factura creada. Procesando en SRI...'
+      : 'Factura guardada sin firmar ni enviar al SRI.' });
   } catch (err) {
     console.error('Error al crear factura:', err);
     if (err.status && err.status < 500) {

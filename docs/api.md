@@ -254,3 +254,8 @@ Sin autenticación, con límite por IP (`routes/herramientasPublicas.js`):
   - rol
   - tipo de sistema
   - modulo deshabilitado
+
+## Facturas
+
+
+`POST /api/facturas`: `procesarSri` es un booleano opcional (predeterminado `true`). Con `false`, registra la factura en `PENDIENTE_FIRMA` y no ejecuta firma ni envío SRI. Con `true` u omitiendo el campo, conserva el procesamiento habitual. Se rechazan tipos distintos de booleano. El guardado sin firma no entra en la cola automática; su procesamiento posterior requiere una acción explícita.
