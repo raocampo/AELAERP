@@ -1,0 +1,32 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const jwt=require('jsonwebtoken');
+const prisma=require('../config/prisma');
+const sri=require('../utils/sri');
+const app=require('../app');
+
+test('anulación local, nota de crédito y confirmación manual mantienen estados separados',async(t)=>{
+  assert.match(new URL(process.env.DATABASE_URL||'').pathname,/(^|_)(ci|test|integracion)(_|$)/i);
+  let llamadas=0;
+  for(const metodo of ['enviarComprobanteSRI','autorizarComprobanteSRI'])t.mock.method(sri,metodo,async()=>{llamadas++;throw new Error('No se permite contactar SRI en la prueba');});
+  const empresa=await prisma.empresas.create({data:{ruc:'1790000000061',razonSocial:'ANULACION CI',plan:'pro'}});
+  await prisma.configuracion_sistema.create({data:{empresaId:empresa.id,tipoSistema:'pro',cajaDiariaHabilitada:false,contabilidadHabilitada:false,inventarioHabilitado:false}});
+  await prisma.configuracion_sri.create({data:{empresaId:empresa.id,ruc:empresa.ruc,razonSocial:empresa.razonSocial,dirMatriz:'Quito',tipoCertificado:'token'}});
+  const u=await prisma.usuarios.create({data:{empresaId:empresa.id,nombre:'Anulación CI',username:'anulacion_ci',email:'anulacion@ci.local',password:'sin-uso',rol:'admin'}});
+  const token=jwt.sign({id:u.id,empresaId:empresa.id,rol:'admin',tenantSlug:null},process.env.JWT_SECRET);
+  const facturas=[];
+  for(let i=0;i<3;i++)facturas.push(await prisma.facturas.create({data:{empresaId:empresa.id,claveAcceso:String(i+1).repeat(45)+String(empresa.id).padStart(4,'0'),numeroFactura:`001-001-00000000${i+1}`,secuencial:`00000000${i+1}`,rucEmisor:empresa.ruc,razonSocialEmisor:empresa.razonSocial,tipoIdentificacionComprador:'06',identificacionComprador:'CLIENTE-CI',razonSocialComprador:'Cliente CI',fechaEmision:new Date(),detalles:[{descripcion:'Servicio CI',cantidad:1,precioUnitario:10,ivaPorcentaje:0}],pagos:[{formaPago:'Efectivo',total:10}],importeTotal:10,subtotal0:10,estadoSri:i===0?'PENDIENTE_FIRMA':'AUTORIZADO',emisorId:u.id}}));
+  const server=app.listen(0);t.after(async()=>{await new Promise(resolve=>server.close(resolve));await prisma.$disconnect();});
+  const post=async(ruta,body={})=>{const r=await fetch(`http://127.0.0.1:${server.address().port}/api/facturas${ruta}`,{method:'POST',headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json();assert.equal(r.status,200,JSON.stringify(j));return j;};
+  const local=await post(`/${facturas[0].id}/anular`,{motivo:'Prueba CI'});
+  assert.equal(local.data.estadoSri,'ANULADO');assert.equal(local.ncAnulacion,null);
+  const pendiente=await post(`/${facturas[1].id}/anular`,{motivo:'Prueba CI',crearNC:false});
+  assert.equal(pendiente.data.estadoSri,'AUTORIZADO');assert.equal(pendiente.data.anulacionModo,'SRI_PENDIENTE');
+  const conNC=await post(`/${facturas[2].id}/anular`,{motivo:'Prueba CI'});
+  assert.equal(conNC.data.estadoSri,'AUTORIZADO');assert.equal(conNC.data.anulacionModo,'NOTA_CREDITO');assert.ok(conNC.ncAnulacion.id);
+  const nota=await prisma.notas_credito.findUnique({where:{id:conNC.ncAnulacion.id}});assert.equal(nota.facturaId,facturas[2].id);assert.equal(Number(nota.importeTotal),10);
+  const confirmada=await post(`/${facturas[1].id}/confirmar-anulacion-sri`);
+  assert.equal(confirmada.data.estadoSri,'ANULADO');assert.equal(confirmada.data.anulacionModo,'SRI');assert.ok(confirmada.data.anulacionSriConfirmadaEn);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(llamadas,0,'La confirmación es manual y no verifica el estado con el SRI');
+});
