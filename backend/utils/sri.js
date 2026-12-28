@@ -108,6 +108,7 @@ function resolverFormaPago(formaPago) {
 // IVA codigoPorcentaje SRI (tabla 17 - ficha técnica v2.26)
 const IVA_CODIGO = {
   0:  '0',   // 0%
+  8:  '8',   // IVA diferenciado turístico
   5:  '5',   // 5%  (Ley Bienestar Social 2024)
   12: '2',   // 12% (tarifa legacy)
   15: '4',   // 15% (tarifa vigente desde abr 2024)
@@ -120,6 +121,7 @@ const IVA_CODIGO = {
 const IVA_TARIFA = {
   0:  0.00,
   5:  0.05,
+  8:  0.08,
   12: 0.12,
   15: 0.15,
 };
@@ -154,7 +156,7 @@ function parsearNotaCreditoRecibidaXml(xmlAutorizado) {
   // codigoPorcentaje: 0=0%, 5=5%, 2=12%, 4=15%, 6=no objeto, 7=exenta (misma
   // tabla que IVA_CODIGO más arriba, en sentido inverso). No objeto y exenta
   // son categorías legales distintas del SRI, aunque ambas queden sin IVA.
-  let baseNoObjeto = 0, baseExenta = 0, base0 = 0, base5 = 0, base12 = 0, base15 = 0, iva = 0;
+  let baseNoObjeto = 0, baseExenta = 0, base0 = 0, base5 = 0, base8 = 0, base12 = 0, base15 = 0, iva = 0;
   const bloques = xmlAutorizado.match(/<totalImpuesto>[\s\S]*?<\/totalImpuesto>/g) || [];
   bloques.forEach((b) => {
     if (!/<codigo>2<\/codigo>/.test(b)) return; // solo IVA, ignorar ICE (código 3)
@@ -165,6 +167,7 @@ function parsearNotaCreditoRecibidaXml(xmlAutorizado) {
     else if (pct === '7') baseExenta += base;
     else if (pct === '0') base0 += base;
     else if (pct === '5') base5 += base;
+    else if (pct === '8') base8 += base;
     else if (pct === '2') base12 += base;
     else base15 += base; // '4' (vigente) o cualquier otro código de tarifa >0%
     iva += valor;
@@ -181,9 +184,10 @@ function parsearNotaCreditoRecibidaXml(xmlAutorizado) {
     baseExenta:   parseFloat(baseExenta.toFixed(2)),
     base0:        parseFloat(base0.toFixed(2)),
     base5:        parseFloat(base5.toFixed(2)),
+    base8:        parseFloat(base8.toFixed(2)),
     base12:       parseFloat(base12.toFixed(2)),
     base15:       parseFloat(base15.toFixed(2)),
-    baseGravada:  parseFloat((base5 + base12 + base15).toFixed(2)),
+    baseGravada:  parseFloat((base5 + base8 + base12 + base15).toFixed(2)),
     iva:          parseFloat(iva.toFixed(2)),
   };
 }
@@ -360,6 +364,7 @@ function generarXMLFactura(data, config) {
   // Calcular totales por tipo de IVA
   let subtotal0    = 0;
   let subtotal5    = 0;
+  let subtotal8    = 0;
   let subtotal12   = 0;
   let subtotal15   = 0;
   let subtotalNoObjeto = 0; // código SRI 6
@@ -382,6 +387,7 @@ function generarXMLFactura(data, config) {
     totalDesc += desc;
     if (ivaPct === 0)                 subtotal0    += subtotalLineaFull;
     if (ivaPct === 5)                 subtotal5    += subtotalLineaFull;
+    if (ivaPct === 8)                 subtotal8    += subtotalLineaFull;
     if (ivaPct === 12)                subtotal12   += subtotalLineaFull;
     if (ivaPct === 15)                subtotal15   += subtotalLineaFull;
     if (ivaPct === 6)                 subtotalNoObjeto += subtotalLineaFull;
@@ -411,13 +417,14 @@ function generarXMLFactura(data, config) {
 
   subtotal0    = parseFloat(subtotal0.toFixed(2));
   subtotal5    = parseFloat(subtotal5.toFixed(2));
+  subtotal8    = parseFloat(subtotal8.toFixed(2));
   subtotal12   = parseFloat(subtotal12.toFixed(2));
   subtotal15   = parseFloat(subtotal15.toFixed(2));
   subtotalNoObjeto = parseFloat(subtotalNoObjeto.toFixed(2));
   subtotalExento   = parseFloat(subtotalExento.toFixed(2));
   totalDesc    = parseFloat(totalDesc.toFixed(2));
   totalIva     = parseFloat(totalIva.toFixed(2));
-  const totalSinImpuestos = parseFloat((subtotal0 + subtotal5 + subtotal12 + subtotal15 + subtotalNoObjeto + subtotalExento).toFixed(2));
+  const totalSinImpuestos = parseFloat((subtotal0 + subtotal5 + subtotal8 + subtotal12 + subtotal15 + subtotalNoObjeto + subtotalExento).toFixed(2));
   const importeTotal      = parseFloat((totalSinImpuestos + totalIva + parseFloat(propina || 0)).toFixed(2));
 
   // Construir XML con xmlbuilder2
@@ -461,7 +468,7 @@ function generarXMLFactura(data, config) {
 
   // totalConImpuestos
   const totImpuestos = infoFact.ele('totalConImpuestos');
-  if (subtotal0 > 0 || (subtotal5 === 0 && subtotal12 === 0 && subtotal15 === 0)) {
+  if (subtotal0 > 0 || (subtotal5 === 0 && subtotal8 === 0 && subtotal12 === 0 && subtotal15 === 0)) {
     const ti0 = totImpuestos.ele('totalImpuesto');
     ti0.ele('codigo').txt('2');
     ti0.ele('codigoPorcentaje').txt('0');
@@ -474,6 +481,13 @@ function generarXMLFactura(data, config) {
     ti5.ele('codigoPorcentaje').txt('5');
     ti5.ele('baseImponible').txt(subtotal5.toFixed(2));
     ti5.ele('valor').txt((subtotal5 * 0.05).toFixed(2));
+  }
+  if (subtotal8 > 0) {
+    const ti8 = totImpuestos.ele('totalImpuesto');
+    ti8.ele('codigo').txt('2');
+    ti8.ele('codigoPorcentaje').txt('8');
+    ti8.ele('baseImponible').txt(subtotal8.toFixed(2));
+    ti8.ele('valor').txt((subtotal8 * 0.08).toFixed(2));
   }
   if (subtotal12 > 0) {
     const ti12 = totImpuestos.ele('totalImpuesto');
@@ -575,7 +589,7 @@ function generarXMLFactura(data, config) {
   return {
     xml: root.end({ prettyPrint: true }),
     totales: {
-      subtotal0, subtotal5, subtotal12, subtotal15,
+      subtotal0, subtotal5, subtotal8, subtotal12, subtotal15,
       // Combinado (No Objeto + Exento) porque el XSD del ATS (detalleVentasType)
       // solo tiene un campo baseNoGraIva para ventas, sin equivalente a
       // baseImpExe (ese existe solo en compras) — verificado contra el XSD
@@ -1643,7 +1657,8 @@ async function generarRIDEFactura(factura, configSri, outputPath, opciones = {})
     const iaTotalH = camposIA.length > 0 ? (11 + IA_H + iaRows.reduce((s, r) => s + r.h, 0) + 4) : 0;
 
     const TR_H      = 13;
-    const TOT_ROWS_N = 10; // filas fijas de la caja de totales SRI
+    const basesGravadas = [5, 8, 12, 15].filter((t) => Number(factura[`subtotal${t}`] || 0) > 0);
+    const TOT_ROWS_N = 9 + Math.max(1, basesGravadas.length); // una fila por base y una de IVA total
     const TOT_BOX_H  = TOT_ROWS_N * TR_H + 4;
 
     // Alto dinámico por fila (igual patrón que iaRows): la descripción de
@@ -1728,16 +1743,16 @@ async function generarRIDEFactura(factura, configSri, outputPath, opciones = {})
     const total   = parseFloat(factura.importeTotal || 0);
 
     const TOT_ROWS = [
-      { l: 'SUBTOTAL IVA 15%',          v: st15                   },
-      { l: 'SUBTOTAL 0%',               v: st0                    },
-      { l: 'SUBTOTAL NO OBJETO DE IVA', v: stNoIva                },
-      { l: 'SUBTOTAL EXENTO DE IVA',    v: 0                      },
-      { l: 'SUBTOTAL SIN IMPUESTOS',    v: st0 + st15 + stNoIva   },
-      { l: 'TOTAL DESCUENTO',           v: totDesc                },
-      { l: 'ICE',                       v: 0                      },
-      { l: 'IVA 15%',                   v: iva15                  },
-      { l: 'PROPINA',                   v: propina                },
-      { l: 'VALOR TOTAL',               v: total, bold: true      },
+      ...(basesGravadas.length ? basesGravadas : [15]).map((t) => ({ l: `SUBTOTAL IVA ${t}%`, v: Number(factura[`subtotal${t}`] || 0) })),
+      { l: 'SUBTOTAL 0%', v: st0 },
+      { l: 'SUBTOTAL NO OBJETO DE IVA', v: stNoIva },
+      { l: 'SUBTOTAL EXENTO DE IVA', v: 0 },
+      { l: 'SUBTOTAL SIN IMPUESTOS', v: st0 + stNoIva + basesGravadas.reduce((a, t) => a + Number(factura[`subtotal${t}`] || 0), 0) },
+      { l: 'TOTAL DESCUENTO', v: totDesc },
+      { l: 'ICE', v: 0 },
+      { l: basesGravadas.length === 1 ? `IVA ${basesGravadas[0]}%` : 'IVA TOTAL', v: iva15 },
+      { l: 'PROPINA', v: propina },
+      { l: 'VALOR TOTAL', v: total, bold: true },
     ];
 
     doc.rect(TOT_X, y, TOT_W, TOT_BOX_H).lineWidth(0.5).stroke('#AAAAAA');
@@ -2062,8 +2077,9 @@ async function generarReciboPOS(factura, configSri, outputPath, opciones = {}) {
     };
 
     if (st0  > 0) fila('Subtotal 0%:',   st0);
-    if (st15 > 0) fila('Subtotal 15%:',  st15);
-    if (iva15 > 0) fila('IVA 15%:',      iva15);
+    const tarifasRecibo = [5, 8, 12, 15].filter((t) => Number(factura[`subtotal${t}`] || 0) > 0);
+    tarifasRecibo.forEach((t) => fila(`Subtotal ${t}%:`, Number(factura[`subtotal${t}`])));
+    if (iva15 > 0) fila(tarifasRecibo.length === 1 ? `IVA ${tarifasRecibo[0]}%:` : 'IVA total:', iva15);
     if (tdesc > 0) fila('Descuento:',    tdesc);
     if (prop  > 0) fila('Propina:',      prop);
     fila('TOTAL:', total, true);
@@ -2640,6 +2656,7 @@ function generarXMLLiquidacionCompra(data, config) {
 
   let subtotal0   = 0;
   let subtotal5   = 0;
+  let subtotal8   = 0;
   let subtotal12  = 0;
   let subtotal15  = 0;
   let totalDesc   = 0;
@@ -2657,6 +2674,7 @@ function generarXMLLiquidacionCompra(data, config) {
     totalDesc += desc;
     if (ivaPct === 0)  subtotal0  += subtotalLinea;
     if (ivaPct === 5)  subtotal5  += subtotalLinea;
+    if (ivaPct === 8)  subtotal8  += subtotalLinea;
     if (ivaPct === 12) subtotal12 += subtotalLinea;
     if (ivaPct === 15) subtotal15 += subtotalLinea;
     totalIva  += ivaLinea;
@@ -2678,11 +2696,12 @@ function generarXMLLiquidacionCompra(data, config) {
 
   subtotal0  = parseFloat(subtotal0.toFixed(2));
   subtotal5  = parseFloat(subtotal5.toFixed(2));
+  subtotal8  = parseFloat(subtotal8.toFixed(2));
   subtotal12 = parseFloat(subtotal12.toFixed(2));
   subtotal15 = parseFloat(subtotal15.toFixed(2));
   totalDesc  = parseFloat(totalDesc.toFixed(2));
   totalIva   = parseFloat(totalIva.toFixed(2));
-  const totalSinImpuestos = parseFloat((subtotal0 + subtotal5 + subtotal12 + subtotal15).toFixed(2));
+  const totalSinImpuestos = parseFloat((subtotal0 + subtotal5 + subtotal8 + subtotal12 + subtotal15).toFixed(2));
   const importeTotal      = parseFloat((totalSinImpuestos + totalIva).toFixed(2));
 
   const root = create({ version: '1.0', encoding: 'UTF-8' })
@@ -2721,7 +2740,7 @@ function generarXMLLiquidacionCompra(data, config) {
   infoLiq.ele('totalDescuento').txt(totalDesc.toFixed(2));
 
   const totImpuestos = infoLiq.ele('totalConImpuestos');
-  if (subtotal0 > 0 || (subtotal5 === 0 && subtotal12 === 0 && subtotal15 === 0)) {
+  if (subtotal0 > 0 || (subtotal5 === 0 && subtotal8 === 0 && subtotal12 === 0 && subtotal15 === 0)) {
     const ti0 = totImpuestos.ele('totalImpuesto');
     ti0.ele('codigo').txt('2');
     ti0.ele('codigoPorcentaje').txt('0');
@@ -2734,6 +2753,13 @@ function generarXMLLiquidacionCompra(data, config) {
     ti5.ele('codigoPorcentaje').txt('5');
     ti5.ele('baseImponible').txt(subtotal5.toFixed(2));
     ti5.ele('valor').txt((subtotal5 * 0.05).toFixed(2));
+  }
+  if (subtotal8 > 0) {
+    const ti8 = totImpuestos.ele('totalImpuesto');
+    ti8.ele('codigo').txt('2');
+    ti8.ele('codigoPorcentaje').txt('8');
+    ti8.ele('baseImponible').txt(subtotal8.toFixed(2));
+    ti8.ele('valor').txt((subtotal8 * 0.08).toFixed(2));
   }
   if (subtotal12 > 0) {
     const ti12 = totImpuestos.ele('totalImpuesto');
@@ -2790,7 +2816,7 @@ function generarXMLLiquidacionCompra(data, config) {
 
   return {
     xml: root.end({ prettyPrint: true }),
-    totales: { subtotal0, subtotal5, subtotal12, subtotal15, totalDescuento: totalDesc, totalIva, importeTotal },
+    totales: { subtotal0, subtotal5, subtotal8, subtotal12, subtotal15, totalDescuento: totalDesc, totalIva, importeTotal },
   };
 }
 

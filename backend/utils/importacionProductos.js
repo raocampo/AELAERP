@@ -512,7 +512,8 @@ function parsearFacturaCompraDesdeXml(xmlString) {
     if (pct === 6)          acc.subtotalNoObjeto += subtotal;
     else if (pct === 7)     acc.subtotalExento += subtotal;
     else if (pct === 5)     acc.subtotal5  += subtotal;
-    else if (pct === 12 || pct === 14 || pct === 8) acc.subtotal12 += subtotal; // otras tarifas gravadas
+    else if (pct === 8)     acc.subtotal8 += subtotal;
+    else if (pct === 12 || pct === 14) acc.subtotal12 += subtotal; // otras tarifas gravadas
     else if (pct > 0)       acc.subtotal15 += subtotal;
     else                    acc.subtotal0  += subtotal;
 
@@ -526,6 +527,7 @@ function parsearFacturaCompraDesdeXml(xmlString) {
     valorIrbpnr: 0,
     subtotal0: 0,
     subtotal5: 0,
+    subtotal8: 0,
     subtotal12: 0,
     subtotal15: 0,
     subtotalNoObjeto: 0,
@@ -542,7 +544,7 @@ function parsearFacturaCompraDesdeXml(xmlString) {
     const items = totalesCabecera.filter((i) => String(i.codigo ?? '').trim() === codigo);
     return items.length ? items.reduce((acc, i) => acc + toNumber(i.valor, 0), 0) : null;
   };
-  const clavesBase = { 0: 'subtotal0', 5: 'subtotal5', 6: 'subtotalNoObjeto', 7: 'subtotalExento', 8: 'subtotal12', 12: 'subtotal12', 14: 'subtotal12', 15: 'subtotal15' };
+  const clavesBase = { 0: 'subtotal0', 5: 'subtotal5', 6: 'subtotalNoObjeto', 7: 'subtotalExento', 8: 'subtotal8', 12: 'subtotal12', 14: 'subtotal12', 15: 'subtotal15' };
   const basesCabecera = {};
   for (const impuesto of totalesCabecera) {
     if (String(impuesto.codigo) !== '2') continue;
@@ -595,6 +597,7 @@ function parsearFacturaCompraDesdeXml(xmlString) {
     totales: {
       subtotal0: Number(totales.subtotal0.toFixed(2)),
       subtotal5: Number(totales.subtotal5.toFixed(2)),
+      subtotal8: Number((totales.subtotal8 || 0).toFixed(2)),
       subtotal12: Number(totales.subtotal12.toFixed(2)),
       subtotal15: Number(totales.subtotal15.toFixed(2)),
       subtotalNoObjeto: Number(totales.subtotalNoObjeto.toFixed(2)),

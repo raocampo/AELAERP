@@ -29,7 +29,7 @@ const esVigente = (f) => !f.anulada && !['ANULADO', 'RECHAZADO'].includes(f.esta
 function montosFactura(f) {
   return {
     base0: n(f.subtotal0) + n(f.subtotalNoObjetoIva),
-    baseIva: n(f.subtotal5) + n(f.subtotal12) + n(f.subtotal15),
+    baseIva: n(f.subtotal5) + n(f.subtotal8) + n(f.subtotal12) + n(f.subtotal15),
     iva: n(f.totalIva),
     total: n(f.importeTotal),
   };

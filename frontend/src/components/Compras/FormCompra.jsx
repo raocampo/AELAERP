@@ -492,7 +492,8 @@ export default function FormCompra() {
     if (detalle.esNoObjetoIva) acc.subtotalNoObjeto += calc.subtotal;
     else if (detalle.esExentoIva) acc.subtotalExento += calc.subtotal;
     else if (pct === 5) acc.subtotal5 += calc.subtotal;
-    else if (pct === 12 || pct === 14 || pct === 8) acc.subtotal12 += calc.subtotal;
+    else if (pct === 8) acc.subtotal8 += calc.subtotal;
+    else if (pct === 12 || pct === 14) acc.subtotal12 += calc.subtotal;
     else if (pct === 15) acc.subtotal15 += calc.subtotal;
     else acc.subtotal0 += calc.subtotal;
     acc.totalIva += calc.iva;
@@ -502,6 +503,7 @@ export default function FormCompra() {
   }, {
     subtotal0: 0,
     subtotal5: 0,
+    subtotal8: 0,
     subtotal12: 0,
     subtotal15: 0,
     subtotalNoObjeto: 0,
@@ -1138,6 +1140,7 @@ export default function FormCompra() {
             <span>Subtotal 0%</span>
             <strong>{resumen.subtotal0.toFixed(2)}</strong>
           </div>
+          {resumen.subtotal8 > 0 && <div className="compra-total-row"><span>Subtotal 8% turismo</span><strong>{resumen.subtotal8.toFixed(2)}</strong></div>}
           {resumen.subtotal5 > 0 && (
             <div className="compra-total-row">
               <span>Subtotal 5%</span>

@@ -4,6 +4,8 @@ Este directorio concentra la documentacion funcional y tecnica principal del pro
 
 ## Indice
 
+- [IVA turístico: fuentes oficiales, implementación y pruebas (28-dic)](plan-2026-12-28-iva-turistico.md) — tarifa diferenciada 8%, distinción frente al límite de 12 días, configuración por establecimiento/actividad, web/app y comprobaciones del despliegue y migración.
+
 - [Puesta al día y error al registrar una nota de venta en Compras (28-dic)](pendientes-2026-12-28-compra-nota-venta.md) — **leer primero para retomar**: pull de 125 commits, respaldo de cambios locales, validaciones de longitud y comprobaciones pendientes del incidente.
 
 - `infografia/` — infografía y diapositivas «AELA ERP de cero a experto» en HTML (sin internet; PDF con Ctrl+P) y en PowerPoint (.pptx editables), con capturas reales del sistema; reel vertical 9:16 (.pptx y .mp4 listo para redes)

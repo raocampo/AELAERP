@@ -307,7 +307,8 @@ test('parsearFacturaCompraDesdeXml reconoce IVA 8% (feriado, codigo 8) — antes
       <impuestos><impuesto><codigo>2</codigo><codigoPorcentaje>8</codigoPorcentaje><tarifa>8</tarifa><baseImponible>21.50</baseImponible><valor>1.72</valor></impuesto></impuestos></detalle></detalles></factura>`;
   const { detalles, totales } = parsearFacturaCompraDesdeXml(xml);
   assert.equal(detalles[0].porcentajeIva, 8);
-  assert.equal(totales.subtotal12, 21.5);
+  assert.equal(totales.subtotal12, 0);
+  assert.equal(totales.subtotal8, 21.5);
   assert.equal(totales.totalIva, 1.72);
   assert.equal(totales.importeTotal, 23.22);
 });

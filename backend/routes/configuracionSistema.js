@@ -78,6 +78,7 @@ router.put('/', permitirConfigurarSistema, async (req, res) => {
     res.json({ success: true, data: actualizado, mensaje: 'Configuración del sistema actualizada' });
   } catch (error) {
     console.error('PUT /configuracion-sistema:', error);
+    if (error.status === 400) return res.status(400).json({ success: false, mensaje: error.message });
     res.status(500).json({ success: false, mensaje: 'No se pudo actualizar la configuración del sistema' });
   }
 });

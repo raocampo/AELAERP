@@ -37,9 +37,9 @@ function parsearFechaDDMMAAAA(s) {
 function inferirTarifa(baseImponible, valor) {
   if (baseImponible <= 0) return 0;
   const pct = Math.round((valor / baseImponible) * 100);
-  if ([0, 5, 12, 14, 15].includes(pct)) return pct;
+  if ([0, 5, 8, 12, 14, 15].includes(pct)) return pct;
   // tolerancia de redondeo
-  return [0, 5, 12, 14, 15].reduce((mejor, cand) => Math.abs(cand - pct) < Math.abs(mejor - pct) ? cand : mejor, 15);
+  return [0, 5, 8, 12, 14, 15].reduce((mejor, cand) => Math.abs(cand - pct) < Math.abs(mejor - pct) ? cand : mejor, 15);
 }
 
 // El portal del SRI entrega el XML dentro del sobre de autorización:
@@ -104,7 +104,7 @@ function parsearFacturaXML(xmlString) {
   const fechaEmision = parsearFechaDDMMAAAA(infoFac.fechaEmision);
   if (!fechaEmision) throw new Error(`fechaEmision inválida: "${infoFac.fechaEmision}"`);
 
-  let subtotal0 = 0, subtotal5 = 0, subtotal15 = 0, subtotalNoObjetoIva = 0, totalIva = 0;
+  let subtotal0 = 0, subtotal5 = 0, subtotal8 = 0, subtotal15 = 0, subtotalNoObjetoIva = 0, totalIva = 0;
   const impuestos = ensureArray(infoFac?.totalConImpuestos?.totalImpuesto);
   for (const imp of impuestos) {
     const base  = toNum(imp.baseImponible);
@@ -118,7 +118,8 @@ function parsearFacturaXML(xmlString) {
     const codigoPorcentaje = limpiar(imp.codigoPorcentaje);
     if (codigoPorcentaje === '6' || codigoPorcentaje === '7') { subtotalNoObjetoIva += base; continue; }
     const tarifa = inferirTarifa(base, valor);
-    if (tarifa === 5) subtotal5 += base;
+    if (codigoPorcentaje === '8') subtotal8 += base;
+    else if (tarifa === 5) subtotal5 += base;
     else if (tarifa === 0) subtotal0 += base;
     else subtotal15 += base; // 12/14/15 histórico — mismo criterio que el importador Excel
     totalIva += valor;
@@ -138,7 +139,7 @@ function parsearFacturaXML(xmlString) {
       // Mismos sentinels 6/7 que el resto del sistema (ver utils/sri.js
       // IVA_CODIGO) — sin esto, un detalle No Objeto/Exento (valor=0) se
       // indistinguía de uno real a 0% de IVA.
-      ivaPorcentaje: (codPct === '6' || codPct === '7') ? Number(codPct) : inferirTarifa(base, valorIva),
+      ivaPorcentaje: ['6', '7', '8'].includes(codPct) ? Number(codPct) : inferirTarifa(base, valorIva),
     };
   });
 
@@ -155,6 +156,7 @@ function parsearFacturaXML(xmlString) {
     fechaEmision,
     subtotal0: round2(subtotal0),
     subtotal5: round2(subtotal5),
+    subtotal8: round2(subtotal8),
     subtotal15: round2(subtotal15),
     subtotalNoObjetoIva: round2(subtotalNoObjetoIva),
     totalDescuento: round2(toNum(infoFac.totalDescuento)),

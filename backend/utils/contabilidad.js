@@ -597,7 +597,7 @@ async function crearAsientoFacturaAutorizada({ facturaId, usuarioId, fecha = new
   const total        = round2(factura.importeTotal);
   const totalIva     = round2(factura.totalIva || 0);
   const subtotal0    = round2(factura.subtotal0 || 0);
-  const subtotalGrav = round2((factura.subtotal5 || 0) + (factura.subtotal15 || 0));
+  const subtotalGrav = round2(Number(factura.subtotal5 || 0) + Number(factura.subtotal8 || 0) + Number(factura.subtotal12 || 0) + Number(factura.subtotal15 || 0));
   // absorb rounding, propina, noObjeto, etc. into gravadas
   const ventasGrav   = round2(subtotalGrav + round2(total - subtotal0 - subtotalGrav - totalIva));
 

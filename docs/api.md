@@ -77,6 +77,8 @@ Campos principales:
 
 ## Compras
 
+IVA turístico (28-dic): `subtotal8` separa la base al 8% de `subtotal12` y `subtotal15`. Las compras de servicios turísticos no requieren que el comprador tenga Registro de Turismo: los requisitos corresponden al prestador. XML, registro manual, importación, conciliación y exportación conservan esa base.
+
 - `GET /api/compras`
 - `GET /api/compras/:id`
 - `POST /api/compras`
@@ -104,6 +106,12 @@ Notas:
 - `PUT /api/proveedores/:id`
 
 ## Facturacion
+
+IVA turístico: `POST /api/facturas` acepta `ivaPorcentaje: 8` para servicios del catálogo con `actividadTuristica`, tarifa habitual 15%, período oficial habilitado y Registro/LUAF vigentes por establecimiento y actividad. Valida antes de reservar secuencial, devuelve `400` si no corresponde y guarda `subtotal8`. Para `transporte_aereo` se requiere `fechaServicioTuristico` en cada línea; para las otras actividades la fecha corresponde a la emisión. Las notas de crédito conservan la tarifa de sus líneas originales.
+
+`GET /api/configuracion-sistema` incluye `ivaTuristicoOpciones`, `periodosIvaTuristico`, `actividadesTuristicas`, `productosTuristicos` y `establecimientoSri`. `PUT /api/configuracion-sistema` (permiso `sistema.configurar`) guarda `ivaTuristicoOpciones: { establecimientos: [{ establecimiento, registroTurismo, luaf, desde, hasta, actividades }] }`. Fechas ISO, establecimiento de tres dígitos y actividades del catálogo. Los períodos/decretos son datos verificados del servidor; el cliente no puede habilitar fechas adicionales desde este PUT.
+
+`POST/PUT /api/productos` admite `actividadTuristica` del catálogo, o vacío/null para «No aplica». Compras al 8% no requieren habilitación turística de la empresa compradora. Las fuentes y ejemplos están en [IVA turístico](plan-2026-12-28-iva-turistico.md).
 
 - `GET /api/facturas`
 - `POST /api/facturas`

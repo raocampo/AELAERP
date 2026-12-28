@@ -1,3 +1,6 @@
+import { useAuth } from '../../../context/AuthContext';
+import IvaTuristicoLinea from '../../../components/IvaTuristicoLinea';
+import { puedeUsarIvaTuristico } from '../../../utils/ivaTuristico';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -34,6 +37,7 @@ const TIPOS_ID = [
 
 export default function NuevaFacturaScreen() {
   const router = useRouter();
+  const { sistema } = useAuth();
   const { buscar: buscarSRI, buscando: buscandoSRI, mensaje: mensajeSRI, limpiar: limpiarMensajeSRI } = useSRILookup();
   const { imprimir, imprimiendo } = usePrint();
 
@@ -100,6 +104,7 @@ export default function NuevaFacturaScreen() {
   }, 0);
 
   const emitir = async () => {
+    if (carrito.some((i) => i.ivaPorcentaje === 8 && !puedeUsarIvaTuristico(i, sistema, hoyLocal(), caja?.establecimiento))) { Alert.alert('IVA turístico', 'Revise la fecha, el establecimiento y la tarifa del servicio antes de cobrar.'); return; }
     if (carrito.length === 0) { Alert.alert('Carrito vacío', 'Agregue al menos un producto.'); return; }
     if (tipoId !== '07' && !identificacion.trim()) { Alert.alert('Identificación requerida'); return; }
     const lineaPago: LineaPago = { ...pago, monto: totalConIva.toFixed(2) };
@@ -113,7 +118,7 @@ export default function NuevaFacturaScreen() {
         identificacionComprador: identificacion,
         razonSocialComprador: razonSocial,
         fechaEmision: hoyLocal(),
-        detalles: carrito.map((i) => ({ codigoPrincipal: i.codigoPrincipal, descripcion: i.descripcion, cantidad: i.cantidad, precioUnitario: i.precioUnitario, descuento: 0, ivaPorcentaje: i.ivaPorcentaje })),
+        detalles: carrito.map((i) => ({ codigoPrincipal: i.codigoPrincipal, descripcion: i.descripcion, cantidad: i.cantidad, precioUnitario: i.precioUnitario, descuento: 0, ivaPorcentaje: i.ivaPorcentaje, fechaServicioTuristico: i.fechaServicioTuristico })),
         pagos: pagosFactura([lineaPago]),
       });
       const d = res.data?.data;
@@ -240,6 +245,7 @@ export default function NuevaFacturaScreen() {
               <View key={item.codigoPrincipal} style={s.carritoItem}>
                 <View style={{ flex: 1 }}>
                   <Text style={s.carritoNombre} numberOfLines={1}>{item.descripcion}</Text>
+                  <IvaTuristicoLinea item={item} sistema={sistema} fecha={hoyLocal()} establecimiento={caja?.establecimiento} onCambiar={(cambios) => setCarrito((prev) => prev.map((it) => it.codigoPrincipal === item.codigoPrincipal ? { ...it, ...cambios } : it))} />
                   <View style={s.precioFila}>
                     <PrecioInput valor={item.precioUnitario} onCambiar={(p) => fijarPrecio(item.codigoPrincipal, p)} />
                     <Text style={s.carritoSub}> c/u{item.ivaPorcentaje > 0 ? ` +IVA${item.ivaPorcentaje}%` : ''}</Text>

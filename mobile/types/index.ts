@@ -18,6 +18,10 @@ export interface Empresa {
 }
 
 export interface Sistema {
+  establecimientoSri?: string | null;
+  productosTuristicos?: { codigoPrincipal: string; actividadTuristica: string | null }[];
+  periodosIvaTuristico?: { desde: string; hasta: string; decreto: string; fuente: string }[];
+  ivaTuristicoOpciones?: { establecimientos: { establecimiento: string; desde: string; hasta: string; actividades: string[] }[] };
   posHabilitado: boolean;
   inventarioHabilitado: boolean;
   facturacionHabilitada: boolean;
@@ -108,6 +112,7 @@ export interface Producto {
 }
 
 export interface ItemCarrito {
+  fechaServicioTuristico?: string;
   codigoPrincipal: string;
   descripcion: string;
   cantidad: number;

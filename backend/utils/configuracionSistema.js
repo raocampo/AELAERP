@@ -5,6 +5,7 @@
 const { SBU_ULTIMO } = require('./sbuEcuador');
 const prisma = require('../config/prisma');
 const { normalizarOpcionesEquipos } = require('./equiposOpciones');
+const { normalizarOpcionesIvaTuristico, calendario, ACTIVIDADES_TURISTICAS } = require('./ivaTuristico');
 
 const TIPOS_SISTEMA   = ['lite', 'medium', 'pro'];
 const MODOS_OPERACION = ['monoempresa', 'multiempresa'];
@@ -217,6 +218,11 @@ async function obtenerConfiguracionSistemaOperativa(empresaOrId, tx = prisma) {
   // backend — el frontend oculta la opción, el backend es quien de verdad
   // lo impide).
   const configSri = await tx.configuracion_sri.findFirst({ where: { empresaId: empresa.id } });
+  const turismo = normalizarOpcionesIvaTuristico(config?.ivaTuristicoOpciones);
+  const productosTuristicos = turismo.establecimientos.length ? await tx.productos_servicios.findMany({
+    where: { empresaId: empresa.id, activo: true, actividadTuristica: { not: null } },
+    select: { codigoPrincipal: true, actividadTuristica: true },
+  }) : [];
 
   // Fusión: lo que dice la BD, pero limitado por el techo (módulos contratados o plan)
   return {
@@ -225,6 +231,8 @@ async function obtenerConfiguracionSistemaOperativa(empresaOrId, tx = prisma) {
     empresaId:   empresa.id,
     tipoSistema,
     negocioPopular:     Boolean(configSri?.negocioPopular),
+    establecimientoSri: configSri?.establecimiento || null,
+    productosTuristicos,
     contribuyenteRimpe: Boolean(configSri?.contribuyenteRimpe),
     modoOperacion: normalizarModoOperacion(config?.modoOperacion || await obtenerModoOperacionGlobal(tx)),
     impresionAutoReciboPos:  Boolean(config?.impresionAutoReciboPos ?? false),
@@ -258,6 +266,9 @@ async function obtenerConfiguracionSistemaOperativa(empresaOrId, tx = prisma) {
     // Comandas: se activa solo para el cliente cuyo negocio lo necesita.
     equiposHabilitado:        Boolean(config?.equiposHabilitado ?? false),
     equiposOpciones:          normalizarOpcionesEquipos(config?.equiposOpciones),
+    ivaTuristicoOpciones:     normalizarOpcionesIvaTuristico(config?.ivaTuristicoOpciones),
+    periodosIvaTuristico:     calendario.periodos,
+    actividadesTuristicas:   ACTIVIDADES_TURISTICAS,
   };
 }
 
@@ -336,6 +347,7 @@ function construirPayloadConfiguracionSistema(actual = {}, reqBody = {}) {
     // Equipos y Servicio Técnico — sin flag(), igual que restauranteHabilitado.
     equiposHabilitado:        Boolean(reqBody.equiposHabilitado !== undefined ? reqBody.equiposHabilitado : actual.equiposHabilitado),
     equiposOpciones:          normalizarOpcionesEquipos(reqBody.equiposOpciones !== undefined ? reqBody.equiposOpciones : actual.equiposOpciones),
+    ivaTuristicoOpciones:     normalizarOpcionesIvaTuristico(reqBody.ivaTuristicoOpciones !== undefined ? reqBody.ivaTuristicoOpciones : actual.ivaTuristicoOpciones),
     // Costos fijos mensuales (arriendo, sueldos administrativos, servicios) —
     // usado solo por el reporte de punto de equilibrio del módulo restaurante.
     costosFijosMensuales:     reqBody.costosFijosMensuales !== undefined

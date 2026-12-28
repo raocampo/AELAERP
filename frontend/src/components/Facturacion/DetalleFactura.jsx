@@ -480,6 +480,7 @@ const DetalleFactura = () => {
         {/* Totales */}
         <div className="det-totales">
           <div className="det-total-fila"><span>Subtotal 0%:</span><span>{fmtMoneda(factura.subtotal0 || 0)}</span></div>
+          {Number(factura.subtotal8 || 0) > 0 && <div className="det-total-fila"><span>Subtotal 8% turismo:</span><span>{fmtMoneda(factura.subtotal8)}</span></div>}
           <div className="det-total-fila"><span>Subtotal 15%:</span><span>{fmtMoneda(factura.subtotal15 || 0)}</span></div>
           <div className="det-total-fila"><span>Total Descuento:</span><span>-{fmtMoneda(factura.totalDescuento || 0)}</span></div>
           <div className="det-total-fila"><span>IVA:</span><span>{fmtMoneda(factura.totalIva || 0)}</span></div>

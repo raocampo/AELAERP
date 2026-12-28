@@ -1,3 +1,4 @@
+import IvaTuristicoConfiguracion from './IvaTuristicoConfiguracion';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -94,6 +95,7 @@ const FORM_INICIAL = {
 
 const PESTANAS = [
   { id: 'general', icono: '🏢', label: 'General' },
+  { id: 'turismo', icono: '🏨', label: 'IVA turístico' },
   { id: 'ventas', icono: '🛒', label: 'Ventas y caja' },
   { id: 'modulos', icono: '🧩', label: 'Módulos' },
   { id: 'inventario', icono: '📦', label: 'Inventario' },
@@ -441,6 +443,8 @@ export default function ConfiguracionSistema() {
           </ul>
         </section>
         )}
+
+        {pestana === 'turismo' && <IvaTuristicoConfiguracion value={form.ivaTuristicoOpciones} actividades={form.actividadesTuristicas} periodos={form.periodosIvaTuristico} onChange={(valor) => actualizar('ivaTuristicoOpciones', valor)} />}
 
         {/* ── Modo de operación ─────────────────────────────────────────── */}
         {pestana === 'general' && (

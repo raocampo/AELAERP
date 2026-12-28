@@ -990,6 +990,8 @@ const FIXES = [
   fs.readFileSync(path.join(__dirname, '../prisma/migrations/20261230000000_notas_venta_secuencial_por_punto/migration.sql'), 'utf8'),
   // Restaurante con varios locales: menú y mesas por local (2026-12-22).
   fs.readFileSync(path.join(__dirname, '../prisma/migrations/20261231000000_menu_por_local/migration.sql'), 'utf8'),
+  // IVA turístico: habilitaciones, catálogo y base independiente del 8%.
+  fs.readFileSync(path.join(__dirname, '../prisma/migrations/20270101000000_iva_turistico/migration.sql'), 'utf8'),
 ];
 
 async function applyFixesToDb(connectionString, label) {

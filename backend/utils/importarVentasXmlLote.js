@@ -115,7 +115,7 @@ async function importarFactura(db, { empresaId, d, crearAsiento }) {
       identificacionComprador: d.identificacionComprador, razonSocialComprador: d.razonSocialComprador,
       emailComprador: d.emailComprador, clienteId: cliente?.id || null,
       fechaEmision: d.fechaEmision,
-      subtotal0: d.subtotal0, subtotal5: d.subtotal5, subtotal15: d.subtotal15,
+      subtotal0: d.subtotal0, subtotal5: d.subtotal5, subtotal8: d.subtotal8 || 0, subtotal15: d.subtotal15,
       subtotalNoObjetoIva: d.subtotalNoObjetoIva, totalDescuento: d.totalDescuento,
       totalIva: d.totalIva, propina: d.propina, importeTotal: d.importeTotal,
       detalles: d.detalles, pagos: d.pagos,

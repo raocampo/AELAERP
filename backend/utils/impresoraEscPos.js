@@ -253,7 +253,7 @@ function generarRecibo(doc, emp, ancho = 80, abrirCajon = false) {
   if (esFactura) {
     const filas = [
       ['Subtotal 15%:', doc.subtotal15], ['Subtotal 12%:', doc.subtotal12],
-      ['Subtotal 5%:', doc.subtotal5], ['Subtotal 0%:', doc.subtotal0],
+      ['Subtotal 8%:', doc.subtotal8], ['Subtotal 5%:', doc.subtotal5], ['Subtotal 0%:', doc.subtotal0],
       ['No objeto de IVA:', doc.subtotalNoObjetoIva],
     ].filter(([, v]) => num(v) > 0);
     filas.forEach(([lbl, v]) => add(lineaCol(lbl, dinero(v), chars)));

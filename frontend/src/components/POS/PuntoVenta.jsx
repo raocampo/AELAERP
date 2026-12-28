@@ -317,7 +317,7 @@ export default function PuntoVenta() {
 
   // Total a cobrar: con IVA para facturas, sin IVA para notas de venta (RIMPE)
   const total = tipoDocumento === 'factura' ? totalConIva : subtotal;
-  const errorIva = tipoDocumento === 'factura' ? errorIvaFactura(carrito, fechaEmision) : '';
+  const errorIva = tipoDocumento === 'factura' ? errorIvaFactura(carrito, fechaEmision, { sistema, establecimiento: puntoVenta?.establecimiento }) : '';
 
   // Con una sola línea de pago, autocompletar el monto con el total (mismo
   // comportamiento de siempre — el cajero no tiene que escribirlo). Con 2+
@@ -871,6 +871,7 @@ export default function PuntoVenta() {
               precioUnitario: Number(item.precioUnitario || 0),
               descuento: Number(item.descuento || 0),
               ivaPorcentaje: Number(item.ivaPorcentaje || 0),
+              fechaServicioTuristico: item.fechaServicioTuristico || undefined,
               ...(item.crearEnCatalogo && { crearEnCatalogo: true }),
               ...(item.esPaquete && { esPaquete: true }),
               ...seriesParaEnviar(item),
@@ -1211,7 +1212,7 @@ export default function PuntoVenta() {
                     </td>
                     {tipoDocumento === 'factura' && (
                       <td>
-                        <SelectorIvaFactura value={item.ivaPorcentaje} fechaEmision={fechaEmision}
+                        <SelectorIvaFactura value={item.ivaPorcentaje} fechaEmision={fechaEmision} sistema={sistema} establecimiento={puntoVenta?.establecimiento} detalle={item} onFechaServicio={(valor) => actualizarLinea(item.uid, 'fechaServicioTuristico', valor)}
                           onChange={(e) => actualizarLinea(item.uid, 'ivaPorcentaje', Number(e.target.value))} />
                       </td>
                     )}

@@ -371,7 +371,7 @@ router.get('/preview', async (req, res) => {
           id: true, numeroFactura: true, fechaEmision: true,
           tipoIdentificacionComprador: true, identificacionComprador: true,
           razonSocialComprador: true,
-          subtotal0: true, subtotal5: true, subtotal12: true, subtotal15: true,
+          subtotal0: true, subtotal5: true, subtotal8: true, subtotal12: true, subtotal15: true,
           subtotalNoObjetoIva: true, totalIva: true, importeTotal: true,
         },
         orderBy: { secuencial: 'asc' },
@@ -383,7 +383,7 @@ router.get('/preview', async (req, res) => {
           id: true, numeroLiquidacion: true, fechaEmision: true,
           tipoIdentificacionProveedor: true, identificacionProveedor: true,
           razonSocialProveedor: true,
-          subtotal0: true, subtotal5: true, subtotal12: true, subtotal15: true, totalIva: true, importeTotal: true,
+          subtotal0: true, subtotal5: true, subtotal8: true, subtotal12: true, subtotal15: true, totalIva: true, importeTotal: true,
         },
         orderBy: { secuencial: 'asc' },
       }),
@@ -605,7 +605,7 @@ router.get('/exportar', async (req, res) => {
       // guarda ambos combinados a propósito (ver utils/sri.js).
       e.baseNoGraIva  += r2(row.subtotalNoObjetoIva || 0);
       e.baseImponible += r2(row.subtotal0 || 0);
-      e.baseImpGrav   += r2((row.subtotal5 || 0) + (row.subtotal12 || 0) + (row.subtotal15 || 0));
+      e.baseImpGrav   += r2(r2(row.subtotal5) + r2(row.subtotal8) + r2(row.subtotal12) + r2(row.subtotal15));
       e.montoIva      += r2(row.totalIva   || 0);
     };
 
@@ -666,7 +666,7 @@ router.get('/exportar', async (req, res) => {
       e.total = Math.max(0, r2(e.total + signo * Number(base || 0)));
     };
     const baseVenta = (row) => r2(row.subtotalNoObjetoIva || 0) + r2(row.subtotal0 || 0)
-      + r2((row.subtotal5 || 0) + (row.subtotal12 || 0) + (row.subtotal15 || 0));
+      + r2(r2(row.subtotal5) + r2(row.subtotal8) + r2(row.subtotal12) + r2(row.subtotal15));
     facturas.forEach(f => acumularVentaEstab(f.establecimiento, baseVenta(f)));
     notasVenta.forEach(n => acumularVentaEstab(n.establecimiento, n.total));
     ncs.forEach(n => acumularVentaEstab(n.establecimiento, n.totalSinImpuestos, -1));
@@ -702,7 +702,7 @@ router.get('/exportar', async (req, res) => {
       const tpId = tipoIdProveedorAts(compra.tipoIdentificacionProveedor);
       const { airXML, retIva, retencionXML } = retencionesCompraAts(compra.retenciones || []);
 
-      const baseGravada = r2((compra.subtotal5 || 0) + (compra.subtotal12 || 0) + (compra.subtotal15 || 0));
+      const baseGravada = r2(r2(compra.subtotal5) + r2(compra.subtotal8) + r2(compra.subtotal12) + r2(compra.subtotal15));
       const base0 = r2(compra.subtotal0 || 0);
       const baseNoObjeto = r2(compra.subtotalNoObjeto || 0);
       const baseExenta = r2(compra.subtotalExento || 0);
@@ -789,7 +789,7 @@ router.get('/exportar', async (req, res) => {
       const numeroPlano = String(liq.numeroLiquidacion || '').replace(/-/g, '');
       const rets = retencionesLiq.filter((r) => String(r.numeroDocSustento || '').replace(/-/g, '') === numeroPlano);
       const { airXML, retIva, retencionXML } = retencionesCompraAts(rets);
-      const baseGravada = r2((liq.subtotal5 || 0) + (liq.subtotal12 || 0) + (liq.subtotal15 || 0));
+      const baseGravada = r2(r2(liq.subtotal5) + r2(liq.subtotal8) + r2(liq.subtotal12) + r2(liq.subtotal15));
       const base0 = r2(liq.subtotal0 || 0);
       const total = r2(base0 + baseGravada + r2(liq.totalIva));
       let formasDePagoXML = '';
@@ -960,14 +960,15 @@ router.get('/exportar/pdf', async (req, res) => {
     ]);
 
     // ── Totales por tipo de comprobante (separando 5%, 12% y 15%) ────────────
-    const vFact = { n: facturas.length,      b0: 0, bt5: 0, bt12: 0, bt15: 0, noObj: 0, iva5: 0, iva12: 0, iva15: 0 };
-    const vNcEm = { n: ncs.length,           b0: 0, bt5: 0, bt12: 0, bt15: 0, noObj: 0, iva5: 0, iva12: 0, iva15: 0 };
+    const vFact = { n: facturas.length,      b0: 0, bt5: 0, bt8: 0, bt12: 0, bt15: 0, noObj: 0, iva5: 0, iva8: 0, iva12: 0, iva15: 0 };
+    const vNcEm = { n: ncs.length,           b0: 0, bt5: 0, bt8: 0, bt12: 0, bt15: 0, noObj: 0, iva5: 0, iva8: 0, iva12: 0, iva15: 0 };
     // Notas de venta RIMPE: sin desglose de IVA (diseño del sistema), se
     // reportan íntegramente como base 0%.
     const vNV   = { n: notasVenta.length,    b0: r2(notasVenta.reduce((s, n) => s + r2(n.total), 0)) };
     facturas.forEach(f => {
       vFact.b0    += r2(f.subtotal0);
       vFact.bt5   += r2(f.subtotal5 || 0);
+      vFact.bt8 += r2(f.subtotal8 || 0);
       vFact.bt12  += r2(f.subtotal12 || 0);
       vFact.bt15  += r2(f.subtotal15);
       // No objeto + exenta de IVA van combinadas en un solo campo en ventas
@@ -977,19 +978,29 @@ router.get('/exportar/pdf', async (req, res) => {
       // se mostraba siempre en 0.00 en el talón — no estaba conectada.
       vFact.noObj += r2(f.subtotalNoObjetoIva || 0);
       vFact.iva5  += r2((f.subtotal5 || 0) * 0.05);
+      vFact.iva8 += r2((f.subtotal8 || 0) * 0.08);
       vFact.iva12 += r2((f.subtotal12 || 0) * 0.12);
       vFact.iva15 += r2(f.subtotal15 * 0.15);
     });
-    ncs.forEach(n => { vNcEm.bt15 -= r2(n.totalSinImpuestos); vNcEm.iva15 -= r2(n.totalIva); });
+    ncs.forEach((n) => {
+      const lineas = Array.isArray(n.detalles) ? n.detalles : [];
+      const bases = new Map();
+      lineas.forEach((d) => { const t = Number(d.ivaPorcentaje ?? d.porcentajeIva); const b = Math.max(0, Number(d.cantidad || 0) * Number(d.precioUnitario || 0) - Number(d.descuento || 0)); bases.set(t, (bases.get(t) || 0) + b); });
+      const suma = [...bases.values()].reduce((a, b) => a + b, 0);
+      if (!suma) { vNcEm.bt15 -= r2(n.totalSinImpuestos); vNcEm.iva15 -= r2(n.totalIva); return; }
+      bases.forEach((b, t) => { const base = r2(b * r2(n.totalSinImpuestos) / suma); if ([5, 8, 12, 15].includes(t)) { vNcEm[`bt${t}`] -= base; vNcEm[`iva${t}`] -= r2(base * t / 100); } else if (t === 0) vNcEm.b0 -= base; });
+    });
     // Las liquidaciones de compra (03) son adquisiciones: van en COMPRAS.
     const vTotN    = vFact.n + vNcEm.n + vNV.n;
-    const vTotB0   = vFact.b0 + vNV.b0;
-    const vTotBt5  = vFact.bt5;
-    const vTotBt12 = vFact.bt12;
+    const vTotB0   = vFact.b0 + vNV.b0 + vNcEm.b0;
+    const vTotBt5  = vFact.bt5 + vNcEm.bt5;
+    const vTotBt8 = vFact.bt8 + vNcEm.bt8;
+    const vTotBt12 = vFact.bt12 + vNcEm.bt12;
     const vTotBt15 = vFact.bt15 + vNcEm.bt15;
     const vTotNoObj = vFact.noObj;
-    const vTotIva5  = vFact.iva5;
-    const vTotIva12 = vFact.iva12;
+    const vTotIva5  = vFact.iva5 + vNcEm.iva5;
+    const vTotIva8 = vFact.iva8 + vNcEm.iva8;
+    const vTotIva12 = vFact.iva12 + vNcEm.iva12;
     const vTotIva15 = vFact.iva15 + vNcEm.iva15;
 
     // Compras: separar Factura (01) de Nota de Venta (02, proveedor RIMPE
@@ -1005,15 +1016,17 @@ router.get('/exportar/pdf', async (req, res) => {
       acc.n++;
       acc.b0     += r2(c.subtotal0);
       acc.bt5    += r2(c.subtotal5 || 0);
+      acc.bt8 += r2(c.subtotal8 || 0);
       acc.bt12   += r2(c.subtotal12 || 0);
       acc.bt15   += r2(c.subtotal15);
       acc.noObj  += r2(c.subtotalNoObjeto || 0);
       acc.exento += r2(c.subtotalExento || 0);
       acc.iva5   += r2((c.subtotal5 || 0) * 0.05);
+      acc.iva8 += r2((c.subtotal8 || 0) * 0.08);
       acc.iva12  += r2((c.subtotal12 || 0) * 0.12);
       acc.iva15  += r2(c.subtotal15 * 0.15);
       return acc;
-    }, { n: 0, b0: 0, bt5: 0, bt12: 0, bt15: 0, noObj: 0, exento: 0, iva5: 0, iva12: 0, iva15: 0 });
+    }, { n: 0, b0: 0, bt5: 0, bt8: 0, bt12: 0, bt15: 0, noObj: 0, exento: 0, iva5: 0, iva8: 0, iva12: 0, iva15: 0 });
     const cFact = sumarCompras(comprasFactura);
     const cNV   = sumarCompras(comprasNotaVenta);
     const cLiq  = sumarCompras(liquidaciones);
@@ -1032,24 +1045,28 @@ router.get('/exportar/pdf', async (req, res) => {
       acc.n++;
       acc.b0     -= p.base0;
       acc.bt5    -= p.base5;
+      acc.bt8 -= p.base8;
       acc.bt12   -= p.base12;
       acc.bt15   -= p.base15;
       acc.noObj  -= p.baseNoObjeto;
       acc.exento -= p.baseExenta;
       acc.iva5   -= p.base5 * 0.05;
+      acc.iva8 -= p.base8 * 0.08;
       acc.iva12  -= p.base12 * 0.12;
       acc.iva15  -= p.base15 * 0.15;
       return acc;
-    }, { n: 0, b0: 0, bt5: 0, bt12: 0, bt15: 0, noObj: 0, exento: 0, iva5: 0, iva12: 0, iva15: 0 });
+    }, { n: 0, b0: 0, bt5: 0, bt8: 0, bt12: 0, bt15: 0, noObj: 0, exento: 0, iva5: 0, iva8: 0, iva12: 0, iva15: 0 });
 
     const cTotN     = cFact.n + cNV.n + cLiq.n + cNcRec.n;
     const cTotB0    = cFact.b0 + cNV.b0 + cLiq.b0 + cNcRec.b0;
     const cTotBt5   = cFact.bt5 + cNV.bt5 + cLiq.bt5 + cNcRec.bt5;
+    const cTotBt8 = cFact.bt8 + cNV.bt8 + cLiq.bt8 + cNcRec.bt8;
     const cTotBt12  = cFact.bt12 + cNV.bt12 + cLiq.bt12 + cNcRec.bt12;
     const cTotBt15  = cFact.bt15 + cNV.bt15 + cLiq.bt15 + cNcRec.bt15;
     const cTotNoObj = cFact.noObj + cNV.noObj + cLiq.noObj + cNcRec.noObj;
     const cTotExento = cFact.exento + cNV.exento + cLiq.exento + cNcRec.exento;
     const cTotIva5  = cFact.iva5 + cNV.iva5 + cLiq.iva5 + cNcRec.iva5;
+    const cTotIva8 = cFact.iva8 + cNV.iva8 + cLiq.iva8 + cNcRec.iva8;
     const cTotIva12 = cFact.iva12 + cNV.iva12 + cLiq.iva12 + cNcRec.iva12;
     const cTotIva15 = cFact.iva15 + cNV.iva15 + cLiq.iva15 + cNcRec.iva15;
 
@@ -1249,37 +1266,42 @@ router.get('/exportar/pdf', async (req, res) => {
       { t: 'No. Reg.',   w: 38,  a: 'right'  },
       { t: 'BI 0%',      w: 42,  a: 'right'  },
       { t: 'BI T.5%',    w: 44,  a: 'right'  },
+      { t: 'BI T.8%', w: 40, a: 'right' },
       { t: 'BI T.12%',   w: 46,  a: 'right'  },
       { t: 'BI T.15%',   w: 44,  a: 'right'  },
       { t: 'No Obj.',    w: 35,  a: 'right'  },
       { t: 'Exento',     w: 35,  a: 'right'  },
       { t: 'IVA 5%',     w: 35,  a: 'right'  },
+      { t: 'IVA 8%', w: 35, a: 'right' },
       { t: 'IVA 12%',    w: 42,  a: 'right'  },
       { t: 'IVA 15%',    w: 54,  a: 'right'  },
     ];
 
+    const anchoTabla = tc.reduce((a, c) => a + c.w, 0);
+    tc.forEach((c) => { c.w = c.w * 539 / anchoTabla; });
+
     secHdr('COMPRAS');
     colHdr(tc);
     if (cFact.n > 0)
-      dataRow(tc, ['01', 'FACTURA', cFact.n, n2(cFact.b0), n2(cFact.bt5), n2(cFact.bt12), n2(cFact.bt15), n2(cFact.noObj), n2(cFact.exento), n2(cFact.iva5), n2(cFact.iva12), n2(cFact.iva15)]);
+      dataRow(tc, ['01', 'FACTURA', cFact.n, n2(cFact.b0), n2(cFact.bt5), n2(cFact.bt8), n2(cFact.bt12), n2(cFact.bt15), n2(cFact.noObj), n2(cFact.exento), n2(cFact.iva5), n2(cFact.iva8), n2(cFact.iva12), n2(cFact.iva15)]);
     if (cNV.n > 0)
-      dataRow(tc, ['02', 'NOTA DE VENTA', cNV.n, n2(cNV.b0), n2(cNV.bt5), n2(cNV.bt12), n2(cNV.bt15), n2(cNV.noObj), n2(cNV.exento), n2(cNV.iva5), n2(cNV.iva12), n2(cNV.iva15)]);
+      dataRow(tc, ['02', 'NOTA DE VENTA', cNV.n, n2(cNV.b0), n2(cNV.bt5), n2(cNV.bt8), n2(cNV.bt12), n2(cNV.bt15), n2(cNV.noObj), n2(cNV.exento), n2(cNV.iva5), n2(cNV.iva8), n2(cNV.iva12), n2(cNV.iva15)]);
     if (cLiq.n > 0)
-      dataRow(tc, ['03', 'LIQUIDACIÓN DE COMPRA', cLiq.n, n2(cLiq.b0), n2(cLiq.bt5), n2(cLiq.bt12), n2(cLiq.bt15), n2(cLiq.noObj), n2(cLiq.exento), n2(cLiq.iva5), n2(cLiq.iva12), n2(cLiq.iva15)]);
+      dataRow(tc, ['03', 'LIQUIDACIÓN DE COMPRA', cLiq.n, n2(cLiq.b0), n2(cLiq.bt5), n2(cLiq.bt8), n2(cLiq.bt12), n2(cLiq.bt15), n2(cLiq.noObj), n2(cLiq.exento), n2(cLiq.iva5), n2(cLiq.iva8), n2(cLiq.iva12), n2(cLiq.iva15)]);
     if (cNcRec.n > 0)
-      dataRow(tc, ['04', 'NOTA DE CRÉDITO', cNcRec.n, n2(cNcRec.b0), n2(cNcRec.bt5), n2(cNcRec.bt12), n2(cNcRec.bt15), n2(cNcRec.noObj), n2(cNcRec.exento), n2(cNcRec.iva5), n2(cNcRec.iva12), n2(cNcRec.iva15)]);
-    totRow(tc,   ['TOTAL', '', cTotN, n2(cTotB0), n2(cTotBt5), n2(cTotBt12), n2(cTotBt15), n2(cTotNoObj), n2(cTotExento), n2(cTotIva5), n2(cTotIva12), n2(cTotIva15)]);
+      dataRow(tc, ['04', 'NOTA DE CRÉDITO', cNcRec.n, n2(cNcRec.b0), n2(cNcRec.bt5), n2(cNcRec.bt8), n2(cNcRec.bt12), n2(cNcRec.bt15), n2(cNcRec.noObj), n2(cNcRec.exento), n2(cNcRec.iva5), n2(cNcRec.iva8), n2(cNcRec.iva12), n2(cNcRec.iva15)]);
+    totRow(tc,   ['TOTAL', '', cTotN, n2(cTotB0), n2(cTotBt5), n2(cTotBt8), n2(cTotBt12), n2(cTotBt15), n2(cTotNoObj), n2(cTotExento), n2(cTotIva5), n2(cTotIva8), n2(cTotIva12), n2(cTotIva15)]);
     curY += 10;
 
     secHdr('VENTAS');
     colHdr(tc);
     if (facturas.length > 0)
-      dataRow(tc, ['01', 'FACTURA', vFact.n, n2(vFact.b0), n2(vFact.bt5), n2(vFact.bt12), n2(vFact.bt15), n2(vFact.noObj), '0.00', n2(vFact.iva5), n2(vFact.iva12), n2(vFact.iva15)]);
+      dataRow(tc, ['01', 'FACTURA', vFact.n, n2(vFact.b0), n2(vFact.bt5), n2(vFact.bt8), n2(vFact.bt12), n2(vFact.bt15), n2(vFact.noObj), '0.00', n2(vFact.iva5), n2(vFact.iva8), n2(vFact.iva12), n2(vFact.iva15)]);
     if (vNV.n > 0)
-      dataRow(tc, ['02', 'NOTA DE VENTA', vNV.n, n2(vNV.b0), '0.00', '0.00', '0.00', '0.00', '0.00', '0.00', '0.00', '0.00']);
+      dataRow(tc, ['02', 'NOTA DE VENTA', vNV.n, n2(vNV.b0), ...Array(10).fill('0.00')]);
     if (ncs.length > 0)
-      dataRow(tc, ['04', 'NOTA DE CRÉDITO', vNcEm.n, '0.00', n2(vNcEm.bt5), '0.00', n2(vNcEm.bt15), '0.00', '0.00', n2(vNcEm.iva5), '0.00', n2(vNcEm.iva15)]);
-    totRow(tc,   ['TOTAL', '', vTotN, n2(vTotB0), n2(vTotBt5), n2(vTotBt12), n2(vTotBt15), n2(vTotNoObj), '0.00', n2(vTotIva5), n2(vTotIva12), n2(vTotIva15)]);
+      dataRow(tc, ['04', 'NOTA DE CRÉDITO', vNcEm.n, n2(vNcEm.b0), n2(vNcEm.bt5), n2(vNcEm.bt8), n2(vNcEm.bt12), n2(vNcEm.bt15), '0.00', '0.00', n2(vNcEm.iva5), n2(vNcEm.iva8), n2(vNcEm.iva12), n2(vNcEm.iva15)]);
+    totRow(tc,   ['TOTAL', '', vTotN, n2(vTotB0), n2(vTotBt5), n2(vTotBt8), n2(vTotBt12), n2(vTotBt15), n2(vTotNoObj), '0.00', n2(vTotIva5), n2(vTotIva8), n2(vTotIva12), n2(vTotIva15)]);
     curY += 10;
     // Nota: la columna "Exento" de VENTAS siempre sale 0.00 — el SRI no
     // separa exenta de no-objeto para ventas (solo para compras), la base

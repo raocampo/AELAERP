@@ -62,6 +62,6 @@ test('nota de crédito: base por tarifa según sus líneas, ajustada al total', 
       { cantidad: 1, precioUnitario: 30, ivaPorcentaje: 0 },
     ],
   });
-  assert.deepEqual(b, { 0: 30, 5: 0, 12: 0, 15: 100 });
+  assert.deepEqual(b, { 0: 30, 5: 0, 8: 0, 12: 0, 15: 100 });
   assert.equal(basesNotaCreditoPorTarifa({ totalSinImpuestos: 10, detalles: [] }), null);
 });

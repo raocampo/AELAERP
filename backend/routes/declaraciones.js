@@ -1,3 +1,4 @@
+const { parsearNotaCreditoRecibidaXml } = require('../utils/sri');
 // ====================================
 // RUTAS: DECLARACIONES TRIBUTARIAS SRI
 // backend/routes/declaraciones.js
@@ -169,7 +170,7 @@ function dibujarTablaPdf(doc, columnas, filas, startY) {
  */
 function basesNotaCreditoPorTarifa(nc) {
   const lineas = Array.isArray(nc.detalles) ? nc.detalles : [];
-  const bases = { 0: 0, 5: 0, 12: 0, 15: 0 };
+  const bases = { 0: 0, 5: 0, 8: 0, 12: 0, 15: 0 };
   let suma = 0;
   for (const l of lineas) {
     const base = (parseFloat(l.cantidad) || 0) * (parseFloat(l.precioUnitario) || 0);
@@ -199,7 +200,7 @@ async function calcularF104(db, empresaId, anio, mes) {
       where: { empresaId, fechaEmision: filtroFecha, estadoSri: { in: ESTADOS_FACTURA_VALIDOS } },
       select: {
         id: true, numeroFactura: true, anulada: true, anulacionModo: true,
-        subtotal0: true, subtotal5: true, subtotal12: true, subtotal15: true,
+        subtotal0: true, subtotal5: true, subtotal8: true, subtotal12: true, subtotal15: true,
         subtotalNoObjetoIva: true,
         totalIva: true, importeTotal: true,
       },
@@ -216,6 +217,7 @@ async function calcularF104(db, empresaId, anio, mes) {
 
     let ventasSubtotal0  = 0;
     let ventasSubtotal5  = 0;
+    let ventasSubtotal8  = 0;
     let ventasSubtotal12 = 0;
     let ventasSubtotal15 = 0;
     // No Objeto + Exento de IVA combinados — igual que en el ATS
@@ -230,6 +232,7 @@ async function calcularF104(db, empresaId, anio, mes) {
     facturas.forEach((f) => {
       ventasSubtotal0  += d(f.subtotal0);
       ventasSubtotal5  += d(f.subtotal5);
+      ventasSubtotal8  += d(f.subtotal8);
       ventasSubtotal12 += d(f.subtotal12);
       ventasSubtotal15 += d(f.subtotal15);
       ventasSubtotalNoObjeto += d(f.subtotalNoObjetoIva);
@@ -237,7 +240,7 @@ async function calcularF104(db, empresaId, anio, mes) {
     });
     // Base de cada NC por tarifa, según sus propias líneas (una NC puede ser
     // de una factura de otro mes, con otra mezcla de tarifas).
-    const ncPorTarifa = { 0: 0, 5: 0, 12: 0, 15: 0 };
+    const ncPorTarifa = { 0: 0, 5: 0, 8: 0, 12: 0, 15: 0 };
     let ncSinDesglose = 0;
     notasCreditoMes.forEach((nc) => {
       ncSubtotal += d(nc.totalSinImpuestos);
@@ -264,10 +267,11 @@ async function calcularF104(db, empresaId, anio, mes) {
 
     // Ventas netas (descontando las notas de crédito del período por tarifa;
     // una NC sin líneas legibles se reparte según la mezcla de ventas del mes).
-    const _totBaseVentas = ventasSubtotal0 + ventasSubtotal5 + ventasSubtotal12 + ventasSubtotal15 + 0.001;
+    const _totBaseVentas = ventasSubtotal0 + ventasSubtotal5 + ventasSubtotal8 + ventasSubtotal12 + ventasSubtotal15 + 0.001;
     const ncTarifa = (base, t) => ncPorTarifa[t] + ncSinDesglose * (base / _totBaseVentas);
     const ventasNetas0  = Math.max(0, parseFloat((ventasSubtotal0  - ncTarifa(ventasSubtotal0, 0)).toFixed(2)));
     const ventasNetas5  = Math.max(0, parseFloat((ventasSubtotal5  - ncTarifa(ventasSubtotal5, 5)).toFixed(2)));
+    const ventasNetas8 = Math.max(0, parseFloat((ventasSubtotal8 - ncTarifa(ventasSubtotal8, 8)).toFixed(2)));
     const ventasNetas12 = Math.max(0, parseFloat((ventasSubtotal12 - ncTarifa(ventasSubtotal12, 12)).toFixed(2)));
     const ventasNetas15 = Math.max(0, parseFloat((ventasSubtotal15 - ncTarifa(ventasSubtotal15, 15)).toFixed(2)));
     const ivaVentasNeto = parseFloat((ventasIva - ncIva).toFixed(2));
@@ -289,7 +293,7 @@ async function calcularF104(db, empresaId, anio, mes) {
         OR: condicionComprasDeducibles(),
       },
       select: {
-        subtotal0: true, subtotal5: true, subtotal12: true, subtotal15: true,
+        subtotal0: true, subtotal5: true, subtotal8: true, subtotal12: true, subtotal15: true,
         subtotalNoObjeto: true, subtotalExento: true,
         totalIva: true, importeTotal: true, tipoGasto: true,
       },
@@ -302,6 +306,7 @@ async function calcularF104(db, empresaId, anio, mes) {
 
     let comprasSubtotal0  = 0;
     let comprasSubtotal5  = 0;
+    let comprasSubtotal8  = 0;
     let comprasSubtotal12 = 0;
     let comprasSubtotal15 = 0;
     let comprasSubtotalNoObjeto = 0;
@@ -318,6 +323,7 @@ async function calcularF104(db, empresaId, anio, mes) {
       }
       comprasSubtotal0  += d(c.subtotal0);
       comprasSubtotal5  += d(c.subtotal5);
+      comprasSubtotal8  += d(c.subtotal8);
       comprasSubtotal12 += d(c.subtotal12);
       comprasSubtotal15 += d(c.subtotal15);
       comprasSubtotalNoObjeto += d(c.subtotalNoObjeto);
@@ -328,7 +334,7 @@ async function calcularF104(db, empresaId, anio, mes) {
     // ── LIQUIDACIONES DE COMPRA ─────────────────────────────────────────────────
     const liquidaciones = await db.liquidaciones_compra.findMany({
       where: { empresaId, fechaEmision: filtroFecha, anulada: false, estadoSri: 'AUTORIZADO' },
-      select: { subtotal0: true, subtotal5: true, subtotal12: true, subtotal15: true, totalIva: true },
+      select: { subtotal0: true, subtotal5: true, subtotal8: true, subtotal12: true, subtotal15: true, totalIva: true },
     });
 
     let liqSubtotal0 = 0, liqSubtotal5 = 0, liqSubtotal12 = 0, liqSubtotal15 = 0, liqIva = 0;
@@ -430,8 +436,9 @@ async function calcularF104(db, empresaId, anio, mes) {
       select: { importeTotal: true, xmlAutorizado: true },
     });
 
-    let ncReciIva = 0, ncReciSubtotal = 0;
+    let ncReciIva = 0, ncReciSubtotal = 0, ncReciSubtotal8 = 0;
     ncReci.forEach((nc) => {
+      ncReciSubtotal8 += parsearNotaCreditoRecibidaXml(nc.xmlAutorizado).base8 || 0;
       const iva = extractIvaDeNcXml(nc.xmlAutorizado);
       ncReciIva      += iva;
       ncReciSubtotal += Math.max(0, d(nc.importeTotal) - iva);
@@ -502,6 +509,7 @@ async function calcularF104(db, empresaId, anio, mes) {
       ventas: {
         subtotal0:      parseFloat(ventasSubtotal0.toFixed(2)),
         subtotal5:      parseFloat(ventasSubtotal5.toFixed(2)),
+        subtotal8:      parseFloat(ventasSubtotal8.toFixed(2)),
         subtotal12:     parseFloat(ventasSubtotal12.toFixed(2)),
         subtotal15:     parseFloat(ventasSubtotal15.toFixed(2)),
         subtotalNoObjeto: parseFloat(ventasSubtotalNoObjeto.toFixed(2)),
@@ -512,6 +520,7 @@ async function calcularF104(db, empresaId, anio, mes) {
         anulacionesSriPendientes,
         subtotalNeto0:  ventasNetas0,
         subtotalNeto5:  ventasNetas5,
+        subtotalNeto8:  ventasNetas8,
         subtotalNeto12: ventasNetas12,
         subtotalNeto15: ventasNetas15,
         activosFijos: {
@@ -524,6 +533,7 @@ async function calcularF104(db, empresaId, anio, mes) {
       compras: {
         subtotal0:           parseFloat(comprasSubtotal0.toFixed(2)),
         subtotal5:           parseFloat(comprasSubtotal5.toFixed(2)),
+        subtotal8:           parseFloat(comprasSubtotal8.toFixed(2)),
         subtotal12:          parseFloat(comprasSubtotal12.toFixed(2)),
         subtotal15:          parseFloat(comprasSubtotal15.toFixed(2)),
         subtotalNoObjeto:    parseFloat(comprasSubtotalNoObjeto.toFixed(2)),
@@ -531,7 +541,7 @@ async function calcularF104(db, empresaId, anio, mes) {
         ivaCompras:          parseFloat(ivaCompras.toFixed(2)),
         activosFijos:        { subtotal12: parseFloat(afSubtotal12.toFixed(2)), subtotal15: parseFloat(afSubtotal15.toFixed(2)) },
         liquidaciones:       { subtotal0: parseFloat(liqSubtotal0.toFixed(2)), subtotal5: parseFloat(liqSubtotal5.toFixed(2)), subtotal12: parseFloat(liqSubtotal12.toFixed(2)), subtotal15: parseFloat(liqSubtotal15.toFixed(2)), iva: parseFloat(liqIva.toFixed(2)) },
-        ncRecibidas:         { subtotal: ncReciSubtotal, iva: ncReciIva, cantidad: ncReci.length },
+        ncRecibidas:         { subtotal8: ncReciSubtotal8, subtotal: ncReciSubtotal, iva: ncReciIva, cantidad: ncReci.length },
         ivaCreditoFiscal,
       },
       retenciones: {
@@ -598,7 +608,7 @@ function casillerosF104(f104) {
   const v = f104.ventas;
   const ivaDif0Ventas = round2(v.subtotalNeto12 * 0.12 + v.subtotalNeto15 * 0.15);
   const iva5Ventas    = round2(v.subtotalNeto5 * 0.05);
-  const baseTotalVentas = round2(v.subtotalNeto0 + v.subtotalNeto12 + v.subtotalNeto15 + v.subtotalNeto5);
+  const baseTotalVentas = round2(v.subtotalNeto0 + (v.subtotalNeto8 || 0) + v.subtotalNeto12 + v.subtotalNeto15 + v.subtotalNeto5);
   // Ventas de activos fijos: se separan de 401 y de 403/405 sin cambiar el total 409.
   const afv = v.activosFijos || { subtotal0: 0, subtotal12: 0, subtotal15: 0 };
   const afv12 = Math.min(afv.subtotal12, v.subtotalNeto12);
@@ -610,11 +620,12 @@ function casillerosF104(f104) {
   const c = f104.compras;
   const compBase0    = round2(c.subtotal0 + c.liquidaciones.subtotal0);
   const compBase5    = round2(c.subtotal5 + c.liquidaciones.subtotal5);
+  const compBase8 = round2((c.subtotal8 || 0) - (c.ncRecibidas?.subtotal8 || 0));
   const compBase12   = round2(c.subtotal12 + c.liquidaciones.subtotal12);
   const compBase15   = round2(c.subtotal15 + c.liquidaciones.subtotal15);
   const ivaDif0Compras = round2(compBase12 * 0.12 + compBase15 * 0.15);
   const iva5Compras   = round2(compBase5 * 0.05);
-  const baseTotalCompras = round2(compBase0 + compBase12 + compBase15 + compBase5);
+  const baseTotalCompras = round2(compBase0 + compBase8 + compBase12 + compBase15 + compBase5);
   const af = c.activosFijos || { subtotal12: 0, subtotal15: 0 };
   const afBase = round2(af.subtotal12 + af.subtotal15);
   const afIva = round2(af.subtotal12 * 0.12 + af.subtotal15 * 0.15);
@@ -626,6 +637,7 @@ function casillerosF104(f104) {
     ventas: [
       { cas: '401/411/421', desc: 'Ventas locales gravadas tarifa general (12%/15%), excluye activos fijos', base: round2(v.subtotalNeto12 + v.subtotalNeto15 - afvBase), iva: round2(ivaDif0Ventas - afvIva) },
       { cas: '402/412/422', desc: 'Ventas de activos fijos gravadas tarifa general (ventas registradas en Activos Fijos con su factura vinculada)', base: afvBase, iva: afvIva },
+      { cas: '410/420/430', desc: 'Servicios turísticos gravados tarifa variable 8% (seleccione el decreto en 203)', base: v.subtotalNeto8 || 0, iva: round2((v.subtotalNeto8 || 0) * 0.08) },
       { cas: '425/435/445', desc: 'Ventas locales gravadas tarifa 5% (materiales de construcción)', base: v.subtotalNeto5, iva: iva5Ventas },
       { cas: '403/405/413/415', desc: 'Ventas tarifa 0%, excluye activos fijos (sistema no distingue si dan o no derecho a crédito)', base: round2(v.subtotalNeto0 - afv0), iva: 0 },
       { cas: '404/406/414/416', desc: 'Ventas de activos fijos tarifa 0% (ventas registradas en Activos Fijos con su factura vinculada)', base: afv0, iva: 0 },
@@ -635,6 +647,7 @@ function casillerosF104(f104) {
     compras: [
       { cas: '500/510/520', desc: 'Adquisiciones gravadas tarifa general (12%/15%), con derecho a crédito (excluye activos fijos)', base: round2(compBase12 + compBase15 - afBase), iva: round2(ivaDif0Compras - afIva) },
       { cas: '501/511/521', desc: 'Adquisiciones locales de activos fijos gravadas tarifa general, con derecho a crédito (compras clasificadas como Activo Fijo)', base: afBase, iva: afIva },
+      { cas: '530/533/534', desc: 'Adquisiciones de servicios turísticos tarifa variable 8%', base: compBase8, iva: round2(compBase8 * 0.08) },
       { cas: '540/550/560', desc: 'Adquisiciones gravadas tarifa 5% (materiales de construcción)', base: compBase5, iva: iva5Compras },
       { cas: '506/507/516/517', desc: 'Adquisiciones tarifa 0%', base: compBase0, iva: 0 },
       { cas: '509/519/529', desc: 'TOTAL ADQUISICIONES Y PAGOS', base: baseTotalCompras, iva: c.ivaCreditoFiscal, destacado: true },

@@ -27,6 +27,7 @@ const FORM_INICIAL = {
   precioUnitario: '',
   costoUnitario: '',
   tarifaIva: 15,
+  actividadTuristica: '',
   unidadMedida: 'UND',
   inventariable: false,
   stockActual: '0',
@@ -56,7 +57,7 @@ const MOVIMIENTO_INICIAL = {
 };
 
 export default function GestionProductos({ initialTab = 'catalogo' }) {
-  const { sistema } = useAuth();
+  const { sistema, recargarSistema } = useAuth();
   const [tab, setTab] = useState(initialTab);
   const [productos, setProductos] = useState([]);
   const [resumen, setResumen] = useState(null);
@@ -245,6 +246,7 @@ export default function GestionProductos({ initialTab = 'catalogo' }) {
       precioUnitario: producto.precioUnitario,
       costoUnitario: producto.costoUnitario,
       tarifaIva: producto.tarifaIva ?? 15,
+      actividadTuristica: producto.actividadTuristica || '',
       unidadMedida: producto.unidadMedida || 'UND',
       inventariable: Boolean(producto.inventariable),
       stockActual: producto.stockActual ?? '0',
@@ -303,6 +305,7 @@ export default function GestionProductos({ initialTab = 'catalogo' }) {
         toast.success('Producto creado');
       }
 
+      await recargarSistema();
       limpiarForm();
       setModalProducto(false);
       await cargar({ busquedaActual: busqueda });
@@ -1053,6 +1056,14 @@ export default function GestionProductos({ initialTab = 'catalogo' }) {
                 {sistema?.negocioPopular && (
                   <small>No se cobra por separado — solo se usa si más adelante cambia de régimen.</small>
                 )}
+              </label>
+              <label>
+                <span>Actividad turística (solo servicios habilitados)</span>
+                <select value={form.actividadTuristica} onChange={(e) => setForm((prev) => ({ ...prev, actividadTuristica: e.target.value }))}>
+                  <option value="">No aplica</option>
+                  {Object.entries(sistema?.actividadesTuristicas || {}).map(([clave, nombre]) => <option key={clave} value={clave}>{nombre}</option>)}
+                </select>
+                <small>Conserve el IVA habitual del 15%. El 8% se selecciona al vender en fechas y establecimientos habilitados.</small>
               </label>
               <label>
                 <span>Unidad</span>

@@ -294,6 +294,7 @@ function F104View({ data, onRecargar }) {
           <h3>Ventas / Ingresos</h3>
           <FilaDecl label="Ventas tarifa 0%" valor={fmtNum(ventas.subtotalNeto0)} />
           {ventas.subtotalNeto5 > 0 && <FilaDecl label="Ventas tarifa 5%" valor={fmtNum(ventas.subtotalNeto5)} />}
+          {ventas.subtotalNeto8 > 0 && <FilaDecl label="Ventas tarifa 8% turismo" valor={fmtNum(ventas.subtotalNeto8)} />}
           <FilaDecl label="Ventas tarifa 15%" valor={fmtNum(ventas.subtotalNeto15)} />
           {ventas.subtotalNoObjeto > 0 && <FilaDecl label="Ventas no objeto / exentas de IVA" valor={fmtNum(ventas.subtotalNoObjeto)} />}
           <FilaDecl label="IVA cobrado en ventas" valor={fmtNum(ventas.ivaGenerado)} highlight />
@@ -307,6 +308,7 @@ function F104View({ data, onRecargar }) {
           <h3>Compras / Gastos</h3>
           <FilaDecl label="Compras tarifa 0%" valor={fmtNum(compras.subtotal0)} />
           {compras.subtotal5 > 0 && <FilaDecl label="Compras tarifa 5%" valor={fmtNum(compras.subtotal5)} />}
+          {compras.subtotal8 > 0 && <FilaDecl label="Compras tarifa 8% turismo" valor={fmtNum(compras.subtotal8)} />}
           <FilaDecl label="Compras tarifa 15%" valor={fmtNum(compras.subtotal15)} />
           {compras.subtotalNoObjeto > 0 && <FilaDecl label="Compras no objeto de IVA" valor={fmtNum(compras.subtotalNoObjeto)} />}
           {compras.subtotalExento > 0 && <FilaDecl label="Compras exentas de IVA" valor={fmtNum(compras.subtotalExento)} />}

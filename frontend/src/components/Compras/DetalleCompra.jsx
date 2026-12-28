@@ -1071,6 +1071,7 @@ export default function DetalleCompra() {
           {subtotalTarifa5 > 0 && (
             <div className="detalle-compra-row"><span>Subtotal 5%</span><strong>{fmtMoneda(subtotalTarifa5)}</strong></div>
           )}
+          {Number(compra.subtotal8 || 0) > 0 && <div className="detalle-compra-row"><span>Subtotal 8% turismo</span><strong>{fmtMoneda(compra.subtotal8)}</strong></div>}
           <div className="detalle-compra-row"><span>Subtotal 15%</span><strong>{fmtMoneda(subtotalTarifa15)}</strong></div>
           <div className="detalle-compra-row"><span>Descuento</span><strong>{fmtMoneda(compra.totalDescuento)}</strong></div>
           <div className="detalle-compra-row"><span>IVA</span><strong>{fmtMoneda(compra.totalIva)}</strong></div>

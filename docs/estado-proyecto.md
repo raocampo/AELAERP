@@ -8,6 +8,12 @@ producción el error de longitud al registrar una nota de venta de un proveedor
 en Compras. Las validaciones están implementadas; falta comprobar su despliegue y el campo original
 todavía no está identificado. Ver [seguimiento del 28-dic](pendientes-2026-12-28-compra-nota-venta.md).
 
+La corrección de Compras se publicó en `main` como `c4774a4`. Después se
+implementó localmente el IVA turístico: tarifa diferenciada 8%, habilitación
+por establecimiento/actividad, web y app 1.2.7, XML, compras, ATS y F104.
+El usuario autorizó commit y push de este segundo cambio; falta comprobar el despliegue/migración.
+Fuentes y validación en [IVA turístico, 28-dic](plan-2026-12-28-iva-turistico.md).
+
 Este documento es la **foto actual** del sistema: qué hace, cómo está montado,
 qué hay que actualizar cada año y qué queda pendiente. No es un historial:
 
@@ -63,6 +69,7 @@ constan en el [seguimiento de la sesión](pendientes-2026-12-28-compra-nota-vent
 
 ### Facturación electrónica (SRI)
 - Comprobantes: facturas, notas de crédito, notas de débito, notas de venta (RIMPE), retenciones, liquidaciones de compra y guías de remisión, firmados con el certificado .p12 del cliente. Ambientes de pruebas y producción.
+- IVA turístico implementado (pendiente de despliegue): 8% en períodos expresos de decretos verificados, con Registro de Turismo/LUAF y servicios clasificados. El IVA general se mantiene; no se habilita el 12% como tarifa turística actual sin una norma que lo respalde.
 - Salidas:
   - RIDE en PDF, con envío por correo y reenvío;
   - consulta pública del comprobante por clave de acceso.
@@ -196,7 +203,14 @@ constan en el [seguimiento de la sesión](pendientes-2026-12-28-compra-nota-vent
 - Comprobar el despliegue y las validaciones de longitud en `POST /api/compras`; probar una nota de venta física de USD 50, con secuencial corto y con el número completo.
 - El usuario no recuerda los datos que originaron el error. No se ha confirmado qué columna excedió su longitud ni si el esquema del tenant difiere del esquema versionado. No ampliar columnas sin comprobarlo.
 - Si reaparece con datos válidos, consultar los tamaños reales de `facturas_compra` en la BD de la empresa afectada y contrastarlos con `schema.prisma`. Instrucciones y pruebas en [pendientes-2026-12-28-compra-nota-venta.md](pendientes-2026-12-28-compra-nota-venta.md).
-- Mantener los pendientes anteriores; revisar la tabla de IR 2027 en fuente oficial antes de la nómina de enero. En esta sesión no se consultaron novedades normativas.
+- Mantener los pendientes anteriores; revisar la tabla de IR 2027 en fuente oficial antes de la nómina de enero. La revisión normativa de esta sesión se centró en el IVA turístico.
+
+### IVA turístico: comprobar despliegue
+- Verificar despliegue, migración `20270101000000_iva_turistico`, cliente Prisma y APK 1.2.7. No se ha ejecutado esta migración en producción.
+- Configurar Registro de Turismo y LUAF por actividad/establecimiento; identificar los servicios en Productos. Comprobar con el contador las habilitaciones reales.
+- Nuevos decretos: revisar fuentes oficiales y ampliar el calendario, sin asumir que todo feriado tiene IVA reducido. No hay períodos de 2027 habilitados en el calendario al 28-dic.
+- Compras antiguas: la migración reclasifica bases 8% antes agrupadas en 12%, conservando totales; las mezclas que no cuadran se dejan para conciliar con XML. Ventas históricas importadas antes del cambio requieren revisión del XML si perdieron la identificación del 8%; no se corrigen por inferencia.
+- La revisión oficial distingue **8% de tarifa** frente al **límite de 12 días** restablecido por la sentencia 94-25-IN/26. No se encontró un decreto que fijara IVA turístico del 12% en las fuentes consultadas.
 
 ### Con fecha
 - **Tabla de impuesto a la renta 2027:** cargarla apenas la publique el SRI y antes de la nómina de enero.
@@ -211,7 +225,7 @@ constan en el [seguimiento de la sesión](pendientes-2026-12-28-compra-nota-vent
   - paginación de facturas;
   - agente de impresión;
   - auditoría.
-- App 1.2.5: cambiar el precio de una línea en el POS y cobrar; panel web con un usuario cajero (solo sus ventas): ver [pendientes-2026-12-24-precio-app-dashboard-responsivo.md](pendientes-2026-12-24-precio-app-dashboard-responsivo.md).
+- App 1.2.6 publicada: cambiar el precio de una línea en el POS y cobrar; panel web con un usuario cajero (solo sus ventas). La versión 1.2.7 con IVA turístico está preparada localmente: ver [pendientes-2026-12-24-precio-app-dashboard-responsivo.md](pendientes-2026-12-24-precio-app-dashboard-responsivo.md).
 - App en equipos reales:
   - Sunmi (V2, V2s o T2) y Zebra (TC21, TC26 o TC52);
   - impresora Bluetooth de 58 mm;

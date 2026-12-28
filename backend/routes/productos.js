@@ -7,6 +7,7 @@ const express = require('express');
 const multer = require('multer');
 const router = express.Router();
 const prisma = require('../config/prisma');
+const { normalizarActividadTuristica } = require('../utils/ivaTuristico');
 const { validarFotoMenu, ErrorMenu } = require('../utils/menuDigital');
 const { proteger, autorizarPermiso } = require('../middleware/auth');
 const { checkLimiteProductos } = require('../middleware/edition');
@@ -88,6 +89,7 @@ router.get('/', permitirVerProductos, async (req, res) => {
 
     res.json({ data: items, total, page: parseInt(page, 10) });
   } catch (err) {
+    if (err.status === 400) return res.status(400).json({ error: err.message });
     console.error(err);
     res.status(500).json({ error: 'Error al obtener productos' });
   }
@@ -114,6 +116,7 @@ router.get('/resumen', permitirVerProductos, async (req, res) => {
       },
     });
   } catch (err) {
+    if (err.status === 400) return res.status(400).json({ error: err.message });
     console.error(err);
     res.status(500).json({ error: 'Error al obtener resumen de productos' });
   }
@@ -141,6 +144,7 @@ router.get('/buscar', permitirVerProductos, async (req, res) => {
 
     res.json({ data: items });
   } catch (err) {
+    if (err.status === 400) return res.status(400).json({ error: err.message });
     res.status(500).json({ error: 'Error en búsqueda' });
   }
 });
@@ -305,6 +309,7 @@ router.get('/:id', permitirVerProductos, async (req, res) => {
     if (!item) return res.status(404).json({ error: 'Producto no encontrado' });
     res.json({ data: item });
   } catch (err) {
+    if (err.status === 400) return res.status(400).json({ error: err.message });
     res.status(500).json({ error: 'Error al obtener producto' });
   }
 });
@@ -320,6 +325,7 @@ router.post('/', permitirGestionarProductos, checkLimiteProductos, async (req, r
       costoUnitario,
       infoAdicional,
       tarifaIva,
+      actividadTuristica,
       unidadMedida,
       inventariable,
       stockActual,
@@ -358,6 +364,7 @@ router.post('/', permitirGestionarProductos, checkLimiteProductos, async (req, r
         costoUnitario: parseFloat(costoUnitario ?? 0),
         infoAdicional: infoAdicional ? infoAdicional.trim() : null,
         tarifaIva: parseInt(tarifaIva ?? 0, 10),
+        actividadTuristica: normalizarActividadTuristica(actividadTuristica),
         unidadMedida: unidadMedida?.trim() || 'UND',
         inventariable: Boolean(inventariable),
         stockActual: parseFloat(stockActual ?? 0),
@@ -378,6 +385,7 @@ router.post('/', permitirGestionarProductos, checkLimiteProductos, async (req, r
     });
     res.status(201).json({ data: item, mensaje: 'Producto creado' });
   } catch (err) {
+    if (err.status === 400) return res.status(400).json({ error: err.message });
     if (err.code === 'P2002') return res.status(409).json({ error: 'El código ya existe' });
     if (err instanceof ErrorMenu) return res.status(400).json({ error: err.message });
     console.error(err);
@@ -396,6 +404,7 @@ router.put('/:id', permitirGestionarProductos, async (req, res) => {
       costoUnitario,
       infoAdicional,
       tarifaIva,
+      actividadTuristica,
       activo,
       unidadMedida,
       inventariable,
@@ -442,6 +451,7 @@ router.put('/:id', permitirGestionarProductos, async (req, res) => {
         ...(precioUnitario !== undefined ? { precioUnitario: parseFloat(precioUnitario) } : {}),
         ...(costoUnitario !== undefined ? { costoUnitario: parseFloat(costoUnitario) } : {}),
         ...(infoAdicional !== undefined ? { infoAdicional: infoAdicional.trim() || null } : {}),
+        ...(actividadTuristica !== undefined ? { actividadTuristica: normalizarActividadTuristica(actividadTuristica) } : {}),
         ...(tarifaIva !== undefined ? { tarifaIva: parseInt(tarifaIva, 10) } : {}),
         ...(activo !== undefined ? { activo: Boolean(activo) } : {}),
         ...(unidadMedida !== undefined ? { unidadMedida: unidadMedida.trim() || 'UND' } : {}),
@@ -463,6 +473,7 @@ router.put('/:id', permitirGestionarProductos, async (req, res) => {
 
     res.json({ data: item, mensaje: 'Producto actualizado' });
   } catch (err) {
+    if (err.status === 400) return res.status(400).json({ error: err.message });
     if (err.code === 'P2025') return res.status(404).json({ error: 'Producto no encontrado' });
     if (err instanceof ErrorMenu) return res.status(400).json({ error: err.message });
     res.status(500).json({ error: 'Error al actualizar' });
@@ -503,6 +514,7 @@ router.get('/:id/candidatos-fusion', permitirGestionarProductos, async (req, res
 
     res.json({ data: candidatos });
   } catch (err) {
+    if (err.status === 400) return res.status(400).json({ error: err.message });
     console.error('GET /productos/:id/candidatos-fusion:', err);
     res.status(500).json({ error: 'Error al buscar candidatos' });
   }
@@ -597,6 +609,7 @@ router.delete('/:id', permitirEliminarProductos, async (req, res) => {
     await prisma.productos_servicios.delete({ where: { id: actual.id } });
     res.json({ mensaje: 'Producto eliminado' });
   } catch (err) {
+    if (err.status === 400) return res.status(400).json({ error: err.message });
     if (err.code === 'P2025') return res.status(404).json({ error: 'No encontrado' });
     res.status(500).json({ error: 'Error al eliminar' });
   }

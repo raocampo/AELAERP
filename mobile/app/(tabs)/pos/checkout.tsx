@@ -1,4 +1,7 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useAuth } from '../../../context/AuthContext';
+import IvaTuristicoLinea from '../../../components/IvaTuristicoLinea';
+import { puedeUsarIvaTuristico } from '../../../utils/ivaTuristico';
 import {
   ActivityIndicator,
   Alert,
@@ -27,6 +30,7 @@ import {
 
 export default function CheckoutScreen() {
   const router = useRouter();
+  const { sistema } = useAuth();
   const { imprimir, imprimiendo } = usePrint();
 
   const params = useLocalSearchParams<{
@@ -41,10 +45,11 @@ export default function CheckoutScreen() {
   }>();
   const vieneDeComanda = Boolean(params.comandaId);
 
-  const carrito: ItemCarrito[] = JSON.parse(params.carrito || '[]');
+  const [carrito, setCarrito] = useState<ItemCarrito[]>(() => JSON.parse(params.carrito || '[]'));
   const tipoDocumento = params.tipoDocumento as 'factura' | 'nota_venta';
-  const total = parseFloat(params.total || '0');
-  const totalConIva = parseFloat(params.totalConIva || '0');
+  const subtotal = carrito.reduce((a, i) => a + i.cantidad * i.precioUnitario, 0);
+  const totalConIva = Number(carrito.reduce((a, i) => a + i.cantidad * i.precioUnitario * (1 + ([6, 7].includes(i.ivaPorcentaje) ? 0 : i.ivaPorcentaje) / 100), 0).toFixed(2));
+  const total = tipoDocumento === 'factura' ? totalConIva : subtotal;
 
   // Pagos mixtos: 1+ líneas {formaPago, monto}. Con 1 sola línea se permite
   // recibir de más y calcular cambio (comportamiento de siempre en mobile);
@@ -56,6 +61,8 @@ export default function CheckoutScreen() {
   const [emitiendo, setEmitiendo] = useState(false);
   const [caja, setCaja] = useState<CajaActiva | null>(null);
   const [docEmitido, setDocEmitido] = useState<{ id: number; numero: string; total: number; tipo: 'nota_venta' | 'factura'; cierre?: { ok: boolean; mesaLiberada: boolean; totalRestante: number }; enlace?: string | null } | null>(null);
+
+  useEffect(() => { setPagos((prev) => prev.length === 1 ? [{ ...prev[0], monto: total.toFixed(2) }] : prev); }, [total]);
 
   const totalPagos = pagos.reduce((a, p) => a + (parseFloat(p.monto) || 0), 0);
   const cambio = pagos.length === 1 ? Math.max(0, totalPagos - total) : 0;
@@ -95,6 +102,7 @@ export default function CheckoutScreen() {
     setEmitiendo(true);
     try {
       const fechaEmision = hoyLocal();
+      if (tipoDocumento === 'factura' && carrito.some((i) => i.ivaPorcentaje === 8 && !puedeUsarIvaTuristico(i, sistema, fechaEmision, caja?.establecimiento))) { Alert.alert('IVA turístico', 'Revise la fecha, el establecimiento y la tarifa del servicio antes de cobrar.'); return; }
 
       if (tipoDocumento === 'nota_venta') {
         const res = await api.post('/notas-venta', {
@@ -123,7 +131,7 @@ export default function CheckoutScreen() {
           detalles: carrito.map((i) => ({
             codigoPrincipal: i.codigoPrincipal, descripcion: i.descripcion,
             cantidad: i.cantidad, precioUnitario: i.precioUnitario,
-            descuento: 0, ivaPorcentaje: i.ivaPorcentaje,
+            descuento: 0, ivaPorcentaje: i.ivaPorcentaje, fechaServicioTuristico: i.fechaServicioTuristico,
           })),
           pagos: pagosFactura(pagos),
           ...(caja && { establecimiento: caja.establecimiento, puntoEmision: caja.puntoEmision }),
@@ -209,6 +217,7 @@ export default function CheckoutScreen() {
     <SafeAreaView style={s.safe} edges={['bottom']}>
       <ScrollView contentContainerStyle={s.scroll}>
         <SelectorCaja onChange={setCaja} />
+        {tipoDocumento === 'factura' && carrito.map((item, idx) => <IvaTuristicoLinea key={idx} item={item} sistema={sistema} fecha={hoyLocal()} establecimiento={caja?.establecimiento} onCambiar={(cambios) => setCarrito((prev) => prev.map((it, i) => i === idx ? { ...it, ...cambios } : it))} />)}
         {/* Cliente */}
         <View style={s.card}>
           <Text style={s.cardTitle}>Cliente</Text>
@@ -229,12 +238,12 @@ export default function CheckoutScreen() {
           <View style={s.divider} />
           <View style={s.totalRow}>
             <Text style={s.totalLbl}>Subtotal</Text>
-            <Text style={s.totalVal}>${params.subtotal}</Text>
+            <Text style={s.totalVal}>${subtotal.toFixed(2)}</Text>
           </View>
           {tipoDocumento === 'factura' && (
             <View style={s.totalRow}>
               <Text style={s.totalLbl}>IVA</Text>
-              <Text style={s.totalVal}>${(totalConIva - parseFloat(params.subtotal)).toFixed(2)}</Text>
+              <Text style={s.totalVal}>${(totalConIva - subtotal).toFixed(2)}</Text>
             </View>
           )}
           <View style={[s.totalRow, s.totalFinal]}>

@@ -271,6 +271,7 @@ router.get('/exportar/csv', async (req, res) => {
         tipoIdentificacionProveedor: true,
         subtotal0: true,
         subtotal5: true,
+        subtotal8: true,
         subtotal12: true,
         subtotal15: true,
         totalDescuento: true,
@@ -299,7 +300,7 @@ router.get('/exportar/csv', async (req, res) => {
     const headers = [
       'ID', 'Fecha Emisión', 'Nro. Factura', 'Nro. Autorización', 'Clave de Acceso',
       'Proveedor', 'RUC/CI Proveedor', 'Tipo ID',
-      'Subtotal 0%', 'Subtotal 5%', 'Subtotal 15%', 'Descuento', 'IVA', 'Total',
+      'Subtotal 0%', 'Subtotal 5%', 'Subtotal 8% turismo', 'Subtotal 15%', 'Descuento', 'IVA', 'Total',
       'Retención IVA', 'Retención Renta',
       'Origen', 'Inventario', 'Egreso Caja', 'Movimientos Inv',
       'Anulada', 'Motivo Anulación', 'Observaciones', 'Fecha Registro',
@@ -308,7 +309,7 @@ router.get('/exportar/csv', async (req, res) => {
     const rows = items.map((r) => [
       r.id, fmtDate(r.fechaEmision), r.numeroFactura, r.numeroAutorizacion || '', r.claveAcceso || '',
       r.razonSocialProveedor, r.identificacionProveedor, r.tipoIdentificacionProveedor,
-      fmtNum(r.subtotal0), fmtNum(r.subtotal5), fmtNum(r.subtotal15),
+      fmtNum(r.subtotal0), fmtNum(r.subtotal5), fmtNum(r.subtotal8), fmtNum(r.subtotal15),
       fmtNum(r.totalDescuento), fmtNum(r.totalIva), fmtNum(r.importeTotal),
       fmtNum(r.retencionIVA), fmtNum(r.retencionRenta),
       r.origenRegistro, r.registraInventario ? 'Sí' : 'No', r.egresoCajaRegistrado ? 'Sí' : 'No', r.movimientosInventario,
@@ -471,7 +472,7 @@ router.get('/exportar/xlsx', async (req, res) => {
       select: {
         id: true, fechaEmision: true, numeroFactura: true, numeroAutorizacion: true,
         razonSocialProveedor: true, identificacionProveedor: true,
-        subtotal0: true, subtotal5: true, subtotal12: true, subtotal15: true,
+        subtotal0: true, subtotal5: true, subtotal8: true, subtotal12: true, subtotal15: true,
         totalDescuento: true, totalIva: true, importeTotal: true,
         retencionIVA: true, retencionRenta: true,
         origenRegistro: true,
@@ -511,6 +512,7 @@ router.get('/exportar/xlsx', async (req, res) => {
       { header: 'RUC/CI Proveedor',  key: 'ruc',             width: 14 },
       { header: 'Subtotal 0%',       key: 'subtotal0',       width: 11 },
       { header: 'Subtotal 5%',       key: 'subtotal5',       width: 10 },
+      { header: 'Subtotal 8% turismo', key: 'subtotal8', width: 16 },
       { header: 'Subtotal 12%',      key: 'subtotal12',      width: 11 },
       { header: 'Subtotal 15%',      key: 'subtotal15',      width: 11 },
       { header: 'Descuento',         key: 'descuento',       width: 10 },
@@ -526,7 +528,7 @@ router.get('/exportar/xlsx', async (req, res) => {
     ];
     ws.getRow(1).eachCell((cell) => Object.assign(cell, ESTILO_ENCABEZADO));
 
-    const montoCols = ['subtotal0', 'subtotal5', 'subtotal12', 'subtotal15', 'descuento', 'iva', 'total', 'retencionIva', 'retencionRenta'];
+    const montoCols = ['subtotal0', 'subtotal5', 'subtotal8', 'subtotal12', 'subtotal15', 'descuento', 'iva', 'total', 'retencionIva', 'retencionRenta'];
     items.forEach((r) => {
       const fila = ws.addRow({
         id: r.id,
@@ -537,6 +539,7 @@ router.get('/exportar/xlsx', async (req, res) => {
         ruc: r.identificacionProveedor,
         subtotal0: Number(r.subtotal0 || 0),
         subtotal5: Number(r.subtotal5 || 0),
+        subtotal8: Number(r.subtotal8 || 0),
         subtotal12: Number(r.subtotal12 || 0),
         subtotal15: Number(r.subtotal15 || 0),
         descuento: Number(r.totalDescuento || 0),
@@ -585,7 +588,7 @@ router.get('/', async (req, res) => {
     const selectConTipoGasto = {
       id: true, proveedorId: true, numeroFactura: true, numeroAutorizacion: true,
       fechaEmision: true, razonSocialProveedor: true, identificacionProveedor: true,
-      subtotal0: true, subtotal5: true, subtotal12: true, subtotal15: true, totalIva: true,
+      subtotal0: true, subtotal5: true, subtotal8: true, subtotal12: true, subtotal15: true, totalIva: true,
       importeTotal: true, registraInventario: true, egresoCajaRegistrado: true,
       movimientosInventario: true, origenRegistro: true, cuentaGastoId: true,
       ...(cols.tipoGasto ? { tipoGasto: true } : {}),
@@ -610,7 +613,7 @@ router.get('/', async (req, res) => {
       // Totales globales del filtro (no solo la página actual)
       prisma.facturas_compra.aggregate({
         where: whereTipoGasto,
-        _sum: { subtotal0: true, subtotal5: true, subtotal12: true, subtotal15: true, totalIva: true, importeTotal: true },
+        _sum: { subtotal0: true, subtotal5: true, subtotal8: true, subtotal12: true, subtotal15: true, totalIva: true, importeTotal: true },
       }),
     ]);
 
@@ -635,12 +638,13 @@ router.get('/', async (req, res) => {
           by: ['tipoGasto'],
           where: whereTipoGasto,
           _count: { id: true },
-          _sum: { subtotal0: true, subtotal5: true, subtotal12: true, subtotal15: true, totalIva: true, importeTotal: true },
+          _sum: { subtotal0: true, subtotal5: true, subtotal8: true, subtotal12: true, subtotal15: true, totalIva: true, importeTotal: true },
         });
         resumenGrupos = grupos.map((g) => ({
           tipo:   g.tipoGasto || 'SIN_CLASIFICAR',
           count:  g._count.id,
           base0:  Number(g._sum.subtotal0  || 0),
+          base8: Number(g._sum.subtotal8 || 0),
           base15: Number(g._sum.subtotal15 || 0) + Number(g._sum.subtotal5 || 0),
           iva:    Number(g._sum.totalIva   || 0),
           total:  Number(g._sum.importeTotal || 0),
@@ -650,6 +654,7 @@ router.get('/', async (req, res) => {
 
     const totalesGenerales = {
       base0:  Number(agr._sum.subtotal0   || 0),
+      base8: Number(agr._sum.subtotal8 || 0),
       base15: Number(agr._sum.subtotal15  || 0) + Number(agr._sum.subtotal5 || 0),
       iva:    Number(agr._sum.totalIva    || 0),
       total:  Number(agr._sum.importeTotal || 0),
@@ -1163,14 +1168,15 @@ router.post('/importar/ejecutar', soloFull, upload.single('archivo'), async (req
           if (detalle.esNoObjetoIva)          acc.subtotalNoObjeto += detalle.subtotal;
           else if (detalle.esExentoIva)       acc.subtotalExento += detalle.subtotal;
           else if (pct === 5)                acc.subtotal5  += detalle.subtotal;
-          else if (pct === 12 || pct === 14 || pct === 8) acc.subtotal12 += detalle.subtotal;
+          else if (pct === 8)                acc.subtotal8 += detalle.subtotal;
+          else if (pct === 12 || pct === 14) acc.subtotal12 += detalle.subtotal;
           else if (pct > 0)                  acc.subtotal15 += detalle.subtotal;
           else                               acc.subtotal0  += detalle.subtotal;
           acc.totalDescuento += detalle.descuento;
           acc.totalIva += detalle.totalIva;
           acc.importeTotal += detalle.total;
           return acc;
-        }, { subtotal0: 0, subtotal5: 0, subtotal12: 0, subtotal15: 0, subtotalNoObjeto: 0, subtotalExento: 0, totalDescuento: 0, totalIva: 0, importeTotal: 0 });
+        }, { subtotal0: 0, subtotal5: 0, subtotal8: 0, subtotal12: 0, subtotal15: 0, subtotalNoObjeto: 0, subtotalExento: 0, totalDescuento: 0, totalIva: 0, importeTotal: 0 });
 
         const creada = await db.$transaction(async (tx) => {
           const proveedor = await upsertProveedorCompra(tx, {
@@ -1193,6 +1199,7 @@ router.post('/importar/ejecutar', soloFull, upload.single('archivo'), async (req
               fechaEmision: datos.fecha,
               subtotal0:  Number(totales.subtotal0.toFixed(2)),
               subtotal5:  Number(totales.subtotal5.toFixed(2)),
+              subtotal8:  Number((totales.subtotal8 || 0).toFixed(2)),
               subtotal12: Number(totales.subtotal12.toFixed(2)),
               subtotal15: Number(totales.subtotal15.toFixed(2)),
               subtotalNoObjeto: Number(totales.subtotalNoObjeto.toFixed(2)),
@@ -1358,7 +1365,8 @@ router.post('/', async (req, res) => {
       if (detalle.esNoObjetoIva)          acc.subtotalNoObjeto += detalle.subtotal;
       else if (detalle.esExentoIva)       acc.subtotalExento += detalle.subtotal;
       else if (pct === 5)                acc.subtotal5  += detalle.subtotal;
-      else if (pct === 12 || pct === 14 || pct === 8) acc.subtotal12 += detalle.subtotal;
+      else if (pct === 8)                acc.subtotal8 += detalle.subtotal;
+      else if (pct === 12 || pct === 14) acc.subtotal12 += detalle.subtotal;
       else if (pct > 0)                  acc.subtotal15 += detalle.subtotal;
       else                               acc.subtotal0  += detalle.subtotal;
       acc.totalDescuento += detalle.descuento;
@@ -1368,6 +1376,7 @@ router.post('/', async (req, res) => {
     }, {
       subtotal0: 0,
       subtotal5: 0,
+      subtotal8: 0,
       subtotal12: 0,
       subtotal15: 0,
       subtotalNoObjeto: 0,
@@ -1399,7 +1408,7 @@ router.post('/', async (req, res) => {
       const tasaIva = toNumber(tasaIvaImportacion, 15);
       const iva = round2(baseIva * tasaIva / 100);
 
-      totales.subtotal0 = 0; totales.subtotal5 = 0; totales.subtotal12 = 0; totales.subtotal15 = 0;
+      totales.subtotal0 = 0; totales.subtotal5 = 0; totales.subtotal8 = 0; totales.subtotal12 = 0; totales.subtotal15 = 0;
       if (tasaIva === 5) totales.subtotal5 = baseIva;
       else if (tasaIva === 12 || tasaIva === 14) totales.subtotal12 = baseIva;
       else if (tasaIva > 0) totales.subtotal15 = baseIva;
@@ -1496,6 +1505,7 @@ router.post('/', async (req, res) => {
           fechaEmision: fechaDoc,
           subtotal0:  Number(totales.subtotal0.toFixed(2)),
           subtotal5:  Number((totales.subtotal5 || 0).toFixed(2)),
+          subtotal8:  Number((totales.subtotal8 || 0).toFixed(2)),
           subtotal12: Number((totales.subtotal12 || 0).toFixed(2)),
           subtotal15: Number(totales.subtotal15.toFixed(2)),
           subtotalNoObjeto: Number((totales.subtotalNoObjeto || 0).toFixed(2)),

@@ -18,6 +18,8 @@ const express = require('express');
 const router  = express.Router();
 const prisma  = require('../config/prisma');
 const { platoEnLocal } = require('../utils/menuDigital');
+const { tarifaProductoTuristico } = require('../utils/ivaTuristico');
+const { fechaHoyEC } = require('../utils/fechas');
 
 /** Precio final al consumidor: precio sin IVA + IVA del producto, 2 decimales. */
 function precioConIva(precio, tarifaIva) {
@@ -38,7 +40,7 @@ router.get('/:empresaId', async (req, res) => {
     // empresaId de la URL, no con requiereModulo() que asume una sesión.
     const cfgSistema = await db.configuracion_sistema.findUnique({
       where: { empresaId },
-      select: { restauranteHabilitado: true, sucursalesHabilitado: true },
+      select: { restauranteHabilitado: true, sucursalesHabilitado: true, ivaTuristicoOpciones: true },
     });
     if (!cfgSistema?.restauranteHabilitado) {
       return res.status(404).json({ success: false, mensaje: 'Menú no disponible' });
@@ -47,11 +49,11 @@ router.get('/:empresaId', async (req, res) => {
     const mesaId = parseInt(req.query.mesa, 10) || null;
     const [empresa, cfgSri, productos, mesa] = await Promise.all([
       db.empresas.findFirst({ where: { id: empresaId }, select: { id: true, razonSocial: true, nombreComercial: true } }),
-      db.configuracion_sri.findFirst({ where: { empresaId }, select: { nombreComercial: true, logoUrl: true } }),
+      db.configuracion_sri.findFirst({ where: { empresaId }, select: { nombreComercial: true, logoUrl: true, establecimiento: true } }),
       db.productos_servicios.findMany({
         where: { empresaId, activo: true, visibleEnMenu: true },
         select: {
-          id: true, nombre: true, precioUnitario: true, tarifaIva: true,
+          id: true, nombre: true, precioUnitario: true, tarifaIva: true, actividadTuristica: true,
           categoriaMenu: true, descripcionMenu: true, imagenMenuUrl: true, ordenMenu: true, sucursalesMenu: true,
         },
         orderBy: [{ categoriaMenu: 'asc' }, { ordenMenu: 'asc' }, { nombre: 'asc' }],
@@ -74,6 +76,12 @@ router.get('/:empresaId', async (req, res) => {
       });
     }
 
+    let establecimientoTurismo = cfgSri?.establecimiento;
+    if (local && cfgSistema.ivaTuristicoOpciones?.establecimientos?.length) {
+      const punto = await db.puntos_emision.findFirst({ where: { empresaId, sucursalId: local.id, activo: true }, select: { establecimiento: true } });
+      establecimientoTurismo = punto?.establecimiento;
+    }
+    const fechaMenu = fechaHoyEC();
     // Agrupar por categoría en el servidor — el frontend solo pinta.
     const categorias = [];
     const porCategoria = new Map();
@@ -90,7 +98,7 @@ router.get('/:empresaId', async (req, res) => {
         descripcion: p.descripcionMenu || null,
         imagenUrl: p.imagenMenuUrl || null,
         // Precio al consumidor CON IVA (2026-12-22): antes se mostraba sin IVA.
-        precio: precioConIva(p.precioUnitario, p.tarifaIva),
+        precio: precioConIva(p.precioUnitario, tarifaProductoTuristico(p, fechaMenu, cfgSistema.ivaTuristicoOpciones, establecimientoTurismo)),
       });
     }
 

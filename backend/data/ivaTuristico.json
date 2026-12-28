@@ -1,0 +1,13 @@
+{
+  "revisadoEl": "2026-12-28",
+  "periodos": [
+    { "desde": "2026-01-01", "hasta": "2026-01-04", "decreto": "271", "nombre": "Año Nuevo 2026", "fuente": "https://www.registroficial.gob.ec/segundo-suplemento-no-195/" },
+    { "desde": "2026-02-14", "hasta": "2026-02-17", "decreto": "304", "nombre": "Carnaval 2026", "fuente": "https://www.sri.gob.ec/detalle-noticias?idnoticia=1267&marquesina=1" },
+    { "desde": "2026-04-03", "hasta": "2026-04-05", "decreto": "348", "nombre": "Semana Santa 2026", "fuente": "https://www.registroficial.gob.ec/segundo-suplemento-no-256/" },
+    { "desde": "2026-04-30", "hasta": "2026-05-03", "decreto": "368", "nombre": "Día del Trabajo 2026", "fuente": "https://www.registroficial.gob.ec/cuarto-suplemento-no-274/" },
+    { "desde": "2026-05-23", "hasta": "2026-05-25", "decreto": "391", "nombre": "Batalla de Pichincha 2026", "fuente": "https://www.registroficial.gob.ec/septimo-suplemento-no-290/" },
+    { "desde": "2026-08-08", "hasta": "2026-08-10", "decreto": "465", "nombre": "Primer Grito de Independencia 2026", "fuente": "https://www.registroficial.gob.ec/quinto-suplemento-al-registro-oficial-no-341/" },
+    { "desde": "2026-10-09", "hasta": "2026-10-11", "decreto": "513", "nombre": "Independencia de Guayaquil 2026", "fuente": "https://www.registroficial.gob.ec/octavo-suplemento-no-380/" },
+    { "desde": "2026-10-31", "hasta": "2026-11-03", "decreto": "526", "nombre": "Difuntos e Independencia de Cuenca 2026", "fuente": "https://www.registroficial.gob.ec/sexto-suplemento-no-401/" }
+  ]
+}

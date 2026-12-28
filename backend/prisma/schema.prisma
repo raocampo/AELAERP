@@ -273,6 +273,7 @@ model productos_servicios {
   precioUnitario  Decimal  @db.Decimal(14, 4)
   costoUnitario   Decimal  @default(0) @db.Decimal(14, 4)
   tarifaIva       Int      @default(15)
+  actividadTuristica String? @db.VarChar(40)
   // 0=0%, 5=5%, 6=6%, 7=7%, 15=15%
   unidadMedida    String   @default("UND") @db.VarChar(20)
   inventariable   Boolean  @default(false)
@@ -412,6 +413,7 @@ model configuracion_sistema {
   // comprobante de recepción, garantía del servicio (utils/equipos.js).
   equiposHabilitado         Boolean  @default(false)
   equiposOpciones           Json?
+  ivaTuristicoOpciones      Json?
   // Módulo Agente Vendedor (docs/roadmap-agente-vendedor.md) — gateado por
   // plan Medium/Pro (capacidadesPlan), disponible en Lite solo por "combo"
   // vía modulosContratados explícito (2026-09-11).
@@ -1087,6 +1089,7 @@ model facturas {
   fechaEmision                DateTime
   subtotal0                   Decimal   @default(0) @db.Decimal(14, 2)
   subtotal5                   Decimal   @default(0) @db.Decimal(14, 2)
+  subtotal8                   Decimal   @default(0) @db.Decimal(14, 2)
   subtotal12                  Decimal   @default(0) @db.Decimal(14, 2)
   subtotal15                  Decimal   @default(0) @db.Decimal(14, 2)
   subtotalNoObjetoIva         Decimal   @default(0) @db.Decimal(14, 2)
@@ -1229,6 +1232,7 @@ model facturas_compra {
   fechaEmision                DateTime
   subtotal0                   Decimal   @default(0) @db.Decimal(14, 2)
   subtotal5                   Decimal   @default(0) @db.Decimal(14, 2)
+  subtotal8                   Decimal   @default(0) @db.Decimal(14, 2)
   subtotal12                  Decimal   @default(0) @db.Decimal(14, 2)
   subtotal15                  Decimal   @default(0) @db.Decimal(14, 2)
   // Base imponible No objeto de IVA (SRI tabla 17, código 6). Distinta de
@@ -1538,6 +1542,7 @@ model liquidaciones_compra {
   direccionProveedor          String?   @db.VarChar(300)
   subtotal0                   Decimal   @default(0) @db.Decimal(14, 2)
   subtotal5                   Decimal   @default(0) @db.Decimal(14, 2)
+  subtotal8                   Decimal   @default(0) @db.Decimal(14, 2)
   subtotal12                  Decimal   @default(0) @db.Decimal(14, 2)
   subtotal15                  Decimal   @default(0) @db.Decimal(14, 2)
   totalDescuento              Decimal   @default(0) @db.Decimal(14, 2)

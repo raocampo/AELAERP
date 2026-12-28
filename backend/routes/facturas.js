@@ -38,6 +38,7 @@ const { enviarCorreoFactura } = require('../utils/correoFacturas');
 const { condicionComprasDeducibles } = require('../utils/comprasFiscal');
 const { requiereNCAutomaticaPorVentana, fechaLimiteAnulacionSri, MODOS_ANULACION } = require('../utils/anulacionFactura');
 const { validarIvaFactura } = require('../utils/ivaFactura');
+const { validarContextoIvaTuristico } = require('../utils/ivaTuristico');
 const { normalizarTelefonoContacto } = require('../utils/telefonoContacto');
 const { prepararSeriesVenta, aplicarVentaSeries, revertirVentaSeries, prepararDevolucionNC, aplicarDevolucionNC } = require('../utils/equiposVenta');
 const { prepararCompensacionTradeIn, aplicarCompensacionTradeIn, revertirCompensacionTradeIn } = require('../utils/equiposTradeIn');
@@ -947,7 +948,7 @@ router.get('/exportar/xlsx', permitirVerFacturacion, async (req, res) => {
       select: {
         id: true, numeroFactura: true, fechaEmision: true,
         razonSocialComprador: true, identificacionComprador: true, tipoIdentificacionComprador: true,
-        subtotal0: true, subtotal5: true, subtotal12: true, subtotal15: true, totalIva: true, importeTotal: true,
+        subtotal0: true, subtotal5: true, subtotal8: true, subtotal12: true, subtotal15: true, totalIva: true, importeTotal: true,
         estadoSri: true, anulada: true, numeroAutorizacion: true,
         origenRegistro: true, createdAt: true,
       },
@@ -1057,7 +1058,7 @@ router.get('/', permitirVerFacturacion, async (req, res) => {
     // Solo para el resumen (no se devuelven en `data`).
     const SELECT_RESUMEN = {
       importeTotal: true, estadoSri: true, anulada: true, fechaEmision: true,
-      subtotal0: true, subtotal5: true, subtotal12: true, subtotal15: true,
+      subtotal0: true, subtotal5: true, subtotal8: true, subtotal12: true, subtotal15: true,
       subtotalNoObjetoIva: true, totalIva: true, pagos: true,
     };
 
@@ -1311,6 +1312,7 @@ async function emitirFacturaVentaInterno({ empresaId, usuario, tenantSlug, req, 
       empresaId, config, establecimiento: establecimientoBody, puntoEmision: puntoEmisionBody,
     });
     // estab/ptoEmi y dirección de ESTE punto en el XML (no los de configuracion_sri).
+    detallesFinales = await validarContextoIvaTuristico(prisma, empresaId, detallesFinales, fechaEmisionEC, establecimiento);
     const configDoc = await configEmision(config, { empresaId, establecimiento, puntoEmision });
 
     // Número, XML, factura, inventario, caja y bancos en UNA sola transacción.
@@ -1378,6 +1380,7 @@ async function emitirFacturaVentaInterno({ empresaId, usuario, tenantSlug, req, 
           fechaEmision: fecha,
           subtotal0: totales.subtotal0,
           subtotal5: totales.subtotal5 || 0,
+          subtotal8: totales.subtotal8 || 0,
           subtotal12: totales.subtotal12 || 0,
           subtotal15: totales.subtotal15 || 0,
           subtotalNoObjetoIva: totales.subtotalNoObjetoIva || 0,
@@ -2369,7 +2372,7 @@ router.get('/reportes/tributario', permitirReportesTributarios, async (req, res)
       select: {
         id: true, numeroFactura: true, fechaEmision: true,
         razonSocialComprador: true, identificacionComprador: true,
-        subtotal0: true, subtotal5: true, subtotal12: true, subtotal15: true, totalIva: true, importeTotal: true,
+        subtotal0: true, subtotal5: true, subtotal8: true, subtotal12: true, subtotal15: true, totalIva: true, importeTotal: true,
         estadoSri: true,
       },
       orderBy: { fechaEmision: 'asc' },
@@ -2412,7 +2415,7 @@ router.get('/reportes/tributario', permitirReportesTributarios, async (req, res)
       select: {
         id: true, numeroFactura: true, fechaEmision: true,
         razonSocialProveedor: true, identificacionProveedor: true,
-        subtotal0: true, subtotal5: true, subtotal12: true, subtotal15: true, totalIva: true, importeTotal: true,
+        subtotal0: true, subtotal5: true, subtotal8: true, subtotal12: true, subtotal15: true, totalIva: true, importeTotal: true,
       },
       orderBy: { fechaEmision: 'asc' },
     });
@@ -2447,11 +2450,12 @@ router.get('/reportes/tributario', permitirReportesTributarios, async (req, res)
     const totVentas = facturas.reduce((acc, f) => ({
       subtotal0:    acc.subtotal0    + d(f.subtotal0),
       subtotal5:    acc.subtotal5    + d(f.subtotal5),
+      subtotal8:    acc.subtotal8    + d(f.subtotal8),
       subtotal12:   acc.subtotal12   + d(f.subtotal12),
       subtotal15:   acc.subtotal15   + d(f.subtotal15),
       totalIva:     acc.totalIva     + d(f.totalIva),
       importeTotal: acc.importeTotal + d(f.importeTotal),
-    }), { subtotal0: 0, subtotal5: 0, subtotal12: 0, subtotal15: 0, totalIva: 0, importeTotal: 0 });
+    }), { subtotal0: 0, subtotal5: 0, subtotal8: 0, subtotal12: 0, subtotal15: 0, totalIva: 0, importeTotal: 0 });
 
     const totNC = notasCredito.reduce((acc, nc) => ({
       totalSinImpuestos: acc.totalSinImpuestos + d(nc.totalSinImpuestos),
@@ -2462,11 +2466,12 @@ router.get('/reportes/tributario', permitirReportesTributarios, async (req, res)
     const totCompras = compras.reduce((acc, c) => ({
       subtotal0:    acc.subtotal0    + d(c.subtotal0),
       subtotal5:    acc.subtotal5    + d(c.subtotal5),
+      subtotal8:    acc.subtotal8    + d(c.subtotal8),
       subtotal12:   acc.subtotal12   + d(c.subtotal12),
       subtotal15:   acc.subtotal15   + d(c.subtotal15),
       totalIva:     acc.totalIva     + d(c.totalIva),
       importeTotal: acc.importeTotal + d(c.importeTotal),
-    }), { subtotal0: 0, subtotal5: 0, subtotal12: 0, subtotal15: 0, totalIva: 0, importeTotal: 0 });
+    }), { subtotal0: 0, subtotal5: 0, subtotal8: 0, subtotal12: 0, subtotal15: 0, totalIva: 0, importeTotal: 0 });
 
     const totLiq = liquidaciones.reduce((acc, l) => ({
       subtotal0:  acc.subtotal0  + d(l.subtotal0),
@@ -2525,6 +2530,7 @@ router.get('/reportes/tributario', permitirReportesTributarios, async (req, res)
           ventas: {
             subtotal0:    parseFloat(totVentas.subtotal0.toFixed(2)),
             subtotal5:    parseFloat(totVentas.subtotal5.toFixed(2)),
+            subtotal8:    parseFloat(totVentas.subtotal8.toFixed(2)),
             subtotal12:   parseFloat(totVentas.subtotal12.toFixed(2)),
             subtotal15:   parseFloat(totVentas.subtotal15.toFixed(2)),
             totalIva:     parseFloat(totVentas.totalIva.toFixed(2)),
@@ -2540,6 +2546,7 @@ router.get('/reportes/tributario', permitirReportesTributarios, async (req, res)
           compras: {
             subtotal0:    parseFloat(totCompras.subtotal0.toFixed(2)),
             subtotal5:    parseFloat(totCompras.subtotal5.toFixed(2)),
+            subtotal8:    parseFloat(totCompras.subtotal8.toFixed(2)),
             subtotal12:   parseFloat(totCompras.subtotal12.toFixed(2)),
             subtotal15:   parseFloat(totCompras.subtotal15.toFixed(2)),
             totalIva:     parseFloat(totCompras.totalIva.toFixed(2)),
@@ -2648,7 +2655,7 @@ function adaptarDatosXmlAPreview(d) {
     razonSocial: d.razonSocialComprador,
     descripcion: d.detalles.map((it) => it.descripcion).slice(0, 2).join(' / ') || 'Factura importada desde XML',
     subtotalExento: round2XmlImport(d.subtotal0 + d.subtotalNoObjetoIva),
-    subtotalGravado: round2XmlImport(d.subtotal5 + d.subtotal15),
+    subtotalGravado: round2XmlImport(d.subtotal5 + (d.subtotal8 || 0) + d.subtotal15),
     ivaTotal: d.totalIva,
     importeTotal: d.importeTotal,
     parsedNum: { estab: d.numeroFactura.split('-')[0], ptoEmi: d.numeroFactura.split('-')[1], secuencial: d.secuencial },

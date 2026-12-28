@@ -71,7 +71,7 @@ const mapearIva = (tarifaIva) => Number(tarifaIva ?? 0);
 // Acumulamos con precisión completa (precios hasta 4 dec) y solo redondeamos al final.
 // El SRI exige totales en 2 dec; los precios unitarios admiten hasta 6 dec en el XML.
 const calcularTotales = (detalles) => {
-  let sub0 = 0, sub5 = 0, sub12 = 0, sub15 = 0, subNoObj = 0, subExento = 0, totalDesc = 0, totalIva = 0;
+  let sub0 = 0, sub5 = 0, sub8 = 0, sub12 = 0, sub15 = 0, subNoObj = 0, subExento = 0, totalDesc = 0, totalIva = 0;
   detalles.forEach(d => {
     const cant   = parseFloat(d.cantidad)       || 0;
     const precio = parseFloat(d.precioUnitario) || 0;
@@ -81,18 +81,21 @@ const calcularTotales = (detalles) => {
     totalDesc += desc;
     if (ivaPct === 0)  sub0      += sub;
     if (ivaPct === 5)  sub5      += sub;
+    if (ivaPct === 8)  sub8      += sub;
     if (ivaPct === 12) sub12     += sub;
     if (ivaPct === 15) sub15     += sub;
     if (ivaPct === 6)  subNoObj  += sub;
     if (ivaPct === 7)  subExento += sub;
-    if (ivaPct <= 15)  totalIva  += sub * (ivaPct / 100);
+    if ([0, 5, 8, 12, 15].includes(ivaPct))  totalIva  += sub * (ivaPct / 100);
   });
   // Redondear solo al final para respetar el SRI (2 dec en totales)
-  const importeTotal = sub0 + sub5 + sub12 + sub15 + subNoObj + subExento + totalIva;
+  const importeTotal = sub0 + sub5 + sub8 + sub12 + sub15 + subNoObj + subExento + totalIva;
   return {
-    subSinImpuestos: parseFloat((sub0 + sub5 + sub12 + sub15 + subNoObj + subExento).toFixed(2)),
+    subSinImpuestos: parseFloat((sub0 + sub5 + sub8 + sub12 + sub15 + subNoObj + subExento).toFixed(2)),
     sub0:            parseFloat(sub0.toFixed(2)),
     sub5:            parseFloat(sub5.toFixed(2)),
+    sub8:            parseFloat(sub8.toFixed(2)),
+    iva8:            parseFloat((sub8 * 0.08).toFixed(2)),
     sub12:           parseFloat(sub12.toFixed(2)),
     sub15:           parseFloat(sub15.toFixed(2)),
     subNoObjeto:     parseFloat(subNoObj.toFixed(2)),
@@ -341,7 +344,7 @@ const FormFactura = () => {
   const subtotalAntesDescGeneral = subtotalBase(detalles);
   const detallesConDescGeneral = distribuirDescuentoGeneral(detalles, descuentoGeneral);
   const totales = calcularTotales(detallesConDescGeneral);
-  const errorIva = errorIvaFactura(detalles, fechaEmision);
+  const errorIva = errorIvaFactura(detalles, fechaEmision, { sistema, establecimiento: puntoVenta?.establecimiento });
 
   // ── Pre-llenado desde Proforma (location.state.proforma) ────────────────
   useEffect(() => {
@@ -657,6 +660,7 @@ const FormFactura = () => {
           precioUnitario:  parseFloat(d.precioUnitario) || 0,
           descuento:       parseFloat(d.descuento)      || 0,
           ivaPorcentaje:   parseInt(d.ivaPorcentaje)    || 0,
+          fechaServicioTuristico: d.fechaServicioTuristico || undefined,
           ...(d.esPaquete && { esPaquete: true }),
           ...(d.manual && d.crearEnCatalogo && { crearEnCatalogo: true }),
           ...seriesParaEnviar(d),
@@ -941,7 +945,7 @@ const FormFactura = () => {
                       value={det.precioUnitario}
                       onChange={e => actualizarDetalle(idx, 'precioUnitario', normalizarDecimal(e.target.value))}
                       placeholder="0.0000" required />
-                    <SelectorIvaFactura style={{ flex: '0 0 62px' }} value={det.ivaPorcentaje} fechaEmision={fechaEmision}
+                    <SelectorIvaFactura style={{ flex: '0 0 62px' }} value={det.ivaPorcentaje} fechaEmision={fechaEmision} sistema={sistema} establecimiento={puntoVenta?.establecimiento} detalle={det} onFechaServicio={(valor) => actualizarDetalle(idx, 'fechaServicioTuristico', valor)}
                       onChange={e => actualizarDetalle(idx, 'ivaPorcentaje', parseInt(e.target.value))} />
                     <input type="text" inputMode="decimal" aria-label="Descuento de la línea"
                       style={{ flex: '0 0 48px', textAlign: 'right' }}
@@ -1049,6 +1053,7 @@ const FormFactura = () => {
           {/* Totales */}
           <div className="fact-totales-box">
             <div className="total-fila"><span>Subtotal sin impuestos:</span><span>${totales.subSinImpuestos.toFixed(2)}</span></div>
+            {totales.sub8 > 0 && <><div className="total-fila"><span>Subtotal 8% turismo:</span><span>${totales.sub8.toFixed(2)}</span></div><div className="total-fila"><span>IVA 8%:</span><span>${totales.iva8.toFixed(2)}</span></div></>}
             {totales.sub5 > 0 && (
               <div className="total-fila"><span>Subtotal 5%:</span><span>${totales.sub5.toFixed(2)}</span></div>
             )}
