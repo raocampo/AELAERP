@@ -1,3 +1,4 @@
+const { conPdfTemporal, enviarArchivoPdf } = require('../utils/archivoTemporal');
 // ====================================
 // RUTAS: LIQUIDACIONES DE COMPRA SRI (tipo 03)
 // backend/routes/liquidacionesCompra.js
@@ -42,6 +43,7 @@ async function getConfigSRI(empresaId) {
 
 // ─── Helper: flujo SRI (firma → envío → autorización → RIDE PDF) ─────────────
 async function procesarLiquidacionEnSRI(liqId, xmlGenerado, config) {
+  return conPdfTemporal(async (pdfPath) => {
   try {
     if (config.tipoCertificado === 'token') return;
     if (!tieneCertificado(config)) return;
@@ -68,7 +70,7 @@ async function procesarLiquidacionEnSRI(liqId, xmlGenerado, config) {
 
     if (autorizacion.autorizado) {
       const pdfFilename = `liquidacion-${liq.claveAcceso}.pdf`;
-      const pdfPath     = path.join(DIR_LIQUIDACIONES, pdfFilename);
+
       await sri.generarRIDELiquidacionCompra(
         { ...liq, numeroAutorizacion: autorizacion.numeroAutorizacion, fechaAutorizacion: autorizacion.fechaAutorizacion },
         config,
@@ -81,7 +83,7 @@ async function procesarLiquidacionEnSRI(liqId, xmlGenerado, config) {
           numeroAutorizacion:  autorizacion.numeroAutorizacion,
           fechaAutorizacion:   autorizacion.fechaAutorizacion,
           xmlAutorizado:       autorizacion.xmlAutorizado || xmlFirmado,
-          pdfUrl:             `/uploads/liquidaciones/${pdfFilename}`,
+          pdfUrl:             `/api/liquidaciones-compra/${liq.id}/pdf`,
           mensajesSri:         autorizacion.mensajes,
         },
       });
@@ -116,6 +118,7 @@ async function procesarLiquidacionEnSRI(liqId, xmlGenerado, config) {
       });
     } catch (_) {}
   }
+  });
 }
 
 // ─── GET / — Lista con filtros y paginación ───────────────────────────────────
@@ -308,24 +311,24 @@ router.post('/', async (req, res) => {
 
 // ─── GET /:id/pdf — Descargar RIDE PDF ───────────────────────────────────────
 router.get('/:id/pdf', async (req, res) => {
+  return conPdfTemporal(async (pdfPath) => {
   try {
     const liq = await prisma.liquidaciones_compra.findUnique({ where: { id: parseInt(req.params.id, 10) } });
     if (!liq || liq.empresaId !== req.empresa.id) return res.status(404).json({ error: 'Liquidación no encontrada' });
 
     const config = await getConfigSRI(req.empresa.id);
     const pdfFilename = `liquidacion-${liq.claveAcceso}.pdf`;
-    const pdfPath     = path.join(DIR_LIQUIDACIONES, pdfFilename);
 
-    if (!fs.existsSync(pdfPath)) {
-      await sri.generarRIDELiquidacionCompra(liq, config, pdfPath);
-    }
+
+    await sri.generarRIDELiquidacionCompra(liq, config, pdfPath);
 
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="liquidacion-${liq.numeroLiquidacion}.pdf"`);
-    fs.createReadStream(pdfPath).pipe(res);
+    await enviarArchivoPdf(res, pdfPath);
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
+  });
 });
 
 // ─── GET /:id/xml — Descargar XML ────────────────────────────────────────────

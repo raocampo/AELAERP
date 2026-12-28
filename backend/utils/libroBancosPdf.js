@@ -1,3 +1,4 @@
+const { conPdfTemporal, enviarArchivoPdf } = require('./archivoTemporal');
 /**
  * PDF del Libro de Bancos — listado de movimientos de una cuenta bancaria en
  * un período, con saldo anterior/ingresos/egresos/saldo final y el estado de
@@ -145,21 +146,10 @@ function generarLibroBancosPdf(datos, cfg, outputPath) {
 }
 
 async function enviarLibroBancosPdf(res, datos, cfg, nombreArchivo) {
-  const outPath = path.join(os.tmpdir(), `libro-bancos-${Date.now()}-${Math.round(Math.random() * 1e6)}.pdf`);
-  try {
+  return conPdfTemporal(async (outPath) => {
     await generarLibroBancosPdf(datos, cfg, outPath);
-  } catch (error) {
-    try { fs.unlinkSync(outPath); } catch { /* noop */ }
-    throw error;
-  }
-  res.setHeader('Content-Type', 'application/pdf');
-  res.setHeader('Content-Disposition', `inline; filename="${nombreArchivo}.pdf"`);
-  const lectura = fs.createReadStream(outPath);
-  lectura.pipe(res);
-  lectura.on('end', () => { try { fs.unlinkSync(outPath); } catch { /* noop */ } });
-  lectura.on('error', () => {
-    try { fs.unlinkSync(outPath); } catch { /* noop */ }
-    if (!res.headersSent) res.status(500).end(); else res.end();
+    res.setHeader('Content-Disposition', `inline; filename="${nombreArchivo}.pdf"`);
+    await enviarArchivoPdf(res, outPath);
   });
 }
 

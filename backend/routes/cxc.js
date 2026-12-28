@@ -1,3 +1,4 @@
+const { conPdfTemporal, enviarArchivoPdf } = require('../utils/archivoTemporal');
 const conContextoSubida = require('../utils/subidaConContexto');
 /**
  * AELA — Cuentas por Cobrar (CxC)
@@ -315,7 +316,8 @@ router.get('/cobros', autorizarPermiso('cxc.ver'), async (req, res) => {
 
 // GET /api/cxc/cobros/:id/recibo — PDF imprimible del cobro
 router.get('/cobros/:id/recibo', autorizarPermiso('cxc.ver'), async (req, res) => {
-  let outPath = null;
+  return conPdfTemporal(async (outPath) => {
+
   try {
     const db = req.prisma;
     const empresaId = obtenerEmpresaId(req);
@@ -343,20 +345,17 @@ router.get('/cobros/:id/recibo', autorizarPermiso('cxc.ver'), async (req, res) =
 
     const configSri = await db.configuracion_sri.findFirst({ where: { empresaId, activo: true } });
 
-    outPath = path.join(os.tmpdir(), `cxc-recibo-${cobro.id}-${Date.now()}.pdf`);
+
     await _generarReciboCobroPdf(cobro, saldoFactura, configSri, outPath);
 
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `inline; filename="Recibo-${cobro.numero}.pdf"`);
-    const stream = fs.createReadStream(outPath);
-    stream.pipe(res);
-    stream.on('end', () => { try { fs.unlinkSync(outPath); } catch { /* noop */ } });
-    stream.on('error', () => { if (!res.headersSent) res.status(500).end(); });
+    await enviarArchivoPdf(res, outPath);
   } catch (error) {
     console.error('GET /cxc/cobros/:id/recibo:', error);
-    if (outPath) { try { fs.unlinkSync(outPath); } catch { /* noop */ } }
     if (!res.headersSent) res.status(500).json({ success: false, mensaje: 'No se pudo generar el recibo' });
   }
+  });
 });
 
 // POST /api/cxc/cobros — registrar cobro (parcial o total)

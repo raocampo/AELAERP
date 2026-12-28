@@ -22,4 +22,11 @@ async function descargarPdfTemporal(res, nombre, generar) {
   });
 }
 
-module.exports = { conPdfTemporal, descargarPdfTemporal };
+async function enviarArchivoPdf(res, archivo) {
+  res.type('application/pdf');
+  await new Promise((resolve, reject) => {
+    res.sendFile(archivo, (error) => error ? reject(error) : resolve());
+  });
+}
+
+module.exports = { conPdfTemporal, descargarPdfTemporal, enviarArchivoPdf };

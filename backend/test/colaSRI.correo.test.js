@@ -117,7 +117,7 @@ for (const modo of ['directa', 'reenviada', 'sin-firma']) {
     assert.equal(e.enviados.length, 1);
     assert.deepEqual(e.enviados[0], {
       tipo: 'FACTURA', numero: e.factura.numeroFactura, email: 'comprador@example.com',
-      pdfPath: path.join(__dirname, '..', 'uploads', 'facturas', 'factura-1.pdf'),
+      pdfPath: e.rides[0].pdfPath,
       razonSocialEmisor: e.factura.razonSocialEmisor, nombreComercialEmisor: 'EMPRESA SIETE', logoUrl: 'logo-siete',
       razonSocialComprador: e.factura.razonSocialComprador, fecha: e.factura.fechaEmision,
       total: '115.00', claveAcceso: e.factura.claveAcceso, numeroAutorizacion: e.autorizacion.numeroAutorizacion,
