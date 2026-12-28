@@ -1,3 +1,4 @@
+const { LIMITES_IMPORTACION } = require('../utils/limitesSubida');
 const conContextoSubida = require('../utils/subidaConContexto');
 // ====================================
 // RUTAS: RETENCIONES RECIBIDAS (del Buzón SRI)
@@ -15,7 +16,7 @@ const { leerExcel, validarFila, generarPlantilla } = require('../utils/importarR
 const { crearAsientoRetencionRecibida } = require('../utils/contabilidad');
 const { registrarAuditoria } = require('../utils/auditoria');
 
-const upload = multer({ storage: multer.memoryStorage() });
+const upload = multer({ storage: multer.memoryStorage(), limits: LIMITES_IMPORTACION });
 
 router.use(proteger);
 router.use(requiereModulo('tributarioHabilitado'));

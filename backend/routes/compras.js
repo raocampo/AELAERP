@@ -1,3 +1,4 @@
+const { LIMITES_IMPORTACION } = require('../utils/limitesSubida');
 const conContextoSubida = require('../utils/subidaConContexto');
 const { isDeepStrictEqual } = require('node:util');
 const express = require('express');
@@ -32,7 +33,7 @@ const {
 } = require('../utils/comprasFiltro');
 
 const router = express.Router();
-const upload = multer({ storage: multer.memoryStorage() });
+const upload = multer({ storage: multer.memoryStorage(), limits: LIMITES_IMPORTACION });
 
 // Cache de columnas opcionales en facturas_compra (pueden no existir si migración pendiente)
 let _colsCompra = null;
