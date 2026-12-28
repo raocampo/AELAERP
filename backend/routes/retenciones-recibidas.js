@@ -1,3 +1,4 @@
+const conContextoSubida = require('../utils/subidaConContexto');
 // ====================================
 // RUTAS: RETENCIONES RECIBIDAS (del Buzón SRI)
 // backend/routes/retenciones-recibidas.js
@@ -292,7 +293,7 @@ router.get('/importar/plantilla', (_req, res) => {
 });
 
 // POST /api/retenciones-recibidas/importar/preview — valida sin escribir
-router.post('/importar/preview', upload.single('archivo'), async (req, res) => {
+router.post('/importar/preview', conContextoSubida(upload.single('archivo')), async (req, res) => {
   try {
     if (!req.file) return res.status(400).json({ success: false, mensaje: 'No se recibió archivo' });
 
@@ -314,7 +315,7 @@ router.post('/importar/preview', upload.single('archivo'), async (req, res) => {
 });
 
 // POST /api/retenciones-recibidas/importar/ejecutar — importa las filas válidas
-router.post('/importar/ejecutar', upload.single('archivo'), async (req, res) => {
+router.post('/importar/ejecutar', conContextoSubida(upload.single('archivo')), async (req, res) => {
   try {
     if (!req.file) return res.status(400).json({ success: false, mensaje: 'No se recibió archivo' });
 

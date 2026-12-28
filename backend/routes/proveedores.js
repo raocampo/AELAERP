@@ -1,3 +1,4 @@
+const conContextoSubida = require('../utils/subidaConContexto');
 const express = require('express');
 const multer  = require('multer');
 const router = express.Router();
@@ -435,7 +436,7 @@ router.get('/:id/compras', async (req, res) => {
 });
 
 // POST /api/proveedores/importar-excel — Medium/Pro (Lite es solo ingreso manual)
-router.post('/importar-excel', proteger, soloFull, upload.single('archivo'), async (req, res) => {
+router.post('/importar-excel', proteger, soloFull, conContextoSubida(upload.single('archivo')), async (req, res) => {
   try {
     if (!req.file) {
       return res.status(400).json({ success: false, mensaje: 'No se recibió ningún archivo' });

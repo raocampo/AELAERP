@@ -1,3 +1,4 @@
+const conContextoSubida = require('../utils/subidaConContexto');
 // ====================================
 // RUTAS: CATÁLOGO DE PRODUCTOS Y SERVICIOS
 // backend/routes/productos.js
@@ -182,7 +183,7 @@ router.get('/exportar/excel', permitirVerProductos, async (req, res) => {
   }
 });
 
-router.post('/importacion/excel', permitirGestionarProductos, checkLimiteProductos, upload.single('archivo'), async (req, res) => {
+router.post('/importacion/excel', permitirGestionarProductos, checkLimiteProductos, conContextoSubida(upload.single('archivo')), async (req, res) => {
   try {
     if (!req.file?.buffer) {
       return res.status(400).json({ success: false, mensaje: 'Debe adjuntar un archivo Excel' });
@@ -223,7 +224,7 @@ router.post('/importacion/excel', permitirGestionarProductos, checkLimiteProduct
   }
 });
 
-router.post('/importacion/xml', permitirGestionarProductos, upload.single('archivo'), async (req, res) => {
+router.post('/importacion/xml', permitirGestionarProductos, conContextoSubida(upload.single('archivo')), async (req, res) => {
   try {
     if (!req.file?.buffer) {
       return res.status(400).json({ success: false, mensaje: 'Debe adjuntar un archivo XML' });

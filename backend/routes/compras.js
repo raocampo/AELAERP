@@ -1,3 +1,4 @@
+const conContextoSubida = require('../utils/subidaConContexto');
 const { isDeepStrictEqual } = require('node:util');
 const express = require('express');
 const multer = require('multer');
@@ -1051,7 +1052,7 @@ router.post('/backfill-receptor-ruc', async (req, res) => {
   }
 });
 
-router.post('/importar/xml', soloFull, upload.single('archivo'), async (req, res) => {
+router.post('/importar/xml', soloFull, conContextoSubida(upload.single('archivo')), async (req, res) => {
   try {
     if (!req.file?.buffer) {
       return res.status(400).json({ success: false, mensaje: 'Debe adjuntar un archivo XML' });
@@ -1114,7 +1115,7 @@ router.get('/importar/plantilla', soloFull, async (_req, res) => {
 });
 
 // POST /api/compras/importar/preview — valida el archivo sin importar
-router.post('/importar/preview', soloFull, upload.single('archivo'), async (req, res) => {
+router.post('/importar/preview', soloFull, conContextoSubida(upload.single('archivo')), async (req, res) => {
   try {
     if (!req.file) return res.status(400).json({ success: false, mensaje: 'No se recibió archivo' });
 
@@ -1136,7 +1137,7 @@ router.post('/importar/preview', soloFull, upload.single('archivo'), async (req,
 });
 
 // POST /api/compras/importar/ejecutar — importa las filas válidas
-router.post('/importar/ejecutar', soloFull, upload.single('archivo'), async (req, res) => {
+router.post('/importar/ejecutar', soloFull, conContextoSubida(upload.single('archivo')), async (req, res) => {
   try {
     if (!req.file) return res.status(400).json({ success: false, mensaje: 'No se recibió archivo' });
 
@@ -1250,6 +1251,7 @@ router.post('/importar/ejecutar', soloFull, upload.single('archivo'), async (req
     }
 
     await registrarAuditoria({
+      db,
       usuarioId: req.usuario.id,
       empresaId,
       accion: 'IMPORTAR_COMPRAS_HISTORICAS',

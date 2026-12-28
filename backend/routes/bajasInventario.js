@@ -1,3 +1,4 @@
+const conContextoSubida = require('../utils/subidaConContexto');
 /**
  * AELA — Bajas de inventario con respaldo tributario
  * /api/inventario/bajas
@@ -322,7 +323,7 @@ router.post('/:id/anular', async (req, res) => {
 });
 
 router.post('/:id/adjuntos', (req, res, next) => {
-  upload.single('archivo')(req, res, (err) => {
+  conContextoSubida(upload.single('archivo'))(req, res, (err) => {
     if (err) return res.status(400).json({ success: false, mensaje: err.code === 'LIMIT_FILE_SIZE' ? 'El archivo supera 5 MB' : err.message });
     return next();
   });

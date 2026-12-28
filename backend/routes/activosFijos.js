@@ -1,3 +1,4 @@
+const conContextoSubida = require('../utils/subidaConContexto');
 /**
  * AELA — Activos Fijos (Propiedad, Planta y Equipo)
  * /api/activos-fijos
@@ -619,7 +620,7 @@ router.get('/importacion/plantilla', async (req, res) => {
 // POST /importacion?confirmar=1 — sin confirmar solo valida y devuelve la
 // vista previa. Se importa todo o nada: con una fila inválida no se crea
 // ninguna. Los activos entran como SALDO_INICIAL (sin asiento).
-router.post('/importacion', upload.single('archivo'), async (req, res) => {
+router.post('/importacion', conContextoSubida(upload.single('archivo')), async (req, res) => {
   try {
     if (!req.file?.buffer) throw new Error('Adjunte el archivo Excel');
     const empId = empresaId(req);
@@ -1279,7 +1280,7 @@ router.post('/:id/mantenimientos', async (req, res) => {
 
 // ─── Adjuntos de un activo (multipart: archivo, tipo, descripcion) ────
 router.post('/:id/adjuntos', (req, res, next) => {
-  uploadAdjunto.single('archivo')(req, res, (err) => {
+  conContextoSubida(uploadAdjunto.single('archivo'))(req, res, (err) => {
     if (err) return res.status(400).json({ success: false, mensaje: err.code === 'LIMIT_FILE_SIZE' ? 'El archivo supera 3 MB' : err.message });
     return next();
   });
