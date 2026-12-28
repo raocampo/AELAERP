@@ -14,6 +14,7 @@ const app = express();
 const monitorErrores = require('./utils/monitorErrores');
 app.use(monitorErrores.middlewareMonitor);
 monitorErrores.vigilarProceso();
+app.use(require('./utils/respuestasSeguras').respuestasSeguras);
 // En Railway las peticiones llegan a través de un proxy: confiar en el primer
 // salto para que req.ip sea la IP del visitante (límites por IP de las rutas
 // públicas: herramientas, contacto, registro, comprobantes, lector remoto).
@@ -212,13 +213,6 @@ app.get('/api/health', (req, res) => {
 
 app.use(require('./utils/limitesSubida').erroresSubida);
 
-app.use((err, req, res, next) => {
-  console.error('Error no manejado:', err);
-  res.status(500).json({
-    success: false,
-    mensaje: 'Error interno del servidor',
-    error: process.env.NODE_ENV === 'development' ? err.message : undefined,
-  });
-});
+app.use(require('./utils/respuestasSeguras').manejarErrorInterno);
 
 module.exports = app;
