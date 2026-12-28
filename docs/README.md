@@ -4,6 +4,11 @@ Este directorio concentra la documentacion funcional y tecnica principal del pro
 
 ## Indice
 
+- [Dependencias y entorno](dependencias.md) — Node.js 24, instalación reproducible, compatibilidad y pruebas locales.
+- [Índice completo de la API](api-prefijos.md) — los 60 prefijos y sus routers, generados desde la aplicación.
+- [Almacenamiento local](almacenamiento-local.md) — ubicación de respaldos y certificados heredados fuera del repositorio.
+- [Propuesta de arranque](propuesta-arranque.md) — unificar npm start y start.sh; pendiente de implementación y validación antes de desplegar.
+
 - [IVA turístico: fuentes oficiales, implementación y pruebas (28-dic)](plan-2026-12-28-iva-turistico.md) — tarifa diferenciada 8%, distinción frente al límite de 12 días, configuración por establecimiento/actividad, web/app y comprobaciones del despliegue y migración.
 
 - [Puesta al día y error al registrar una nota de venta en Compras (28-dic)](pendientes-2026-12-28-compra-nota-venta.md) — **leer primero para retomar**: pull de 125 commits, respaldo de cambios locales, validaciones de longitud y comprobaciones pendientes del incidente.
