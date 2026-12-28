@@ -16,6 +16,7 @@ const router  = express.Router();
 const { getPrismaMaster } = require('../config/prismaMaster');
 const { proteger }        = require('../middleware/auth');
 const { invalidarCacheTenant } = require('../middleware/tenant');
+const { urlAvisoPago, registrarAvisoPago } = require('../utils/avisosPago');
 
 // Precios de referencia (USD) — ajustables por env o por suscripción manual
 const PRECIOS = {
@@ -143,7 +144,7 @@ router.post('/payphone', proteger, async (req, res) => {
     });
 
     const appBase      = process.env.APP_BASE_URL || 'https://aela.corpsimtelec.com';
-    const responseUrl  = `${appBase}/api/suscripcion-pago/payphone-callback`;
+    const responseUrl  = urlAvisoPago();
     const cancelUrl    = `${appBase}/${tenantSlug}/suscripcion?cancelado=1`;
 
     // Llamar a PayPhone API
@@ -201,40 +202,20 @@ router.post('/payphone', proteger, async (req, res) => {
 
 // ─── POST /api/suscripcion-pago/payphone-callback ────────────────────────────
 // Webhook que PayPhone llama cuando se completa el pago (público — sin JWT)
-router.post('/payphone-callback', async (req, res) => {
+async function recibirAvisoPayphone(req, res) {
   const master = getPrismaMaster();
   if (!master) return res.status(503).json({ ok: false });
-
   try {
-    const { clientTransactionId, transactionId, transactionStatus } = req.body;
-    const solicitudId = parseInt(clientTransactionId, 10);
-    if (!solicitudId) return res.status(400).json({ ok: false, error: 'clientTransactionId inválido' });
-
-    const solicitud = await master.solicitudes_pago.findUnique({ where: { id: solicitudId }, include: { tenant: true } });
-    if (!solicitud) return res.status(404).json({ ok: false });
-
-    // transactionStatus: 3 = aprobado, 2 = rechazado en PayPhone
-    const aprobado = transactionStatus === 3 || transactionStatus === '3';
-
-    await master.solicitudes_pago.update({
-      where: { id: solicitudId },
-      data: {
-        estado:        aprobado ? 'pagado' : 'rechazado',
-        transactionId: String(transactionId || ''),
-        metadatos:     req.body,
-      },
-    });
-
-    if (aprobado) {
-      await _activarSuscripcion(master, solicitud.tenant, solicitud, 'payphone');
-    }
-
-    res.json({ ok: true });
+    const resultado = await registrarAvisoPago(master, req.method === 'GET' ? req.query : req.body || {});
+    if (resultado.notificacion) await _notificarSoporte(resultado.notificacion);
+    return res.status(resultado.status).json(resultado.body);
   } catch (err) {
-    console.error('[payphone-callback]', err.message);
-    res.status(500).json({ ok: false });
+    console.error('[payphone-callback]', err);
+    return res.status(500).json({ ok: false, error: 'No se pudo registrar el aviso de pago' });
   }
-});
+}
+router.post('/payphone-callback', recibirAvisoPayphone);
+router.get('/payphone-callback', recibirAvisoPayphone);
 
 // ─── GET /api/suscripcion-pago/mis-solicitudes ───────────────────────────────
 // Historial de solicitudes de pago del tenant actual
