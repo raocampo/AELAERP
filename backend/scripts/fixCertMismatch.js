@@ -1,3 +1,4 @@
+const { descifrar } = require('../utils/cifrado');
 /**
  * fixCertMismatch.js
  * ─────────────────────────────────────────────────────────────────────────────
@@ -132,7 +133,7 @@ async function run() {
 
   console.log(`📋  Certificados encontrados en '${FROM_SLUG}':`);
   for (const r of origenRows) {
-    const info = parsearCertCN(r.certificadoP12Data, r.claveCertificado);
+    const info = parsearCertCN(r.certificadoP12Data, descifrar(r.claveCertificado));
     console.log(`    ID=${r.id}  RUC=${r.ruc}  Empresa="${r.razonSocial}"`);
     console.log(`    Cert CN: "${info.cn}"  válido hasta ${info.hasta || '?'}`);
   }
@@ -142,7 +143,7 @@ async function run() {
   }
 
   const origen = origenRows[0];
-  const certInfo = parsearCertCN(origen.certificadoP12Data, origen.claveCertificado);
+  const certInfo = parsearCertCN(origen.certificadoP12Data, descifrar(origen.claveCertificado));
 
   // ── 2. Conectar a la BD destino ──────────────────────────────────────────
   const toUrl = await obtenerUrlTenant(TO_SLUG, mainUrl);

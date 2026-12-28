@@ -13,7 +13,7 @@ const sri    = require('./sri');
 const fs     = require('fs');
 const path   = require('path');
 const { enviarCorreoFactura } = require('./correoFacturas');
-const { getCertBuffer, tieneCertificado } = require('./certUtils');
+const { getCertBuffer, tieneCertificado, getClaveCertificado } = require('./certUtils');
 const { getTenantPrisma }  = require('../config/prismaTenant');
 const { getPrismaMaster }  = require('../config/prismaMaster');
 
@@ -146,7 +146,7 @@ async function reintentarFactura(factura) {
     let xmlFirmado = factura.xmlFirmado;
     if (!xmlFirmado) {
       const p12Buffer = getCertBuffer(config);
-      xmlFirmado = sri.firmarXML(factura.xmlGenerado, p12Buffer, config.claveCertificado || '');
+      xmlFirmado = sri.firmarXML(factura.xmlGenerado, p12Buffer, getClaveCertificado(config));
       const firmada = await prisma.facturas.updateMany({
         where: { id: factura.id, empresaId: factura.empresaId, anulada: false,
           estadoSri: { not: 'AUTORIZADO' } },
@@ -316,7 +316,7 @@ async function reintentarRetencion(retencion) {
     let xmlFirmado = retencion.xmlFirmado;
     if (!xmlFirmado) {
       const p12Buffer = getCertBuffer(config);
-      xmlFirmado = sri.firmarXML(retencion.xmlGenerado, p12Buffer, config.claveCertificado || '');
+      xmlFirmado = sri.firmarXML(retencion.xmlGenerado, p12Buffer, getClaveCertificado(config));
     }
 
     await prisma.retenciones.update({
@@ -418,7 +418,7 @@ async function reintentarLiquidacion(liq) {
     let xmlFirmado = liq.xmlFirmado;
     if (!xmlFirmado) {
       const p12Buffer = getCertBuffer(config);
-      xmlFirmado = sri.firmarXML(liq.xmlGenerado, p12Buffer, config.claveCertificado || '');
+      xmlFirmado = sri.firmarXML(liq.xmlGenerado, p12Buffer, getClaveCertificado(config));
     }
 
     await prisma.liquidaciones_compra.update({
@@ -499,7 +499,7 @@ async function reintentarNotaDebito(nd) {
     let xmlFirmado = nd.xmlFirmado;
     if (!xmlFirmado) {
       const p12Buffer = getCertBuffer(config);
-      xmlFirmado = sri.firmarXML(nd.xmlGenerado, p12Buffer, config.claveCertificado || '');
+      xmlFirmado = sri.firmarXML(nd.xmlGenerado, p12Buffer, getClaveCertificado(config));
     }
 
     await prisma.notas_debito.update({ where: { id: nd.id }, data: { xmlFirmado, estadoSri: 'ENVIADO' } });
@@ -571,7 +571,7 @@ async function reintentarNotaCredito(nc) {
     let xmlFirmado = nc.xmlFirmado;
     if (!xmlFirmado) {
       const p12Buffer = getCertBuffer(config);
-      xmlFirmado = sri.firmarXML(nc.xmlGenerado, p12Buffer, config.claveCertificado || '');
+      xmlFirmado = sri.firmarXML(nc.xmlGenerado, p12Buffer, getClaveCertificado(config));
     }
 
     await prisma.notas_credito.update({

@@ -1,3 +1,4 @@
+const { cifrar } = require('../utils/cifrado');
 const { conPdfTemporal, enviarArchivoPdf } = require('../utils/archivoTemporal');
 const conContextoSubida = require('../utils/subidaConContexto');
 // ====================================
@@ -34,7 +35,7 @@ const { esEfectivo } = require('../utils/formasPago');
 const { validarPagosConBanco, registrarMovimientosBancariosDeVenta } = require('../utils/pagosVenta');
 const { aplicarMovimientosVentaDesdeDetalles } = require('../utils/inventario');
 const { esErrorConectividad } = require('../utils/colaSRI');
-const { getCertBuffer, tieneCertificado, getCertInfo } = require('../utils/certUtils');
+const { getCertBuffer, tieneCertificado, getCertInfo, getClaveCertificado, configuracionSriPublica } = require('../utils/certUtils');
 const { enviarDocumentoFiscal } = require('../utils/email');
 const { enviarCorreoFactura } = require('../utils/correoFacturas');
 const { condicionComprasDeducibles } = require('../utils/comprasFiscal');
@@ -69,12 +70,8 @@ const DIR_LOGOS         = path.join(__dirname, '..', 'uploads', 'logos');
 [DIR_FACTURAS, DIR_CERTIFICADOS, DIR_LOGOS].forEach(d => { if (!fs.existsSync(d)) fs.mkdirSync(d, { recursive: true }); });
 
 // ─── Multer para .p12 ───────────────────────────────────────────────────────
-const storageCert = multer.diskStorage({
-  destination: (req, file, cb) => cb(null, DIR_CERTIFICADOS),
-  filename:    (req, file, cb) => cb(null, `certificado-${Date.now()}.p12`),
-});
 const uploadCert = multer({
-  storage: storageCert,
+  storage: multer.memoryStorage(),
   fileFilter: (req, file, cb) => {
     const ext = path.extname(file.originalname).toLowerCase();
     if (['.p12', '.pfx'].includes(ext)) cb(null, true);
@@ -195,7 +192,7 @@ async function procesarFacturaEnSRI(facturaId, xmlGenerado, config, tenantSlug =
     }
 
     const p12Buffer = getCertBuffer(config);
-    const claveP12  = config.claveCertificado || '';
+    const claveP12  = getClaveCertificado(config);
 
     // Firmar
     const xmlFirmado = sri.firmarXML(xmlGenerado, p12Buffer, claveP12);
@@ -324,7 +321,7 @@ async function procesarNCEnSRI(ncId, xmlGenerado, config) {
     }
 
     const p12Buffer = getCertBuffer(config);
-    const claveP12  = config.claveCertificado || '';
+    const claveP12  = getClaveCertificado(config);
 
     // Firmar
     const xmlFirmado = sri.firmarXML(xmlGenerado, p12Buffer, claveP12);
@@ -438,7 +435,7 @@ router.get('/configuracion', permitirConfigurarSri, async (req, res) => {
   try {
     const config   = await getConfigSRIEditable(req.empresa.id);
     const certInfo = getCertInfo(config);
-    res.json({ ok: true, data: config, certInfo });
+    res.json({ ok: true, data: configuracionSriPublica(config), certInfo });
   } catch (err) {
     res.status(500).json({ ok: false, error: err.message });
   }
@@ -527,7 +524,7 @@ router.put('/configuracion', permitirConfigurarSri, async (req, res) => {
     });
 
     await registrarAuditoria({ usuarioId: req.usuario.id, accion: 'UPDATE', tabla: 'configuracion_sri', registroId: config.id, req });
-    res.json({ ok: true, data: config });
+    res.json({ ok: true, data: configuracionSriPublica(config) });
   } catch (err) {
     res.status(500).json({ ok: false, error: err.message });
   }
@@ -610,11 +607,6 @@ router.post('/configuracion/certificado', permitirConfigurarSri, conContextoSubi
     const config = await getConfigSRI(req.empresa.id, db);
     if (!config) return res.status(400).json({ ok: false, error: 'Configure primero los datos del SRI' });
 
-    // Eliminar certificado anterior
-    if (config.certificadoP12 && fs.existsSync(config.certificadoP12)) {
-      fs.unlinkSync(config.certificadoP12);
-    }
-
     const certB64 = req.file.buffer
       ? req.file.buffer.toString('base64')
       : fs.readFileSync(req.file.path).toString('base64');
@@ -631,12 +623,13 @@ router.post('/configuracion/certificado', permitirConfigurarSri, conContextoSubi
     await db.configuracion_sri.update({
       where: { id: config.id },
       data: {
-        certificadoP12:     req.file.path,
+        certificadoP12:     null,
         certificadoP12Data: certB64,
-        claveCertificado:   req.body.clave || '',
+        claveCertificado:   cifrar(req.body.clave || ''),
       },
     });
 
+    if (config.certificadoP12 && fs.existsSync(config.certificadoP12)) fs.unlinkSync(config.certificadoP12);
     const certInfo = certInfoPreview;
 
     // Detectar mismatch: ¿alguna palabra del CN del cert aparece en la razonSocial?
@@ -651,7 +644,7 @@ router.post('/configuracion/certificado', permitirConfigurarSri, conContextoSubi
       }
     }
 
-    res.json({ ok: true, data: { certificadoCargado: true, archivo: req.file.filename }, certInfo, advertencia });
+    res.json({ ok: true, data: { certificadoCargado: true, archivo: req.file.originalname }, certInfo, advertencia });
   } catch (err) {
     res.status(500).json({ ok: false, error: err.message });
   }

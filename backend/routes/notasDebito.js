@@ -14,7 +14,7 @@ const { proteger, autorizarPermiso } = require('../middleware/auth');
 const { requiereModulo } = require('../middleware/modulos');
 const { esErrorConectividad } = require('../utils/colaSRI');
 const { construirConfiguracionSriBase } = require('../utils/sriContribuyente');
-const { getCertBuffer, tieneCertificado } = require('../utils/certUtils');
+const { getCertBuffer, tieneCertificado, getClaveCertificado } = require('../utils/certUtils');
 const { enviarDocumentoFiscal } = require('../utils/email');
 const { conPdfTemporal, descargarPdfTemporal } = require('../utils/archivoTemporal');
 
@@ -58,7 +58,7 @@ async function procesarNotaDebitoEnSRI(ndId, xmlGenerado, config) {
     if (!tieneCertificado(config)) return;
 
     const p12Buffer  = getCertBuffer(config);
-    const xmlFirmado = sri.firmarXML(xmlGenerado, p12Buffer, config.claveCertificado || '');
+    const xmlFirmado = sri.firmarXML(xmlGenerado, p12Buffer, getClaveCertificado(config));
 
     await prisma.notas_debito.update({
       where: { id: ndId },

@@ -19,7 +19,7 @@ const {
 } = require('../utils/contabilidad');
 const { proteger, autorizarPermiso } = require('../middleware/auth');
 const { esErrorConectividad } = require('../utils/colaSRI');
-const { getCertBuffer, tieneCertificado } = require('../utils/certUtils');
+const { getCertBuffer, tieneCertificado, getClaveCertificado } = require('../utils/certUtils');
 
 const REVERSOS_ANULACION_HABILITADOS = process.env.CONTA_REVERSOS_ANULACION !== 'false';
 
@@ -49,7 +49,7 @@ async function procesarLiquidacionEnSRI(liqId, xmlGenerado, config) {
     if (!tieneCertificado(config)) return;
 
     const p12Buffer  = getCertBuffer(config);
-    const xmlFirmado = sri.firmarXML(xmlGenerado, p12Buffer, config.claveCertificado || '');
+    const xmlFirmado = sri.firmarXML(xmlGenerado, p12Buffer, getClaveCertificado(config));
 
     await prisma.liquidaciones_compra.update({
       where: { id: liqId },

@@ -24,7 +24,7 @@ const {
   serializarCompraPreload,
   resumirCompraBusquedaRetencion,
 } = require('../utils/retenciones');
-const { getCertBuffer, tieneCertificado } = require('../utils/certUtils');
+const { getCertBuffer, tieneCertificado, getClaveCertificado } = require('../utils/certUtils');
 
 const REVERSOS_ANULACION_HABILITADOS = process.env.CONTA_REVERSOS_ANULACION !== 'false';
 
@@ -106,7 +106,7 @@ async function procesarRetencionEnSRI(retencionId, xmlGenerado, config) {
     if (!tieneCertificado(config)) return;
 
     const p12Buffer  = getCertBuffer(config);
-    const xmlFirmado = sri.firmarXML(xmlGenerado, p12Buffer, config.claveCertificado || '');
+    const xmlFirmado = sri.firmarXML(xmlGenerado, p12Buffer, getClaveCertificado(config));
 
     await prisma.retenciones.update({
       where: { id: retencionId },
