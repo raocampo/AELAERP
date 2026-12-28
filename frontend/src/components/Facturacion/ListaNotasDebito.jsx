@@ -6,6 +6,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../services/api';
+import { abrirBlobEnNuevaPestana } from '../../utils/exportCsv';
 import { formatFechaCorta } from '../../utils/fecha';
 import { IcPDF, IcReenviar, IcAnular } from '../../utils/icons';
 import './ListaNotasDebito.css';
@@ -33,6 +34,11 @@ export default function ListaNotasDebito() {
   const [loading, setLoading] = useState(false);
   const [error, setError]     = useState('');
   const [filtros, setFiltros] = useState({ fechaDesde: '', fechaHasta: '', estado: '' });
+
+  const abrirPdf = async (id) => {
+    try { await abrirBlobEnNuevaPestana(api, `/notas-debito/${id}/pdf`); }
+    catch { setError('No se pudo descargar la nota de débito'); }
+  };
 
   const cargar = useCallback(async (pg = 1) => {
     setLoading(true);
@@ -132,11 +138,10 @@ export default function ListaNotasDebito() {
                       <td><span className={`badge ${badge.cls}`}>{badge.label}</span></td>
                       <td>
                         <div className="tbl-acciones">
-                          {nd.pdfUrl && (
-                            <a href={`${import.meta.env.VITE_API_URL?.replace('/api', '') || 'http://localhost:5600'}${nd.pdfUrl}`}
-                              target="_blank" rel="noreferrer" className="btn-icon ic-pdf" title="Ver PDF">
+                          {(
+                            <button type="button" onClick={() => abrirPdf(nd.id)} className="btn-icon ic-pdf" title="Ver PDF">
                               <IcPDF/>
-                            </a>
+                            </button>
                           )}
                           {['PENDIENTE_FIRMA','RECHAZADO','ERROR','FIRMADO_PENDIENTE_ENVIO'].includes(nd.estadoSri) && (
                             <button className="btn-icon ic-reenviar" onClick={() => reenviar(nd.id)} title="Reenviar al SRI">

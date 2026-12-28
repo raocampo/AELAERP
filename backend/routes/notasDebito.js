@@ -16,10 +16,23 @@ const { esErrorConectividad } = require('../utils/colaSRI');
 const { construirConfiguracionSriBase } = require('../utils/sriContribuyente');
 const { getCertBuffer, tieneCertificado } = require('../utils/certUtils');
 const { enviarDocumentoFiscal } = require('../utils/email');
+const { descargarPdfTemporal } = require('../utils/archivoTemporal');
 
 router.use(proteger);
 router.use(requiereModulo('facturacionHabilitada'));
 router.use(autorizarPermiso('facturacion.emitir'));
+
+router.get('/:id/pdf', async (req, res) => {
+  try {
+    const nd = await prisma.notas_debito.findFirst({ where: { id: parseInt(req.params.id, 10), empresaId: req.empresa.id } });
+    if (!nd) return res.status(404).json({ error: 'Nota de débito no encontrada' });
+    const config = await getConfigSRI(req.empresa.id);
+    await descargarPdfTemporal(res, `nota-debito-${nd.numero}.pdf`, (archivo) => sri.generarRIDENotaDebito(nd, config, archivo));
+  } catch (error) {
+    console.error('Descarga de nota de débito:', error);
+    if (!res.headersSent) res.status(500).json({ error: 'No se pudo generar el PDF de la nota de débito' });
+  }
+});
 
 const DIR_NOTAS_DEBITO = path.join(__dirname, '..', 'uploads', 'notas_debito');
 if (!fs.existsSync(DIR_NOTAS_DEBITO)) fs.mkdirSync(DIR_NOTAS_DEBITO, { recursive: true });
