@@ -1,3 +1,4 @@
+const { responderErrorPublico } = require('../utils/respuestasSeguras');
 const { conPdfTemporal, enviarArchivoPdf } = require('../utils/archivoTemporal');
 const conContextoSubida = require('../utils/subidaConContexto');
 // ====================================
@@ -77,7 +78,7 @@ function sobreAutorizacion(a, clave) {
 
 function errorSri(res, err, contexto) {
   console.error(`[herramientas] ${contexto}:`, err.message);
-  return res.status(502).json({ ok: false, error: 'El servicio del SRI no respondió. Intente de nuevo en unos minutos.' });
+  return responderErrorPublico(res, 502, { ok: false, error: 'El servicio del SRI no respondió. Intente de nuevo en unos minutos.' });
 }
 
 async function enviarRide({ xmlComprobante, numeroAutorizacion, fechaAutorizacion }, res) {

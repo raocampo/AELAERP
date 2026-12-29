@@ -1,3 +1,5 @@
+const { responderErrorPublico } = require('../utils/respuestasSeguras');
+const { cifrar } = require('../utils/cifrado');
 const { conPdfTemporal, enviarArchivoPdf } = require('../utils/archivoTemporal');
 const conContextoSubida = require('../utils/subidaConContexto');
 // ====================================
@@ -33,11 +35,12 @@ const { registrarMovimientoCaja } = require('../utils/caja');
 const { esEfectivo } = require('../utils/formasPago');
 const { validarPagosConBanco, registrarMovimientosBancariosDeVenta } = require('../utils/pagosVenta');
 const { camposCredito } = require('../utils/credito');
+const { consultarCupo, mensajeCupo } = require('../utils/cupoAnual');
 const { aplicarMovimientosVentaDesdeDetalles } = require('../utils/inventario');
 const { esErrorConectividad } = require('../utils/colaSRI');
-const { getCertBuffer, tieneCertificado, getCertInfo } = require('../utils/certUtils');
+const { getCertBuffer, tieneCertificado, getCertInfo, getClaveCertificado, configuracionSriPublica } = require('../utils/certUtils');
 const { enviarDocumentoFiscal } = require('../utils/email');
-const { enviarCorreoFactura } = require('../utils/correoFacturas');
+const { enviarCorreoFactura, errorCorreoPublico } = require('../utils/correoFacturas');
 const { condicionComprasDeducibles } = require('../utils/comprasFiscal');
 const { requiereNCAutomaticaPorVentana, fechaLimiteAnulacionSri, MODOS_ANULACION } = require('../utils/anulacionFactura');
 const { validarIvaFactura } = require('../utils/ivaFactura');
@@ -70,12 +73,8 @@ const DIR_LOGOS         = path.join(__dirname, '..', 'uploads', 'logos');
 [DIR_FACTURAS, DIR_CERTIFICADOS, DIR_LOGOS].forEach(d => { if (!fs.existsSync(d)) fs.mkdirSync(d, { recursive: true }); });
 
 // ─── Multer para .p12 ───────────────────────────────────────────────────────
-const storageCert = multer.diskStorage({
-  destination: (req, file, cb) => cb(null, DIR_CERTIFICADOS),
-  filename:    (req, file, cb) => cb(null, `certificado-${Date.now()}.p12`),
-});
 const uploadCert = multer({
-  storage: storageCert,
+  storage: multer.memoryStorage(),
   fileFilter: (req, file, cb) => {
     const ext = path.extname(file.originalname).toLowerCase();
     if (['.p12', '.pfx'].includes(ext)) cb(null, true);
@@ -196,7 +195,7 @@ async function procesarFacturaEnSRI(facturaId, xmlGenerado, config, tenantSlug =
     }
 
     const p12Buffer = getCertBuffer(config);
-    const claveP12  = config.claveCertificado || '';
+    const claveP12  = getClaveCertificado(config);
 
     // Firmar
     const xmlFirmado = sri.firmarXML(xmlGenerado, p12Buffer, claveP12);
@@ -325,7 +324,7 @@ async function procesarNCEnSRI(ncId, xmlGenerado, config) {
     }
 
     const p12Buffer = getCertBuffer(config);
-    const claveP12  = config.claveCertificado || '';
+    const claveP12  = getClaveCertificado(config);
 
     // Firmar
     const xmlFirmado = sri.firmarXML(xmlGenerado, p12Buffer, claveP12);
@@ -439,7 +438,7 @@ router.get('/configuracion', permitirConfigurarSri, async (req, res) => {
   try {
     const config   = await getConfigSRIEditable(req.empresa.id);
     const certInfo = getCertInfo(config);
-    res.json({ ok: true, data: config, certInfo });
+    res.json({ ok: true, data: configuracionSriPublica(config), certInfo });
   } catch (err) {
     res.status(500).json({ ok: false, error: err.message });
   }
@@ -528,7 +527,7 @@ router.put('/configuracion', permitirConfigurarSri, async (req, res) => {
     });
 
     await registrarAuditoria({ usuarioId: req.usuario.id, accion: 'UPDATE', tabla: 'configuracion_sri', registroId: config.id, req });
-    res.json({ ok: true, data: config });
+    res.json({ ok: true, data: configuracionSriPublica(config) });
   } catch (err) {
     res.status(500).json({ ok: false, error: err.message });
   }
@@ -542,7 +541,7 @@ router.post('/configuracion/verificar-regimen', permitirConfigurarSri, async (re
     if (!config) return res.status(400).json({ ok: false, error: 'Configure primero los datos del SRI' });
     const r = await sincronizarRegimenConfig({ db: prisma, config });
     if (r.estado === 'sri_no_disponible') {
-      return res.status(503).json({ ok: false, error: 'El SRI no respondió o no devolvió el régimen; intente más tarde' });
+      return responderErrorPublico(res, 503, { ok: false, error: 'El SRI no respondió o no devolvió el régimen; intente más tarde' });
     }
     res.json({ ok: true, data: r });
   } catch (err) {
@@ -611,11 +610,6 @@ router.post('/configuracion/certificado', permitirConfigurarSri, conContextoSubi
     const config = await getConfigSRI(req.empresa.id, db);
     if (!config) return res.status(400).json({ ok: false, error: 'Configure primero los datos del SRI' });
 
-    // Eliminar certificado anterior
-    if (config.certificadoP12 && fs.existsSync(config.certificadoP12)) {
-      fs.unlinkSync(config.certificadoP12);
-    }
-
     const certB64 = req.file.buffer
       ? req.file.buffer.toString('base64')
       : fs.readFileSync(req.file.path).toString('base64');
@@ -632,12 +626,13 @@ router.post('/configuracion/certificado', permitirConfigurarSri, conContextoSubi
     await db.configuracion_sri.update({
       where: { id: config.id },
       data: {
-        certificadoP12:     req.file.path,
+        certificadoP12:     null,
         certificadoP12Data: certB64,
-        claveCertificado:   req.body.clave || '',
+        claveCertificado:   cifrar(req.body.clave || ''),
       },
     });
 
+    if (config.certificadoP12 && fs.existsSync(config.certificadoP12)) fs.unlinkSync(config.certificadoP12);
     const certInfo = certInfoPreview;
 
     // Detectar mismatch: ¿alguna palabra del CN del cert aparece en la razonSocial?
@@ -652,7 +647,7 @@ router.post('/configuracion/certificado', permitirConfigurarSri, conContextoSubi
       }
     }
 
-    res.json({ ok: true, data: { certificadoCargado: true, archivo: req.file.filename }, certInfo, advertencia });
+    res.json({ ok: true, data: { certificadoCargado: true, archivo: req.file.originalname }, certInfo, advertencia });
   } catch (err) {
     res.status(500).json({ ok: false, error: err.message });
   }
@@ -1215,6 +1210,15 @@ async function emitirFacturaVentaInterno({ empresaId, usuario, tenantSlug, req, 
 
     // Validar antes de reservar el secuencial o registrar venta/inventario/caja.
     validarIvaFactura(detallesFinales, fechaEmisionEC);
+
+    // Cupo del plan Lite: aquí pasan la web, el POS, la app y el asistente.
+    // Va después de la idempotencia: un reintento no consume cupo.
+    const empresaPlan = await prisma.empresas.findUnique({
+      where: { id: empresaId },
+      select: { id: true, plan: true, factAnualesMax: true, modulosContratados: true },
+    });
+    const cupo = empresaPlan ? await consultarCupo(prisma, empresaPlan) : null;
+    if (cupo && cupo.usadas >= cupo.limite) throw errorFactura(mensajeCupo(cupo.limite), 403);
 
     let camposDeCredito;
     try {
@@ -1876,7 +1880,7 @@ router.post('/:id/reenviar-correo', permitirEmitirFacturacion, async (req, res) 
       select: { correoEstado: true, correoDestinatario: true, correoEnviadoEn: true, correoError: true, correoIntentos: true },
     });
     if (resultado.estado !== 'ENVIADO') {
-      return res.status(502).json({ ok: false, error: `No se pudo enviar el correo: ${resultado.error || resultado.estado}`, data: actualizada });
+      return responderErrorPublico(res, 502, { ok: false, codigo: 'CORREO_NO_ENTREGADO', error: errorCorreoPublico(resultado), data: { ...actualizada, correoError: errorCorreoPublico(resultado) } });
     }
     res.json({ ok: true, mensaje: `Factura enviada a ${destinatario}`, data: actualizada });
   } catch (err) {
@@ -2682,7 +2686,7 @@ async function importarFilas(db, req, filas, etiquetaAuditoria) {
 }
 
 // GET /api/facturas/importar/xml-instrucciones
-router.get('/importar/xml-instrucciones', (_req, res) => {
+router.get('/importar/xml-instrucciones', autorizarPermiso('facturacion.importar'), (_req, res) => {
   res.json({
     ok: true,
     texto: 'Suba los XML autorizados de sus facturas de venta (descargados de srienlinea.sri.gob.ec, '
@@ -2691,7 +2695,7 @@ router.get('/importar/xml-instrucciones', (_req, res) => {
 });
 
 // POST /api/facturas/importar/xml-preview — valida los XML sin importar
-router.post('/importar/xml-preview', multerImportacionXml, async (req, res) => {
+router.post('/importar/xml-preview', autorizarPermiso('facturacion.importar'), multerImportacionXml, async (req, res) => {
   try {
     if (!req.archivosXml.length) return res.status(400).json({ ok: false, error: 'No se recibió ningún archivo' });
     const db = req.prisma || prisma;
@@ -2707,7 +2711,7 @@ router.post('/importar/xml-preview', multerImportacionXml, async (req, res) => {
 });
 
 // POST /api/facturas/importar/xml-ejecutar — importa las facturas válidas
-router.post('/importar/xml-ejecutar', multerImportacionXml, async (req, res) => {
+router.post('/importar/xml-ejecutar', autorizarPermiso('facturacion.importar'), multerImportacionXml, async (req, res) => {
   try {
     if (!req.archivosXml.length) return res.status(400).json({ ok: false, error: 'No se recibió ningún archivo' });
     const db = req.prisma || prisma;
@@ -2747,7 +2751,7 @@ async function revisarClaves(db, req) {
 }
 
 // POST /api/facturas/importar/claves-preview { texto }
-router.post('/importar/claves-preview', async (req, res) => {
+router.post('/importar/claves-preview', autorizarPermiso('facturacion.importar'), async (req, res) => {
   try {
     const db = req.prisma || prisma;
     const filas = await revisarClaves(db, req);
@@ -2762,7 +2766,7 @@ router.post('/importar/claves-preview', async (req, res) => {
 
 // POST /api/facturas/importar/claves-ejecutar { texto } — descarga del SRI el
 // XML autorizado de cada clave válida y la importa.
-router.post('/importar/claves-ejecutar', async (req, res) => {
+router.post('/importar/claves-ejecutar', autorizarPermiso('facturacion.importar'), async (req, res) => {
   try {
     const db = req.prisma || prisma;
     const revisadas = await revisarClaves(db, req);
@@ -2795,7 +2799,7 @@ router.post('/importar/claves-ejecutar', async (req, res) => {
 });
 
 // GET /api/facturas/importar/plantilla — descarga la plantilla Excel
-router.get('/importar/plantilla', async (_req, res) => {
+router.get('/importar/plantilla', autorizarPermiso('facturacion.importar'), async (_req, res) => {
   try {
     const buffer = generarPlantilla();
     res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
@@ -2862,7 +2866,7 @@ router.post('/:id/regenerar-asiento', permitirEmitirFacturacion, async (req, res
 // claveAcceso los bloquearía), esto genera el asiento faltante directamente sobre
 // las facturas que YA existen — es idempotente, no crea duplicados, no requiere
 // el archivo original.
-router.post('/importar/generar-asientos-faltantes', async (req, res) => {
+router.post('/importar/generar-asientos-faltantes', autorizarPermiso('facturacion.importar'), async (req, res) => {
   try {
     const db = req.prisma || prisma;
     const empresaId = req.empresa.id;
@@ -2904,7 +2908,7 @@ router.post('/importar/generar-asientos-faltantes', async (req, res) => {
   }
 });
 
-router.post('/importar/preview', multerImportacion, async (req, res) => {
+router.post('/importar/preview', autorizarPermiso('facturacion.importar'), multerImportacion, async (req, res) => {
   try {
     if (!req.file) return res.status(400).json({ ok: false, error: 'No se recibió archivo' });
 
@@ -2928,7 +2932,7 @@ router.post('/importar/preview', multerImportacion, async (req, res) => {
 });
 
 // POST /api/facturas/importar/ejecutar — importa las filas válidas
-router.post('/importar/ejecutar', multerImportacion, async (req, res) => {
+router.post('/importar/ejecutar', autorizarPermiso('facturacion.importar'), multerImportacion, async (req, res) => {
   try {
     if (!req.file) return res.status(400).json({ ok: false, error: 'No se recibió archivo' });
 

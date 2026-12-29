@@ -7,10 +7,10 @@ const {
   construirPayloadConfiguracionSistema,
 } = require('../utils/configuracionSistema');
 
-test('normalizarTipoSistema mantiene compatibilidad con full y cae a pro cuando es inválido', () => {
+test('normalizarTipoSistema mantiene compatibilidad con full y cae a lite cuando es inválido', () => {
   assert.equal(normalizarTipoSistema('full'), 'pro');
   assert.equal(normalizarTipoSistema('medium'), 'medium');
-  assert.equal(normalizarTipoSistema('desconocido'), 'pro');
+  assert.equal(normalizarTipoSistema('desconocido'), 'lite');
 });
 
 test('normalizarModoOperacion resuelve alias multi y protege fallback', () => {

@@ -30,7 +30,7 @@ const PLANES = {
   medium: {
     label: 'Medium', sublabel: 'Pyme', color: '#7C3AED',
     descripcion: 'Todo lo de Lite, sin tope de productos, más importación masiva y Talento Humano.',
-    limites: '1.000 comprobantes/año · 3 usuarios · productos ilimitados',
+    limites: 'Comprobantes ilimitados · 3 usuarios · productos ilimitados',
     modulos: ['Todo lo de Lite', 'Buzón SRI', 'Importación masiva (compras/proveedores)', 'Talento Humano'],
   },
   pro: {

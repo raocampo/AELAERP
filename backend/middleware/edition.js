@@ -1,199 +1,90 @@
-// ====================================
-// MIDDLEWARE: Control de Edición
-// Planes: lite | medium | pro
-// ====================================
+const { responderErrorPublico } = require('../utils/respuestasSeguras');
+// Control de capacidades y límites. Los errores de verificación bloquean la operación.
 const prisma = require('../config/prisma');
+const { normalizarPlan } = require('../utils/planes');
+const { limitesPlan } = require('../utils/configuracionSistema');
+const { consultarCupo, mensajeCupo } = require('../utils/cupoAnual');
 
-// ─── Utilidad: obtener el plan efectivo ──────────────────────────────────────
-// req.empresa puede ser undefined si se usa a nivel de app (antes de proteger).
-// Fallback: AELA_EDITION env. "full" se mapea a "pro" por compatibilidad.
 function obtenerPlan(req) {
-  const raw = req.empresa?.plan || process.env.AELA_EDITION || 'pro';
-  if (raw === 'full') return 'pro';   // alias legacy
-  if (['lite', 'medium', 'pro'].includes(raw)) return raw;
-  return 'pro';
+  // app.js monta estos controles antes de autenticar, sin req.empresa: ahí manda
+  // la edición de la instalación y, si no está definida, no se bloquea.
+  return normalizarPlan(req.empresa ? req.empresa.plan : (process.env.AELA_EDITION ?? 'pro'));
 }
-
-// ─── soloMediumOPro: bloquea el plan Lite ────────────────────────────────────
-// Uso: router.use(soloMediumOPro) — compras, caja, inventario, POS
+function denegarPlan(req, res, mensaje) {
+  return res.status(403).json({ success: false, plan: obtenerPlan(req), mensaje });
+}
 const soloMediumOPro = (req, res, next) => {
-  if (obtenerPlan(req) === 'lite') {
-    return res.status(403).json({
-      success: false,
-      plan: 'lite',
-      mensaje: 'Esta funcionalidad no está disponible en AELA Lite. Actualice a AELA Medium o Pro.',
-    });
-  }
+  if (!['medium', 'pro'].includes(obtenerPlan(req))) return denegarPlan(req, res, 'Esta funcionalidad requiere un plan Medium o Pro válido.');
   next();
 };
-
-// ─── soloPro: bloquea Lite y Medium ──────────────────────────────────────────
-// Uso: router.use(soloPro) — retenciones, liquidaciones, ATS, contabilidad
 const soloPro = (req, res, next) => {
-  const plan = obtenerPlan(req);
-  if (plan === 'lite' || plan === 'medium') {
-    return res.status(403).json({
-      success: false,
-      plan,
-      mensaje: 'Esta funcionalidad solo está disponible en AELA Pro.',
-    });
-  }
+  if (obtenerPlan(req) !== 'pro') return denegarPlan(req, res, 'Esta funcionalidad requiere un plan Pro válido.');
   next();
 };
-
-// Alias para compatibilidad con código previo que usaba soloFull
-const soloFull = soloMediumOPro;
-
-// ─── soloMono: bloquear multiempresa en Lite y Medium ────────────────────────
 const soloMono = (req, res, next) => {
   const plan = obtenerPlan(req);
-  if (process.env.MODO_EMPRESA === 'multi' && (plan === 'lite' || plan === 'medium')) {
-    return res.status(403).json({
-      success: false,
-      mensaje: 'AELA Pro es requerido para el modo multiempresa.',
-    });
-  }
+  if (!plan || (['multi', 'multiempresa'].includes(process.env.MODO_EMPRESA) && plan !== 'pro')) return denegarPlan(req, res, 'AELA Pro es requerido para el modo multiempresa.');
   next();
 };
+function contexto(req, res) {
+  if (!req.empresa?.id) {
+    responderErrorPublico(res, 503, { success: false, codigo: 'PLAN_NO_VERIFICADO', mensaje: 'No se pudo verificar la empresa y su plan. Intente nuevamente.' });
+    return null;
+  }
+  const plan = obtenerPlan(req);
+  if (!plan) {
+    denegarPlan(req, res, 'El plan configurado no es válido. Contacte a soporte.');
+    return null;
+  }
+  return { empresa: req.empresa, plan, db: req.prisma || prisma };
+}
+function limiteConfigurado(empresa, campo, plan) {
+  const valor = empresa[campo] ?? limitesPlan(plan)[campo];
+  if (valor === null) return null;
+  const n = Number(valor);
+  if (!Number.isSafeInteger(n) || n < 0) throw new Error('Límite de plan inválido');
+  return n;
+}
+function errorVerificacion(res, error) {
+  console.error('Verificación de límite:', error);
+  return responderErrorPublico(res, 503, { success: false, codigo: 'PLAN_NO_VERIFICADO', mensaje: 'No se pudo verificar el límite del plan. Intente nuevamente.' });
+}
 
-// ─── checkLimiteProductos: máximo 200 ítems en catálogo para Lite ────────────
 const LIMITE_PRODUCTOS_LITE = 200;
-
 const checkLimiteProductos = async (req, res, next) => {
   try {
-    if (obtenerPlan(req) !== 'lite') return next();
-
-    const empresaId = req.empresa?.id;
-    if (!empresaId) return next();
-
-    const total = await prisma.productos_servicios.count({ where: { empresaId } });
-    if (total >= LIMITE_PRODUCTOS_LITE) {
-      return res.status(403).json({
-        success: false,
-        plan: 'lite',
-        mensaje: `El plan AELA Lite permite un máximo de ${LIMITE_PRODUCTOS_LITE} productos en el catálogo. Actualice a Medium o Pro para agregar más.`,
-        total,
-        limite: LIMITE_PRODUCTOS_LITE,
-      });
-    }
+    const c = contexto(req, res); if (!c) return;
+    if (c.plan !== 'lite') return next();
+    const total = await c.db.productos_servicios.count({ where: { empresaId: c.empresa.id } });
+    if (total >= LIMITE_PRODUCTOS_LITE) return res.status(403).json({ success: false, plan: c.plan, total, limite: LIMITE_PRODUCTOS_LITE, mensaje: `El plan AELA Lite permite un máximo de ${LIMITE_PRODUCTOS_LITE} productos en el catálogo.` });
     next();
-  } catch (err) {
-    console.error('checkLimiteProductos:', err);
-    next();
-  }
+  } catch (error) { return errorVerificacion(res, error); }
 };
 
-// ─── checkLimiteFacturas: límite anual de facturas ───────────────────────────
+// Facturas y notas de venta consumen el mismo cupo anual, por cualquiera de las dos rutas.
 const checkLimiteFacturas = async (req, res, next) => {
   try {
-    const empresa = req.empresa;
-    if (!empresa || empresa.factAnualesMax === null || empresa.factAnualesMax === undefined) {
-      return next();
-    }
-
-    const inicioAño = new Date(new Date().getFullYear(), 0, 1);
-    const finAño    = new Date(new Date().getFullYear(), 11, 31, 23, 59, 59);
-
-    const usadas = await prisma.facturas.count({
-      where: {
-        empresaId:    empresa.id,
-        anulada:      false,
-        fechaEmision: { gte: inicioAño, lte: finAño },
-      },
-    });
-
-    if (usadas >= empresa.factAnualesMax) {
-      const planLabel = obtenerPlan(req) === 'medium' ? 'Medium' : 'Lite';
-      return res.status(403).json({
-        success: false,
-        mensaje: `Límite anual alcanzado: ${empresa.factAnualesMax} facturas/año en AELA ${planLabel}. Actualice su plan para continuar.`,
-        usadas,
-        limite: empresa.factAnualesMax,
-      });
-    }
-
-    req.facturasUsadas     = usadas;
-    req.facturasRestantes  = empresa.factAnualesMax - usadas;
+    const c = contexto(req, res); if (!c) return;
+    const cupo = await consultarCupo(c.db, c.empresa);
+    if (!cupo) return next();
+    const { limite, usadas } = cupo;
+    if (usadas >= limite) return res.status(403).json({ success: false, mensaje: mensajeCupo(limite), usadas, limite });
+    req.facturasUsadas = usadas;
+    req.facturasRestantes = limite - usadas;
     next();
-  } catch (err) {
-    console.error('checkLimiteFacturas:', err);
-    next();
-  }
+  } catch (error) { return errorVerificacion(res, error); }
 };
+const checkLimiteNotasVenta = checkLimiteFacturas;
 
-// ─── checkLimiteNotasVenta: límite anual combinado ───────────────────────────
-const checkLimiteNotasVenta = async (req, res, next) => {
-  try {
-    const empresa = req.empresa;
-    if (!empresa || empresa.factAnualesMax === null || empresa.factAnualesMax === undefined) {
-      return next();
-    }
-
-    const inicioAño = new Date(new Date().getFullYear(), 0, 1);
-    const finAño    = new Date(new Date().getFullYear(), 11, 31, 23, 59, 59);
-
-    const [facturas, notasV] = await Promise.all([
-      prisma.facturas.count({
-        where: { empresaId: empresa.id, anulada: false, fechaEmision: { gte: inicioAño, lte: finAño } },
-      }),
-      prisma.notas_venta.count({
-        where: { empresaId: empresa.id, anulada: false, fechaEmision: { gte: inicioAño, lte: finAño } },
-      }),
-    ]);
-
-    const totalComprobantes = facturas + notasV;
-    if (totalComprobantes >= empresa.factAnualesMax) {
-      return res.status(403).json({
-        success: false,
-        mensaje: `Límite anual alcanzado: ${empresa.factAnualesMax} comprobantes/año en su plan actual.`,
-        usadas: totalComprobantes,
-        limite: empresa.factAnualesMax,
-      });
-    }
-
-    next();
-  } catch (err) {
-    next();
-  }
-};
-
-// ─── checkLimiteUsuarios: máximo de usuarios por plan ────────────────────────
 const checkLimiteUsuarios = async (req, res, next) => {
   try {
-    const empresa = req.empresa;
-    if (!empresa || empresa.maxUsuarios === null || empresa.maxUsuarios === undefined) {
-      return next();
-    }
-
-    const totalUsuarios = await prisma.usuarios.count({
-      where: { empresaId: empresa.id, activo: true },
-    });
-
-    if (totalUsuarios >= empresa.maxUsuarios) {
-      const plan = obtenerPlan(req);
-      return res.status(403).json({
-        success: false,
-        mensaje: `Su plan AELA ${plan.charAt(0).toUpperCase() + plan.slice(1)} permite máximo ${empresa.maxUsuarios} usuario(s). Actualice su plan para agregar más.`,
-        usuarios: totalUsuarios,
-        limite: empresa.maxUsuarios,
-      });
-    }
-
+    const c = contexto(req, res); if (!c) return;
+    const limite = limiteConfigurado(c.empresa, 'maxUsuarios', c.plan);
+    if (limite === null) return next();
+    const total = await c.db.usuarios.count({ where: { empresaId: c.empresa.id, activo: true } });
+    if (total >= limite) return res.status(403).json({ success: false, mensaje: `Su plan permite máximo ${limite} usuario(s). Actualice su plan para agregar más.`, usuarios: total, limite });
     next();
-  } catch (err) {
-    console.error('checkLimiteUsuarios:', err);
-    next();
-  }
+  } catch (error) { return errorVerificacion(res, error); }
 };
 
-module.exports = {
-  obtenerPlan,
-  soloFull,          // alias legacy → soloMediumOPro
-  soloMediumOPro,
-  soloPro,
-  soloMono,
-  checkLimiteFacturas,
-  checkLimiteNotasVenta,
-  checkLimiteUsuarios,
-  checkLimiteProductos,
-};
+module.exports = { obtenerPlan, soloFull: soloMediumOPro, soloMediumOPro, soloPro, soloMono, checkLimiteFacturas, checkLimiteNotasVenta, checkLimiteUsuarios, checkLimiteProductos };

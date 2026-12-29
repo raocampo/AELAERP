@@ -1,3 +1,4 @@
+const { LIMITES_IMPORTACION } = require('../utils/limitesSubida');
 const { conPdfTemporal, enviarArchivoPdf } = require('../utils/archivoTemporal');
 const conContextoSubida = require('../utils/subidaConContexto');
 /**
@@ -19,7 +20,7 @@ const { proteger, autorizarPermiso } = require('../middleware/auth');
 const { soloMediumOPro } = require('../middleware/edition');
 const { requiereModulo } = require('../middleware/modulos');
 
-const _upload = multer({ storage: multer.memoryStorage() });
+const _upload = multer({ storage: multer.memoryStorage(), limits: LIMITES_IMPORTACION });
 const {
   crearAsientoCobroCliente,
   crearAsientoReversoCobroCliente,

@@ -733,9 +733,9 @@ const FormFactura = () => {
       toast.success(procesarSri ? 'Factura emitida correctamente' : 'Factura guardada sin firmar ni enviar al SRI');
       navigate(`/facturas/${factId}`);
     } catch (err) {
-      toast.error(err.response?.data?.error || 'Error al emitir factura');
+      toast.error(err.response?.data?.error || 'Error al guardar la factura');
     } finally {
-      setSubmitting(false);
+      setAccionEnCurso(null);
     }
   };
 

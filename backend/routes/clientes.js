@@ -11,7 +11,7 @@ const multer  = require('multer');
 const router  = express.Router();
 const prisma  = require('../config/prisma');
 const { Prisma } = require('@prisma/client');
-const { proteger } = require('../middleware/auth');
+const { proteger, autorizarPermiso } = require('../middleware/auth');
 const {
   consultarContribuyenteSri,
   verificarExistenciaContribuyenteSri,
@@ -24,6 +24,8 @@ const {
   generarPlantillaClientes,
 } = require('../utils/importarExcel');
 const { upsertDirectorio } = require('../utils/directorioGlobal');
+
+const permitirEditarCliente = autorizarPermiso(['clientes.gestionar', 'facturacion.emitir', 'pos.usar', 'vendedor.pedidos', 'servicio.recepcion']);
 
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } });
 
@@ -372,7 +374,7 @@ router.get('/:id', proteger, async (req, res) => {
 });
 
 // POST /api/clientes
-router.post('/', proteger, async (req, res) => {
+router.post('/', proteger, permitirEditarCliente, async (req, res) => {
   try {
     const { tipoIdentificacion, identificacion, razonSocial, nombreComercial, direccion, email, telefono } = req.body;
 
@@ -420,7 +422,7 @@ router.post('/', proteger, async (req, res) => {
 });
 
 // PUT /api/clientes/:id
-router.put('/:id', proteger, async (req, res) => {
+router.put('/:id', proteger, permitirEditarCliente, async (req, res) => {
   try {
     const { razonSocial, nombreComercial, direccion, email, telefono, activo } = req.body;
     const actual = await prisma.clientes.findFirst({
@@ -450,7 +452,7 @@ router.put('/:id', proteger, async (req, res) => {
 });
 
 // POST /api/clientes/importar-excel
-router.post('/importar-excel', proteger, conContextoSubida(upload.single('archivo')), async (req, res) => {
+router.post('/importar-excel', proteger, autorizarPermiso('clientes.importar'), conContextoSubida(upload.single('archivo')), async (req, res) => {
   try {
     if (!req.file) {
       return res.status(400).json({ success: false, mensaje: 'No se recibió ningún archivo' });

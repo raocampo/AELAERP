@@ -48,6 +48,8 @@ const PERMISSIONS = {
 
   'facturacion.ver':    ['admin', 'supervisor', 'contador', 'asistente_contabilidad', 'facturador', 'secretaria', 'operador', 'cajero'],
   'facturacion.emitir': ['admin', 'supervisor', 'contador', 'asistente_contabilidad', 'facturador', 'secretaria', 'operador', 'cajero'],
+  'facturacion.importar': ['admin', 'supervisor', 'contador'],
+  'clientes.importar': ['admin', 'supervisor', 'contador'],
   'facturacion.anular': ['admin', 'supervisor', 'contador'],
 
   'compras.gestionar':        ['admin', 'supervisor', 'contador'],
@@ -134,7 +136,7 @@ export const tienePermiso = (rol, permiso, permisosExtra = []) => {
 
 // Permisos agrupados por módulo — usados en la UI de asignación de permisos adicionales
 export const PERMISOS_POR_MODULO = [
-  { modulo: 'Facturación',     permisos: ['facturacion.ver', 'facturacion.emitir', 'facturacion.anular'] },
+  { modulo: 'Facturación',     permisos: ['facturacion.ver', 'facturacion.emitir', 'facturacion.anular', 'facturacion.importar'] },
   { modulo: 'Compras',         permisos: ['compras.gestionar'] },
   { modulo: 'Retenciones',     permisos: ['retenciones.gestionar', 'liquidaciones.gestionar'] },
   { modulo: 'Tributario',      permisos: ['tributario.reportes'] },
@@ -143,7 +145,7 @@ export const PERMISOS_POR_MODULO = [
   { modulo: 'Cuentas por Cobrar', permisos: ['cxc.ver', 'cxc.gestionar'] },
   { modulo: 'Cuentas por Pagar',  permisos: ['cxp.ver', 'cxp.gestionar'] },
   { modulo: 'Caja Chica',         permisos: ['cajaChica.ver', 'cajaChica.gestionar'] },
-  { modulo: 'Clientes',        permisos: ['clientes.gestionar'] },
+  { modulo: 'Clientes',        permisos: ['clientes.gestionar', 'clientes.importar'] },
   { modulo: 'Productos',       permisos: ['productos.ver', 'productos.gestionar', 'productos.eliminar'] },
   { modulo: 'Proformas',        permisos: ['proformas.gestionar', 'proformas.convertir', 'proformas.anular'] },
   { modulo: 'Agente Vendedor',  permisos: ['vendedor.ver', 'vendedor.pedidos', 'vendedor.cobros', 'vendedor.asignar'] },
@@ -158,6 +160,8 @@ export const PERMISOS_POR_MODULO = [
 export const PERMISO_LABELS = {
   'facturacion.ver':       'Ver facturas',
   'facturacion.emitir':    'Emitir facturas',
+  'facturacion.importar': 'Importar facturas históricas',
+  'clientes.importar': 'Importar clientes desde Excel',
   'facturacion.anular':    'Anular facturas',
   'compras.gestionar':     'Gestionar compras',
   'retenciones.gestionar': 'Retenciones',

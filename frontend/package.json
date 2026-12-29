@@ -14,13 +14,13 @@
   "dependencies": {
     "@zxing/browser": "^0.2.1",
     "@zxing/library": "^0.23.0",
-    "axios": "^1.13.5",
+    "axios": "^1.23.0",
     "date-fns": "^4.1.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-hot-toast": "^2.6.0",
-    "react-router-dom": "^7.13.0",
-    "recharts": "^3.10.1"
+    "react-router-dom": "^7.18.8",
+    "recharts": "^3.11.3"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",

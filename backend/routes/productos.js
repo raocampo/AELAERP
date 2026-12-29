@@ -1,3 +1,4 @@
+const { LIMITES_IMPORTACION } = require('../utils/limitesSubida');
 const conContextoSubida = require('../utils/subidaConContexto');
 // ====================================
 // RUTAS: CATÁLOGO DE PRODUCTOS Y SERVICIOS
@@ -44,7 +45,7 @@ router.use(proteger);
 const permitirVerProductos = autorizarPermiso('productos.ver');
 const permitirGestionarProductos = autorizarPermiso('productos.gestionar');
 const permitirEliminarProductos = autorizarPermiso('productos.eliminar');
-const upload = multer({ storage: multer.memoryStorage() });
+const upload = multer({ storage: multer.memoryStorage(), limits: LIMITES_IMPORTACION });
 
 // Importar productos recorre fila por fila (varias queries c/u: buscar
 // existente, actualizar/crear, movimiento de inventario) dentro de UNA sola

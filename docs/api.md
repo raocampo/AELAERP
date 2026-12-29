@@ -1,5 +1,10 @@
 # API principal
 
+El [índice completo de prefijos y routers](api-prefijos.md) se genera desde la aplicación. Para regenerarlo: `node backend/scripts/generarIndiceApi.js`.
+
+Las llamadas internas usan `Authorization: Bearer <token>` y, para un tenant externo, `X-Tenant-Slug` coherente con la sesión. Las descargas autenticadas de PDF pasan por la API y las mismas cabeceras.
+
+
 ## Autenticacion
 
 - `GET /api/auth/bootstrap-status`
@@ -249,3 +254,17 @@ Sin autenticación, con límite por IP (`routes/herramientasPublicas.js`):
   - rol
   - tipo de sistema
   - modulo deshabilitado
+
+## Facturas
+
+
+`POST /api/facturas`: `procesarSri` es un booleano opcional (predeterminado `true`). Con `false`, registra la factura en `PENDIENTE_FIRMA` y no ejecuta firma ni envío SRI. Con `true` u omitiendo el campo, conserva el procesamiento habitual. Se rechazan tipos distintos de booleano. El guardado sin firma no entra en la cola automática; su procesamiento posterior requiere una acción explícita.
+
+
+## Respuestas operativas y permisos de proformas
+
+Los fallos operativos esperados usan responderErrorPublico(res, estado, cuerpo): conservan el mensaje público, codigo y data. Las excepciones y respuestas internas no marcadas mantienen un mensaje genérico y registran el detalle en el servidor. La marca es interna del servidor; no puede enviarla el cliente en el cuerpo HTTP. Los mensajes y datos marcados deben construirse con información apta para el usuario, sin errores de Prisma, credenciales ni trazas.
+
+Las escrituras de proformas requieren proformas.gestionar, excepto `POST /api/proformas/:id/anular` (proformas.anular) y `POST /api/proformas/:id/marcar-convertida` (proformas.convertir). Se admiten permisos adicionales. Emitir la factura sigue requiriendo facturacion.emitir; la pantalla ofrece la conversión cuando el usuario tiene ambos permisos.
+
+Véase el [retorno de PayPhone](retorno-payphone.md) para el comportamiento GET/POST del aviso y las validaciones de publicación pendientes.

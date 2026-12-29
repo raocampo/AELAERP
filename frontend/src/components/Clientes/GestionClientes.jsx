@@ -328,7 +328,7 @@ export default function GestionClientes() {
           <p>Gestione su base de clientes con consulta automática al catastro del SRI.</p>
         </div>
         <div style={{ display: 'flex', gap: '8px' }}>
-          <button className="btn-secondary" onClick={abrirImport}>Importar Excel</button>
+          {tienePermiso(usuario?.rol, 'clientes.importar', usuario?.permisosExtra) && <button className="btn-secondary" onClick={abrirImport}>Importar Excel</button>}
           <button className="btn-primary" onClick={abrirNuevo}>Nuevo cliente</button>
         </div>
       </div>

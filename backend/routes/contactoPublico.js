@@ -1,3 +1,4 @@
+const { responderErrorPublico } = require('../utils/respuestasSeguras');
 // ====================================
 // routes/contactoPublico.js — Formulario "Solicita tu demo" de la página web
 // POST /api/contacto — SIN autenticación ni tenant.
@@ -281,7 +282,8 @@ router.post('/', limiteContacto, async (req, res) => {
   } catch (err) {
     console.error('[contacto] No se pudo enviar la solicitud:', err.message);
     if (acusar) acusesEnviados.delete(datos.email); // que pueda reintentar
-    return res.status(502).json({ ok: false, error: 'No pudimos enviar su solicitud en este momento. Escríbanos por WhatsApp.' });
+    res.locals.mensajeErrorPublico = 'No se pudo enviar la solicitud. Intente nuevamente o escríbanos por WhatsApp.';
+    return responderErrorPublico(res, 502, { ok: false, error: 'No pudimos enviar su solicitud en este momento. Escríbanos por WhatsApp.' });
   }
   // Acuse al visitante. Si falla, la solicitud ya llegó a ventas: solo se registra.
   if (acusar) {
@@ -428,7 +430,7 @@ router.post('/responder', limiteContacto, async (req, res) => {
     });
   } catch (err) {
     console.error('[contacto] No se pudo enviar la respuesta:', err.message);
-    return res.status(502).send(pagina('No se pudo enviar', `<h1 class="error">No se pudo enviar la respuesta</h1><p>Intente de nuevo en unos minutos o responda desde su correo con el botón «Responder».</p><p class="nota">Detalle: ${escapar(err.message)}</p>`));
+    return responderErrorPublico(res, 502, pagina('No se pudo enviar', `<h1 class="error">No se pudo enviar la respuesta</h1><p>Intente de nuevo en unos minutos o responda desde su correo con el botón «Responder».</p>`));
   }
   respuestasEnviadas.set(firma, Date.now());
   const ahora = Date.now();

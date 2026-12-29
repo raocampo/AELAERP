@@ -1,3 +1,4 @@
+const { cifrarClavesSri } = require('../utils/migrarClavesSri');
 /**
  * Aplica columnas faltantes directamente via SQL (ALTER TABLE ... ADD COLUMN IF NOT EXISTS).
  * Es idempotente: si la columna ya existe, IF NOT EXISTS la salta sin error.
@@ -992,6 +993,7 @@ const FIXES = [
   fs.readFileSync(path.join(__dirname, '../prisma/migrations/20261231000000_menu_por_local/migration.sql'), 'utf8'),
   // IVA turístico: habilitaciones, catálogo y base independiente del 8%.
   fs.readFileSync(path.join(__dirname, '../prisma/migrations/20270101000000_iva_turistico/migration.sql'), 'utf8'),
+  fs.readFileSync(path.join(__dirname, '../prisma/migrations/20270102000000_credencial_certificado/migration.sql'), 'utf8'),
 ];
 
 async function applyFixesToDb(connectionString, label) {
@@ -1008,6 +1010,7 @@ async function applyFixesToDb(connectionString, label) {
         console.warn(`[schema-fix] ${label} advertencia: ${sqlErr.message.split('\n')[0]}`);
       }
     }
+    if (process.env.DB_ENCRYPT_KEY) await cifrarClavesSri(client);
     console.log(`[schema-fix] ${label}: ${FIXES.length} sentencias verificadas${errores ? ` (${errores} advertencias)` : ''}.`);
   } catch (err) {
     console.error(`[schema-fix] Error de conexión en ${label}:`, err.message);

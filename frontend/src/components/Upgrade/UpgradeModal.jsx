@@ -35,7 +35,7 @@ const PLANES = [
       'Punto de Venta (POS)',
       'Módulo de compras',
       'Control de inventario',
-      'Hasta 3 usuarios · 1.000 comprobantes/año',
+      'Hasta 3 usuarios · comprobantes ilimitados',
     ],
   },
   {

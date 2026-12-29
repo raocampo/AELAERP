@@ -1,3 +1,4 @@
+const { responderErrorPublico } = require('../utils/respuestasSeguras');
 // ====================================
 // RUTA — Registro Público de Tenants
 // POST /api/registro
@@ -35,7 +36,7 @@ router.post('/', async (req, res) => {
   // Verificar que el modo SaaS esté activado
   const prismaMaster = getPrismaMaster();
   if (!prismaMaster) {
-    return res.status(503).json({
+    return responderErrorPublico(res, 503, {
       success: false,
       mensaje: 'El registro público no está disponible en este servidor. Contacte al administrador.',
     });

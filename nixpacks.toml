@@ -7,7 +7,7 @@
 [phases.setup]
 nixPkgs = [
   # Node.js debe incluirse explícitamente al usar setup personalizado
-  "nodejs_20",
+  "nodejs_24",
   "postgresql",
   # Chromium del sistema (más confiable que el Chrome que descarga Puppeteer)
   "chromium",

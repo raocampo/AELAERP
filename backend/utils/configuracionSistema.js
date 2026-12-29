@@ -1,3 +1,4 @@
+const { normalizarPlan } = require('./planes');
 // ====================================
 // utils/configuracionSistema.js — AELA
 // Planes: lite | medium | pro
@@ -52,10 +53,8 @@ function normalizarPrefijosRegalo(value, fallback = PREFIJOS_REGALO_DEFAULT) {
 }
 
 // ─── Normalizar plan ──────────────────────────────────────────────────────────
-function normalizarTipoSistema(value, fallback = 'pro') {
-  const raw = String(value || fallback || 'pro').toLowerCase();
-  if (raw === 'full') return 'pro';    // alias legacy
-  return TIPOS_SISTEMA.includes(raw) ? raw : 'pro';
+function normalizarTipoSistema(value, fallback = 'lite') {
+  return normalizarPlan(value ?? fallback) || 'lite';
 }
 
 function normalizarModoOperacion(value, fallback = 'monoempresa') {
@@ -68,7 +67,7 @@ function normalizarModoOperacion(value, fallback = 'monoempresa') {
 // Devuelve qué módulos están permitidos para un plan dado.
 // Estos son los TOPES; el admin puede desactivar hacia abajo pero no activar lo que el plan no permite.
 function capacidadesPlan(plan) {
-  switch (plan) {
+  switch (normalizarPlan(plan)) {
     case 'lite':
       // Lite: Facturación, Notas de Venta, Caja, POS, Compras (solo ingreso
       // manual — Buzón SRI e importación histórica quedan en Medium+) e
@@ -106,8 +105,9 @@ function capacidadesPlan(plan) {
         talentoHumanoHabilitado:  true,
         vendedorHabilitado:       true,
       };
-    case 'pro':
     default:
+      return Object.fromEntries(MODULOS_TODOS.map(k => [k, false]));
+    case 'pro':
       return {
         facturacionHabilitada:    true,
         cajaDiariaHabilitada:     true,
@@ -138,16 +138,16 @@ function capacidadesModulos(empresa = {}) {
     const set = new Set(contratados);
     return Object.fromEntries(MODULOS_TODOS.map((k) => [k, set.has(k)]));
   }
-  return capacidadesPlan(normalizarTipoSistema(empresa?.plan));
+  return capacidadesPlan(empresa?.plan ?? process.env.AELA_EDITION ?? 'lite');
 }
 
 // ─── Limites por plan ─────────────────────────────────────────────────────────
 function limitesPlan(plan) {
-  switch (plan) {
+  switch (normalizarPlan(plan)) {
     case 'lite':   return { factAnualesMax: 100,  maxUsuarios: 1    };
-    case 'medium': return { factAnualesMax: 1000, maxUsuarios: 3    };
+    case 'medium': return { factAnualesMax: null, maxUsuarios: 3    };
     case 'pro':    return { factAnualesMax: null,  maxUsuarios: null };
-    default:       return { factAnualesMax: null,  maxUsuarios: null };
+    default:       return { factAnualesMax: 0, maxUsuarios: 0 };
   }
 }
 

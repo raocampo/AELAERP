@@ -1,3 +1,4 @@
+const { descifrar } = require('./cifrado');
 // ============================================================
 //  AELA — Utilidad de certificado P12
 //  backend/utils/certUtils.js
@@ -55,7 +56,7 @@ function getCertInfo(config) {
     const p12Buffer = getCertBuffer(config);
     if (!p12Buffer) return { estado: 'SIN_CERTIFICADO' };
 
-    const claveP12 = config.claveCertificado || '';
+    const claveP12 = getClaveCertificado(config);
     const p12Asn1  = forge.asn1.fromDer(p12Buffer.toString('binary'));
     const p12Obj   = forge.pkcs12.pkcs12FromAsn1(p12Asn1, claveP12);
 
@@ -98,4 +99,14 @@ function getCertInfo(config) {
   }
 }
 
-module.exports = { getCertBuffer, tieneCertificado, getCertInfo };
+function getClaveCertificado(config) {
+  return descifrar(config?.claveCertificado || '');
+}
+
+function configuracionSriPublica(config) {
+  if (!config) return null;
+  const { certificadoP12Data, claveCertificado, certificadoP12, ...publica } = config;
+  return { ...publica, certificadoCargado: tieneCertificado(config) };
+}
+
+module.exports = { getCertBuffer, tieneCertificado, getCertInfo, getClaveCertificado, configuracionSriPublica };

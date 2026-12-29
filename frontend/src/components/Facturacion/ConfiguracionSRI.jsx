@@ -212,7 +212,7 @@ const ConfiguracionSRI = () => {
           telefono:              d.telefono              || '',
         });
         const ci = res.data.certInfo || {};
-        setCertInfo({ cargado: !!(d.certificadoP12 || d.certificadoP12Data), ...ci });
+        setCertInfo({ cargado: !!d.certificadoCargado, ...ci });
         setLogoUrl(d.logoUrl   || null);
         setFirmaUrl(d.firmaUrl || null);
         setSelloUrl(d.selloUrl || null);
