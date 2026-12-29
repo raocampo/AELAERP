@@ -22,6 +22,9 @@ function vistaPreviaEstadoOrden() {
 
 export default defineConfig({
   plugins: [react(), vistaPreviaEstadoOrden()],
+  // Las pruebas comparan la web con utilidades .ts de la app (mobile/). Sin esto,
+  // Vite lee mobile/tsconfig.json, que hereda de Expo y no está instalado en CI.
+  esbuild: { tsconfigRaw: '{}' },
   server: {
     port: 5174,
     proxy: {
