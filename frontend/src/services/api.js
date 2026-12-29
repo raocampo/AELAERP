@@ -3,6 +3,7 @@
 // frontend/src/services/api.js
 // ====================================
 
+import { mostrarMantenimiento } from '../utils/mantenimiento';
 import axios from 'axios';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5600/api';
@@ -100,6 +101,9 @@ export function manejarErrorApi(err, {
       limpiarSesion(storage);
       redirigirALogin(location, storage); // slug aún está (no se limpia)
     }
+  }
+  if (err.response?.status === 503 && err.response?.data?.codigo === 'MANTENIMIENTO') {
+    mostrarMantenimiento(err.response.data.mensaje);
   }
   if (err.response?.status === 402) {
     const codigo = err.response?.data?.codigo;

@@ -4,6 +4,7 @@ import './index.css'
 import App from './App.jsx'
 import ErrorBoundary from './components/ErrorBoundary'
 import { registrarServiceWorker } from './utils/syncQueue'
+import api from './services/api'
 
 // Auto-recuperación: si un módulo lazy-load falla (hash viejo tras redeploy),
 // limpiamos SW + caches y recargamos automáticamente.
@@ -38,6 +39,9 @@ createRoot(document.getElementById('root')).render(
     </ErrorBoundary>
   </StrictMode>,
 )
+
+// Muestra el aviso de mantenimiento aun antes de iniciar sesión
+api.get('/estado').catch(() => {})
 
 // Registrar Service Worker para capacidades offline (PWA)
 registrarServiceWorker()
