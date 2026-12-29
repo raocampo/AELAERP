@@ -197,6 +197,8 @@ constan en el [seguimiento de la sesión](pendientes-2026-12-28-compra-nota-vent
 
 ## 5. Pendientes vigentes (28-dic-2026)
 
+Para retomar, empezar por el [cierre de sesión del 28-dic](pendientes-2026-12-28-cierre-sesion.md).
+
 ### Alta de proveedores y clientes con consulta al SRI
 - Corregido el 28-dic (publicado en `904cf7a`; falta que el cliente lo confirme): en Proveedores y Clientes, la consulta por RUC o cédula guardaba el registro antes de pulsar «Guardar», y el guardado respondía «Ya existe…». Ver [seguimiento](pendientes-2026-12-28-compra-nota-venta.md).
 
