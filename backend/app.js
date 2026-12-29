@@ -102,6 +102,7 @@ const prismaModule        = require('./config/prisma');
 
 // 1. Resolver tenant → inyecta req.prisma con el cliente de la BD del tenant
 app.use(resolverTenant);
+app.use(require('./utils/mantenimiento').mantenimiento);
 
 // 2. Si el tenant fue resuelto, activar su cliente como contexto global de prisma
 //    para este request. Así todos los módulos que hacen require('./config/prisma')

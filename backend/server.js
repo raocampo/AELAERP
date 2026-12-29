@@ -20,6 +20,9 @@ app.listen(PORT, () => {
   console.log(`🌐 CORS    : ${process.env.FRONTEND_URL || 'http://localhost:5174'}\n`);
 
   // Iniciar worker de reintentos SRI (cola offline)
-  iniciarWorkerColaSRI();
-  iniciarVerificacionRegimen();
+  // En mantenimiento no se firma ni se envía nada en segundo plano.
+  if (!require('./utils/mantenimiento').enMantenimiento()) {
+    iniciarWorkerColaSRI();
+    iniciarVerificacionRegimen();
+  }
 });
