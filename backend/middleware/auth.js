@@ -4,6 +4,7 @@
 const jwt    = require('jsonwebtoken');
 const prisma = require('../config/prisma');
 const { normalizarRol, tienePermiso, obtenerRolLabel } = require('../utils/roles');
+const { empresaPermitida, responderMantenimiento } = require('../utils/mantenimiento');
 
 // ─── Proteger rutas (JWT requerido) ──────────────────────────────────────────
 // Inyecta req.usuario y req.empresa
@@ -88,6 +89,10 @@ const proteger = async (req, res, next) => {
       empresa = { id: 1, plan: process.env.AELA_EDITION || 'full', factAnualesMax: null };
     }
     req.empresa = empresa;
+
+    if (!empresaPermitida(empresa)) {
+      return responderMantenimiento(res);
+    }
 
     // ── Trial expirado ───────────────────────────────────────────────────────
     if (req.empresa.esTrial && req.empresa.trialExpiresAt) {
