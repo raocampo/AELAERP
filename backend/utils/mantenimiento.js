@@ -1,28 +1,39 @@
 // Modo mantenimiento. Se activa con variables de entorno y reinicio:
 //   MANTENIMIENTO=1
 //   MANTENIMIENTO_PERMITIDOS=slug-de-pruebas   (separados por coma; "principal" = sin slug)
+//   MANTENIMIENTO_RUCS=ruc1,ruc2             solo esas empresas, aun dentro de un slug permitido
 //   MANTENIMIENTO_MENSAJE=texto para los usuarios (opcional)
 const MENSAJE = 'Estamos realizando tareas de mantenimiento. Por favor, intente más tarde.';
 const LIBRES = ['/api/health', '/api/super-admin', '/api/suscripcion-pago/payphone-callback'];
 
 const enMantenimiento = () => ['1', 'true', 'si'].includes(String(process.env.MANTENIMIENTO || '').trim().toLowerCase());
 
+const lista = (nombre) => String(process.env[nombre] || '')
+  .split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
+
+const responderMantenimiento = (res) => res.status(503).json({
+  ok: false, success: false, codigo: 'MANTENIMIENTO',
+  mensaje: process.env.MANTENIMIENTO_MENSAJE || MENSAJE,
+});
+
+// Una base puede tener varias empresas: tras iniciar sesión se filtra por RUC.
+function empresaPermitida(empresa) {
+  const rucs = lista('MANTENIMIENTO_RUCS');
+  return !enMantenimiento() || rucs.length === 0 || rucs.includes(String(empresa?.ruc || ''));
+}
+
 function mantenimiento(req, res, next) {
-  const permitido = () => String(process.env.MANTENIMIENTO_PERMITIDOS || '')
-    .split(',').map((s) => s.trim().toLowerCase()).filter(Boolean)
+  const permitido = () => lista('MANTENIMIENTO_PERMITIDOS')
     .includes(String(req.tenant?.slug || 'principal').toLowerCase());
   const libre = LIBRES.some((ruta) => req.path === ruta || req.path.startsWith(`${ruta}/`));
 
   if (enMantenimiento() && !libre && !permitido()) {
     res.setHeader('Retry-After', '1800');
-    return res.status(503).json({
-      ok: false, success: false, codigo: 'MANTENIMIENTO',
-      mensaje: process.env.MANTENIMIENTO_MENSAJE || MENSAJE,
-    });
+    return responderMantenimiento(res);
   }
   // La web consulta esta ruta al abrir para mostrar el aviso.
   if (req.path === '/api/estado') return res.json({ ok: true });
   return next();
 }
 
-module.exports = { mantenimiento, enMantenimiento };
+module.exports = { mantenimiento, enMantenimiento, empresaPermitida, responderMantenimiento };

@@ -30,3 +30,34 @@ test('en mantenimiento solo pasan las rutas libres y las empresas permitidas', a
   assert.equal((await pedir('/api/health')).status, 200);
   assert.equal((await pedir('/api/super-admin/tenants')).status, 200);
 });
+
+test('dentro de una base permitida solo entran los RUC indicados', async (t) => {
+  const previo = { ...process.env };
+  t.after(() => { process.env = previo; });
+  const jwt = require('jsonwebtoken');
+  const { proteger } = require('../middleware/auth');
+  process.env.JWT_SECRET = 'secreto-de-prueba';
+  const entrar = async (ruc) => {
+    const res = { codigo: 200, setHeader() {}, status(c) { this.codigo = c; return this; }, json(c) { this.cuerpo = c; return this; } };
+    let paso = false;
+    await proteger({
+      headers: { authorization: `Bearer ${jwt.sign({ id: 1, empresaId: 7 }, process.env.JWT_SECRET)}` },
+      prisma: {
+        usuarios: { findUnique: async () => ({ id: 1, rol: 'admin', empresaId: 7, activo: true }) },
+        empresas: { findUnique: async () => ({ id: 7, ruc }) },
+      },
+    }, res, () => { paso = true; });
+    return { paso, res };
+  };
+
+  process.env.MANTENIMIENTO = '1';
+  process.env.MANTENIMIENTO_RUCS = '1103568240001, 1103817084001';
+  assert.equal((await entrar('1103817084001')).paso, true);
+  const otra = await entrar('1103590533001');
+  assert.equal(otra.paso, false);
+  assert.equal(otra.res.codigo, 503);
+  assert.equal(otra.res.cuerpo.codigo, 'MANTENIMIENTO');
+
+  delete process.env.MANTENIMIENTO;
+  assert.equal((await entrar('1103590533001')).paso, true);
+});

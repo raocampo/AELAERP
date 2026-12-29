@@ -14,6 +14,13 @@ export function mostrarMantenimiento(mensaje, doc = globalThis.document) {
   boton.textContent = 'Reintentar';
   boton.style.cssText = 'padding:10px 22px;border:0;border-radius:8px;background:#0f766e;color:#fff;cursor:pointer';
   boton.onclick = () => globalThis.location.reload();
-  capa.append(titulo, texto, boton);
+  const salir = doc.createElement('button');
+  salir.textContent = 'Cerrar sesión';
+  salir.style.cssText = 'padding:8px 18px;border:0;background:none;color:#475569;text-decoration:underline;cursor:pointer';
+  salir.onclick = () => {
+    ['aela_token', 'token', 'aela_empresa'].forEach((k) => globalThis.localStorage?.removeItem(k));
+    globalThis.location.assign('/login');
+  };
+  capa.append(titulo, texto, boton, salir);
   doc.body.appendChild(capa);
 }
