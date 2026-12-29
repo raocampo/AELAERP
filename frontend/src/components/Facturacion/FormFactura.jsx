@@ -735,7 +735,7 @@ const FormFactura = () => {
     } catch (err) {
       toast.error(err.response?.data?.error || 'Error al guardar la factura');
     } finally {
-      setAccionEnCurso(null);
+      setSubmitting(false);
     }
   };
 

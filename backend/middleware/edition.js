@@ -3,7 +3,7 @@ const { responderErrorPublico } = require('../utils/respuestasSeguras');
 const prisma = require('../config/prisma');
 const { normalizarPlan } = require('../utils/planes');
 const { limitesPlan } = require('../utils/configuracionSistema');
-const { consultarCupo, mensajeCupo } = require('../utils/cupoAnual');
+const { consultarCupo, mensajeCupo, esLiteConTopes, CUPO_PRODUCTOS_LITE: LIMITE_PRODUCTOS_LITE } = require('../utils/cupoAnual');
 
 function obtenerPlan(req) {
   // app.js monta estos controles antes de autenticar, sin req.empresa: ahí manda
@@ -50,11 +50,10 @@ function errorVerificacion(res, error) {
   return responderErrorPublico(res, 503, { success: false, codigo: 'PLAN_NO_VERIFICADO', mensaje: 'No se pudo verificar el límite del plan. Intente nuevamente.' });
 }
 
-const LIMITE_PRODUCTOS_LITE = 200;
 const checkLimiteProductos = async (req, res, next) => {
   try {
     const c = contexto(req, res); if (!c) return;
-    if (c.plan !== 'lite') return next();
+    if (!esLiteConTopes(c.empresa)) return next();
     const total = await c.db.productos_servicios.count({ where: { empresaId: c.empresa.id } });
     if (total >= LIMITE_PRODUCTOS_LITE) return res.status(403).json({ success: false, plan: c.plan, total, limite: LIMITE_PRODUCTOS_LITE, mensaje: `El plan AELA Lite permite un máximo de ${LIMITE_PRODUCTOS_LITE} productos en el catálogo.` });
     next();

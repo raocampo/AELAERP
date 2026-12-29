@@ -5,10 +5,17 @@ const { normalizarPlan } = require('./planes');
 
 const CUPO_LITE = 100;
 
-function cupoDe(empresa) {
+const CUPO_PRODUCTOS_LITE = 200;
+
+// Lite "a secas": un plan comercial con módulos contratados no tiene topes.
+function esLiteConTopes(empresa) {
   const plan = normalizarPlan(empresa?.plan ?? process.env.AELA_EDITION ?? 'pro');
   const conModulos = Array.isArray(empresa?.modulosContratados) && empresa.modulosContratados.length > 0;
-  if (plan !== 'lite' || conModulos) return null;
+  return plan === 'lite' && !conModulos;
+}
+
+function cupoDe(empresa) {
+  if (!esLiteConTopes(empresa)) return null;
   const valor = Number(empresa?.factAnualesMax ?? CUPO_LITE);
   if (!Number.isSafeInteger(valor) || valor < 0) throw new Error('Cupo anual inválido');
   return valor;
@@ -32,6 +39,17 @@ async function consultarCupo(db, empresa) {
   return { limite, usadas: facturas + notas };
 }
 
+/** Lo que le queda a una empresa Lite, o nulls si no tiene topes. */
+async function consultarUsoPlan(db, empresa) {
+  if (!esLiteConTopes(empresa)) return { comprobantes: null, productos: null };
+  const conRestantes = ({ limite, usadas }) => ({ limite, usadas, restantes: Math.max(0, limite - usadas) });
+  const [cupo, productos] = await Promise.all([
+    consultarCupo(db, empresa),
+    db.productos_servicios.count({ where: { empresaId: empresa.id } }),
+  ]);
+  return { comprobantes: conRestantes(cupo), productos: conRestantes({ limite: CUPO_PRODUCTOS_LITE, usadas: productos }) };
+}
+
 const mensajeCupo = (limite) => `Límite anual alcanzado: ${limite} comprobantes/año (facturas y notas de venta) en su plan Lite. Actualice su plan para continuar.`;
 
-module.exports = { CUPO_LITE, cupoDe, consultarCupo, mensajeCupo };
+module.exports = { CUPO_LITE, CUPO_PRODUCTOS_LITE, esLiteConTopes, cupoDe, consultarCupo, consultarUsoPlan, mensajeCupo };

@@ -105,7 +105,7 @@ export function crearEmpresaFallback(edition = 'full') {
   const plan = normalizarTipoSistema(edition);
   return {
     plan,
-    factAnualesMax: plan === 'lite' ? 100 : plan === 'medium' ? 1000 : null,
+    factAnualesMax: plan === 'lite' ? 100 : null,
     maxUsuarios: plan === 'lite' ? 1 : plan === 'medium' ? 3 : null,
   };
 }

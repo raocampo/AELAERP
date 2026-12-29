@@ -8,6 +8,7 @@ const express = require('express');
 const router  = express.Router();
 const prisma  = require('../config/prisma');
 const { proteger, soloAdmin, adminOContador } = require('../middleware/auth');
+const { cupoDe, consultarUsoPlan } = require('../utils/cupoAnual');
 const { desglosarEfectivoBanco } = require('../utils/pagosVenta');
 
 // Garantiza que req.prisma apunte a la BD del tenant activo (SaaS) o a la global (monoinstancia).
@@ -210,6 +211,16 @@ router.get('/consultar-sri/:ruc', proteger, adminOContador, async (req, res) => 
 });
 
 // GET /api/empresas/estadisticas — indicadores del dashboard
+// Cuántos comprobantes y productos le quedan a un plan Lite
+router.get('/uso-plan', proteger, async (req, res) => {
+  try {
+    res.json({ success: true, data: await consultarUsoPlan(req.prisma, req.empresa) });
+  } catch (error) {
+    console.error('GET /empresas/uso-plan:', error);
+    res.status(500).json({ success: false, mensaje: 'No se pudo consultar el uso del plan' });
+  }
+});
+
 router.get('/estadisticas', proteger, async (req, res) => {
   try {
     // "Hoy"/"este mes" en hora Ecuador, no en la del proceso (Railway corre
@@ -369,7 +380,7 @@ router.get('/estadisticas', proteger, async (req, res) => {
     const ventasHoyEfectivo = Number(desgloseHoy.efectivo.toFixed(2));
     const ventasHoyBancos = Number(desgloseHoy.banco.toFixed(2));
     const comprasHoy = Number(comprasHoyRes._sum.importeTotal ?? 0);
-    const limite     = req.empresa.factAnualesMax;
+    const limite     = cupoDe(req.empresa);
 
     // ── Alerta de tope de ingresos por régimen RIMPE ────────────────────────
     // Topes vigentes (Ley de Régimen Tributario Interno, Régimen RIMPE):

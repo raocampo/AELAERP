@@ -7,6 +7,7 @@
 
 import { useState, useEffect, Component } from 'react';
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
+import AvisoCupo from './AvisoCupo';
 import { useAuth } from '../../context/useAuth';
 import { obtenerRolLabel, tienePermiso, normalizarRol } from '../../utils/roles';
 import {
@@ -612,11 +613,6 @@ export default function Layout() {
           })}
         </nav>
 
-        {/* Banner límite Lite */}
-        {esLite && empresa?.factAnualesMax && !sidebarColapsado && (
-          <LimiteBanner empresa={empresa} />
-        )}
-
         {/* Footer usuario */}
         <div className="sidebar-footer">
           {!sidebarColapsado ? (
@@ -642,6 +638,7 @@ export default function Layout() {
 
       {/* ── CONTENIDO ── */}
       <main className={`layout-main${sidebarColapsado ? ' sidebar-main-colapsado' : ''}`}>
+        <AvisoCupo />
         {/* Hamburguesa — solo visible en mobile */}
         <button
           className="sidebar-hamburger"
@@ -776,16 +773,6 @@ function ItemBloqueado({ item, onUpgrade, sub = false }) {
   );
 }
 
-// ─── Banner de límite anual (solo Lite) ──────────────────────────────────────
-function LimiteBanner({ empresa }) {
-  return (
-    <div className="sidebar-limite-banner">
-      <span>Plan Lite</span>
-      <span>Máx {empresa.factAnualesMax} comprobantes/año</span>
-      <span>Máx 100 productos</span>
-    </div>
-  );
-}
 
 // ─── Banner de prueba (Medium / Pro en trial) ────────────────────────────────
 function TrialBanner({ empresa }) {

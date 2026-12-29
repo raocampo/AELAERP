@@ -33,7 +33,7 @@ describe('sistema utils', () => {
   it('construye fallbacks de empresa y sistema de manera consistente', () => {
     expect(crearEmpresaFallback('medium')).toEqual({
       plan: 'medium',
-      factAnualesMax: 1000,
+      factAnualesMax: null,
       maxUsuarios: 3,
     });
 

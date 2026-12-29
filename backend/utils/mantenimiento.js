@@ -2,6 +2,7 @@
 //   MANTENIMIENTO=1
 //   MANTENIMIENTO_PERMITIDOS=slug-de-pruebas   (separados por coma; "principal" = sin slug)
 //   MANTENIMIENTO_MENSAJE=texto para los usuarios (opcional)
+const { responderErrorPublico } = require('./respuestasSeguras');
 const MENSAJE = 'Estamos realizando tareas de mantenimiento. Por favor, intente más tarde.';
 const LIBRES = ['/api/health', '/api/super-admin', '/api/suscripcion-pago/payphone-callback'];
 
@@ -15,7 +16,7 @@ function mantenimiento(req, res, next) {
 
   if (enMantenimiento() && !libre && !permitido()) {
     res.setHeader('Retry-After', '1800');
-    return res.status(503).json({
+    return responderErrorPublico(res, 503, {
       ok: false, success: false, codigo: 'MANTENIMIENTO',
       mensaje: process.env.MANTENIMIENTO_MENSAJE || MENSAJE,
     });

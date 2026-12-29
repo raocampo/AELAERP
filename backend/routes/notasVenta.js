@@ -17,6 +17,7 @@ const prisma  = require('../config/prisma');
 const { rangoAnioSoloFecha } = require('../utils/fechas');
 const { proteger, autorizarPermiso } = require('../middleware/auth');
 const { checkLimiteNotasVenta } = require('../middleware/edition');
+const { consultarCupo } = require('../utils/cupoAnual');
 const { requiereModulo } = require('../middleware/modulos');
 const { registrarAuditoria }   = require('../utils/auditoria');
 const { registrarMovimientoCaja } = require('../utils/caja');
@@ -716,14 +717,16 @@ router.get('/', async (req, res) => {
     // año nuevo en UTC y este conteo quedaba en 0 pese a haber notas de
     // venta reales ese mismo día.
     const { gte: inicioAño } = rangoAnioSoloFecha();
-    const usadasAño = await prisma.notas_venta.count({
+    // Con cupo (Lite) se informa la suma de facturas y notas de venta.
+    const cupo = await consultarCupo(prisma, req.empresa);
+    const usadasAño = cupo ? cupo.usadas : await prisma.notas_venta.count({
       where: { empresaId: req.empresa.id, anulada: false, fechaEmision: { gte: inicioAño } },
     });
 
     res.json({
       success: true, data: notas, total,
       pages: Math.max(1, Math.ceil(total / parseInt(limit))),
-      limiteAnual: req.empresa.factAnualesMax,
+      limiteAnual: cupo?.limite ?? null,
       usadasAño,
     });
   } catch (err) {
