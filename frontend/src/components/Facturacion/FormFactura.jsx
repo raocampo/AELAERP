@@ -639,7 +639,7 @@ const FormFactura = () => {
   }, [idComprador]);
 
   // ── Enviar ────────────────────────────────────────────────────────────────
-  const handleSubmit = async (e) => {
+  const handleSubmit = async (e, procesarSri = true) => {
     e.preventDefault();
     if (!idComprador || !razonSocial) return toast.error('Faltan datos del cliente');
     if (detalles.length === 0) return toast.error('Agregue al menos un ítem a la factura');
@@ -664,9 +664,10 @@ const FormFactura = () => {
     const errorSeries = errorSeriesCarrito(detalles, moduloEquipos, codigosSerie);
     if (errorSeries) return toast.error(errorSeries);
 
-    setSubmitting(true);
+    setSubmitting(procesarSri ? 'enviar' : 'guardar');
     try {
       const res = await api.post('/facturas', {
+        procesarSri,
         tipoIdentificacionComprador: tipoId,
         identificacionComprador:     idComprador,
         razonSocialComprador:        razonSocial,
@@ -729,7 +730,7 @@ const FormFactura = () => {
         }
       }
 
-      toast.success('Factura emitida correctamente');
+      toast.success(procesarSri ? 'Factura emitida correctamente' : 'Factura guardada sin firmar ni enviar al SRI');
       navigate(`/facturas/${factId}`);
     } catch (err) {
       toast.error(err.response?.data?.error || 'Error al emitir factura');
@@ -1150,11 +1151,11 @@ const FormFactura = () => {
           <button type="button" className="btn-secondary" onClick={() => navigate('/facturas')}>
             Cancelar
           </button>
-          <button type="button" className="btn-secondary" onClick={handleSubmit} disabled={submitting}>
-            {submitting ? 'Guardando...' : '💾 Guardar sin firmar'}
+          <button type="button" className="btn-secondary" onClick={(e) => handleSubmit(e, false)} disabled={Boolean(submitting)}>
+            {submitting === 'guardar' ? 'Guardando...' : '💾 Guardar sin firmar'}
           </button>
-          <button type="submit" className="btn-primary" disabled={submitting}>
-            {submitting ? 'Emitiendo...' : '🧾 Firmar y enviar'}
+          <button type="submit" className="btn-primary" disabled={Boolean(submitting)}>
+            {submitting === 'enviar' ? 'Emitiendo...' : '🧾 Firmar y enviar'}
           </button>
         </div>
 

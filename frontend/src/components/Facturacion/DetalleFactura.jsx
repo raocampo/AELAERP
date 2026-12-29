@@ -291,7 +291,7 @@ const DetalleFactura = () => {
             <button className="btn-secondary" onClick={enviarCorreo}>✉️ Enviar por correo</button>
           )}
           {['PENDIENTE_FIRMA', 'RECHAZADO', 'ERROR', 'FIRMADO_PENDIENTE_ENVIO'].includes(factura.estadoSri) && !factura.anulada && !errorIva && (
-            <button className="btn-secondary" onClick={reenviar}>🔄 Reenviar SRI</button>
+            <button className="btn-secondary" onClick={reenviar}>{factura.estadoSri === 'PENDIENTE_FIRMA' ? '🧾 Firmar y enviar' : '🔄 Reenviar SRI'}</button>
           )}
           {!factura.anulada && factura.estadoSri !== 'ANULADO' && !bloqueadoConsumidorFinal && (
             <button className="btn-danger-outline" onClick={() => setModalAnular(true)}>

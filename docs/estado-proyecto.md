@@ -200,6 +200,9 @@ constan en el [seguimiento de la sesión](pendientes-2026-12-28-compra-nota-vent
 ### Alta de proveedores y clientes con consulta al SRI
 - Corregido el 28-dic (publicado en `904cf7a`; falta que el cliente lo confirme): en Proveedores y Clientes, la consulta por RUC o cédula guardaba el registro antes de pulsar «Guardar», y el guardado respondía «Ya existe…». Ver [seguimiento](pendientes-2026-12-28-compra-nota-venta.md).
 
+### Factura «Guardar sin firmar»
+- Corregido y publicado el 28-dic: antes firmaba y enviaba al SRI igual que «Firmar y enviar». La API acepta `procesarSri: false`. Revisar las facturas que se quisieron guardar como borrador.
+
 ### IVA en el libro de ventas, crédito y control de cheques
 - Publicados el 28-dic; falta probarlos en producción. Ver [seguimiento](pendientes-2026-12-28-iva-credito-cheques.md).
 

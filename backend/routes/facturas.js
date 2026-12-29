@@ -1181,7 +1181,14 @@ async function emitirFacturaVentaInterno({ empresaId, usuario, tenantSlug, req, 
       idempotencyKey,
       placaVehiculo,
       condicionesCredito,
+      procesarSri,
     } = datos;
+
+    // «Guardar sin firmar» manda false. Sin el campo (POS, app, integraciones)
+    // se firma y envía como siempre. Un "false" en texto no debe enviar nada.
+    if (procesarSri !== undefined && typeof procesarSri !== 'boolean') {
+      throw errorFactura('procesarSri debe ser true o false');
+    }
 
     // Venta encolada offline (POS sin internet, ver frontend/src/utils/
     // syncQueue.js) reintentada — si el servidor ya la había creado y solo
@@ -1497,8 +1504,11 @@ async function emitirFacturaVentaInterno({ empresaId, usuario, tenantSlug, req, 
       req,
     });
 
-    // Procesar en SRI y enriquecer cliente — ambos en background
-    procesarFacturaEnSRI(factura.id, xml, config, tenantSlug).catch(err => console.error('SRI background:', err));
+    // Procesar en SRI y enriquecer cliente — ambos en background. La guardada
+    // sin firmar queda en PENDIENTE_FIRMA hasta que se envíe desde su detalle.
+    if (procesarSri !== false) {
+      procesarFacturaEnSRI(factura.id, xml, config, tenantSlug).catch(err => console.error('SRI background:', err));
+    }
     enriquecerClienteDesdeFactura(empresaId, factura.id, {
       clienteId:         clienteId ? parseInt(clienteId, 10) : null,
       tipoIdentificacion:tipoIdentificacionComprador,
@@ -1528,7 +1538,10 @@ router.post('/', permitirEmitirFacturacion, async (req, res) => {
     if (yaExistia) {
       return res.status(200).json({ ok: true, data, mensaje: 'Ya existía, se devuelve la factura registrada' });
     }
-    res.status(201).json({ ok: true, data, mensaje: 'Factura creada. Procesando en SRI...' });
+    const mensaje = req.body?.procesarSri === false
+      ? 'Factura guardada sin firmar ni enviar al SRI.'
+      : 'Factura creada. Procesando en SRI...';
+    res.status(201).json({ ok: true, data, mensaje });
   } catch (err) {
     console.error('Error al crear factura:', err);
     if (err.status && err.status < 500) {
