@@ -30,7 +30,13 @@ test('el aviso de pago registra revisión sin activar suscripciones en PostgreSQ
     assert.equal(estado.transactionId, 'TX-ORIGINAL');
     assert.equal((await master.tenants.findUnique({ where: { id: tenant.id } })).plan, 'lite');
     assert.equal(await master.suscripciones.count({ where: { tenantId: tenant.id } }), 0);
-    assert.equal((await fetch(`${base}?clientTransactionID=${solicitud.id}&id=TX-AVISO`)).status, 200);
+    const regreso = await fetch(`${base}?clientTransactionID=${solicitud.id}&id=TX-AVISO`, { redirect: 'manual' });
+    assert.equal(regreso.status, 303);
+    const destino = new URL(regreso.headers.get('location'));
+    assert.equal(destino.pathname, '/suscripcion');assert.equal(destino.searchParams.get('avisoPago'), 'revision');assert.equal(destino.searchParams.get('tenant'), tenant.slug);
+    const invalido = await fetch(`${base}?clientTransactionID=0&returnUrl=https://otro.test`, { redirect: 'manual' });
+    assert.equal(invalido.status,303);const fallo=new URL(invalido.headers.get('location'));assert.equal(fallo.origin,destino.origin);assert.equal(fallo.searchParams.get('avisoPago'),'no-registrado');
+    assert.equal((await master.tenants.findUnique({where:{id:tenant.id}})).plan,'lite');
   } finally {
     await new Promise((resolve) => server.close(resolve));
     const interno = require('../config/prismaMaster').getPrismaMaster();
