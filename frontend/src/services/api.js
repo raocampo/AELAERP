@@ -1,3 +1,4 @@
+import { recibirAcceso, publicarAcceso, reiniciarAcceso } from '../utils/accesoSuscripcion';
 // ====================================
 // API SERVICE — AELA
 // frontend/src/services/api.js
@@ -13,6 +14,7 @@ export const SESSION_STORAGE_KEYS = [
   'aela_usuario',
   'aela_empresa',
   'aela_sistema',
+  'aela_acceso_suscripcion',
   // NOTA: aela_tenant_slug NO se limpia en logout — es un identificador de
   // enrutamiento, no un secreto. Se preserva para que el usuario regrese
   // automáticamente al login de su tenant tras expiración de sesión.
@@ -70,6 +72,7 @@ export function inyectarTokenEnConfig(config, storage = globalThis.localStorage)
 
 export function limpiarSesion(storage = globalThis.localStorage) {
   SESSION_STORAGE_KEYS.forEach((key) => storage?.removeItem(key));
+  reiniciarAcceso();
 }
 
 export function redirigirALogin(location = globalThis.window?.location, storage = globalThis.localStorage) {
@@ -105,14 +108,15 @@ export function manejarErrorApi(err, {
   if (err.response?.status === 503 && err.response?.data?.codigo === 'MANTENIMIENTO') {
     mostrarMantenimiento(err.response.data.mensaje);
   }
+  recibirAcceso(err.response);
   if (err.response?.status === 402) {
     const codigo = err.response?.data?.codigo;
-    if (codigo === 'TRIAL_EXPIRADO') {
-      window.dispatchEvent(new CustomEvent('aela:trial-expirado'));
-    } else if (codigo === 'PLAN_VENCIDO' || codigo === 'TENANT_VENCIDO') {
-      window.dispatchEvent(new CustomEvent('aela:plan-vencido', {
-        detail: { mensaje: err.response?.data?.mensaje },
-      }));
+    if (['SOLO_LECTURA', 'TRIAL_EXPIRADO', 'PLAN_VENCIDO', 'TENANT_VENCIDO'].includes(codigo) && !err.response?.data?.accesoSuscripcion && !err.response?.headers?.['x-aela-acceso']) {
+      publicarAcceso({ modo: 'lectura', fechaVencimiento: null });
+    }
+    if (codigo === 'TENANT_SUSPENDIDO' && !String(err.config?.url || '').includes('/auth/login')) {
+      limpiarSesion(storage);
+      redirigirALogin(location, storage);
     }
   }
   return Promise.reject(err);
@@ -125,7 +129,7 @@ api.interceptors.request.use((config) => inyectarTokenEnConfig(config));
 
 // Manejar 401 → redirigir al login
 api.interceptors.response.use(
-  (res) => res,
+  (res) => recibirAcceso(res),
   (err) => manejarErrorApi(err)
 );
 

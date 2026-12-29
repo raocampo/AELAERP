@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 import { useCallback, useEffect, useState } from 'react';
 import api from '../../services/api';
 import toast from 'react-hot-toast';
@@ -370,7 +371,7 @@ const Nomina = () => {
           >
             {aniosDisponibles.map(a => <option key={a} value={a}>{a}</option>)}
           </select>
-          <button className="btn-th-primary" onClick={() => setModalNueva(true)}>+ Nueva Nómina</button>
+          <AccionEscritura className="btn-th-primary" onClick={() => setModalNueva(true)}>+ Nueva Nómina</AccionEscritura>
         </div>
       </div>
 
@@ -407,13 +408,13 @@ const Nomina = () => {
                       <td>
                         <div className="actions">
                           {n.estado === 'BORRADOR' && (
-                            <button className="btn-th-sm" onClick={() => cambiarEstado(n.id, 'PROCESADA')}>▶ Procesar</button>
+                            <AccionEscritura className="btn-th-sm" onClick={() => cambiarEstado(n.id, 'PROCESADA')}>▶ Procesar</AccionEscritura>
                           )}
                           {n.estado === 'PROCESADA' && (
-                            <button className="btn-th-sm" onClick={() => cambiarEstado(n.id, 'PAGADA')}>✅ Pagar</button>
+                            <AccionEscritura className="btn-th-sm" onClick={() => cambiarEstado(n.id, 'PAGADA')}>✅ Pagar</AccionEscritura>
                           )}
                           {n.estado !== 'PAGADA' && (
-                            <button className="btn-th-danger" onClick={() => eliminar(n.id)}>🗑</button>
+                            <AccionEscritura className="btn-th-danger" onClick={() => eliminar(n.id)}>🗑</AccionEscritura>
                           )}
                         </div>
                       </td>
@@ -483,7 +484,7 @@ const Nomina = () => {
                         <td style={{ fontWeight:600 }}>{fmt(det.netoApagar)}</td>
                         <td>
                           {nominaSel.estado !== 'PAGADA' && (
-                            <button className="btn-th-sm" onClick={() => setDetalleEdit(det)} title="Editar">✏️</button>
+                            <AccionEscritura className="btn-th-sm" onClick={() => setDetalleEdit(det)} title="Editar">✏️</AccionEscritura>
                           )}
                           <button
                             className="btn-th-sm"
@@ -535,9 +536,9 @@ const Nomina = () => {
               </div>
               <div className="th-modal-actions">
                 <button type="button" className="btn-th-secondary" onClick={() => setModalNueva(false)}>Cancelar</button>
-                <button type="submit" className="btn-th-primary" disabled={creando}>
+                <AccionEscritura type="submit" className="btn-th-primary" disabled={creando}>
                   {creando ? 'Calculando…' : 'Crear nómina'}
-                </button>
+                </AccionEscritura>
               </div>
             </form>
           </div>
@@ -675,9 +676,9 @@ const DetalleEditModal = ({ detalle, nominaId, onClose, onSaved }) => {
           </div>
           <div className="th-modal-actions">
             <button type="button" className="btn-th-secondary" onClick={onClose}>Cancelar</button>
-            <button type="submit" className="btn-th-primary" disabled={guardando}>
+            <AccionEscritura type="submit" className="btn-th-primary" disabled={guardando}>
               {guardando ? 'Guardando…' : 'Guardar'}
-            </button>
+            </AccionEscritura>
           </div>
         </form>
       </div>

@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 // ====================================
 // COMPONENTE: FORMULARIO PROFORMA (Crear / Editar)
 // frontend/src/components/Proformas/FormProforma.jsx
@@ -278,9 +279,9 @@ export default function FormProforma() {
           <button type="button" className="btn-secondary" onClick={() => navigate(esEdicion ? `/proformas/${id}` : '/proformas')}>
             ← Cancelar
           </button>
-          <button type="button" className="btn-primary" onClick={guardar} disabled={saving}>
+          <AccionEscritura type="button" className="btn-primary" onClick={guardar} disabled={saving}>
             {saving ? 'Guardando...' : '💾 Guardar Proforma'}
-          </button>
+          </AccionEscritura>
         </div>
       </div>
 
@@ -446,7 +447,7 @@ export default function FormProforma() {
                         ${fmtLinea(total)}
                       </td>
                       <td>
-                        <button type="button" className="prf-btn-del" onClick={() => eliminarLinea(i)}>✕</button>
+                        <AccionEscritura type="button" className="prf-btn-del" onClick={() => eliminarLinea(i)}>✕</AccionEscritura>
                       </td>
                     </tr>
                   );
@@ -513,9 +514,9 @@ export default function FormProforma() {
           <button type="button" className="btn-secondary" onClick={() => navigate(esEdicion ? `/proformas/${id}` : '/proformas')}>
             Cancelar
           </button>
-          <button type="submit" className="btn-primary" disabled={saving}>
+          <AccionEscritura type="submit" className="btn-primary" disabled={saving}>
             {saving ? 'Guardando...' : '💾 Guardar Proforma'}
-          </button>
+          </AccionEscritura>
         </div>
 
       </form>

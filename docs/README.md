@@ -228,3 +228,4 @@ Este directorio concentra la documentacion funcional y tecnica principal del pro
 4. Revisar `arquitectura-multitenant.md` para el modelo SaaS y ventas
 5. Consultar `api.md` para integraciones o pruebas manuales
 6. Revisar `estado-proyecto.md` para el estado funcional real y los pendientes
+7. Revisar [cuentas-vencidas.md](cuentas-vencidas.md) para acceso de consulta, fechas y renovación

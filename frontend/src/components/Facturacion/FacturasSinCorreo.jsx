@@ -6,6 +6,7 @@ import { useAuth } from '../../context/useAuth';
 import { tienePermiso } from '../../utils/roles';
 import { formatFechaCorta } from '../../utils/fecha';
 import './FacturasSinCorreo.css';
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 const GRUPOS = { ERROR: 'Falló el envío', SIN_DESTINATARIO: 'Sin destinatario', SIN_REGISTRO: 'Sin registro de envío' };
 export default function FacturasSinCorreo() {
   const { usuario, sistema } = useAuth();
@@ -40,7 +41,10 @@ export default function FacturasSinCorreo() {
           await api.post(`/facturas/${id}/reenviar-correo`, { email: String(correos[id]).trim() });
           setEstados(prev => ({ ...prev, [id]: 'Enviado' }));
           setElegidos(prev => ({ ...prev, [id]: false }));
-        } catch (error) { setEstados(prev => ({ ...prev, [id]: error.response?.data?.error || 'No se pudo enviar' })); }
+        } catch (error) {
+          setEstados(prev => ({ ...prev, [id]: error.response?.data?.error || 'No se pudo enviar' }));
+          if (error.response?.data?.codigo === 'SOLO_LECTURA') break;
+        }
       }
     } finally { setOcupado(false); }
   };
@@ -65,7 +69,7 @@ export default function FacturasSinCorreo() {
     <div className="sin-correo-filtros">
       <button className="btn-secondary" disabled={ocupado || consulta.page <= 1} onClick={() => setConsulta(prev => ({ ...prev, page: prev.page - 1 }))}>Anterior</button>
       <button className="btn-secondary" disabled={ocupado || consulta.page * resultado.limit >= resultado.total} onClick={() => setConsulta(prev => ({ ...prev, page: prev.page + 1 }))}>Siguiente</button>
-      <button className="btn-primary" disabled={ocupado || !puedeEnviar || !ids.length} onClick={reenviar}>Reenviar seleccionadas</button>
+      <AccionEscritura className="btn-primary" disabled={ocupado || !puedeEnviar || !ids.length} onClick={reenviar}>Reenviar seleccionadas</AccionEscritura>
       <button className="btn-secondary" disabled={ocupado} onClick={() => navigate('/facturas')}>Volver</button>
     </div>
   </section>;

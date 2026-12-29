@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 // ====================================
 // COMPONENTE: CONFIGURACIÓN SRI
 // frontend/src/components/Facturacion/ConfiguracionSRI.jsx
@@ -442,9 +443,9 @@ const ConfiguracionSRI = () => {
           <button className="btn-secondary" onClick={handleProbarConexion} disabled={probando}>
             {probando ? 'Verificando...' : '🔗 Probar conexión'}
           </button>
-          <button className="btn-primary" onClick={handleGuardar} disabled={saving}>
+          <AccionEscritura className="btn-primary" onClick={handleGuardar} disabled={saving}>
             {saving ? 'Guardando...' : '💾 Guardar Configuración'}
-          </button>
+          </AccionEscritura>
         </div>
       </div>
 
@@ -806,9 +807,9 @@ const ConfiguracionSRI = () => {
             )}
 
             {certInfo?.cargado && (
-              <button className="btn-danger-outline" onClick={handleEliminarCert}>
+              <AccionEscritura className="btn-danger-outline" onClick={handleEliminarCert}>
                 🗑️ Eliminar certificado
-              </button>
+              </AccionEscritura>
             )}
           </>
         )}
@@ -837,14 +838,14 @@ const ConfiguracionSRI = () => {
 
         {/* Botón guardar tipo de firma */}
         <div style={{ marginTop: 16 }}>
-          <button
+          <AccionEscritura
             type="button"
             className="btn-secondary"
             onClick={handleGuardar}
             disabled={saving}
           >
             💾 Guardar tipo de firma
-          </button>
+          </AccionEscritura>
         </div>
       </div>
     </div>
@@ -926,9 +927,9 @@ const ConfiguracionSRI = () => {
             <button className="btn-secondary" onClick={() => setShowModalPunto(false)}>
               Cancelar
             </button>
-            <button className="btn-primary" onClick={guardarPunto} disabled={savingPunto}>
+            <AccionEscritura className="btn-primary" onClick={guardarPunto} disabled={savingPunto}>
               {savingPunto ? 'Guardando…' : '💾 Guardar'}
-            </button>
+            </AccionEscritura>
           </div>
         </div>
       </div>

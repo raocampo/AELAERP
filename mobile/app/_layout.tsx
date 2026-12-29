@@ -1,3 +1,4 @@
+import AvisoSuscripcion from '../components/AvisoSuscripcion';
 import React, { useEffect } from 'react';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -40,6 +41,7 @@ export default function RootLayout() {
         <AuthProvider>
           <RouteGuard>
             <StatusBar style="light" />
+            <AvisoSuscripcion />
             <Stack screenOptions={{ headerShown: false }} />
           </RouteGuard>
         </AuthProvider>

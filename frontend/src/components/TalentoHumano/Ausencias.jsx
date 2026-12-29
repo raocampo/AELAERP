@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 import { useCallback, useEffect, useState } from 'react';
 import api from '../../services/api';
 import toast from 'react-hot-toast';
@@ -137,7 +138,7 @@ const Ausencias = () => {
             <option value="false">Pendientes</option>
             <option value="true">Aprobados</option>
           </select>
-          <button className="btn-th-primary" onClick={() => { setForm(EMPTY); setModal(true); }}>+ Registrar</button>
+          <AccionEscritura className="btn-th-primary" onClick={() => { setForm(EMPTY); setModal(true); }}>+ Registrar</AccionEscritura>
         </div>
       </div>
 
@@ -181,16 +182,16 @@ const Ausencias = () => {
                     </td>
                     <td>
                       <div className="actions">
-                        <button className="btn-th-sm" onClick={() => toggleAprobar(aus)}>
+                        <AccionEscritura className="btn-th-sm" onClick={() => toggleAprobar(aus)}>
                           {aus.aprobado ? '↩ Retirar' : '✅ Aprobar'}
-                        </button>
+                        </AccionEscritura>
                         {aus.tipo === 'vacacion' && aus.aprobado && !aus.pagado && (
-                          <button className="btn-th-sm" onClick={() => pagarVacacion(aus)} title="Registrar pago de vacación">💵 Pagar</button>
+                          <AccionEscritura className="btn-th-sm" onClick={() => pagarVacacion(aus)} title="Registrar pago de vacación">💵 Pagar</AccionEscritura>
                         )}
                         {aus.tipo === 'vacacion' && aus.pagado && (
                           <span className="badge-pagada" title={`Pagado: $${Number(aus.valorPagado).toFixed(2)}`}>Pagado</span>
                         )}
-                        <button className="btn-th-danger" onClick={() => eliminar(aus)}>🗑</button>
+                        <AccionEscritura className="btn-th-danger" onClick={() => eliminar(aus)}>🗑</AccionEscritura>
                       </div>
                     </td>
                   </tr>
@@ -246,9 +247,9 @@ const Ausencias = () => {
               </div>
               <div className="th-modal-actions">
                 <button type="button" className="btn-th-secondary" onClick={() => setModal(false)}>Cancelar</button>
-                <button type="submit" className="btn-th-primary" disabled={guardando}>
+                <AccionEscritura type="submit" className="btn-th-primary" disabled={guardando}>
                   {guardando ? 'Guardando…' : 'Registrar'}
-                </button>
+                </AccionEscritura>
               </div>
             </form>
           </div>

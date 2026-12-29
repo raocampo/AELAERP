@@ -1,3 +1,4 @@
+import AccionEscritura from '../../../components/AccionEscritura';
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
@@ -189,7 +190,7 @@ export default function CobrarScreen() {
           placeholderTextColor="#94a3b8"
         />
 
-        <TouchableOpacity style={s.enviarBtn} onPress={enviar} activeOpacity={0.85} disabled={enviando}>
+        <AccionEscritura as={TouchableOpacity} style={s.enviarBtn} onPress={enviar} activeOpacity={0.85} disabled={enviando}>
           {enviando
             ? <ActivityIndicator color="#fff" />
             : <>
@@ -197,7 +198,7 @@ export default function CobrarScreen() {
               <Text style={s.enviarBtnTxt}>Registrar cobro</Text>
             </>
           }
-        </TouchableOpacity>
+        </AccionEscritura>
       </ScrollView>
     </SafeAreaView>
   );

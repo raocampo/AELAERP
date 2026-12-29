@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
@@ -229,21 +230,21 @@ function ModalCuenta({ modalCuenta, cuentasContables, editCuentaId, setEditCuent
             Cancelar
           </button>
           {puedeRegenerary ? (
-            <button
+            <AccionEscritura
               style={{ padding: '.45rem 1rem', borderRadius: '.5rem', border: 'none', background: '#0f172a', color: '#fff', cursor: 'pointer', fontWeight: 600, fontSize: '.88rem' }}
               onClick={() => onGuardar(true)}
               disabled={guardando}
             >
               {guardando ? 'Procesando…' : '↺ Guardar y regenerar asiento'}
-            </button>
+            </AccionEscritura>
           ) : (
-            <button
+            <AccionEscritura
               style={{ padding: '.45rem 1rem', borderRadius: '.5rem', border: 'none', background: '#6366f1', color: '#fff', cursor: 'pointer', fontWeight: 600, fontSize: '.88rem' }}
               onClick={() => onGuardar(false)}
               disabled={guardando}
             >
               {guardando ? 'Guardando…' : 'Guardar'}
-            </button>
+            </AccionEscritura>
           )}
         </div>
       </div>
@@ -546,7 +547,7 @@ export default function ListaCompras() {
           <button className="btn-secondary" onClick={() => navigate('/compras/obsequios-pendientes')} title="Ítems de regalo/combo a $0.00 que no se pudieron emparejar automáticamente con un producto">
             🎁 Obsequios pendientes
           </button>
-          <button className="btn-primary" onClick={() => navigate('/compras/nueva')}>Nueva compra</button>
+          <AccionEscritura className="btn-primary" onClick={() => navigate('/compras/nueva')}>Nueva compra</AccionEscritura>
         </div>
       </div>
 
@@ -666,10 +667,10 @@ export default function ListaCompras() {
             <button type="button" className="btn-link" onClick={limpiarSeleccion}>Quitar selección</button>
           </div>
           <div className="compras-lote-acciones">
-            <button type="button" className="btn-primary" disabled={aplicandoLote} onClick={() => aplicarLote('aprobar')}
+            <AccionEscritura type="button" className="btn-primary" disabled={aplicandoLote} onClick={() => aplicarLote('aprobar')}
               title="Check del contador: las facturadas a cédula pasan a contar en la declaración">
               ✅ Aprobar para declaración
-            </button>
+            </AccionEscritura>
             <button type="button" className="btn-secondary" disabled={aplicandoLote} onClick={() => aplicarLote('quitarAprobacion')}>
               ↩ Quitar aprobación
             </button>
@@ -830,10 +831,10 @@ export default function ListaCompras() {
             <div style={{ display: 'flex', gap: '.75rem', justifyContent: 'flex-end' }}>
               <button style={{ padding: '.45rem 1rem', borderRadius: '.5rem', border: '1.5px solid #e2e8f0', background: '#f8fafc', cursor: 'pointer' }}
                 onClick={() => setQuickEdit(null)} disabled={guardandoGasto}>Cancelar</button>
-              <button style={{ padding: '.45rem 1rem', borderRadius: '.5rem', border: 'none', background: '#6366f1', color: '#fff', cursor: 'pointer', fontWeight: 600 }}
+              <AccionEscritura style={{ padding: '.45rem 1rem', borderRadius: '.5rem', border: 'none', background: '#6366f1', color: '#fff', cursor: 'pointer', fontWeight: 600 }}
                 onClick={guardarTipoGasto} disabled={guardandoGasto}>
                 {guardandoGasto ? 'Guardando…' : 'Guardar'}
-              </button>
+              </AccionEscritura>
             </div>
           </div>
         </div>

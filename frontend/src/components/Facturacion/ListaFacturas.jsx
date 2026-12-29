@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 // ====================================
 // COMPONENTE: LISTA DE FACTURAS
 // frontend/src/components/Facturacion/ListaFacturas.jsx
@@ -324,9 +325,9 @@ const TabFacturas = ({ navigate, onIrNC }) => {
       ) : facturas.length === 0 ? (
         <div className="fact-vacio">
           <p>{busqueda || filtroEstado || fechaDesde || fechaHasta ? 'No hay facturas con esos filtros.' : 'No hay facturas registradas.'}</p>
-          <button className="btn-primary" onClick={() => navigate('/facturas/nueva')}>
+          <AccionEscritura className="btn-primary" onClick={() => navigate('/facturas/nueva')}>
             + Emitir primera factura
-          </button>
+          </AccionEscritura>
         </div>
       ) : (
         <>
@@ -390,10 +391,10 @@ const TabFacturas = ({ navigate, onIrNC }) => {
                         </button>
                       )}
                       {['PENDIENTE_FIRMA', 'RECHAZADO', 'ENVIADO', 'ERROR', 'FIRMADO_PENDIENTE_ENVIO'].includes(f.estadoSri) && !f.anulada && (
-                        <button className="btn-icon ic-reenviar" title="Reenviar al SRI"
+                        <AccionEscritura className="btn-icon ic-reenviar" title="Reenviar al SRI"
                           onClick={() => reenviarSRI(f)}>
                           <IcReenviar/>
-                        </button>
+                        </AccionEscritura>
                       )}
                       {!f.anulada && (
                         <button
@@ -406,10 +407,10 @@ const TabFacturas = ({ navigate, onIrNC }) => {
                         </button>
                       )}
                       {!f.anulada && f.estadoSri !== 'ANULADO' && !(f.tipoIdentificacionComprador === '07' && f.estadoSri === 'AUTORIZADO') && (
-                        <button className="btn-icon ic-anular" title="Anular factura"
+                        <AccionEscritura className="btn-icon ic-anular" title="Anular factura"
                           onClick={() => { setModalAnular(f); setCrearNCEleccion(true); }}>
                           <IcAnular/>
-                        </button>
+                        </AccionEscritura>
                       )}
                       {f.anulada && f.anulacionModo === 'SRI_PENDIENTE' && (
                         <button className="btn-icon" title="Ver cómo completar la anulación en el SRI"
@@ -512,7 +513,7 @@ const TabFacturas = ({ navigate, onIrNC }) => {
               <button className="btn-secondary" onClick={() => { setModalAnular(null); setMotivoAnul(''); setCrearNCEleccion(true); }}>
                 Cancelar
               </button>
-              <button
+              <AccionEscritura
                 className="btn-danger"
                 onClick={confirmarAnular}
                 disabled={!!anulandoId || !motivoAnul.trim()}
@@ -524,7 +525,7 @@ const TabFacturas = ({ navigate, onIrNC }) => {
                     : (enVentanaLibreAnulacion(modalAnular) && crearNCEleccion === false)
                       ? '🚫 Anular (completar en el SRI)'
                       : '🚫 Anular + emitir NC'}
-              </button>
+              </AccionEscritura>
             </div>
           </div>
         </div>
@@ -686,14 +687,14 @@ const TabNotasCredito = ({ navigate }) => {
                       <IcPDF/>
                     </button>
                     {['PENDIENTE_FIRMA', 'RECHAZADO', 'FIRMADO_PENDIENTE_ENVIO'].includes(nc.estadoSri) && (
-                      <button
+                      <AccionEscritura
                         className="btn-icon ic-reenviar"
                         onClick={() => enviarSRI(nc)}
                         disabled={enviando === nc.id}
                         title="Enviar al SRI"
                       >
                         <IcReenviar/>
-                      </button>
+                      </AccionEscritura>
                     )}
                   </div>
                 </td>
@@ -729,9 +730,9 @@ const ListaFacturas = () => {
             ⚙️ Configuración SRI
           </button>
           {!sistema?.negocioPopular && (
-            <button className="btn-primary" onClick={() => navigate('/facturas/nueva')}>
+            <AccionEscritura className="btn-primary" onClick={() => navigate('/facturas/nueva')}>
               + Nueva Factura
-            </button>
+            </AccionEscritura>
           )}
         </div>
       </div>

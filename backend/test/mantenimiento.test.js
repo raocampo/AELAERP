@@ -46,7 +46,7 @@ test('dentro de una base permitida solo entran los RUC indicados', async (t) => 
   const { proteger } = require('../middleware/auth');
   process.env.JWT_SECRET = 'secreto-de-prueba';
   const entrar = async (ruc) => {
-    const res = { codigo: 200, setHeader() {}, status(c) { this.codigo = c; return this; }, json(c) { this.cuerpo = c; return this; } };
+    const res = { codigo: 200, setHeader() {}, set() { return this; }, status(c) { this.codigo = c; return this; }, json(c) { this.cuerpo = c; return this; } };
     let paso = false;
     await proteger({
       headers: { authorization: `Bearer ${jwt.sign({ id: 1, empresaId: 7 }, process.env.JWT_SECRET)}` },

@@ -222,7 +222,7 @@ router.get('/sri/:identificacion', proteger, async (req, res) => {
           telefono:           catastroLocal.telefono || null,
         },
       });
-      upsertDirectorio({
+      if (!require('../utils/accesoSuscripcion').soloLecturaActual()) upsertDirectorio({
         identificacion:     id,
         tipoIdentificacion: catastroLocal.tipoIdentificacion,
         razonSocial:        catastroLocal.razonSocial,
@@ -255,7 +255,7 @@ router.get('/sri/:identificacion', proteger, async (req, res) => {
           telefono:           parsed.telefono,
         },
       });
-      upsertDirectorio({
+      if (!require('../utils/accesoSuscripcion').soloLecturaActual()) upsertDirectorio({
         identificacion:     id,
         tipoIdentificacion: parsed.tipoIdentificacion,
         razonSocial:        parsed.razonSocial,
@@ -292,7 +292,7 @@ router.get('/sri/:identificacion', proteger, async (req, res) => {
           telefono:           empresaConocida.telefono || null,
         },
       });
-      upsertDirectorio({
+      if (!require('../utils/accesoSuscripcion').soloLecturaActual()) upsertDirectorio({
         identificacion:     id,
         tipoIdentificacion: '04',
         razonSocial:        empresaConocida.razonSocial,
@@ -482,7 +482,7 @@ router.post('/importar-excel', proteger, autorizarPermiso('clientes.importar'), 
     for (const item of validos) {
       // Siempre enriquecer el directorio global, independientemente de si el
       // cliente ya existe en esta empresa o no.
-      upsertDirectorio({ ...item.data, fuente: 'importacion' });
+      if (!require('../utils/accesoSuscripcion').soloLecturaActual()) upsertDirectorio({ ...item.data, fuente: 'importacion' });
 
       try {
         const existe = await db.clientes.findFirst({

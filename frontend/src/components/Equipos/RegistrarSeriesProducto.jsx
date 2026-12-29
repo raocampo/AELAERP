@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 // Registrar los IMEI/series del stock que ya existe de un producto (inventario
 // inicial o mercadería sin compra registrada). No mueve el inventario: solo
 // identifica las unidades que ya están contadas en el stock. La mercadería
@@ -107,9 +108,9 @@ export default function RegistrarSeriesProducto({ productoId, onCerrar }) {
             <div className="eqp-modal-pie">
               <button type="button" className="btn-secondary" onClick={onCerrar}>Cerrar</button>
               {datos.producto.controlSerie && datos.tipo && faltan !== 0 && (
-                <button type="button" className="btn-primary" onClick={guardar} disabled={guardando || !renglones.length}>
+                <AccionEscritura type="button" className="btn-primary" onClick={guardar} disabled={guardando || !renglones.length}>
                   {guardando ? 'Registrando…' : `Registrar ${renglones.length || ''} unidad(es)`}
-                </button>
+                </AccionEscritura>
               )}
             </div>
           </>

@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -167,9 +168,9 @@ function ModalAsignar({ item, productoPreseleccionado, onClose, onAsignado }) {
         <div style={{ marginTop: '1rem', textAlign: 'right' }}>
           <button className="btn-secondary" onClick={onClose} disabled={enviando}>Cancelar</button>
           {productoElegido && (
-            <button className="btn-primary" onClick={confirmar} disabled={enviando} style={{ marginLeft: '0.5rem' }}>
+            <AccionEscritura className="btn-primary" onClick={confirmar} disabled={enviando} style={{ marginLeft: '0.5rem' }}>
               {enviando ? 'Asignando...' : 'Confirmar'}
-            </button>
+            </AccionEscritura>
           )}
         </div>
       </div>
@@ -232,9 +233,9 @@ function ModalCrearProducto({ item, onClose, onCreado }) {
         </label>
         <div style={{ marginTop: '1rem', textAlign: 'right' }}>
           <button className="btn-secondary" onClick={onClose} disabled={enviando}>Cancelar</button>
-          <button className="btn-primary" onClick={enviar} disabled={enviando} style={{ marginLeft: '0.5rem' }}>
+          <AccionEscritura className="btn-primary" onClick={enviar} disabled={enviando} style={{ marginLeft: '0.5rem' }}>
             {enviando ? 'Creando...' : 'Crear producto'}
-          </button>
+          </AccionEscritura>
         </div>
       </div>
     </div>
@@ -383,7 +384,7 @@ export default function ObsequiosPendientes() {
                             </button>
                           )}
                           <button className="btn-secondary" onClick={() => setModalAsignar(item)}>Asignar</button>
-                          <button className="btn-secondary" onClick={() => setModalCrear(item)}>Crear producto</button>
+                          <AccionEscritura className="btn-secondary" onClick={() => setModalCrear(item)}>Crear producto</AccionEscritura>
                           {item.estado === 'PENDIENTE' && (
                             <button className="btn-secondary" onClick={() => ignorar(item)}>Ignorar</button>
                           )}

@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 // Consulta rápida de garantía por IMEI o serie: cuánto tiempo le queda, con
 // qué documento se vendió y a qué proveedor se compró (sin preguntar a bodega).
 import { useState } from 'react';
@@ -65,7 +66,7 @@ export default function ConsultaGarantia({ onCerrar, puedeRecibir }) {
         <div className="eqp-modal-pie">
           {equipo && <button type="button" className="btn-secondary" onClick={() => navigate(`/equipos/${equipo.id}`)}>Ver ficha</button>}
           {equipo && puedeRecibir && equipo.estado !== 'EN_TALLER' && (equipo.propietario === 'CLIENTE' || equipo.estado === 'VENDIDO') && (
-            <button type="button" className="btn-primary" onClick={() => navigate(`/servicio-tecnico/nueva?equipoId=${equipo.id}`)}>Crear orden de servicio</button>
+            <AccionEscritura type="button" className="btn-primary" onClick={() => navigate(`/servicio-tecnico/nueva?equipoId=${equipo.id}`)}>Crear orden de servicio</AccionEscritura>
           )}
           <button type="button" className="btn-secondary" onClick={onCerrar}>Cerrar</button>
         </div>

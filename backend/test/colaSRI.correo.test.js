@@ -27,6 +27,7 @@ function escenario(t, opciones = {}) {
     numeroFactura: '002-001-000000001', claveAcceso: '1'.repeat(49),
     xmlGenerado: '<factura/>', xmlFirmado: opciones.modo === 'sin-firma' ? null : '<firmado/>',
     fechaEmision: new Date('2026-10-20T05:00:00Z'), fechaAutorizacion: null,
+    createdAt: opciones.fechaCreacion || new Date('2026-10-20T05:00:00Z'),
     emailComprador: opciones.correo === undefined ? ' comprador@example.com ' : opciones.correo,
     razonSocialEmisor: 'EMISOR DE PRUEBA', razonSocialComprador: 'COMPRADOR DE PRUEBA',
     importeTotal: '115.00',
@@ -48,6 +49,7 @@ function escenario(t, opciones = {}) {
   const cambios = [];
   let consultasSri = 0;
   const db = {
+    empresas: { findUnique: async ({ where }) => ({ id: where.id, esTrial: opciones.vencida === true, trialExpiresAt: new Date('2026-10-21T04:59:59.999Z') }) },
     configuracion_sri: {
       findFirst: async ({ where }) => {
         assert.equal(where.activo, true);
@@ -111,6 +113,27 @@ function escenario(t, opciones = {}) {
   return { db, factura, filas, configs, autorizacion, enviados, rides, errores, cambios,
     consultasSri: () => consultasSri, ejecutar: () => prisma.runWithClient(db, ejecutarCiclo) };
 }
+
+test('cuenta vencida autoriza el comprobante anterior al vencimiento sin enviar correo', async t => {
+  const e = escenario(t, { vencida: true });
+  await e.ejecutar();
+  assert.equal(e.factura.estadoSri, 'AUTORIZADO');
+  assert.equal(e.enviados.length, 0);
+  assert.equal(e.rides.length, 1);
+  assert.ok(e.consultasSri() > 0);
+  assert.deepEqual(e.errores, []);
+});
+
+test('la cola no procesa comprobantes posteriores al vencimiento; al renovar se recupera', async t => {
+  const e = escenario(t, { vencida: true, fechaCreacion: new Date('2026-10-22T05:00:00Z') });
+  await e.ejecutar();
+  assert.equal(e.factura.estadoSri, 'FIRMADO_PENDIENTE_ENVIO');
+  assert.equal(e.consultasSri(), 0); assert.equal(e.enviados.length, 0);
+  e.db.empresas.findUnique = async ({ where }) => ({ id: where.id, esTrial: false });
+  await e.ejecutar();
+  assert.equal(e.factura.estadoSri, 'AUTORIZADO'); assert.equal(e.enviados.length, 1);
+  assert.deepEqual(e.errores, []);
+});
 
 for (const modo of ['directa', 'reenviada', 'sin-firma']) {
   test(`cola SRI envía la factura y el RIDE completos después de autorizar (${modo})`, async t => {

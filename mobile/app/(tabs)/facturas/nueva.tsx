@@ -1,3 +1,4 @@
+import AccionEscritura from '../../../components/AccionEscritura';
 import { useAuth } from '../../../context/AuthContext';
 import IvaTuristicoLinea from '../../../components/IvaTuristicoLinea';
 import { errorConsumidorFinal } from '../../../utils/consumidorFinal';
@@ -294,7 +295,7 @@ export default function NuevaFacturaScreen() {
           />
         </View>
 
-        <TouchableOpacity style={[s.emitirBtn, emitiendo && s.btnDisabled]} onPress={emitir} disabled={emitiendo} activeOpacity={0.85}>
+        <AccionEscritura as={TouchableOpacity} style={[s.emitirBtn, emitiendo && s.btnDisabled]} onPress={emitir} disabled={emitiendo} activeOpacity={0.85}>
           {emitiendo
             ? <ActivityIndicator color="#fff" />
             : <>
@@ -302,7 +303,7 @@ export default function NuevaFacturaScreen() {
               <Text style={s.emitirBtnTxt}>Emitir factura</Text>
             </>
           }
-        </TouchableOpacity>
+        </AccionEscritura>
         <TouchableOpacity style={s.cancelarBtn} onPress={() => router.back()}>
           <Text style={s.cancelarBtnTxt}>Cancelar</Text>
         </TouchableOpacity>

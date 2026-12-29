@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 // ====================================
 // IMPORTAR FACTURAS HISTÓRICAS
 // frontend/src/components/Facturacion/ImportarFacturasHistoricas.jsx
@@ -638,7 +639,7 @@ export default function ImportarFacturasHistoricas() {
           )}
 
           <div className="ifh-acciones">
-            <button className="btn-secondary" onClick={reiniciar}>Nueva importación</button>
+            <AccionEscritura className="btn-secondary" onClick={reiniciar}>Nueva importación</AccionEscritura>
             <a href={modo === 'excel' ? '/facturas?estado=HISTORICO' : '/facturas'} className="btn-primary">{modo === 'excel' ? 'Ver facturas históricas →' : 'Ver facturas →'}</a>
           </div>
         </div>

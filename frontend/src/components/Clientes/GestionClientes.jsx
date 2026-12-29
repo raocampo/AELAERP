@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 // ====================================
 // GESTIÓN DE CLIENTES — AELA
 // ====================================
@@ -330,8 +331,8 @@ export default function GestionClientes() {
           <p>Gestione su base de clientes con consulta automática al catastro del SRI.</p>
         </div>
         <div style={{ display: 'flex', gap: '8px' }}>
-          {tienePermiso(usuario?.rol, 'clientes.importar', usuario?.permisosExtra) && <button className="btn-secondary" onClick={abrirImport}>Importar Excel</button>}
-          <button className="btn-primary" onClick={abrirNuevo}>Nuevo cliente</button>
+          {tienePermiso(usuario?.rol, 'clientes.importar', usuario?.permisosExtra) && <AccionEscritura className="btn-secondary" onClick={abrirImport}>Importar Excel</AccionEscritura>}
+          <AccionEscritura className="btn-primary" onClick={abrirNuevo}>Nuevo cliente</AccionEscritura>
         </div>
       </div>
 
@@ -512,14 +513,14 @@ export default function GestionClientes() {
                     )}
                     <td data-label="Acciones" className="acciones" onClick={(e) => e.stopPropagation()}>
                       <div className="tbl-acciones">
-                        <button className="btn-icon ic-editar" title="Editar cliente" onClick={() => abrirEditar(c)}><IcEditar/></button>
-                        <button
+                        <AccionEscritura className="btn-icon ic-editar" title="Editar cliente" onClick={() => abrirEditar(c)}><IcEditar/></AccionEscritura>
+                        <AccionEscritura
                           className={`btn-icon ${c.activo ? 'ic-desactivar' : 'ic-activar'}`}
                           title={c.activo ? 'Desactivar cliente' : 'Activar cliente'}
                           onClick={() => toggleActivo(c)}
                         >
                           {c.activo ? <IcDesactivar/> : <IcActivar/>}
-                        </button>
+                        </AccionEscritura>
                       </div>
                     </td>
                   </tr>
@@ -628,9 +629,9 @@ export default function GestionClientes() {
                       </tbody>
                     </table>
                   </div>
-                  <button className="btn-secondary" onClick={() => setImportResult(null)} style={{ marginTop: '10px' }}>
+                  <AccionEscritura className="btn-secondary" onClick={() => setImportResult(null)} style={{ marginTop: '10px' }}>
                     Importar otro archivo
-                  </button>
+                  </AccionEscritura>
                 </div>
               )}
             </div>
@@ -746,9 +747,9 @@ export default function GestionClientes() {
 
               <div className="modal-footer">
                 <button type="button" className="btn-secondary" onClick={cerrarModal}>Cancelar</button>
-                <button type="submit" className="btn-primary" disabled={guardando}>
+                <AccionEscritura type="submit" className="btn-primary" disabled={guardando}>
                   {guardando ? 'Guardando...' : form.id ? 'Guardar cambios' : 'Crear cliente'}
-                </button>
+                </AccionEscritura>
               </div>
             </form>
           </div>

@@ -1,3 +1,4 @@
+import AccionEscritura from '../../../components/AccionEscritura';
 import { useState } from 'react';
 import {
   ActivityIndicator,
@@ -143,7 +144,7 @@ export default function MovimientoScreen() {
         />
 
         {/* Guardar */}
-        <TouchableOpacity
+        <AccionEscritura as={TouchableOpacity}
           style={[s.guardarBtn, guardando && s.guardarBtnDisabled]}
           onPress={guardar}
           disabled={guardando}
@@ -156,7 +157,7 @@ export default function MovimientoScreen() {
               <Text style={s.guardarBtnTxt}>Registrar movimiento</Text>
             </>
           }
-        </TouchableOpacity>
+        </AccionEscritura>
 
         <TouchableOpacity style={s.cancelarBtn} onPress={() => router.back()} disabled={guardando}>
           <Text style={s.cancelarBtnTxt}>Cancelar</Text>

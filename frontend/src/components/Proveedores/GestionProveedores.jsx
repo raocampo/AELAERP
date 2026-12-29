@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -339,9 +340,9 @@ export default function GestionProveedores() {
           <p>Administre su maestro de proveedores y reutilícelo en compras con consulta opcional al SRI.</p>
         </div>
         <div className="proveedores-header-actions">
-          <button className="btn-secondary" onClick={abrirImport}>Importar Excel</button>
-          <button className="btn-secondary" onClick={() => navigate('/compras/nueva')}>Nueva compra</button>
-          <button className="btn-primary" onClick={abrirNuevo}>Nuevo proveedor</button>
+          <AccionEscritura className="btn-secondary" onClick={abrirImport}>Importar Excel</AccionEscritura>
+          <AccionEscritura className="btn-secondary" onClick={() => navigate('/compras/nueva')}>Nueva compra</AccionEscritura>
+          <AccionEscritura className="btn-primary" onClick={abrirNuevo}>Nuevo proveedor</AccionEscritura>
         </div>
       </div>
 
@@ -557,14 +558,14 @@ export default function GestionProveedores() {
                     </td>
                     <td className="acciones">
                       <div className="tbl-acciones">
-                        <button className="btn-icon ic-editar" title="Editar proveedor" onClick={() => abrirEditar(proveedor)}><IcEditar/></button>
-                        <button
+                        <AccionEscritura className="btn-icon ic-editar" title="Editar proveedor" onClick={() => abrirEditar(proveedor)}><IcEditar/></AccionEscritura>
+                        <AccionEscritura
                           className={`btn-icon ${proveedor.activo ? 'ic-desactivar' : 'ic-activar'}`}
                           title={proveedor.activo ? 'Desactivar proveedor' : 'Activar proveedor'}
                           onClick={() => toggleActivo(proveedor)}
                         >
                           {proveedor.activo ? <IcDesactivar/> : <IcActivar/>}
-                        </button>
+                        </AccionEscritura>
                       </div>
                     </td>
                   </tr>
@@ -668,9 +669,9 @@ export default function GestionProveedores() {
                       </tbody>
                     </table>
                   </div>
-                  <button className="btn-secondary" onClick={() => setImportResult(null)} style={{ marginTop: '10px' }}>
+                  <AccionEscritura className="btn-secondary" onClick={() => setImportResult(null)} style={{ marginTop: '10px' }}>
                     Importar otro archivo
-                  </button>
+                  </AccionEscritura>
                 </div>
               )}
             </div>
@@ -845,9 +846,9 @@ export default function GestionProveedores() {
 
               <div className="modal-footer">
                 <button type="button" className="btn-secondary" onClick={cerrarModal}>Cancelar</button>
-                <button type="submit" className="btn-primary" disabled={guardando}>
+                <AccionEscritura type="submit" className="btn-primary" disabled={guardando}>
                   {guardando ? 'Guardando...' : form.id ? 'Guardar cambios' : 'Crear proveedor'}
-                </button>
+                </AccionEscritura>
               </div>
             </form>
 

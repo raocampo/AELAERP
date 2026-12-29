@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 // ====================================
 // LISTA DE RETENCIONES RECIBIDAS
 // frontend/src/components/Facturacion/ListaRetencionesRecibidas.jsx
@@ -186,9 +187,9 @@ export default function ListaRetencionesRecibidas() {
         <button className={`ret-tab ${tab === 'listado' ? 'activa' : ''}`} onClick={() => setTab('listado')}>
           📋 Listado
         </button>
-        <button className={`ret-tab ${tab === 'importar' ? 'activa' : ''}`} onClick={() => setTab('importar')}>
+        <AccionEscritura className={`ret-tab ${tab === 'importar' ? 'activa' : ''}`} onClick={() => setTab('importar')}>
           ⬆ Importar desde Excel
-        </button>
+        </AccionEscritura>
       </div>
 
       {tab === 'importar' ? (

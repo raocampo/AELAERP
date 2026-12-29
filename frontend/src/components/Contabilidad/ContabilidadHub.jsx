@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -1413,9 +1414,9 @@ const ContabilidadHub = () => {
             >
               ✏️ Corrección
             </button>
-            <button className="btn-primary conta-subtab-action" onClick={abrirNuevoAsiento}>
+            <AccionEscritura className="btn-primary conta-subtab-action" onClick={abrirNuevoAsiento}>
               + Nuevo Asiento
-            </button>
+            </AccionEscritura>
           </div>
 
           {/* Sub-tab: Libro Diario */}
@@ -1503,21 +1504,21 @@ const ContabilidadHub = () => {
                           <div className="tbl-acciones">
                             <button className="btn-icon ic-ver" title="Ver detalle" onClick={() => verAsiento(a.id)}><IcVer/></button>
                             {!a.cerrado && !a.bloqueado && (
-                              <button className="btn-icon ic-editar" title="Editar asiento" onClick={() => editarAsiento(a.id)}><IcEditar/></button>
+                              <AccionEscritura className="btn-icon ic-editar" title="Editar asiento" onClick={() => editarAsiento(a.id)}><IcEditar/></AccionEscritura>
                             )}
                             <button className="btn-icon ic-pdf" title="Imprimir asiento (PDF)" onClick={() => imprimirAsiento(a.id)}><IcPDF/></button>
-                            <button className="btn-icon ic-duplicar" title="Duplicar asiento (crear uno nuevo a partir de este)" onClick={() => duplicarAsiento(a.id)}><IcDuplicar/></button>
+                            <AccionEscritura className="btn-icon ic-duplicar" title="Duplicar asiento (crear uno nuevo a partir de este)" onClick={() => duplicarAsiento(a.id)}><IcDuplicar/></AccionEscritura>
                             {!a.cerrado && (
                               <button className="btn-icon ic-cerrar" title="Cerrar asiento" onClick={() => cerrarAsiento(a.id)}><IcActivar/></button>
                             )}
                             {!a.bloqueado && (
-                              <button className="btn-icon ic-bloquear" title="Bloquear asiento" onClick={() => bloquearAsiento(a.id)}><IcCandado/></button>
+                              <AccionEscritura className="btn-icon ic-bloquear" title="Bloquear asiento" onClick={() => bloquearAsiento(a.id)}><IcCandado/></AccionEscritura>
                             )}
                             {a.bloqueado && (
-                              <button className="btn-icon ic-desbloquear" title="Desbloquear asiento" onClick={() => desbloquearAsiento(a.id)}><IcCandadoAbierto/></button>
+                              <AccionEscritura className="btn-icon ic-desbloquear" title="Desbloquear asiento" onClick={() => desbloquearAsiento(a.id)}><IcCandadoAbierto/></AccionEscritura>
                             )}
                             {a.tipo !== 'ANULACION' && (
-                              <button className="btn-icon ic-anular" title="Anular asiento" onClick={() => anularAsiento(a.id)}><IcAnular/></button>
+                              <AccionEscritura className="btn-icon ic-anular" title="Anular asiento" onClick={() => anularAsiento(a.id)}><IcAnular/></AccionEscritura>
                             )}
                           </div>
                         </td>
@@ -1594,9 +1595,9 @@ const ContabilidadHub = () => {
                   <div className="conta-origen-doc">
                     <div className="conta-origen-header">
                       <strong>{origenDoc.tipo === 'compra' ? '🛒 Compra relacionada' : '🧾 Factura relacionada'}</strong>
-                      <button type="button" className="btn-link" onClick={() => window.open(`/${origenDoc.tipo === 'compra' ? 'compras' : 'facturas'}/${origenDoc.id}`, '_blank', 'noopener')}>
+                      <AccionEscritura type="button" className="btn-link" onClick={() => window.open(`/${origenDoc.tipo === 'compra' ? 'compras' : 'facturas'}/${origenDoc.id}`, '_blank', 'noopener')}>
                         → Ir al documento (nueva pestaña)
-                      </button>
+                      </AccionEscritura>
                     </div>
                     {origenDoc.tipo === 'compra' && (
                       <div className="conta-origen-grid">
@@ -1727,7 +1728,7 @@ const ContabilidadHub = () => {
                                   <input type="number" min="0" step="0.01" value={detalle.haber} onChange={(e) => cambiarDetalle(index, 'haber', e.target.value)} />
                                 </td>
                                 <td>
-                                  <button type="button" className="btn-link danger" onClick={() => eliminarLineaDetalle(index)}>Quitar</button>
+                                  <AccionEscritura type="button" className="btn-link danger" onClick={() => eliminarLineaDetalle(index)}>Quitar</AccionEscritura>
                                 </td>
                               </tr>
                             ))}
@@ -1745,7 +1746,7 @@ const ContabilidadHub = () => {
                     </div>
                     <div className="conta-form-actions">
                       {!asientoSoloLectura && (
-                        <button type="submit" className="btn-primary">{asientoForm.id ? 'Actualizar asiento' : 'Crear asiento'}</button>
+                        <AccionEscritura type="submit" className="btn-primary">{asientoForm.id ? 'Actualizar asiento' : 'Crear asiento'}</AccionEscritura>
                       )}
                       {asientoForm.id && (
                         <button type="button" className="btn-secondary" onClick={() => imprimirAsiento(asientoForm.id)}>🖨 Imprimir</button>
@@ -1801,7 +1802,7 @@ const ContabilidadHub = () => {
                 <input value={periodoForm.observacion} onChange={(e) => setPeriodoForm((prev) => ({ ...prev, observacion: e.target.value }))} />
               </div>
               <div className="conta-form-actions full-width">
-                <button type="submit" className="btn-primary">{periodoForm.id ? 'Actualizar período' : 'Crear período'}</button>
+                <AccionEscritura type="submit" className="btn-primary">{periodoForm.id ? 'Actualizar período' : 'Crear período'}</AccionEscritura>
                 <button
                   type="button"
                   className="btn-secondary"
@@ -1810,7 +1811,7 @@ const ContabilidadHub = () => {
                   Limpiar
                 </button>
                 <button type="button" className="btn-secondary" onClick={cargarPeriodos}>Recargar</button>
-                <button type="button" className="btn-secondary" onClick={autoCrearPeriodos} title="Crea automáticamente los períodos anuales detectados en los asientos">Crear períodos sugeridos</button>
+                <AccionEscritura type="button" className="btn-secondary" onClick={autoCrearPeriodos} title="Crea automáticamente los períodos anuales detectados en los asientos">Crear períodos sugeridos</AccionEscritura>
               </div>
             </form>
           </div>
@@ -1845,14 +1846,14 @@ const ContabilidadHub = () => {
                         <span className={`conta-badge ${item.estado === 'ABIERTO' ? 'ok' : 'warn'}`}>{item.estado}</span>
                       </td>
                       <td style={{ display: 'flex', gap: 6 }}>
-                        <button className="btn-link" onClick={() => editarPeriodo(item)}>Editar</button>
-                        <button
+                        <AccionEscritura className="btn-link" onClick={() => editarPeriodo(item)}>Editar</AccionEscritura>
+                        <AccionEscritura
                           className="btn-link"
                           style={{ color: item.estado === 'ABIERTO' ? '#dc2626' : '#16a34a' }}
                           onClick={() => cambiarEstadoPeriodo(item)}
                         >
                           {item.estado === 'ABIERTO' ? 'Cerrar' : 'Abrir'}
-                        </button>
+                        </AccionEscritura>
                       </td>
                     </tr>
                   ))}
@@ -2067,10 +2068,10 @@ const ContabilidadHub = () => {
       {tab === 'plan' && (
         <div className="conta-tab-body">
           <div className="conta-tabs">
-            <button className={subTabPlan === 'nueva-cuenta' ? 'active' : ''} onClick={() => setSubTabPlan('nueva-cuenta')}>Nueva cuenta</button>
+            <AccionEscritura className={subTabPlan === 'nueva-cuenta' ? 'active' : ''} onClick={() => setSubTabPlan('nueva-cuenta')}>Nueva cuenta</AccionEscritura>
             <button className={subTabPlan === 'config-asientos' ? 'active' : ''} onClick={() => setSubTabPlan('config-asientos')}>Config. asientos</button>
             <button className={subTabPlan === 'config-cuentas' ? 'active' : ''} onClick={() => setSubTabPlan('config-cuentas')}>Config. cuentas</button>
-            <button className={subTabPlan === 'importar' ? 'active' : ''} onClick={() => setSubTabPlan('importar')}>Importar Excel</button>
+            <AccionEscritura className={subTabPlan === 'importar' ? 'active' : ''} onClick={() => setSubTabPlan('importar')}>Importar Excel</AccionEscritura>
           </div>
 
           {subTabPlan === 'nueva-cuenta' && (
@@ -2121,7 +2122,7 @@ const ContabilidadHub = () => {
                 contrario no aparecerá para elegirla en asientos manuales ni en otras pantallas.
               </small>
               <div className="conta-form-actions full-width">
-                <button type="submit" className="btn-primary">{cuentaForm.id ? 'Actualizar cuenta' : 'Crear cuenta'}</button>
+                <AccionEscritura type="submit" className="btn-primary">{cuentaForm.id ? 'Actualizar cuenta' : 'Crear cuenta'}</AccionEscritura>
                 <button
                   type="button"
                   className="btn-secondary"
@@ -2167,9 +2168,9 @@ const ContabilidadHub = () => {
                 </div>
               ))}
               <div className="conta-form-actions full-width">
-                <button type="button" className="btn-primary" disabled={guardandoConfigAsientos} onClick={guardarConfigAsientos}>
+                <AccionEscritura type="button" className="btn-primary" disabled={guardandoConfigAsientos} onClick={guardarConfigAsientos}>
                   {guardandoConfigAsientos ? 'Guardando...' : 'Guardar configuración'}
-                </button>
+                </AccionEscritura>
               </div>
             </div>
           </div>
@@ -2398,7 +2399,7 @@ const ContabilidadHub = () => {
                         ← Cambiar archivo
                       </button>
                       {importPC.preview.validos > 0 && (
-                        <button
+                        <AccionEscritura
                           className="btn-primary"
                           onClick={ejecutarImportPlan}
                           disabled={importPC.loading}
@@ -2407,7 +2408,7 @@ const ContabilidadHub = () => {
                             ? `Reemplazar plan (${importPC.preview.validos} cuentas)`
                             : `Importar ${importPC.preview.validos} cuenta${importPC.preview.validos !== 1 ? 's' : ''}`
                           }
-                        </button>
+                        </AccionEscritura>
                       )}
                     </div>
                   </div>
@@ -2441,12 +2442,12 @@ const ContabilidadHub = () => {
                         ))}
                       </ul>
                     )}
-                    <button
+                    <AccionEscritura
                       className="btn-secondary"
                       onClick={() => setImportPC({ abierto: true, archivo: null, preview: null, loading: false, resultado: null, reemplazar: false })}
                     >
                       Importar otro archivo
-                    </button>
+                    </AccionEscritura>
                   </div>
                 )}
               </div>
@@ -2515,9 +2516,9 @@ const ContabilidadHub = () => {
               <button className="btn-secondary" onClick={cargarPlan}>Filtrar</button>
               {hayPlanBase && (
                 <>
-                  <button className="btn-secondary" onClick={() => instalarPlanBase(false)} disabled={instalandoPlanBase} title="Agrega cuentas AELA faltantes sin borrar las existentes">
+                  <AccionEscritura className="btn-secondary" onClick={() => instalarPlanBase(false)} disabled={instalandoPlanBase} title="Agrega cuentas AELA faltantes sin borrar las existentes">
                     {instalandoPlanBase ? 'Procesando...' : 'Cargar plan base AELA'}
-                  </button>
+                  </AccionEscritura>
                   <button className="btn-secondary" onClick={() => instalarPlanBase(true)} disabled={instalandoPlanBase} title="Actualiza nombres y estructura AELA base">
                     Sincronizar AELA
                   </button>
@@ -2564,8 +2565,8 @@ const ContabilidadHub = () => {
                       <td>{cuenta.aceptaMovimiento ? 'Sí' : 'No'}</td>
                       <td>{cuenta.activo ? 'Sí' : 'No'}</td>
                       <td>
-                        <button className="btn-link" onClick={() => editarCuenta(cuenta)}>Editar</button>
-                        <button className="btn-link danger" onClick={() => eliminarCuenta(cuenta.id)}>Eliminar</button>
+                        <AccionEscritura className="btn-link" onClick={() => editarCuenta(cuenta)}>Editar</AccionEscritura>
+                        <AccionEscritura className="btn-link danger" onClick={() => eliminarCuenta(cuenta.id)}>Eliminar</AccionEscritura>
                       </td>
                     </tr>
                   ))}
@@ -2605,7 +2606,7 @@ const ContabilidadHub = () => {
                 <label><input type="checkbox" checked={centroCostoForm.activo} onChange={(e) => setCentroCostoForm((prev) => ({ ...prev, activo: e.target.checked }))} /> Activo</label>
               </div>
               <div className="conta-form-actions full-width">
-                <button type="submit" className="btn-primary">{centroCostoForm.id ? 'Actualizar centro de costo' : 'Crear centro de costo'}</button>
+                <AccionEscritura type="submit" className="btn-primary">{centroCostoForm.id ? 'Actualizar centro de costo' : 'Crear centro de costo'}</AccionEscritura>
                 <button type="button" className="btn-secondary" onClick={limpiarCentroCostoForm}>Limpiar</button>
               </div>
             </form>
@@ -2634,8 +2635,8 @@ const ContabilidadHub = () => {
                       <td>{c.descripcion || '-'}</td>
                       <td>{c.activo ? 'Activo' : 'Inactivo'}</td>
                       <td>
-                        <button className="btn-link" onClick={() => editarCentroCosto(c)}>Editar</button>
-                        <button className="btn-link danger" onClick={() => eliminarCentroCosto(c.id)}>Eliminar</button>
+                        <AccionEscritura className="btn-link" onClick={() => editarCentroCosto(c)}>Editar</AccionEscritura>
+                        <AccionEscritura className="btn-link danger" onClick={() => eliminarCentroCosto(c.id)}>Eliminar</AccionEscritura>
                       </td>
                     </tr>
                   ))}
@@ -2713,7 +2714,7 @@ const ContabilidadHub = () => {
                   <span className={`conta-balance ${Number(totalDebeInicial.toFixed(2)) === Number(totalHaberInicial.toFixed(2)) ? 'ok' : 'warn'}`}>
                     Debe: {toMoney(totalDebeInicial)} | Haber: {toMoney(totalHaberInicial)}
                   </span>
-                  <button type="submit" className="btn-primary">Registrar asiento inicial</button>
+                  <AccionEscritura type="submit" className="btn-primary">Registrar asiento inicial</AccionEscritura>
                 </div>
               </div>
             </form>
@@ -2753,9 +2754,9 @@ const ContabilidadHub = () => {
               <button className="btn-secondary" onClick={cargarEstadosFinancieros}>Actualizar estados</button>
               <button className="btn-secondary" onClick={() => descargarReporteContable('estados', 'csv', estadosFiltros)}>Exportar CSV</button>
               <button className="btn-secondary" onClick={() => descargarReporteContable('estados', 'pdf', estadosFiltros)}>PDF (resumen)</button>
-              <button className="btn-secondary" onClick={() => descargarReporteContable('balance-general', 'pdf', { fecha: estadosFiltros.fechaBalance })} title="Detalle completo del Estado de Situación Financiera, con línea de firma para Gerente y Contador">
+              <AccionEscritura className="btn-secondary" onClick={() => descargarReporteContable('balance-general', 'pdf', { fecha: estadosFiltros.fechaBalance })} title="Detalle completo del Estado de Situación Financiera, con línea de firma para Gerente y Contador">
                 📄 Balance General (para firmar)
-              </button>
+              </AccionEscritura>
             </div>
 
             {/* KPIs rápidos */}
@@ -2988,9 +2989,9 @@ const ContabilidadHub = () => {
                       <label>Año fiscal</label>
                       <input type="number" value={notasAnio} onChange={(e) => setNotasAnio(e.target.value)} style={{ maxWidth: 120 }} />
                       {!notaForm && (
-                        <button className="btn-secondary" onClick={() => setNotaForm({ numero: siguienteNumeroNota(), titulo: '', contenido: '' })}>
+                        <AccionEscritura className="btn-secondary" onClick={() => setNotaForm({ numero: siguienteNumeroNota(), titulo: '', contenido: '' })}>
                           + Nueva nota
-                        </button>
+                        </AccionEscritura>
                       )}
                     </div>
 
@@ -3019,9 +3020,9 @@ const ContabilidadHub = () => {
                         </div>
                         <div className="conta-form-actions" style={{ marginTop: 8 }}>
                           <button className="btn-secondary" onClick={() => setNotaForm(null)}>Cancelar</button>
-                          <button className="btn-primary" disabled={guardandoNota} onClick={guardarNota}>
+                          <AccionEscritura className="btn-primary" disabled={guardandoNota} onClick={guardarNota}>
                             {guardandoNota ? 'Guardando...' : 'Guardar nota'}
-                          </button>
+                          </AccionEscritura>
                         </div>
                       </div>
                     )}
@@ -3034,8 +3035,8 @@ const ContabilidadHub = () => {
                           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                             <h4 style={{ margin: 0 }}>Nota {n.numero} — {n.titulo}</h4>
                             <div className="conta-form-actions">
-                              <button className="btn-secondary" onClick={() => setNotaForm({ id: n.id, numero: n.numero, titulo: n.titulo, contenido: n.contenido })}>Editar</button>
-                              <button className="btn-danger-outline" onClick={() => eliminarNota(n)}>Eliminar</button>
+                              <AccionEscritura className="btn-secondary" onClick={() => setNotaForm({ id: n.id, numero: n.numero, titulo: n.titulo, contenido: n.contenido })}>Editar</AccionEscritura>
+                              <AccionEscritura className="btn-danger-outline" onClick={() => eliminarNota(n)}>Eliminar</AccionEscritura>
                             </div>
                           </div>
                           <p style={{ whiteSpace: 'pre-wrap', marginTop: 8 }}>{n.contenido}</p>

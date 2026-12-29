@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../services/api';
@@ -80,9 +81,9 @@ const ListaEmpleados = () => {
             <option value="false">Inactivos</option>
             <option value="">Todos</option>
           </select>
-          <button className="btn-th-primary" onClick={() => navigate('/talento-humano/empleados/nuevo')}>
+          <AccionEscritura className="btn-th-primary" onClick={() => navigate('/talento-humano/empleados/nuevo')}>
             + Nuevo empleado
-          </button>
+          </AccionEscritura>
         </div>
       </div>
 
@@ -122,15 +123,15 @@ const ListaEmpleados = () => {
                     </td>
                     <td>
                       <div className="tbl-acciones" style={{ justifyContent: 'center' }}>
-                        <button className="btn-icon ic-editar" title="Ver / Editar empleado"
+                        <AccionEscritura className="btn-icon ic-editar" title="Ver / Editar empleado"
                           onClick={() => navigate(`/talento-humano/empleados/${emp.id}`)}>
                           <IcEditar/>
-                        </button>
+                        </AccionEscritura>
                         {emp.activo && (
-                          <button className="btn-th-sm" title="Liquidar (terminar relación laboral)"
+                          <AccionEscritura className="btn-th-sm" title="Liquidar (terminar relación laboral)"
                             onClick={() => setLiquidarEmp(emp)}>
                             🧾 Liquidar
-                          </button>
+                          </AccionEscritura>
                         )}
                       </div>
                     </td>
@@ -205,9 +206,9 @@ const LiquidarModal = ({ empleado, onClose, onLiquidado }) => {
         </div>
         <div className="th-modal-actions">
           <button type="button" className="btn-th-secondary" onClick={onClose}>Cancelar</button>
-          <button type="button" className="btn-th-primary" disabled={guardando} onClick={confirmar}>
+          <AccionEscritura type="button" className="btn-th-primary" disabled={guardando} onClick={confirmar}>
             {guardando ? 'Calculando…' : 'Calcular liquidación'}
-          </button>
+          </AccionEscritura>
         </div>
       </div>
     </div>

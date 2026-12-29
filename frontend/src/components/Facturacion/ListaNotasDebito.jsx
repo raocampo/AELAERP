@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 // ====================================
 // LISTA DE NOTAS DE DÉBITO (tipo 05)
 // frontend/src/components/Facturacion/ListaNotasDebito.jsx
@@ -85,9 +86,9 @@ export default function ListaNotasDebito() {
     <div className="lista-container">
       <div className="lista-header">
         <h2>Notas de Débito</h2>
-        <button className="btn-primary" onClick={() => navigate('/notas-debito/nueva')}>
+        <AccionEscritura className="btn-primary" onClick={() => navigate('/notas-debito/nueva')}>
           + Nueva Nota de Débito
-        </button>
+        </AccionEscritura>
       </div>
 
       {/* Filtros */}
@@ -144,14 +145,14 @@ export default function ListaNotasDebito() {
                             </button>
                           )}
                           {['PENDIENTE_FIRMA','RECHAZADO','ERROR','FIRMADO_PENDIENTE_ENVIO'].includes(nd.estadoSri) && (
-                            <button className="btn-icon ic-reenviar" onClick={() => reenviar(nd.id)} title="Reenviar al SRI">
+                            <AccionEscritura className="btn-icon ic-reenviar" onClick={() => reenviar(nd.id)} title="Reenviar al SRI">
                               <IcReenviar/>
-                            </button>
+                            </AccionEscritura>
                           )}
                           {!nd.anulada && nd.estadoSri !== 'AUTORIZADO' && (
-                            <button className="btn-icon ic-anular" onClick={() => anular(nd.id)} title="Anular">
+                            <AccionEscritura className="btn-icon ic-anular" onClick={() => anular(nd.id)} title="Anular">
                               <IcAnular/>
-                            </button>
+                            </AccionEscritura>
                           )}
                         </div>
                       </td>

@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 // ====================================
 // MENÚ DIGITAL (QR) — Restaurante → Menú digital (2026-12-22)
 // ====================================
@@ -94,7 +95,7 @@ function TarjetaPlato({ plato, locales, onGuardado }) {
         {plato.imagenMenuUrl && (
           <div className="md-foto-acciones">
             <button type="button" onClick={() => inputFoto.current?.click()} disabled={guardando}>Cambiar</button>
-            <button type="button" onClick={() => guardar({ imagenMenuUrl: null }, 'Foto quitada')} disabled={guardando}>Quitar</button>
+            <AccionEscritura type="button" onClick={() => guardar({ imagenMenuUrl: null }, 'Foto quitada')} disabled={guardando}>Quitar</AccionEscritura>
           </div>
         )}
       </div>
@@ -167,9 +168,9 @@ function TarjetaPlato({ plato, locales, onGuardado }) {
         {cambiado && (
           <div className="md-guardar">
             <button type="button" className="btn-secondary" onClick={() => setTexto(original)} disabled={guardando}>Descartar</button>
-            <button type="button" className="btn-primary" onClick={() => guardar(texto, 'Cambios guardados')} disabled={guardando}>
+            <AccionEscritura type="button" className="btn-primary" onClick={() => guardar(texto, 'Cambios guardados')} disabled={guardando}>
               {guardando ? 'Guardando…' : 'Guardar'}
-            </button>
+            </AccionEscritura>
           </div>
         )}
       </div>
@@ -226,7 +227,7 @@ export default function MenuDigital() {
           <p>Lo que ven sus clientes al escanear el código QR de la mesa: platos, categorías, fotos y descripción.</p>
         </div>
         <div className="rest-header-actions">
-          <Link to="/productos" className="btn-secondary md-enlace">+ Crear plato nuevo</Link>
+          <AccionEscritura as={Link} to="/productos" className="btn-secondary md-enlace">+ Crear plato nuevo</AccionEscritura>
           <button type="button" className="btn-primary" onClick={() => setVerQR(true)}>📋 Código QR y enlace</button>
         </div>
       </div>

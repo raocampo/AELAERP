@@ -1,3 +1,4 @@
+import AccionEscritura from '../../../components/AccionEscritura';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -310,10 +311,10 @@ export default function PosScreen() {
             <Text style={s.footerTotalLbl}>TOTAL</Text>
             <Text style={s.footerTotalVal}>${total.toFixed(2)}</Text>
           </View>
-          <TouchableOpacity style={s.cobrarBtn} onPress={irACheckout} activeOpacity={0.85}>
+          <AccionEscritura as={TouchableOpacity} style={s.cobrarBtn} onPress={irACheckout} activeOpacity={0.85}>
             <Ionicons name="cash-outline" size={20} color="#fff" />
             <Text style={s.cobrarBtnTxt}>Cobrar ${total.toFixed(2)}</Text>
-          </TouchableOpacity>
+          </AccionEscritura>
         </View>
       )}
       {escaner.elementos}

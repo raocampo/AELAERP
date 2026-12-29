@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 // Detalle de una orden de servicio: diagnóstico, presupuesto y aprobación,
 // servicio (mano de obra) y repuestos —entregados por bodega al técnico—,
 // fotos, avisos por WhatsApp con su historial, informe de garantía para el
@@ -525,17 +526,17 @@ export default function DetalleOrdenServicio() {
           <div className="eqp-fila" style={{ justifyContent: 'space-between' }}>
             <div className="eqp-fila">
               {(orden.transiciones || []).map((est) => (
-                <button key={est} type="button" className={est === 'LISTO' ? 'btn-primary' : 'btn-secondary'} onClick={() => cambiarEstado(est)}>
+                <AccionEscritura key={est} type="button" className={est === 'LISTO' ? 'btn-primary' : 'btn-secondary'} onClick={() => cambiarEstado(est)}>
                   {ETIQUETA_TRANSICION[est] || ESTADOS_ORDEN[est]?.label || est}
-                </button>
+                </AccionEscritura>
               ))}
               {['ESPERA_APROBACION', 'EN_DIAGNOSTICO', 'RECIBIDO'].includes(orden.estado) && (
-                <button type="button" className="btn-secondary" onClick={() => { setDatosModal({ aprobado: true, aprobadoPor: '' }); setModal('aprobacion'); }}>
+                <AccionEscritura type="button" className="btn-secondary" onClick={() => { setDatosModal({ aprobado: true, aprobadoPor: '' }); setModal('aprobacion'); }}>
                   Registrar respuesta del cliente
-                </button>
+                </AccionEscritura>
               )}
             </div>
-            <button type="button" className="btn-primary" disabled={!cambios || guardando} onClick={guardar}>{guardando ? 'Guardando…' : 'Guardar cambios'}</button>
+            <AccionEscritura type="button" className="btn-primary" disabled={!cambios || guardando} onClick={guardar}>{guardando ? 'Guardando…' : 'Guardar cambios'}</AccionEscritura>
           </div>
         </div>
       )}
@@ -563,7 +564,7 @@ export default function DetalleOrdenServicio() {
                     <td>{a.anulado ? 'Devuelto' : dinero(a.saldo)}</td>
                     <td>
                       {!a.anulado && puedeEntregar && Math.abs(a.saldo - a.monto) < 0.01 && (
-                        <button type="button" className="btn-link danger" onClick={() => { setDatosModal({ aid: a.id, numero: a.numero, monto: a.monto, metodoPago: a.metodoPago, motivo: '' }); setModal('devolverAnticipo'); }}>Devolver</button>
+                        <AccionEscritura type="button" className="btn-link danger" onClick={() => { setDatosModal({ aid: a.id, numero: a.numero, monto: a.monto, metodoPago: a.metodoPago, motivo: '' }); setModal('devolverAnticipo'); }}>Devolver</AccionEscritura>
                       )}
                     </td>
                   </tr>
@@ -575,7 +576,7 @@ export default function DetalleOrdenServicio() {
             <p className="eqp-muted">Recibido: <b>{dinero(anticiposOrden.total)}</b> · por aplicar: <b>{dinero(anticiposOrden.saldo)}</b>{orden.totales?.total > 0 ? ` · el cliente pagará ${dinero(Math.max(0, orden.totales.total - anticiposOrden.saldo))} al retirar` : ''}</p>
           )}
           {!cerrada && puedeAnticipo && (
-            <button type="button" className="btn-secondary" onClick={() => { setDatosModal({ monto: '', metodoPago: 'efectivo', referencia: '' }); setModal('anticipo'); }}>💵 Registrar anticipo</button>
+            <AccionEscritura type="button" className="btn-secondary" onClick={() => { setDatosModal({ monto: '', metodoPago: 'efectivo', referencia: '' }); setModal('anticipo'); }}>💵 Registrar anticipo</AccionEscritura>
           )}
         </div>
       )}
@@ -585,13 +586,13 @@ export default function DetalleOrdenServicio() {
           <h2>Entrega</h2>
           {!listaParaEntregar && <p className="eqp-muted">La orden se entrega cuando está "Listo" o "No reparado".</p>}
           <div className="eqp-fila">
-            <button type="button" className="btn-primary" disabled={!listaParaEntregar || cambios || !(orden.totales?.total > 0)} onClick={cobrarEnPos}>
+            <AccionEscritura type="button" className="btn-primary" disabled={!listaParaEntregar || cambios || !(orden.totales?.total > 0)} onClick={cobrarEnPos}>
               💵 Cobrar en el POS y entregar ({dinero(orden.totales?.total)})
-            </button>
-            <button type="button" className="btn-secondary" disabled={!listaParaEntregar || cambios} onClick={() => { setDatosModal({ motivo: '' }); setModal('sinCobro'); }}>
+            </AccionEscritura>
+            <AccionEscritura type="button" className="btn-secondary" disabled={!listaParaEntregar || cambios} onClick={() => { setDatosModal({ motivo: '' }); setModal('sinCobro'); }}>
               Entregar sin cobro
-            </button>
-            <button type="button" className="btn-secondary" onClick={() => { setDatosModal({ motivo: '' }); setModal('anular'); }}>Anular orden</button>
+            </AccionEscritura>
+            <AccionEscritura type="button" className="btn-secondary" onClick={() => { setDatosModal({ motivo: '' }); setModal('anular'); }}>Anular orden</AccionEscritura>
           </div>
           {cambios && <small className="eqp-muted">Guarde los cambios antes de entregar.</small>}
         </div>
@@ -653,7 +654,7 @@ export default function DetalleOrdenServicio() {
           )}
           <p className="eqp-muted">Puede agregar fotos del equipo desde el celular en la sección «Fotos del equipo».</p>
           {orden.cliente?.telefono && (
-            <button type="button" className="btn-secondary" onClick={() => abrirWhatsApp('recibido')}>💬 Enviar la orden por WhatsApp</button>
+            <AccionEscritura type="button" className="btn-secondary" onClick={() => abrirWhatsApp('recibido')}>💬 Enviar la orden por WhatsApp</AccionEscritura>
           )}
         </Modal>
       )}
@@ -726,7 +727,7 @@ export default function DetalleOrdenServicio() {
           <pre className="eqp-presupuesto-texto">{textoPresupuesto(orden)}</pre>
           <div className="eqp-fila" style={{ marginTop: 10 }}>
             <button type="button" className="btn-primary" onClick={() => { if (!imprimirPresupuesto(orden)) toast.error('El navegador bloqueó la ventana de impresión'); }}>🖨️ Imprimir / PDF</button>
-            {orden.cliente?.telefono && <button type="button" className="btn-secondary" onClick={() => abrirWhatsApp('presupuesto')}>💬 Enviar por WhatsApp</button>}
+            {orden.cliente?.telefono && <AccionEscritura type="button" className="btn-secondary" onClick={() => abrirWhatsApp('presupuesto')}>💬 Enviar por WhatsApp</AccionEscritura>}
           </div>
           <p className="eqp-muted">El PDF lleva el detalle, la validez de {DIAS_VALIDEZ_PRESUPUESTO} días y la firma de aceptación. El cliente también ve el detalle en la página de su orden.{orden.estado !== 'ESPERA_APROBACION' && (orden.transiciones || []).includes('ESPERA_APROBACION') ? ' Si espera la respuesta del cliente, pase la orden a «Enviar presupuesto (espera aprobación)».' : ''}</p>
         </Modal>

@@ -289,6 +289,7 @@ router.post('/:codigo/respuesta', limiteRespuesta, async (req, res) => {
       select: { id: true, empresaId: true, numero: true, estado: true, tecnicoId: true, items: true, presupuesto: true, cliente: { select: { razonSocial: true } } },
     });
     if (!base) return res.status(404).json({ success: false, mensaje: 'No encontramos una orden con ese código.' });
+    if (!await require('../utils/accesoSuscripcion').comprobarEmpresaPublica(req, res, db, base.empresaId)) return;
     const config = await db.configuracion_sistema.findFirst({ where: { empresaId: base.empresaId }, select: { equiposHabilitado: true, equiposOpciones: true } });
     const opciones = normalizarOpcionesEquipos(config?.equiposOpciones);
     if (!config?.equiposHabilitado || opciones.consultaPublicaHabilitada === false) {
@@ -342,6 +343,7 @@ router.post('/:codigo/avisos', limiteRespuesta, async (req, res) => {
   try {
     const r = await ordenParaAvisos(req);
     if (!r) return res.status(404).json({ success: false, mensaje: 'No encontramos una orden con ese código.' });
+    if (!await require('../utils/accesoSuscripcion').comprobarEmpresaPublica(req, res, r.db, r.orden.empresaId)) return;
     if (['ENTREGADO', 'ANULADA'].includes(r.orden.estado)) return res.status(409).json({ success: false, mensaje: 'Esta orden ya está cerrada.' });
     const s = await avisos.suscribir(r.db, {
       empresaId: r.orden.empresaId, ordenId: r.orden.id, suscripcion: req.body?.subscription,
@@ -360,6 +362,7 @@ router.delete('/:codigo/avisos', limiteRespuesta, async (req, res) => {
   try {
     const r = await ordenParaAvisos(req);
     if (!r) return res.status(404).json({ success: false, mensaje: 'No encontramos una orden con ese código.' });
+    if (!await require('../utils/accesoSuscripcion').comprobarEmpresaPublica(req, res, r.db, r.orden.empresaId)) return;
     await avisos.desuscribir(r.db, { ordenId: r.orden.id, endpoint: req.body?.endpoint });
     res.json({ success: true, mensaje: 'Avisos desactivados en este celular.' });
   } catch (error) {

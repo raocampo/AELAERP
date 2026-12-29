@@ -297,7 +297,7 @@ function limpiarEnlaces(t = Date.now()) {
   for (const [k, v] of enlaces) if (t > v.expira) enlaces.delete(k);
 }
 
-function crearEnlaceFotos({ db, empresaId, ordenId, usuarioId }) {
+function crearEnlaceFotos({ db, empresaId, ordenId, usuarioId, tenantSlug = null }) {
   limpiarEnlaces();
   // Un enlace vigente por orden y usuario: el anterior se reemplaza.
   for (const [k, v] of enlaces) {
@@ -305,7 +305,7 @@ function crearEnlaceFotos({ db, empresaId, ordenId, usuarioId }) {
   }
   const token = crypto.randomBytes(24).toString('base64url');
   const expira = Date.now() + DURACION_ENLACE_MS;
-  enlaces.set(token, { db, empresaId, ordenId, usuarioId, expira });
+  enlaces.set(token, { db, empresaId, ordenId, usuarioId, tenantSlug, expira });
   return { token, expira };
 }
 

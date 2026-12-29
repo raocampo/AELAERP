@@ -61,6 +61,7 @@ function crearTransporterGmail() {
 
 // Intenta Resend API primero; si falla usa Gmail SMTP como backup.
 async function enviarConFallback(mailOptions) {
+  if (require('./accesoSuscripcion').soloLecturaActual()) throw Object.assign(new Error('Envío de correos deshabilitado en solo lectura.'), { codigo: 'SOLO_LECTURA' });
   try {
     const result = await enviarViaResendAPI(mailOptions);
     if (result) return result;

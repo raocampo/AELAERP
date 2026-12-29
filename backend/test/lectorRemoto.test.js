@@ -109,6 +109,7 @@ test('ruta: el celular recibe el producto del catálogo o null si no existe', as
   };
   const consultas = [];
   const dbFalsa = {
+    empresas: { findUnique: async () => ({ id: 5 }) },
     productos_servicios: {
       findFirst: async (q) => {
         consultas.push(q);

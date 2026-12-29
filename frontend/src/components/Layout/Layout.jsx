@@ -1,3 +1,5 @@
+import AvisoSuscripcion from '../AccesoSuscripcion/AvisoSuscripcion';
+import { useAccesoSuscripcion } from '../../utils/accesoSuscripcion';
 // ====================================
 // LAYOUT — AELA
 // Sidebar adaptativo con menús agrupados y colapsables según plan (lite/medium/pro).
@@ -293,6 +295,10 @@ export default function Layout() {
   const [planVencido, setPlanVencido]     = useState(null);
   const [clienteLogo, setClienteLogo] = useState(null);
   const pendientesSRI = usePendientesSRI();
+  const accesoSuscripcion = useAccesoSuscripcion();
+  useEffect(() => {
+    if (accesoSuscripcion.modo === 'normal' && navigator.onLine) procesarCola();
+  }, [accesoSuscripcion.modo]);
 
   // Logo de la EMPRESA ACTIVA desde su configuración SRI. En multiempresa el
   // endpoint resuelve la empresa por el JWT, así que al cambiar de empresa hay
@@ -665,6 +671,7 @@ export default function Layout() {
             </NavLink>
           </div>
         </div>
+        <AvisoSuscripcion />
         <OutletErrorBoundary>
           {/* Entrar por la dirección tampoco abre lo que el plan no presenta.
               La suscripción sigue accesible para poder renovar. */}

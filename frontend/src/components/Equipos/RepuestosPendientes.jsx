@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 // Repuestos pendientes de las órdenes de servicio abiertas (2026-12-20): lo
 // que bodega debe entregar al técnico y lo que hay que pedir al proveedor.
 // Llegan aquí los avisos de la campana.
@@ -101,7 +102,7 @@ export default function RepuestosPendientes() {
                         <td>{f.tecnico || <span className="eqp-muted">Sin asignar</span>}</td>
                         <td style={{ whiteSpace: 'nowrap' }}>
                           {puedeBodega && g.clave === 'entregar' && f.codigoPrincipal && f.abastecimiento === 'EN_BODEGA' && (
-                            <button type="button" className="btn-primary" disabled={ocupado === clave} onClick={() => accion(f, 'entregar')}>Entregar</button>
+                            <AccionEscritura type="button" className="btn-primary" disabled={ocupado === clave} onClick={() => accion(f, 'entregar')}>Entregar</AccionEscritura>
                           )}
                           {puedeBodega && g.clave === 'pedir' && <button type="button" className="btn-secondary" disabled={ocupado === clave} onClick={() => accion(f, 'PEDIDO')}>Marcar pedido</button>}
                           {puedeBodega && g.clave === 'pedidos' && <button type="button" className="btn-secondary" disabled={ocupado === clave} onClick={() => accion(f, 'RECIBIDO')}>Llegó</button>}

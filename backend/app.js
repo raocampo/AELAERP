@@ -9,6 +9,8 @@ const cors = require('cors');
 const path = require('path');
 
 const app = express();
+const { montarApi: registrarApi } = require('./utils/accesoSuscripcion');
+const montarApi = (prefijo, ...handlers) => registrarApi(app, prefijo, ...handlers);
 
 // Monitoreo de errores 500 (2026-12-20): primero, para ver todos los requests.
 const monitorErrores = require('./utils/monitorErrores');
@@ -41,6 +43,7 @@ const corsGeneral = cors({
     return callback(new Error(`CORS: origen no permitido → ${origin}`));
   },
   credentials: true,
+  exposedHeaders: ['X-AELA-Acceso', 'X-AELA-Vencimiento'],
   // X-Caja-Id: caja física del navegador (Sucursales fase 2, utils/contextoCaja.js)
   allowedHeaders: ['Content-Type', 'Authorization', 'X-Tenant-Slug', 'X-Caja-Id'],
 });
@@ -129,78 +132,79 @@ app.use((req, _res, next) => {
 
 // 3. Caja física del navegador (cabecera X-Caja-Id) para los movimientos de
 //    caja diaria de este request — ver utils/contextoCaja.js.
+app.use(require('./utils/accesoSuscripcion').vigilarAccesoSuscripcion);
 app.use(require('./utils/contextoCaja').middlewareCaja);
 
 // 4. Auditoría: registra cada cambio exitoso de un usuario con sesión
 //    (utils/auditoria.js). Va después del tenant para usar su base.
 app.use(require('./utils/auditoria').middlewareAuditoria);
 
-app.use('/api/registro', registroRoutes);
+montarApi('/api/registro', registroRoutes);
 // Herramientas SRI gratuitas de la página web (sin sesión, con límite por IP).
-app.use('/api/herramientas', require('./routes/herramientasPublicas'));
+montarApi('/api/herramientas', require('./routes/herramientasPublicas'));
 // Formulario "Solicita tu demo" de la página web (sin sesión, con límite por IP).
-app.use('/api/contacto', require('./routes/contactoPublico'));
-app.use('/api/lector-remoto', require('./routes/lectorRemoto')); // celular como lector de códigos
-app.use('/api/taller-celular', require('./routes/tallerCelular')); // fotos del taller desde el celular
-app.use('/api/consulta-orden', require('./routes/consultaOrden')); // estado público de la orden de servicio (QR)
-app.use('/api/notificaciones', require('./routes/notificaciones')); // campana de avisos del usuario (2026-12-20)
-app.use('/api/mcp', require('./routes/mcp')); // asistentes de IA (MCP, solo lectura)
-app.use('/api/auth', authRoutes);
-app.use('/api/operacion', require('./routes/operacionDiaria'));
-app.use('/api/control-tributario', require('./routes/controlTributario'));
-app.use('/api/usuarios', usuariosRoutes);
-app.use('/api/auditoria', require('./routes/auditoria')); // quién hizo qué y cuándo (auditoria.ver)
-app.use('/api/empresas', empresasRoutes);
-app.use('/api/configuracion-sistema', configuracionSistemaRoutes);
-app.use('/api/clientes', clientesRoutes);
+montarApi('/api/contacto', require('./routes/contactoPublico'));
+montarApi('/api/lector-remoto', require('./routes/lectorRemoto')); // celular como lector de códigos
+montarApi('/api/taller-celular', require('./routes/tallerCelular')); // fotos del taller desde el celular
+montarApi('/api/consulta-orden', require('./routes/consultaOrden')); // estado público de la orden de servicio (QR)
+montarApi('/api/notificaciones', require('./routes/notificaciones')); // campana de avisos del usuario (2026-12-20)
+montarApi('/api/mcp', require('./routes/mcp')); // asistentes de IA (MCP, solo lectura)
+montarApi('/api/auth', authRoutes);
+montarApi('/api/operacion', require('./routes/operacionDiaria'));
+montarApi('/api/control-tributario', require('./routes/controlTributario'));
+montarApi('/api/usuarios', usuariosRoutes);
+montarApi('/api/auditoria', require('./routes/auditoria')); // quién hizo qué y cuándo (auditoria.ver)
+montarApi('/api/empresas', empresasRoutes);
+montarApi('/api/configuracion-sistema', configuracionSistemaRoutes);
+montarApi('/api/clientes', clientesRoutes);
 // Compras/proveedores manuales disponibles desde Lite — la importación masiva
 // (histórica, Excel, Buzón SRI) sigue gateada por soloMediumOPro dentro de cada router.
-app.use('/api/proveedores', proveedoresRoutes);
-app.use('/api/productos', productosRoutes);
-app.use('/api/compras', comprasRoutes);
-app.use('/api/inventario/bajas', bajasInventarioRoutes);
-app.use('/api/inventario', inventarioRoutes);
-app.use('/api/impresora', impresoraRoutes);
-app.use('/api/agente-impresion', require('./routes/agenteImpresion')); // impresoras de la red local
-app.use('/api/caja', cajaRoutes);
-app.use('/api/facturas', facturasRoutes);
-app.use('/api/notas-venta', notasVentaRoutes);
-app.use('/api/estadisticas', estadisticasRoutes);
-app.use('/api/mesas', mesasRoutes);
-app.use('/api/equipos', equiposRoutes);                    // Equipos y Servicio Técnico (opcional)
-app.use('/api/servicio-tecnico', servicioTecnicoRoutes);
-app.use('/api/trade-in', require('./routes/equiposTradeIn'));  // Equipos fase 4: trade-in
-app.use('/api/equipos-reportes', require('./routes/equiposReportes'));  // Equipos fase 5: reportes
-app.use('/api/menu-publico', menuPublicoRoutes);
-app.use('/api/comprobantes-publicos', comprobantesPublicosRoutes);
-app.use('/api/retenciones', soloPro, retencionesRoutes);
-app.use('/api/liquidaciones', soloPro, liquidacionesRoutes);
-app.use('/api/liquidaciones-compra', soloPro, liquidacionesRoutes);
-app.use('/api/ats', soloPro, atsRoutes);
-app.use('/api/contabilidad', soloPro, contabilidadRoutes);
-app.use('/api/activos-fijos', soloPro, activosFijosRoutes);
-app.use('/api/notas-debito', notasDebitoRoutes);
-app.use('/api/declaraciones', soloPro, declaracionesRoutes);
-app.use('/api/buzon', soloMediumOPro, buzonRoutes);
-app.use('/api/retenciones-recibidas', soloMediumOPro, retencionesRecibidasRoutes);
-app.use('/api/guias-remision', soloMediumOPro, guiasRemisionRoutes);
-app.use('/api/transportistas', soloMediumOPro, transportistasRoutes);
-app.use('/api/bancos', bancosRoutes);
-app.use('/api/comprobantes-bancarios', comprobantesBancariosRoutes);
-app.use('/api/cxc', cxcRoutes);
-app.use('/api/cxp', cxpRoutes);
-app.use('/api/caja-chica', cajaChicaRoutes);
-app.use('/api/anticipos', anticiposRoutes);
-app.use('/api/talento-humano', soloMediumOPro, talentoHumanoRoutes);
-app.use('/api/puntos-emision', puntosEmisionRoutes);
-app.use('/api/sucursales', sucursalesRoutes);
-app.use('/api/cajas', cajasRoutes);
-app.use('/api/super-admin',   superAdminRoutes);
-app.use('/api/ext/v1',        externalRoutes);        // WebService externo — autenticación por API key
-app.use('/api/suscripcion-pago', suscripcionPagoRoutes); // Pagos de suscripción (PayPhone, transferencia, etc.)
-app.use('/api/utilidades',    utilidadesRoutes);
-app.use('/api/proformas',     proformasRoutes);
-app.use('/api/vendedor',      vendedorRoutes);
+montarApi('/api/proveedores', proveedoresRoutes);
+montarApi('/api/productos', productosRoutes);
+montarApi('/api/compras', comprasRoutes);
+montarApi('/api/inventario/bajas', bajasInventarioRoutes);
+montarApi('/api/inventario', inventarioRoutes);
+montarApi('/api/impresora', impresoraRoutes);
+montarApi('/api/agente-impresion', require('./routes/agenteImpresion')); // impresoras de la red local
+montarApi('/api/caja', cajaRoutes);
+montarApi('/api/facturas', facturasRoutes);
+montarApi('/api/notas-venta', notasVentaRoutes);
+montarApi('/api/estadisticas', estadisticasRoutes);
+montarApi('/api/mesas', mesasRoutes);
+montarApi('/api/equipos', equiposRoutes);                    // Equipos y Servicio Técnico (opcional)
+montarApi('/api/servicio-tecnico', servicioTecnicoRoutes);
+montarApi('/api/trade-in', require('./routes/equiposTradeIn'));  // Equipos fase 4: trade-in
+montarApi('/api/equipos-reportes', require('./routes/equiposReportes'));  // Equipos fase 5: reportes
+montarApi('/api/menu-publico', menuPublicoRoutes);
+montarApi('/api/comprobantes-publicos', comprobantesPublicosRoutes);
+montarApi('/api/retenciones', soloPro, retencionesRoutes);
+montarApi('/api/liquidaciones', soloPro, liquidacionesRoutes);
+montarApi('/api/liquidaciones-compra', soloPro, liquidacionesRoutes);
+montarApi('/api/ats', soloPro, atsRoutes);
+montarApi('/api/contabilidad', soloPro, contabilidadRoutes);
+montarApi('/api/activos-fijos', soloPro, activosFijosRoutes);
+montarApi('/api/notas-debito', notasDebitoRoutes);
+montarApi('/api/declaraciones', soloPro, declaracionesRoutes);
+montarApi('/api/buzon', soloMediumOPro, buzonRoutes);
+montarApi('/api/retenciones-recibidas', soloMediumOPro, retencionesRecibidasRoutes);
+montarApi('/api/guias-remision', soloMediumOPro, guiasRemisionRoutes);
+montarApi('/api/transportistas', soloMediumOPro, transportistasRoutes);
+montarApi('/api/bancos', bancosRoutes);
+montarApi('/api/comprobantes-bancarios', comprobantesBancariosRoutes);
+montarApi('/api/cxc', cxcRoutes);
+montarApi('/api/cxp', cxpRoutes);
+montarApi('/api/caja-chica', cajaChicaRoutes);
+montarApi('/api/anticipos', anticiposRoutes);
+montarApi('/api/talento-humano', soloMediumOPro, talentoHumanoRoutes);
+montarApi('/api/puntos-emision', puntosEmisionRoutes);
+montarApi('/api/sucursales', sucursalesRoutes);
+montarApi('/api/cajas', cajasRoutes);
+montarApi('/api/super-admin',   superAdminRoutes);
+montarApi('/api/ext/v1',        externalRoutes);        // WebService externo — autenticación por API key
+montarApi('/api/suscripcion-pago', suscripcionPagoRoutes); // Pagos de suscripción (PayPhone, transferencia, etc.)
+montarApi('/api/utilidades',    utilidadesRoutes);
+montarApi('/api/proformas',     proformasRoutes);
+montarApi('/api/vendedor',      vendedorRoutes);
 
 app.get('/api/cola-sri/estado', proteger, async (req, res) => {
   try {
@@ -229,4 +233,5 @@ app.use(require('./utils/limitesSubida').erroresSubida);
 
 app.use(require('./utils/respuestasSeguras').manejarErrorInterno);
 
+require('./utils/accesoSuscripcion').registrarConsultasRaiz(app, ['/api/cola-sri/estado', '/api/health']);
 module.exports = app;

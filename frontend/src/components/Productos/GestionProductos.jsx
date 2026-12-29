@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import api from '../../services/api';
@@ -606,9 +607,9 @@ export default function GestionProductos({ initialTab = 'catalogo' }) {
         <section className="prod-card">
           <div className="prod-section-head">
             <h2>Productos recientes</h2>
-            <button className="btn-primary" onClick={() => { limpiarForm(); setModalProducto(true); }}>
+            <AccionEscritura className="btn-primary" onClick={() => { limpiarForm(); setModalProducto(true); }}>
               + Nuevo producto
-            </button>
+            </AccionEscritura>
           </div>
           <div className="prod-mini-list">
             {productos.slice(0, 12).map((producto) => (
@@ -675,12 +676,12 @@ export default function GestionProductos({ initialTab = 'catalogo' }) {
                         <td><span style={{ color: producto.activo ? '#16a34a' : '#94a3b8', fontSize: '.82rem', fontWeight: 600 }}>{producto.activo ? 'Activo' : 'Inactivo'}</span></td>
                         <td className="prod-table-actions">
                           <div className="tbl-acciones">
-                            <button className="btn-icon ic-editar" title="Editar" onClick={() => editarProducto(producto)}><IcEditar/></button>
+                            <AccionEscritura className="btn-icon ic-editar" title="Editar" onClick={() => editarProducto(producto)}><IcEditar/></AccionEscritura>
                             {equiposActivo && producto.controlSerie && (
                               <button className="btn-icon" title="IMEI / series de las unidades en stock" onClick={() => setSeriesProductoId(producto.id)}>📱</button>
                             )}
-                            <button className="btn-icon" title="Fusionar con otro producto (es un duplicado)" onClick={() => abrirFusion(producto)}>🔗</button>
-                            <button className="btn-icon ic-eliminar" title="Eliminar" onClick={() => eliminarProducto(producto.id)}><IcEliminar/></button>
+                            <AccionEscritura className="btn-icon" title="Fusionar con otro producto (es un duplicado)" onClick={() => abrirFusion(producto)}>🔗</AccionEscritura>
+                            <AccionEscritura className="btn-icon ic-eliminar" title="Eliminar" onClick={() => eliminarProducto(producto.id)}><IcEliminar/></AccionEscritura>
                           </div>
                         </td>
                       </tr>
@@ -743,12 +744,12 @@ export default function GestionProductos({ initialTab = 'catalogo' }) {
               <button className="btn-secondary" onClick={() => setTab('importacion')}>
                 📤 Actualizar por plantilla Excel
               </button>
-              <button className="btn-danger" onClick={() => setModalEliminarInv(true)}>
+              <AccionEscritura className="btn-danger" onClick={() => setModalEliminarInv(true)}>
                 🗑 Eliminar todo el inventario
-              </button>
-              <button className="btn-primary" onClick={() => { setMovimientoForm(MOVIMIENTO_INICIAL); setModalMovimiento(true); }}>
+              </AccionEscritura>
+              <AccionEscritura className="btn-primary" onClick={() => { setMovimientoForm(MOVIMIENTO_INICIAL); setModalMovimiento(true); }}>
                 + Registrar movimiento
-              </button>
+              </AccionEscritura>
             </div>
           </div>
           {cargandoMovProducto && <p style={{ color: '#64748b', fontSize: '.85rem' }}>Cargando historial del producto…</p>}
@@ -839,9 +840,9 @@ export default function GestionProductos({ initialTab = 'catalogo' }) {
                   files={archivoExcel ? [archivoExcel] : []}
                   onChange={([f]) => setArchivoExcel(f || null)}
                 />
-                <button type="button" className="btn-primary" onClick={importarDesdeExcel} disabled={importando}>
+                <AccionEscritura type="button" className="btn-primary" onClick={importarDesdeExcel} disabled={importando}>
                   {importando ? 'Importando...' : 'Importar Excel'}
-                </button>
+                </AccionEscritura>
               </div>
 
               <div className="prod-import-box">
@@ -856,9 +857,9 @@ export default function GestionProductos({ initialTab = 'catalogo' }) {
                   files={archivoXml ? [archivoXml] : []}
                   onChange={([f]) => setArchivoXml(f || null)}
                 />
-                <button type="button" className="btn-primary" onClick={importarDesdeXml} disabled={importando}>
+                <AccionEscritura type="button" className="btn-primary" onClick={importarDesdeXml} disabled={importando}>
                   {importando ? 'Importando...' : 'Importar XML'}
-                </button>
+                </AccionEscritura>
               </div>
 
               <div className="prod-import-box">
@@ -869,9 +870,9 @@ export default function GestionProductos({ initialTab = 'catalogo' }) {
                   onChange={(e) => setClaveAcceso(e.target.value)}
                   placeholder="Clave de acceso / número de autorización"
                 />
-                <button type="button" className="btn-primary" onClick={importarDesdeAutorizacion} disabled={importando}>
+                <AccionEscritura type="button" className="btn-primary" onClick={importarDesdeAutorizacion} disabled={importando}>
                   {importando ? 'Consultando...' : 'Importar desde SRI'}
-                </button>
+                </AccionEscritura>
               </div>
 
               <div className="prod-import-box">
@@ -1229,9 +1230,9 @@ export default function GestionProductos({ initialTab = 'catalogo' }) {
 
               <div className="prod-actions full">
                 <button type="button" className="btn-secondary" onClick={limpiarForm}>Limpiar</button>
-                <button type="submit" className="btn-primary" disabled={guardando}>
+                <AccionEscritura type="submit" className="btn-primary" disabled={guardando}>
                   {guardando ? 'Guardando...' : form.id ? 'Actualizar producto' : 'Crear producto'}
-                </button>
+                </AccionEscritura>
               </div>
             </form>
           </div>
@@ -1268,9 +1269,9 @@ export default function GestionProductos({ initialTab = 'catalogo' }) {
               <p style={{ margin: 0, color: '#ef4444', fontWeight: 600 }}>Esta acción no se puede deshacer.</p>
               <div className="prod-actions">
                 <button className="btn-secondary" onClick={() => setModalEliminarInv(false)}>Cancelar</button>
-                <button className="btn-danger" onClick={eliminarTodoInventario} disabled={eliminandoInv}>
+                <AccionEscritura className="btn-danger" onClick={eliminarTodoInventario} disabled={eliminandoInv}>
                   {eliminandoInv ? 'Eliminando…' : eliminarProductosInv ? 'Eliminar productos e inventario' : 'Reiniciar stock a 0'}
-                </button>
+                </AccionEscritura>
               </div>
             </div>
           </div>
@@ -1337,9 +1338,9 @@ export default function GestionProductos({ initialTab = 'catalogo' }) {
               </label>
               <div className="prod-actions full">
                 <button type="button" className="btn-secondary" onClick={() => setModalMovimiento(false)}>Cancelar</button>
-                <button type="submit" className="btn-primary" disabled={guardandoMovimiento}>
+                <AccionEscritura type="submit" className="btn-primary" disabled={guardandoMovimiento}>
                   {guardandoMovimiento ? 'Registrando...' : 'Registrar movimiento'}
-                </button>
+                </AccionEscritura>
               </div>
             </form>
           </div>
@@ -1455,9 +1456,9 @@ export default function GestionProductos({ initialTab = 'catalogo' }) {
               <div className="prod-actions full">
                 <button className="btn-secondary" onClick={() => setModalFusion(null)} disabled={fusionEnviando}>Cancelar</button>
                 {fusionDestino && (
-                  <button className="btn-primary" onClick={confirmarFusion} disabled={fusionEnviando}>
+                  <AccionEscritura className="btn-primary" onClick={confirmarFusion} disabled={fusionEnviando}>
                     {fusionEnviando ? 'Fusionando...' : 'Confirmar fusión'}
-                  </button>
+                  </AccionEscritura>
                 )}
               </div>
             </div>

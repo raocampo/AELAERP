@@ -7,15 +7,16 @@ const { permiteOperacionDiaria } = require('./operacionDiaria');
 const { capacidadesModulos } = require('./configuracionSistema');
 const { avisarStock } = require('./stockMinimo');
 const { avisarControl } = require('./controlTributario');
+const { estadoAcceso } = require('./accesoSuscripcion');
 const dias = new WeakMap();
 let activo = false, intervalo;
-async function revisarBase(db, ahora = new Date()) {
+async function revisarBase(db, ahora = new Date(), tenant = null) {
   const dia = diaCalendarioEC(ahora);
   const hora = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Guayaquil', hour: '2-digit', hourCycle: 'h23' }).format(ahora));
   const revisarStockHoy = hora >= 7 && dias.get(db) !== dia;
   const empresas = await db.empresas.findMany({ where: { activo: true } });
   for (const empresa of empresas) {
-    if (!permiteOperacionDiaria(empresa) || !licenciaOperable(empresa, ahora)) continue;
+    if (!permiteOperacionDiaria(empresa) || !licenciaOperable(tenant || empresa, ahora)) continue;
     const config = await db.configuracion_sistema.findUnique({ where: { empresaId: empresa.id } });
     const capacidades = capacidadesModulos(empresa);
     if (capacidades.tributarioHabilitado && config?.tributarioHabilitado) await avisarControl(db, empresa.id);
@@ -26,7 +27,8 @@ async function revisarBase(db, ahora = new Date()) {
 function licenciaOperable(licencia, ahora = new Date()) {
   const hasta = licencia.esTrial ? licencia.trialExpiresAt : licencia.fechaVencimiento;
   if (licencia.esTrial && !hasta) return false;
-  return !hasta || (Number.isFinite(new Date(hasta).getTime()) && new Date(hasta) > ahora);
+  if (hasta && !Number.isFinite(new Date(hasta).getTime())) return false;
+  return estadoAcceso(licencia.estado ? licencia : null, licencia, ahora).modo === 'normal';
 }
 async function ejecutarAvisosOperacion() {
   if (activo || enMantenimiento() || process.env.DESACTIVAR_AVISOS_OPERACION === '1') return;
@@ -36,7 +38,7 @@ async function ejecutarAvisosOperacion() {
     const master = getPrismaMaster();
     if (master) for (const tenant of await master.tenants.findMany({ where: { estado: 'activo' } })) {
       if (!licenciaOperable(tenant)) continue;
-      try { const db = await getTenantPrisma(tenant); await prisma.runWithClient(db, () => revisarBase(db)); }
+      try { const db = await getTenantPrisma(tenant); await prisma.runWithClient(db, () => revisarBase(db, new Date(), tenant)); }
       catch (error) { console.error('[AvisosOperacion] No se pudo revisar una empresa:', error.message); }
     }
   } catch (error) { console.error('[AvisosOperacion]', error.message); }

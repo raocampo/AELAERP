@@ -1,4 +1,5 @@
 const { normalizarPlan } = require('./planes');
+const { soloLecturaActual } = require('./accesoSuscripcion');
 // ====================================
 // utils/configuracionSistema.js — AELA
 // Planes: lite | medium | pro
@@ -190,6 +191,7 @@ async function asegurarConfiguracionSistemaEmpresa(empresaOrId, tx = prisma) {
   if (existente) return existente;
 
   const modoOperacion = await obtenerModoOperacionGlobal(tx);
+  if (soloLecturaActual()) return { ...construirConfiguracionSistemaBase(empresa), modoOperacion };
   return tx.configuracion_sistema.create({
     data: {
       ...construirConfiguracionSistemaBase(empresa),

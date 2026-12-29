@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 // Cuadrícula 3×3 para dibujar (o ver) el patrón de desbloqueo del celular
 // del cliente (2026-12-20). Funciona con el mouse y con el dedo (pointer
 // events). En modo solo lectura muestra el recorrido con el orden de cada
@@ -86,7 +87,7 @@ export default function PatronDesbloqueo({ valor = [], onChange, soloLectura = f
       {!soloLectura && (
         <div className="eqp-patron-pie">
           <span className="eqp-muted">{valor.length ? `${valor.join('-')} (${valor.length} puntos)` : 'Dibuje el patrón desde el primer punto'}</span>
-          {valor.length > 0 && <button type="button" className="btn-link" onClick={() => onChange?.([])}>Borrar</button>}
+          {valor.length > 0 && <AccionEscritura type="button" className="btn-link" onClick={() => onChange?.([])}>Borrar</AccionEscritura>}
         </div>
       )}
     </div>

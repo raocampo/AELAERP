@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 import { useState, useEffect, useCallback } from 'react';
 import { useLocation } from 'react-router-dom';
 import api from '../../services/api';
@@ -137,9 +138,9 @@ function ModalCuenta({ cuenta, onClose, onSaved, bancosCompleto = true }) {
           {error && <p className="form-error" style={{ color: 'var(--color-danger)', fontSize: '0.85rem', marginTop: '0.75rem' }}>{error}</p>}
           <div className="modal-actions">
             <button type="button" className="btn btn-ghost" onClick={onClose}>Cancelar</button>
-            <button type="submit" className="btn btn-primary" disabled={guardando}>
+            <AccionEscritura type="submit" className="btn btn-primary" disabled={guardando}>
               {guardando ? 'Guardando...' : 'Guardar'}
-            </button>
+            </AccionEscritura>
           </div>
         </form>
       </div>
@@ -249,9 +250,9 @@ function ModalMovimiento({ bancoId, onClose, onSaved }) {
           {error && <p style={{ color: 'var(--color-danger)', fontSize: '0.85rem', marginTop: '0.75rem' }}>{error}</p>}
           <div className="modal-actions">
             <button type="button" className="btn btn-ghost" onClick={onClose}>Cancelar</button>
-            <button type="submit" className="btn btn-primary" disabled={guardando}>
+            <AccionEscritura type="submit" className="btn btn-primary" disabled={guardando}>
               {guardando ? 'Registrando...' : 'Registrar'}
-            </button>
+            </AccionEscritura>
           </div>
         </form>
       </div>
@@ -346,9 +347,9 @@ function ModalCheque({ bancoId, onClose, onSaved }) {
           {error && <p style={{ color: 'var(--color-danger)', fontSize: '0.85rem', marginTop: '0.75rem' }}>{error}</p>}
           <div className="modal-actions">
             <button type="button" className="btn btn-ghost" onClick={onClose}>Cancelar</button>
-            <button type="submit" className="btn btn-primary" disabled={guardando}>
+            <AccionEscritura type="submit" className="btn btn-primary" disabled={guardando}>
               {guardando ? 'Emitiendo...' : 'Emitir Cheque'}
-            </button>
+            </AccionEscritura>
           </div>
         </form>
       </div>
@@ -606,8 +607,8 @@ function TabCheques({ cuenta, cuentas = [] }) {
         <input type="date" name="desde" value={filtros.desde} onChange={filtrar} title="Emitidos desde" />
         <input type="date" name="hasta" value={filtros.hasta} onChange={filtrar} title="Emitidos hasta" />
         <button className="btn btn-ghost btn-sm" onClick={exportar}>Exportar Excel</button>
-        <button className="btn btn-ghost btn-sm" onClick={registrarAnulado} disabled={sinCuenta} title={sinCuenta ? 'Elija una cuenta' : ''}>Registrar anulado</button>
-        <button className="btn btn-primary btn-sm" onClick={() => setModalCheque(true)} disabled={sinCuenta} title={sinCuenta ? 'Elija una cuenta' : ''}>+ Emitir Cheque</button>
+        <AccionEscritura className="btn btn-ghost btn-sm" onClick={registrarAnulado} disabled={sinCuenta} title={sinCuenta ? 'Elija una cuenta' : ''}>Registrar anulado</AccionEscritura>
+        <AccionEscritura className="btn btn-primary btn-sm" onClick={() => setModalCheque(true)} disabled={sinCuenta} title={sinCuenta ? 'Elija una cuenta' : ''}>+ Emitir Cheque</AccionEscritura>
       </div>
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', margin: '0 0 0.75rem' }}>
@@ -662,7 +663,7 @@ function TabCheques({ cuenta, cuentas = [] }) {
                   <td>
                     <div style={{ display: 'flex', gap: '0.3rem', flexWrap: 'wrap' }}>
                       {ACCIONES_CHEQUE.filter((a) => a.desde.includes(c.estado)).map((a) => (
-                        <button key={a.estado} className={`btn ${a.clase} btn-sm`} onClick={() => cambiarEstado(c, a.estado, a.texto)}>{a.texto}</button>
+                        <AccionEscritura key={a.estado} className={`btn ${a.clase} btn-sm`} onClick={() => cambiarEstado(c, a.estado, a.texto)}>{a.texto}</AccionEscritura>
                       ))}
                     </div>
                   </td>
@@ -812,9 +813,9 @@ export default function BancosHub() {
     <div style={{ padding: '1.5rem' }}>
       <div className="bancos-header">
         <h1>🏦 {viewLabel}</h1>
-        <button className="btn btn-primary" onClick={() => { setCuentaEditar(null); setModalCuenta(true); }}>
+        <AccionEscritura className="btn btn-primary" onClick={() => { setCuentaEditar(null); setModalCuenta(true); }}>
           + Nueva Cuenta
-        </button>
+        </AccionEscritura>
       </div>
       {!bancosCompleto && (
         <p style={{ margin: '-0.5rem 0 1.25rem', fontSize: '0.85rem', color: 'var(--color-text-muted, #64748b)' }}>
@@ -848,7 +849,7 @@ export default function BancosHub() {
                     <div className="banco-card-nombre">{c.nombre}</div>
                     <span className="banco-card-tipo">{c.tipoCuenta}</span>
                     <div className="banco-card-actions">
-                      <button className="btn btn-ghost btn-sm btn-icon" title="Editar" onClick={(e) => handleEditar(e, c)}>✏️</button>
+                      <AccionEscritura className="btn btn-ghost btn-sm btn-icon" title="Editar" onClick={(e) => handleEditar(e, c)}>✏️</AccionEscritura>
                     </div>
                   </div>
                   <div className="banco-card-info">{c.banco} · {c.numeroCuenta}</div>

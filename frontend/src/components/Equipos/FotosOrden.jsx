@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 // Fotos del equipo en la orden de servicio: desde este computador (archivo o
 // cámara) o desde el celular escaneando un QR (sin iniciar sesión en el
 // celular; el enlace vale 2 horas y solo sirve para subir fotos a esta orden).
@@ -127,7 +128,7 @@ export default function FotosOrden({ ordenId, puedeBorrar = false, onCambio }) {
                 {ETAPAS_FOTO[f.etapa] || f.etapa}{f.origen === 'CELULAR' ? ' · 📱' : ''}
                 <br /><span className="eqp-muted">{fecha(f.createdAt, true)}</span>
               </figcaption>
-              {puedeBorrar && <button type="button" className="btn-secondary" onClick={() => borrar(f)}>Eliminar</button>}
+              {puedeBorrar && <AccionEscritura type="button" className="btn-secondary" onClick={() => borrar(f)}>Eliminar</AccionEscritura>}
             </figure>
           ))}
         </div>

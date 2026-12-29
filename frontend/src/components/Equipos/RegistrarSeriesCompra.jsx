@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 // Registrar los IMEI/series de una línea de compra (módulo Equipos, fase 1).
 // Cada renglón es una unidad; si el equipo tiene dos IMEI (dual SIM) se
 // escriben en el mismo renglón separados por "/". El costo de cada unidad es
@@ -119,9 +120,9 @@ export default function RegistrarSeriesCompra({ compraId, lineaIndex, linea, tot
         <div className="eqp-modal-pie">
           <button type="button" className="btn-secondary" onClick={onCerrar}>Cerrar</button>
           {faltan > 0 && !anulada && (
-            <button type="button" className="btn-primary" onClick={guardar} disabled={guardando || !renglones.length}>
+            <AccionEscritura type="button" className="btn-primary" onClick={guardar} disabled={guardando || !renglones.length}>
               {guardando ? 'Registrando…' : `Registrar ${renglones.length || ''} equipo(s)`}
-            </button>
+            </AccionEscritura>
           )}
         </div>
       </div>

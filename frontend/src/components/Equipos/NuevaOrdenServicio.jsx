@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 // Nueva orden de servicio (ingreso del equipo al taller). Mismos datos que la
 // orden de mantenimiento en papel: fecha, cliente (cédula, teléfono), equipo
 // (marca, modelo, serie), motivo, técnico y costos; más fallas comunes,
@@ -533,7 +534,7 @@ export default function NuevaOrdenServicio() {
 
       <div className="eqp-fila" style={{ justifyContent: 'flex-end' }}>
         <button type="button" className="btn-secondary" onClick={() => navigate('/servicio-tecnico')}>Cancelar</button>
-        <button type="button" className="btn-primary" disabled={guardando || equipoNoAdmitido} onClick={guardar}>{guardando ? 'Guardando…' : 'Registrar orden'}</button>
+        <AccionEscritura type="button" className="btn-primary" disabled={guardando || equipoNoAdmitido} onClick={guardar}>{guardando ? 'Guardando…' : 'Registrar orden'}</AccionEscritura>
       </div>
     </div>
   );

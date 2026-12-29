@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import api from '../../services/api';
@@ -134,9 +135,9 @@ export default function TablaUtilidades() {
         </div>
         <div className="util-form-actions">
           {editId && <button className="btn-secondary" onClick={cancelar}>Cancelar</button>}
-          <button className="btn-primary" onClick={guardar} disabled={guardando}>
+          <AccionEscritura className="btn-primary" onClick={guardar} disabled={guardando}>
             {guardando ? 'Guardando...' : editId ? 'Actualizar' : 'Agregar margen'}
-          </button>
+          </AccionEscritura>
         </div>
       </div>
 
@@ -165,8 +166,8 @@ export default function TablaUtilidades() {
                   <td className="num">${(100 * (1 + Number(item.porcentaje) / 100)).toFixed(2)}</td>
                   <td className="util-desc">{item.descripcion || '—'}</td>
                   <td className="util-actions">
-                    <button className="btn-icon" onClick={() => iniciarEdicion(item)} title="Editar">✏️</button>
-                    <button className="btn-icon btn-icon--danger" onClick={() => setConfirmar(item.id)} title="Eliminar">🗑️</button>
+                    <AccionEscritura className="btn-icon" onClick={() => iniciarEdicion(item)} title="Editar">✏️</AccionEscritura>
+                    <AccionEscritura className="btn-icon btn-icon--danger" onClick={() => setConfirmar(item.id)} title="Eliminar">🗑️</AccionEscritura>
                   </td>
                 </tr>
               ))}
@@ -183,7 +184,7 @@ export default function TablaUtilidades() {
             <p>Esta acción no se puede deshacer.</p>
             <div className="util-modal-actions">
               <button className="btn-secondary" onClick={() => setConfirmar(null)}>Cancelar</button>
-              <button className="btn-danger" onClick={() => eliminar(confirmar)}>Eliminar</button>
+              <AccionEscritura className="btn-danger" onClick={() => eliminar(confirmar)}>Eliminar</AccionEscritura>
             </div>
           </div>
         </div>

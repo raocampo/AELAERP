@@ -1,3 +1,4 @@
+const { comprobarAcceso, estadoAcceso, publicarAcceso, rechazarAcceso } = require('../utils/accesoSuscripcion');
 // ====================================
 // RUTAS: Asistentes de IA (servidor MCP) — AELA ERP
 //
@@ -108,7 +109,8 @@ async function baseDelToken(req, tenantSlug) {
   const master = getPrismaMaster();
   if (!master) return null;
   const tenant = await master.tenants.findUnique({ where: { slug: tenantSlug } });
-  if (!tenant || tenant.estado !== 'activo') return null;
+  if (!tenant || !['activo', 'vencido', 'suspendido'].includes(tenant.estado)) return null;
+  req.tenant = tenant;
   return getTenantPrisma(tenant);
 }
 
@@ -120,7 +122,7 @@ async function contextoDesdeClave(req) {
   if (!valido) return { error: 'Clave con formato inválido. Crea una en AELA → 🤖 Asistente IA.' };
   const db = await baseDelToken(req, tenantSlug);
   if (!db) return { error: 'La empresa de esta clave no está activa.' };
-  const fila = await validarToken(db, token);
+  const fila = await validarToken(db, token, { registrarUso: false });
   if (!fila) return { error: 'Clave revocada o inexistente. Crea una nueva en AELA → 🤖 Asistente IA.' };
 
   const usuario = await db.usuarios.findUnique({
@@ -153,6 +155,15 @@ router.post('/', async (req, res) => {
   try {
     const { error, ctx, tokenId } = await contextoDesdeClave(req);
     if (error) return noAutorizado(res, error);
+    if (!comprobarAcceso(req, res, ctx.empresa)) return;
+    const acceso = estadoAcceso(req.tenant, ctx.empresa);
+    publicarAcceso(req, res, acceso);
+    if (acceso.modo === 'lectura') {
+      const consultas = new Set(['info_empresa','resumen_ventas','listar_facturas','estado_factura','buscar_clientes','cuentas_por_cobrar','buscar_productos','productos_stock_bajo','resumen_compras','compras_por_revisar']);
+      const llamadas = Array.isArray(req.body) ? req.body : [req.body];
+      if (llamadas.some((c) => c?.method === 'tools/call' && !consultas.has(c.params?.name))) return rechazarAcceso(res, acceso);
+      ctx.clave.permiteAcciones = false;
+    }
     if (excedeLimite(tokenId)) {
       return res.status(429).json({ jsonrpc: '2.0', id: null, error: { code: -32002, message: 'Demasiadas consultas por minuto. Espera un momento.' } });
     }

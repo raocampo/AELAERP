@@ -53,7 +53,7 @@ function limiteCelular(req, res, next) {
 router.post('/sesiones', proteger, async (req, res) => {
   try {
     const sesion = lector.crearSesion(duenoDe(req), {
-      etiqueta: req.usuario.nombre,
+      etiqueta: req.usuario.nombre, tenantSlug: req.tenant?.slug || null,
       empresaId: req.empresa?.id ?? req.usuario.empresaId ?? null,
       db: req.prisma || prisma,
     });
@@ -90,9 +90,10 @@ router.delete('/sesiones/:id', proteger, (req, res) => {
 });
 
 // ─── Celular ──────────────────────────────────────────────────────────
-router.get('/t/:token', limiteCelular, (req, res) => {
+router.get('/t/:token', limiteCelular, async (req, res) => {
   const sesion = lector.obtenerPorToken(req.params.token);
   if (!sesion) return res.status(404).json({ ok: false, error: 'El enlace caducó o fue cerrado. Escanee de nuevo el QR que muestra el computador.' });
+  if (!await require('../utils/accesoSuscripcion').comprobarEnlacePublico(req, res, sesion)) return;
   lector.senalCelular(sesion);
   return res.json({
     ok: true,
@@ -129,6 +130,7 @@ async function buscarProducto(sesion, codigo) {
 router.post('/t/:token/codigos', limiteCelular, async (req, res) => {
   const sesion = lector.obtenerPorToken(req.params.token);
   if (!sesion) return res.status(404).json({ ok: false, error: 'El enlace caducó o fue cerrado. Escanee de nuevo el QR que muestra el computador.' });
+  if (!await require('../utils/accesoSuscripcion').comprobarEnlacePublico(req, res, sesion)) return;
   const registro = lector.agregarCodigo(sesion, req.body?.codigo);
   if (!registro) return res.status(400).json({ ok: false, error: 'Código no válido (vacío o demasiado largo).' });
   const producto = await buscarProducto(sesion, registro.codigo);

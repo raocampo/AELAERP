@@ -1,3 +1,4 @@
+import { leerAcceso, recibirAcceso } from './accesoSuscripcion';
 // ============================================================
 //  AELA — syncQueue.js
 //  Gestor de cola de sincronización offline.
@@ -74,6 +75,7 @@ export async function apiOffline(url, {
         body: body ? JSON.stringify(body) : undefined,
       });
       const data = await resp.json().catch(() => ({}));
+      recibirAcceso({ data, headers: Object.fromEntries(resp.headers.entries()) });
       return { ok: resp.ok, data, offline: false };
     } catch {
       // Error de red inesperado: volver a modo offline
@@ -98,6 +100,7 @@ export async function guardarParaSincronizar(url, {
   respuestaOptimista = null,
   headers = null,
 } = {}) {
+  if (leerAcceso().modo === 'lectura') return { ok: false, data: { codigo: 'SOLO_LECTURA', mensaje: 'Su cuenta venció. Renueve antes de registrar nuevas operaciones.' }, offline: false };
   const urlCompleta = url.startsWith('http') ? url : `${API_BASE}${url}`;
   const pendienteId = await encolarOperacion({
     url: urlCompleta,
@@ -186,6 +189,11 @@ export async function procesarCola() {
           window.dispatchEvent(new CustomEvent('aela:sync-item-ok', {
             detail: { pendienteId: op.id, entidad: op.entidad, data: data?.data || null },
           }));
+        } else if (resp.status === 402) {
+          const data = await resp.json().catch(() => ({}));
+          recibirAcceso({ data, headers: Object.fromEntries(resp.headers.entries()) });
+          window.dispatchEvent(new CustomEvent('aela:sync-pausada', { detail: { mensaje: data.mensaje } }));
+          break; // Se conserva íntegra, pendiente: reintentar después de renovar.
         } else if (resp.status === 401) {
           // Sesión vencida: se deja en la cola y se reintenta al volver a
           // iniciar sesión (Layout llama procesarCola al montar).

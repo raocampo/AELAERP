@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 // ====================================
 // COMPONENTE: DETALLE DE NOTA DE VENTA
 // frontend/src/components/NotasVenta/DetalleNotaVenta.jsx
@@ -107,19 +108,19 @@ const DetalleNotaVenta = () => {
             🖨️ Recibo POS
           </button>
           {!nota.anulada && (
-            <button className="btn btn-secondary" onClick={() => navigate(`/notas-venta/${id}/editar`)}>
+            <AccionEscritura className="btn btn-secondary" onClick={() => navigate(`/notas-venta/${id}/editar`)}>
               ✏️ Editar
-            </button>
+            </AccionEscritura>
           )}
           {!nota.anulada && (
-            <button
+            <AccionEscritura
               className="btn btn-danger"
               onClick={anular}
               disabled={anulando}
               style={{ background: '#dc2626', color: '#fff', border: 'none' }}
             >
               {anulando ? '...' : '🚫 Anular'}
-            </button>
+            </AccionEscritura>
           )}
         </div>
       </div>
