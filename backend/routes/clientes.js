@@ -175,6 +175,13 @@ router.get('/buscar-catastro', proteger, async (req, res) => {
 // Busca en BD; si no existe consulta SRI y guarda automáticamente
 router.get('/sri/:identificacion', proteger, async (req, res) => {
   try {
+    // Las pantallas de mantenimiento consultan con ?guardar=0: solo rellenan el
+    // formulario y el registro se crea al pulsar «Guardar». Si la consulta lo
+    // creaba antes, ese guardado fallaba con «Ya existe…».
+    const guardar = req.query.guardar !== '0';
+    const registrar = async (args) => (guardar
+      ? prisma.clientes.create(args)
+      : { id: null, ...args.data });
     const { identificacion } = req.params;
     const id = identificacion.trim();
 
@@ -198,7 +205,7 @@ router.get('/sri/:identificacion', proteger, async (req, res) => {
     //    Funciona 100% offline y es instantáneo.
     const catastroLocal = await consultarCatastroLocal(id);
     if (catastroLocal) {
-      const cliente = await prisma.clientes.create({
+      const cliente = await registrar({
         data: {
           empresaId:          req.empresa.id,
           tipoIdentificacion: catastroLocal.tipoIdentificacion,
@@ -231,7 +238,7 @@ router.get('/sri/:identificacion', proteger, async (req, res) => {
     const parsed      = parsearContribuyenteSri(datosSRI, id);
 
     if (parsed) {
-      const cliente = await prisma.clientes.create({
+      const cliente = await registrar({
         data: {
           empresaId:          req.empresa.id,
           tipoIdentificacion: parsed.tipoIdentificacion,
@@ -268,7 +275,7 @@ router.get('/sri/:identificacion', proteger, async (req, res) => {
       : null;
 
     if (empresaConocida) {
-      const cliente = await prisma.clientes.create({
+      const cliente = await registrar({
         data: {
           empresaId:          req.empresa.id,
           tipoIdentificacion: '04',

@@ -111,6 +111,13 @@ router.get('/buscar', async (req, res) => {
 
 router.get('/sri/:identificacion', async (req, res) => {
   try {
+    // Las pantallas de mantenimiento consultan con ?guardar=0: solo rellenan el
+    // formulario y el registro se crea al pulsar «Guardar». Si la consulta lo
+    // creaba antes, ese guardado fallaba con «Ya existe…».
+    const guardar = req.query.guardar !== '0';
+    const registrar = async (args) => (guardar
+      ? prisma.proveedores.create(args)
+      : { id: null, ...args.data });
     const id = limpiarTexto(req.params.identificacion);
     if (!/^\d{10}$/.test(id) && !/^\d{13}$/.test(id)) {
       return res.status(400).json({ success: false, mensaje: 'Identificación inválida (10 dígitos cédula, 13 RUC)' });
@@ -128,7 +135,7 @@ router.get('/sri/:identificacion', async (req, res) => {
 
     const catastroLocal = await consultarCatastroLocal(id);
     if (catastroLocal) {
-      const proveedor = await prisma.proveedores.create({
+      const proveedor = await registrar({
         data: {
           empresaId: req.empresa.id,
           tipoIdentificacion: catastroLocal.tipoIdentificacion,
@@ -153,7 +160,7 @@ router.get('/sri/:identificacion', async (req, res) => {
     const parsed = parsearContribuyenteSri(datosSRI, id);
 
     if (parsed) {
-      const proveedor = await prisma.proveedores.create({
+      const proveedor = await registrar({
         data: {
           empresaId: req.empresa.id,
           tipoIdentificacion: parsed.tipoIdentificacion,
@@ -177,7 +184,7 @@ router.get('/sri/:identificacion', async (req, res) => {
       : null;
 
     if (empresaConocida) {
-      const proveedor = await prisma.proveedores.create({
+      const proveedor = await registrar({
         data: {
           empresaId: req.empresa.id,
           tipoIdentificacion: '04',

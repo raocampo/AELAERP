@@ -96,3 +96,23 @@ de la captura con cualquier campo limitado que exceda su longitud.
 - Mantener las decisiones vigentes: precio al vender libre; AELA Tienda,
   precios de firma, trato en landing y remitente institucional por decidir.
 - Lista completa: [estado-proyecto.md](estado-proyecto.md), sección 5.
+
+## Proveedor que «no se puede crear» (reporte de un cliente)
+
+El cliente indicó que no podía crear un proveedor porque ya estaba creado como
+cliente. Las tablas son independientes (`clientes` y `proveedores`, cada una
+única por empresa e identificación): ser cliente no lo impide.
+
+Causa encontrada en el código: `GET /api/proveedores/sri/:id` guardaba el
+registro al salir del campo de identificación; «Guardar» intentaba crearlo de
+nuevo y respondía 409. Clientes tenía el mismo fallo.
+
+- Las dos pantallas consultan con `?guardar=0`, que no crea nada.
+- Si el registro ya existe, se abre para editarlo.
+- La consulta ya no borra dirección, correo ni teléfono precargados cuando no
+  trae esos datos.
+- Ventas, compras, POS y app no cambian: su consulta sigue guardando.
+- Prueba: `backend/test/consultaSriSinGuardar.test.js`. Backend 529/529,
+  frontend 104/104, lint de las dos pantallas y compilación correctos.
+- Falta publicar y repetir el caso real. Los registros que creó la consulta ya
+  están en el maestro: se pueden buscar y completar.

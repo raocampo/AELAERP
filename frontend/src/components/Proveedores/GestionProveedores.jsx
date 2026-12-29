@@ -167,10 +167,16 @@ export default function GestionProveedores() {
 
     setBuscandoSri(true);
     try {
-      const res = await api.get(`/proveedores/sri/${id}`);
+      const res = await api.get(`/proveedores/sri/${id}`, { params: { guardar: 0 } });
       const d = res.data;
 
       if (d.success && d.data) {
+        if (d.fuente === 'bd') {
+          // Ya está en el maestro: se abre para editarlo en lugar de duplicarlo.
+          toast('Este proveedor ya está registrado. Puede editarlo aquí.', { icon: 'ℹ️' });
+          abrirEditar(d.data);
+          return;
+        }
         if (d.requiereDatosManuales) {
           toast('Identificación válida en el SRI. Complete los datos manualmente.', { icon: 'ℹ️' });
           setForm((prev) => ({
@@ -179,15 +185,15 @@ export default function GestionProveedores() {
             identificacion: d.data.identificacion || prev.identificacion,
           }));
         } else {
-          toast.success(d.fuente === 'bd' ? 'Proveedor encontrado en BD' : 'Datos cargados desde SRI');
+          toast.success('Datos cargados desde SRI');
           setForm((prev) => ({
             ...prev,
             tipoIdentificacion: d.data.tipoIdentificacion || prev.tipoIdentificacion,
             razonSocial: d.data.razonSocial || '',
-            nombreComercial: d.data.nombreComercial || '',
-            direccion: d.data.direccion || '',
-            email: d.data.email || '',
-            telefono: d.data.telefono || '',
+            nombreComercial: d.data.nombreComercial || prev.nombreComercial,
+            direccion: d.data.direccion || prev.direccion,
+            email: d.data.email || prev.email,
+            telefono: d.data.telefono || prev.telefono,
           }));
         }
       } else if (d.servicioNoDisponible) {

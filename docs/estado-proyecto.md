@@ -199,6 +199,9 @@ constan en el [seguimiento de la sesión](pendientes-2026-12-28-compra-nota-vent
 
 ## 5. Pendientes vigentes (28-dic-2026)
 
+### Alta de proveedores y clientes con consulta al SRI
+- Corregido el 28-dic (falta publicar y probar): en Proveedores y Clientes, la consulta por RUC o cédula guardaba el registro antes de pulsar «Guardar», y el guardado respondía «Ya existe…». Ver [seguimiento](pendientes-2026-12-28-compra-nota-venta.md).
+
 ### Prioridad: compra con nota de venta
 - Comprobar el despliegue y las validaciones de longitud en `POST /api/compras`; probar una nota de venta física de USD 50, con secuencial corto y con el número completo.
 - El usuario no recuerda los datos que originaron el error. No se ha confirmado qué columna excedió su longitud ni si el esquema del tenant difiere del esquema versionado. No ampliar columnas sin comprobarlo.
