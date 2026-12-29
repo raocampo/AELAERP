@@ -25,6 +25,7 @@ const {
   round2,
 } = require('../utils/contabilidad');
 const { registrarCobroFactura } = require('../utils/cobrosCliente');
+const { datosCredito } = require('../utils/credito');
 
 // ─── Helper: resolver logo (mismo patrón que sri.js / proformas.js) ──────────
 function _resolverLogo(logoUrl) {
@@ -198,7 +199,7 @@ router.get('/vigentes', autorizarPermiso('cxc.ver'), async (req, res) => {
       where: { empresaId, anulada: false, estadoSri: 'AUTORIZADO' },
       select: {
         id: true, numeroFactura: true, fechaEmision: true, importeTotal: true,
-        razonSocialComprador: true, identificacionComprador: true, clienteId: true,
+        razonSocialComprador: true, identificacionComprador: true, clienteId: true, pagos: true,
       },
       orderBy: { fechaEmision: 'desc' },
     });
@@ -208,8 +209,9 @@ router.get('/vigentes', autorizarPermiso('cxc.ver'), async (req, res) => {
       obtenerNotasCreditoPorFactura(db, empresaId, facturas.map((f) => f.id)),
     ]);
     const vigentes = facturas
-      .map((f) => ({
+      .map(({ pagos, ...f }) => ({
         ...f,
+        credito: datosCredito({ ...f, pagos }),
         cobrado: cobrado.get(f.id) || 0,
         notaCredito: notaCredito.get(f.id) || 0,
         saldoPendiente: calcularSaldoConNC(f.importeTotal, cobrado.get(f.id), notaCredito.get(f.id)),

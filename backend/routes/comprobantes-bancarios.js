@@ -2,6 +2,7 @@ const router = require('express').Router();
 const { proteger, autorizarPermiso } = require('../middleware/auth');
 const { soloMediumOPro } = require('../middleware/edition');
 const prisma = require('../config/prisma');
+const { registrarChequeEmitido, chequesDeComprobante, retirarChequesDeComprobante } = require('../utils/cheques');
 const ExcelJS = require('exceljs');
 const {
   enviarComprobanteBancarioPdf, CATEGORIA_POR_TIPO_COMPROBANTE, fmtMoney,
@@ -419,6 +420,27 @@ async function construirYCrearAsiento({ tx, empresaId, usuarioId, fecha, tipo, n
   return { asientoId: asientoCreado.id, advertenciaContable: null };
 }
 
+// Anota en el control de cheques los que paga un comprobante de egreso.
+async function anotarCheques(tx, { empresaId, usuarioId, bancoId, proveedorId, fecha, concep, movimientoId, pagos }) {
+  const lineas = chequesDeComprobante(pagos);
+  if (!lineas.length) return;
+  const proveedor = proveedorId
+    ? await tx.proveedores.findFirst({ where: { id: proveedorId, empresaId }, select: { razonSocial: true } })
+    : null;
+  const ids = [];
+  for (const linea of lineas) {
+    const cheque = await registrarChequeEmitido(tx, {
+      empresaId, usuarioId, bancoId, proveedorId, fecha, concepto: concep,
+      numero: linea.numero, monto: linea.monto, beneficiario: proveedor?.razonSocial || concep,
+    });
+    if (cheque) ids.push(cheque.id);
+  }
+  // Con un solo cheque, el Libro de Bancos lo muestra ligado al movimiento.
+  if (movimientoId && ids.length === 1) {
+    await tx.movimientos_bancarios.update({ where: { id: movimientoId }, data: { chequeId: ids[0] } });
+  }
+}
+
 // ── POST / ────────────────────────────────────────────────────────
 router.post('/', autorizarPermiso('bancos.gestionar'), async (req, res) => {
   try {
@@ -494,6 +516,10 @@ router.post('/', autorizarPermiso('bancos.gestionar'), async (req, res) => {
         `;
       }
 
+      if (cbId && !esIngreso) {
+        await anotarCheques(tx, { empresaId, usuarioId, bancoId: cbId, proveedorId: provId, fecha: fechaDate, concep, movimientoId: movId, pagos });
+      }
+
       // Asiento contable automático — ver construirYCrearAsiento(). Si falta
       // alguna cuenta contable, el comprobante se crea igual pero sin
       // contabilizar, avisando al usuario para que complete la configuración.
@@ -518,7 +544,7 @@ router.post('/', autorizarPermiso('bancos.gestionar'), async (req, res) => {
     });
   } catch (error) {
     console.error('POST /comprobantes-bancarios:', error);
-    res.status(500).json({ success: false, mensaje: error.message || 'Error al crear comprobante' });
+    res.status(error.status || 500).json({ success: false, mensaje: error.message || 'Error al crear comprobante' });
   }
 });
 
@@ -548,6 +574,12 @@ router.post('/:id/anular', autorizarPermiso('bancos.gestionar'), async (req, res
           WHERE id = ${movId}
         `;
       }
+
+      const lineas = await tx.$queryRaw`SELECT "tipoPago", valor, referencia FROM "comprobantes_bancarios_pagos" WHERE "comprobanteId" = ${id}`;
+      await retirarChequesDeComprobante(tx, {
+        empresaId, bancoId: Number(rows[0].cuentaBancariaId) || null,
+        numeros: chequesDeComprobante(lineas).map((c) => c.numero),
+      });
 
       // El asiento contable original nunca se toca — se reversa con uno
       // nuevo (mismo patrón que anular una factura/nota de venta), para
@@ -636,6 +668,15 @@ router.put('/:id', autorizarPermiso('bancos.gestionar'), async (req, res) => {
         });
       }
 
+      // Cheques que el comprobante tenía antes de la corrección.
+      const lineasPrevias = await tx.$queryRaw`SELECT "tipoPago", valor, referencia FROM "comprobantes_bancarios_pagos" WHERE "comprobanteId" = ${id}`;
+      const bancoPrevio = Number(actual.cuentaBancariaId) || null;
+      const siguen = bancoPrevio === cbId ? chequesDeComprobante(pagos).map((c) => c.numero) : [];
+      await retirarChequesDeComprobante(tx, {
+        empresaId, bancoId: bancoPrevio, borrar: true,
+        numeros: chequesDeComprobante(lineasPrevias).map((c) => c.numero).filter((n) => !siguen.includes(n)),
+      });
+
       // 2. Reemplazar las líneas de "Cuentas" y "Detalle de pagos".
       await tx.$queryRaw`DELETE FROM "comprobantes_bancarios_cuentas" WHERE "comprobanteId" = ${id}`;
       await tx.$queryRaw`DELETE FROM "comprobantes_bancarios_pagos" WHERE "comprobanteId" = ${id}`;
@@ -680,6 +721,13 @@ router.put('/:id', autorizarPermiso('bancos.gestionar'), async (req, res) => {
               "asientoId" = NULL, "updatedAt" = NOW()
           WHERE id = ${Number(actual.movimientoId)}
         `;
+      }
+
+      if (cbId && !['INGRESO', 'CREDITO'].includes(actual.tipo)) {
+        await anotarCheques(tx, {
+          empresaId, usuarioId, bancoId: cbId, proveedorId: provId, fecha: fechaDate, concep,
+          movimientoId: actual.movimientoId ? Number(actual.movimientoId) : null, pagos,
+        });
       }
 
       // 5. Crear el asiento nuevo con los datos ya corregidos.

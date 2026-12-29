@@ -28,7 +28,7 @@ function ModalPago({ compra, onClose, onSaved }) {
     monto: String(compra.saldoPendiente),
     metodoPago: 'efectivo',
     fecha: hoyLocal(),
-    bancoId: '', chequeId: '', cajaChicaId: '', referencia: '', observaciones: '',
+    bancoId: '', chequeId: '', cajaChicaId: '', referencia: '', observaciones: '', fechaCobroCheque: '',
   });
   const bancos = useBancos();
   const fondosCajaChica = useFondosCajaChica();
@@ -95,9 +95,15 @@ function ModalPago({ compra, onClose, onSaved }) {
               </div>
             )}
             <div className="form-group">
-              <label>Referencia</label>
-              <input name="referencia" value={form.referencia} onChange={handleChange} placeholder="# transferencia / comprobante" />
+              <label>{form.metodoPago === 'cheque' ? 'N° de cheque' : 'Referencia'}</label>
+              <input name="referencia" value={form.referencia} onChange={handleChange} placeholder={form.metodoPago === 'cheque' ? 'Queda en el control de cheques' : '# transferencia / comprobante'} />
             </div>
+            {form.metodoPago === 'cheque' && (
+              <div className="form-group">
+                <label>Fecha de cobro (si es posfechado)</label>
+                <input type="date" name="fechaCobroCheque" value={form.fechaCobroCheque} min={form.fecha} onChange={handleChange} />
+              </div>
+            )}
             <div className="form-group full-col">
               <label>Observaciones</label>
               <input name="observaciones" value={form.observaciones} onChange={handleChange} />

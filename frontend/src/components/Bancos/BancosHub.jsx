@@ -10,7 +10,6 @@ import './Bancos.css';
 
 const TIPOS_CUENTA = ['CORRIENTE', 'AHORROS'];
 const TIPOS_MOV = ['DEPOSITO', 'RETIRO', 'TRANSFERENCIA_IN', 'TRANSFERENCIA_OUT', 'NOTA_DEBITO', 'NOTA_CREDITO', 'AJUSTE'];
-const ESTADOS_CHEQUE = ['PENDIENTE', 'COBRADO', 'ANULADO', 'PROTESTADO'];
 
 function formatMoney(v) {
   return parseFloat(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -314,7 +313,7 @@ function ModalCheque({ bancoId, onClose, onSaved }) {
               <input type="number" step="0.01" name="monto" value={form.monto} onChange={handleChange} placeholder="0.00" required />
             </div>
             <div className="form-group">
-              <label>Fecha vencimiento</label>
+              <label>Fecha de cobro (si es posfechado)</label>
               <input type="date" name="fechaVencimiento" value={form.fechaVencimiento} onChange={handleChange} />
             </div>
             <div className="form-group full-col">
@@ -512,56 +511,124 @@ function TabMovimientos({ cuenta, initialTipo = '' }) {
   );
 }
 
-// ─── Tab Cheques ─────────────────────────────────────────────
-function TabCheques({ cuenta }) {
-  const [cheques, setCheques] = useState([]);
+// ─── Control de cheques ──────────────────────────────────────
+// Con `cuenta` muestra los de esa cuenta; sin ella, los de todas.
+const ESTADO_CHEQUE = {
+  EMITIDO: 'Emitido', ENTREGADO: 'Entregado', POSFECHADO: 'Posfechado',
+  PAGADO: 'Pagado', PROTESTADO: 'Protestado', ANULADO: 'Anulado',
+};
+const ACCIONES_CHEQUE = [
+  { estado: 'ENTREGADO', texto: 'Entregado', clase: 'btn-ghost', desde: ['PENDIENTE'] },
+  { estado: 'COBRADO', texto: 'Pagado', clase: 'btn-success', desde: ['PENDIENTE', 'ENTREGADO'] },
+  { estado: 'PROTESTADO', texto: 'Protestado', clase: 'btn-warning', desde: ['PENDIENTE', 'ENTREGADO'] },
+  { estado: 'ANULADO', texto: 'Anular', clase: 'btn-danger', desde: ['PENDIENTE', 'ENTREGADO'] },
+];
+
+function TabCheques({ cuenta, cuentas = [] }) {
+  const [filtros, setFiltros] = useState({ bancoId: cuenta?.id ?? '', estado: '', numero: '', desde: '', hasta: '' });
+  const [datos, setDatos] = useState({ data: [], resumen: {}, faltantes: [] });
   const [cargando, setCargando] = useState(false);
   const [modalCheque, setModalCheque] = useState(false);
-  const [filtroEstado, setFiltroEstado] = useState('');
+
+  const parametros = useCallback(
+    () => Object.fromEntries(Object.entries(filtros).filter(([, v]) => v !== '')),
+    [filtros],
+  );
 
   const cargar = useCallback(async () => {
-    if (!cuenta) return;
     setCargando(true);
     try {
-      const params = filtroEstado ? `?estado=${filtroEstado}` : '';
-      const r = await api.get(`/bancos/${cuenta.id}/cheques${params}`);
-      setCheques(r.data?.data || []);
+      const r = await api.get('/bancos/cheques/control', { params: parametros() });
+      setDatos(r.data);
     } catch (e) {
       console.error(e);
     } finally {
       setCargando(false);
     }
-  }, [cuenta, filtroEstado]);
+  }, [parametros]);
 
   useEffect(() => { cargar(); }, [cargar]);
 
-  const cambiarEstado = async (chequeId, nuevoEstado) => {
+  const filtrar = (e) => setFiltros((f) => ({ ...f, [e.target.name]: e.target.value }));
+
+  const cambiarEstado = async (cheque, estado, texto) => {
+    const devuelve = estado === 'ANULADO' || estado === 'PROTESTADO';
+    if (devuelve && !window.confirm(`¿${texto === 'Anular' ? 'Anular' : 'Marcar como protestado'} el cheque ${cheque.numero}? El valor vuelve al saldo de la cuenta y no se puede deshacer.`)) return;
     try {
-      await api.patch(`/bancos/cheques/${chequeId}/estado`, { estado: nuevoEstado });
+      await api.patch(`/bancos/cheques/${cheque.id}/estado`, { estado });
       cargar();
     } catch (err) {
       alert(err.response?.data?.mensaje || 'Error al cambiar estado');
     }
   };
 
-  if (!cuenta) return null;
+  const registrarAnulado = async () => {
+    const numero = window.prompt('Número del cheque dañado o anulado (no se usó):');
+    if (!numero?.trim()) return;
+    try {
+      await api.post(`/bancos/${filtros.bancoId}/cheques/anulado`, { numero: numero.trim() });
+      cargar();
+    } catch (err) {
+      alert(err.response?.data?.mensaje || 'Error al registrar el cheque');
+    }
+  };
+
+  const exportar = async () => {
+    try {
+      const r = await api.get('/bancos/cheques/control/excel', { params: parametros(), responseType: 'blob' });
+      const url = URL.createObjectURL(new Blob([r.data]));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'control-cheques.xlsx';
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      alert('No se pudo exportar');
+    }
+  };
+
+  const sinCuenta = !filtros.bancoId;
 
   return (
     <div>
       <div className="bancos-filtros">
-        <select value={filtroEstado} onChange={(e) => setFiltroEstado(e.target.value)}>
+        {!cuenta && (
+          <select name="bancoId" value={filtros.bancoId} onChange={filtrar}>
+            <option value="">Todas las cuentas</option>
+            {cuentas.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+          </select>
+        )}
+        <input name="numero" value={filtros.numero} onChange={filtrar} placeholder="N° de cheque" style={{ width: 130 }} />
+        <select name="estado" value={filtros.estado} onChange={filtrar}>
           <option value="">Todos los estados</option>
-          {ESTADOS_CHEQUE.map((e) => <option key={e} value={e}>{e}</option>)}
+          {Object.entries(ESTADO_CHEQUE).map(([v, t]) => <option key={v} value={v}>{t}</option>)}
         </select>
-        <button className="btn btn-primary btn-sm" onClick={() => setModalCheque(true)}>+ Emitir Cheque</button>
+        <input type="date" name="desde" value={filtros.desde} onChange={filtrar} title="Emitidos desde" />
+        <input type="date" name="hasta" value={filtros.hasta} onChange={filtrar} title="Emitidos hasta" />
+        <button className="btn btn-ghost btn-sm" onClick={exportar}>Exportar Excel</button>
+        <button className="btn btn-ghost btn-sm" onClick={registrarAnulado} disabled={sinCuenta} title={sinCuenta ? 'Elija una cuenta' : ''}>Registrar anulado</button>
+        <button className="btn btn-primary btn-sm" onClick={() => setModalCheque(true)} disabled={sinCuenta} title={sinCuenta ? 'Elija una cuenta' : ''}>+ Emitir Cheque</button>
       </div>
+
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', margin: '0 0 0.75rem' }}>
+        {Object.entries(ESTADO_CHEQUE).filter(([v]) => datos.resumen[v]).map(([v, t]) => (
+          <span key={v} className={`cheque-estado-badge estado-${v}`}>
+            {t}: {datos.resumen[v].cantidad} · ${formatMoney(datos.resumen[v].monto)}
+          </span>
+        ))}
+      </div>
+      {datos.faltantes.length > 0 && (
+        <p style={{ fontSize: '0.82rem', color: 'var(--color-warning, #b45309)' }}>
+          ⚠ Números sin registrar: {datos.faltantes.join(', ')}
+        </p>
+      )}
 
       {cargando ? (
         <p style={{ textAlign: 'center', padding: '2rem', color: 'var(--color-text-muted, #64748b)' }}>Cargando cheques...</p>
-      ) : cheques.length === 0 ? (
+      ) : datos.data.length === 0 ? (
         <div className="bancos-empty">
           <div className="bancos-empty-icon">🧾</div>
-          <p>Sin cheques emitidos</p>
+          <p>No hay cheques con estos filtros</p>
         </div>
       ) : (
         <div style={{ overflowX: 'auto' }}>
@@ -569,7 +636,9 @@ function TabCheques({ cuenta }) {
             <thead>
               <tr>
                 <th>Nº Cheque</th>
-                <th>Fecha</th>
+                {!cuenta && <th>Cuenta</th>}
+                <th>Emisión</th>
+                <th>Cobro</th>
                 <th>Beneficiario</th>
                 <th>Concepto</th>
                 <th style={{ textAlign: 'right' }}>Monto</th>
@@ -578,24 +647,24 @@ function TabCheques({ cuenta }) {
               </tr>
             </thead>
             <tbody>
-              {cheques.map((c) => (
+              {datos.data.map((c) => (
                 <tr key={c.id}>
                   <td style={{ fontWeight: 600 }}>#{c.numero}</td>
+                  {!cuenta && <td>{c.banco?.nombre}</td>}
                   <td>{formatDate(c.fecha)}</td>
+                  <td>{formatDate(c.fechaVencimiento || c.fecha)}</td>
                   <td>{c.beneficiario}</td>
                   <td style={{ fontSize: '0.82rem', color: 'var(--color-text-muted, #64748b)' }}>{c.concepto || '—'}</td>
                   <td style={{ textAlign: 'right', fontWeight: 600 }}>${formatMoney(c.monto)}</td>
                   <td>
-                    <span className={`cheque-estado-badge estado-${c.estado}`}>{c.estado}</span>
+                    <span className={`cheque-estado-badge estado-${c.estadoVisible}`}>{ESTADO_CHEQUE[c.estadoVisible] || c.estadoVisible}</span>
                   </td>
                   <td>
-                    {c.estado === 'PENDIENTE' && (
-                      <div style={{ display: 'flex', gap: '0.3rem' }}>
-                        <button className="btn btn-success btn-sm" onClick={() => cambiarEstado(c.id, 'COBRADO')}>Cobrado</button>
-                        <button className="btn btn-danger btn-sm" onClick={() => cambiarEstado(c.id, 'ANULADO')}>Anular</button>
-                        <button className="btn btn-warning btn-sm" onClick={() => cambiarEstado(c.id, 'PROTESTADO')}>Protestado</button>
-                      </div>
-                    )}
+                    <div style={{ display: 'flex', gap: '0.3rem', flexWrap: 'wrap' }}>
+                      {ACCIONES_CHEQUE.filter((a) => a.desde.includes(c.estado)).map((a) => (
+                        <button key={a.estado} className={`btn ${a.clase} btn-sm`} onClick={() => cambiarEstado(c, a.estado, a.texto)}>{a.texto}</button>
+                      ))}
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -605,7 +674,7 @@ function TabCheques({ cuenta }) {
       )}
 
       {modalCheque && (
-        <ModalCheque bancoId={cuenta.id} onClose={() => setModalCheque(false)} onSaved={() => { setModalCheque(false); cargar(); }} />
+        <ModalCheque bancoId={filtros.bancoId} onClose={() => setModalCheque(false)} onSaved={() => { setModalCheque(false); cargar(); }} />
       )}
     </div>
   );
@@ -687,7 +756,7 @@ export default function BancosHub() {
   // pestañas ya quedan ocultos para un tenant sin el módulo (Layout.jsx),
   // pero si de todos modos llega por URL directa se le explica por qué no
   // ve nada en vez de mostrarle un error crudo del backend (403).
-  if (!bancosCompleto && (urlTab === 'libro' || ['ingreso', 'pago', 'credito', 'debito'].includes(urlTab))) {
+  if (!bancosCompleto && (urlTab === 'libro' || ['cheques', 'ingreso', 'pago', 'credito', 'debito'].includes(urlTab))) {
     return (
       <div style={{ padding: '1.5rem' }}>
         <div className="bancos-empty">
@@ -709,6 +778,18 @@ export default function BancosHub() {
           <h1>📖 Libro de Bancos</h1>
         </div>
         <LibroBancos />
+      </div>
+    );
+  }
+
+  // Control de cheques de todas las cuentas
+  if (urlTab === 'cheques') {
+    return (
+      <div style={{ padding: '1.5rem' }}>
+        <div className="bancos-header" style={{ marginBottom: '1.25rem' }}>
+          <h1>🧾 Control de Cheques</h1>
+        </div>
+        {!cargando && <TabCheques cuentas={cuentas} />}
       </div>
     );
   }

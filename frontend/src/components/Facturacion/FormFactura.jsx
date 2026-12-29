@@ -48,7 +48,12 @@ const FORMAS_PAGO_SRI = [
   { uid: '15',  sriCodigo: '15', label: 'Compensación de Deudas',                       icon: '📄' },
   { uid: '18',  sriCodigo: '18', label: 'Tarjeta Prepago',                               icon: '🎁' },
   { uid: '21',  sriCodigo: '21', label: 'Endoso de Títulos',                             icon: '📜' },
+  // El SRI no tiene código «crédito»: va como 20 con plazo (backend/utils/credito.js).
+  { uid: 'CRE', sriCodigo: '20', label: 'Crédito',                                       icon: '🕒' },
 ];
+
+const CONDICIONES_CREDITO = 'Venta a crédito. El comprador se obliga a pagar el total hasta la fecha de vencimiento indicada en este comprobante.';
+const CLAVE_CONDICIONES = 'aela_condiciones_credito';
 
 const UNIDADES_TIEMPO = ['dias', 'meses', 'años'];
 
@@ -133,6 +138,7 @@ const ModalPago = ({ inicial, onGuardar, onCerrar }) => {
       if (name === 'uid') {
         const entry = FORMAS_PAGO_SRI.find(f => f.uid === value);
         next.codigoFormaPago = entry?.sriCodigo || value;
+        if (value === 'CRE' && !Number(next.plazo)) next.plazo = '30';
       }
       return next;
     });
@@ -145,6 +151,9 @@ const ModalPago = ({ inicial, onGuardar, onCerrar }) => {
     if (requiereBanco({ uid: pago.uid }) && !pago.bancoId) {
       toast.error('Seleccione la cuenta bancaria para este pago'); return;
     }
+    if (pago.uid === 'CRE' && !(parseInt(pago.plazo) > 0)) {
+      toast.error('Indique el plazo del crédito'); return;
+    }
     const entry = FORMAS_PAGO_SRI.find(f => f.uid === pago.uid);
     const pagoFinal = {
       uid:             pago.uid,
@@ -153,7 +162,7 @@ const ModalPago = ({ inicial, onGuardar, onCerrar }) => {
       plazo:           parseInt(pago.plazo) || 0,
       unidadTiempo:    pago.unidadTiempo || 'dias',
       formaPago:       entry?.label || pago.uid,
-      ...(pago.bancoId && { bancoId: pago.bancoId }),
+      ...(pago.bancoId && requiereBanco({ uid: pago.uid }) && { bancoId: pago.bancoId }),
     };
     if (pago.uid === 'CHQ') {
       pagoFinal.numeroCheque = pago.numeroCheque;
@@ -322,6 +331,10 @@ const FormFactura = () => {
   // ── Opciones ──────────────────────────────────────────────────────────────
   const [fechaEmision,  setFecha]      = useState(format(new Date(), 'yyyy-MM-dd'));
   const [observaciones, setObs]        = useState('');
+  // Se recuerda en este equipo el último texto usado.
+  const [condicionesCredito, setCondicionesCredito] = useState(
+    () => localStorage.getItem(CLAVE_CONDICIONES) ?? CONDICIONES_CREDITO,
+  );
   const [submitting,    setSubmitting] = useState(false);
   const [puntoVenta,    setPuntoVenta] = useState(null);
 
@@ -586,7 +599,7 @@ const FormFactura = () => {
         uid,
         codigoFormaPago: entry?.sriCodigo || uid,
         valor: totales.importeTotal > 0 ? String(totales.importeTotal.toFixed(2)) : '',
-        plazo: '0', unidadTiempo: 'dias',
+        plazo: uid === 'CRE' ? '30' : '0', unidadTiempo: 'dias',
         numeroCheque: '', bancoEmisor: '',
         appNombre: 'ahorita', codigoTransaccion: '', nombreOtraApp: '',
         bancoId: '',
@@ -635,6 +648,13 @@ const FormFactura = () => {
       return toast.error('Complete la descripción y precio de todos los ítems');
     }
     if (pagos.length === 0) return toast.error('Agregue al menos una forma de pago');
+    const esCredito = pagos.some(p => p.uid === 'CRE');
+    if (esCredito && pagos.length > 1) {
+      return toast.error('El crédito va como única forma de pago; los abonos se registran en Cuentas por Cobrar');
+    }
+    if (esCredito && (tipoId === '07' || /^9{13}$/.test(idComprador))) {
+      return toast.error('No se puede vender a crédito a Consumidor Final: identifique al cliente');
+    }
     if (sectorTransporte && !placaVehiculo.trim()) {
       return toast.error('La placa del vehículo es obligatoria (sector transporte comercial)');
     }
@@ -668,7 +688,8 @@ const FormFactura = () => {
         pagos: pagos.map(p => ({
           formaPago:    p.codigoFormaPago,
           uid:          p.uid,
-          total:        p.valor,
+          // A crédito se debe el total, aunque las líneas hayan cambiado después.
+          total:        p.uid === 'CRE' ? totales.importeTotal : p.valor,
           plazo:        p.plazo || 0,
           unidadTiempo: p.unidadTiempo || 'dias',
           ...(p.numeroCheque      && { numeroCheque:       p.numeroCheque      }),
@@ -680,6 +701,7 @@ const FormFactura = () => {
           ...(p.anticipoId        && { anticipoId:         p.anticipoId        }),
         })),
         observaciones: observaciones || undefined,
+        ...(esCredito && { condicionesCredito }),
         fechaEmision,
         clienteId: clienteId || undefined,
         ...(sectorTransporte && { placaVehiculo: placaVehiculo.trim() }),
@@ -697,6 +719,7 @@ const FormFactura = () => {
       }
 
       const factId = res.data.data.id;
+      if (esCredito) localStorage.setItem(CLAVE_CONDICIONES, condicionesCredito);
 
       if (proformaId) {
         try {
@@ -1031,6 +1054,14 @@ const FormFactura = () => {
               onAplicar={aplicarTradeIn}
             />
 
+            {pagos.some(p => p.uid === 'CRE') && (
+              <div className="fact-field" style={{ margin: '10px 0' }}>
+                <label>Condiciones del crédito (se imprimen en la factura)</label>
+                <textarea value={condicionesCredito} maxLength={300} rows={3}
+                  onChange={e => setCondicionesCredito(e.target.value)} />
+              </div>
+            )}
+
             {/* Botones rápidos */}
             <div className="fact-pago-btns">
               <button type="button" className="btn-pago-rapido"
@@ -1045,6 +1076,8 @@ const FormFactura = () => {
                 onClick={() => abrirModalPago('CHQ')}>🧾 Cheque</button>
               <button type="button" className="btn-pago-rapido"
                 onClick={() => abrirModalPago('APP')}>📱 App Móvil</button>
+              <button type="button" className="btn-pago-rapido"
+                onClick={() => abrirModalPago('CRE')}>🕒 Crédito</button>
               <button type="button" className="btn-pago-rapido btn-pago-mas"
                 onClick={() => abrirModalPago('01')}>+ Añadir forma de pago</button>
             </div>

@@ -14,7 +14,15 @@ const { proteger, autorizarPermiso } = require('../middleware/auth');
 const { soloMediumOPro } = require('../middleware/edition');
 const { requiereModulo } = require('../middleware/modulos');
 const { tienePermiso } = require('../utils/roles');
-const { crearAsientoMovimientoBancario, siguienteNumeroGenerico } = require('../utils/contabilidad');
+const {
+  crearAsientoMovimientoBancario, siguienteNumeroGenerico,
+  registrarMovimientoBancarioLigado, crearAsientoReversoComprobanteBancario,
+} = require('../utils/contabilidad');
+const {
+  ESTADOS_CHEQUE, TRANSICIONES, ESTADOS_SIN_PAGO, ETIQUETAS: ETIQUETAS_CHEQUE,
+  estadoVisible, numerosFaltantes, errorCheque,
+} = require('../utils/cheques');
+const { fechaHoyEC } = require('../utils/fechas');
 const {
   enviarComprobanteBancarioPdf, CATEGORIA_POR_TIPO_MOVIMIENTO, fmtMoney,
 } = require('../utils/comprobanteBancarioPdf');
@@ -829,6 +837,81 @@ router.get('/cheques/lista', autorizarPermiso('bancos.ver'), async (req, res) =>
   }
 });
 
+// Control de cheques: todas las cuentas, con el estado que ve el usuario.
+async function consultarControlCheques(req) {
+  const empresaId = obtenerEmpresaId(req);
+  const { bancoId, estado, numero, desde, hasta } = req.query;
+  const where = { empresaId };
+  if (parseIntSafe(bancoId)) where.bancoId = parseIntSafe(bancoId);
+  if (numero) where.numero = { contains: String(numero).trim() };
+  if (desde || hasta) {
+    where.fecha = {
+      ...(desde && { gte: new Date(desde) }),
+      ...(hasta && { lte: new Date(`${hasta}T23:59:59.999Z`) }),
+    };
+  }
+  const filas = await prisma.cheques.findMany({
+    where,
+    include: { banco: { select: { nombre: true, banco: true } } },
+    orderBy: [{ bancoId: 'asc' }, { numero: 'desc' }],
+    take: 5000,
+  });
+  const hoy = fechaHoyEC();
+  const todos = filas.map((c) => ({ ...c, estadoVisible: estadoVisible(c, hoy) }));
+  const resumen = {};
+  for (const c of todos) {
+    const r = resumen[c.estadoVisible] || (resumen[c.estadoVisible] = { cantidad: 0, monto: 0 });
+    r.cantidad += 1;
+    r.monto = Math.round((r.monto + Number(c.monto)) * 100) / 100;
+  }
+  // Los saltos de numeración solo tienen sentido con una cuenta completa.
+  const completa = where.bancoId && !where.numero && !where.fecha;
+  return {
+    data: estado ? todos.filter((c) => c.estadoVisible === String(estado).toUpperCase()) : todos,
+    resumen,
+    faltantes: completa ? numerosFaltantes(todos.map((c) => c.numero)) : [],
+  };
+}
+
+router.get('/cheques/control', autorizarPermiso('bancos.ver'), async (req, res) => {
+  try {
+    res.json({ success: true, ...(await consultarControlCheques(req)) });
+  } catch (error) {
+    console.error('GET /bancos/cheques/control:', error);
+    res.status(500).json({ success: false, mensaje: 'Error al obtener el control de cheques' });
+  }
+});
+
+router.get('/cheques/control/excel', autorizarPermiso('bancos.ver'), async (req, res) => {
+  try {
+    const ExcelJS = require('exceljs');
+    const { data } = await consultarControlCheques(req);
+    const libro = new ExcelJS.Workbook();
+    const hoja = libro.addWorksheet('Cheques');
+    hoja.columns = [
+      { header: 'Cuenta', key: 'cuenta', width: 28 }, { header: 'N° cheque', key: 'numero', width: 14 },
+      { header: 'Emisión', key: 'fecha', width: 12, style: { numFmt: 'dd/mm/yyyy' } },
+      { header: 'Fecha de cobro', key: 'cobro', width: 15, style: { numFmt: 'dd/mm/yyyy' } },
+      { header: 'Beneficiario', key: 'beneficiario', width: 36 }, { header: 'Concepto', key: 'concepto', width: 40 },
+      { header: 'Monto', key: 'monto', width: 13, style: { numFmt: '"$"#,##0.00' } },
+      { header: 'Estado', key: 'estado', width: 13 },
+    ];
+    hoja.getRow(1).font = { bold: true };
+    data.forEach((c) => hoja.addRow({
+      cuenta: c.banco?.nombre, numero: c.numero, fecha: c.fecha, cobro: c.fechaVencimiento || c.fecha,
+      beneficiario: c.beneficiario, concepto: c.concepto || '', monto: Number(c.monto),
+      estado: ETIQUETAS_CHEQUE[c.estadoVisible] || c.estadoVisible,
+    }));
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Disposition', `attachment; filename="control-cheques-${fechaHoyEC()}.xlsx"`);
+    await libro.xlsx.write(res);
+    res.end();
+  } catch (error) {
+    console.error('GET /bancos/cheques/control/excel:', error);
+    res.status(500).json({ success: false, mensaje: 'Error al exportar los cheques' });
+  }
+});
+
 // GET /api/bancos/:id/cheques — cheques de un banco específico
 router.get('/:id/cheques', autorizarPermiso('bancos.ver'), async (req, res) => {
   try {
@@ -946,23 +1029,95 @@ router.patch('/cheques/:chequeId/estado', autorizarPermiso('cheques.gestionar'),
     const chequeId = parseIntSafe(req.params.chequeId);
     if (!chequeId) return res.status(400).json({ success: false, mensaje: 'ID inválido' });
 
-    const ESTADOS_VALIDOS = ['PENDIENTE', 'COBRADO', 'ANULADO', 'PROTESTADO'];
-    const { estado } = req.body;
-    if (!ESTADOS_VALIDOS.includes(String(estado).toUpperCase())) {
-      return res.status(400).json({ success: false, mensaje: `Estado inválido. Válidos: ${ESTADOS_VALIDOS.join(', ')}` });
+    const estado = String(req.body?.estado || '').toUpperCase();
+    if (!ESTADOS_CHEQUE.includes(estado)) {
+      return res.status(400).json({ success: false, mensaje: `Estado inválido. Válidos: ${ESTADOS_CHEQUE.join(', ')}` });
     }
 
-    const cheque = await prisma.cheques.findFirst({ where: { id: chequeId, empresaId } });
-    if (!cheque) return res.status(404).json({ success: false, mensaje: 'Cheque no encontrado' });
-
-    const actualizado = await prisma.cheques.update({
-      where: { id: chequeId },
-      data: { estado: estado.toUpperCase() },
+    const actualizado = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM cheques WHERE id = ${chequeId} FOR UPDATE`;
+      const cheque = await tx.cheques.findFirst({ where: { id: chequeId, empresaId } });
+      if (!cheque) throw errorCheque('Cheque no encontrado', 404);
+      if (!TRANSICIONES[cheque.estado]?.includes(estado)) {
+        throw errorCheque(`Un cheque ${cheque.estado.toLowerCase()} no puede pasar a ${estado.toLowerCase()}`);
+      }
+      if (ESTADOS_SIN_PAGO.includes(estado)) {
+        await devolverChequeAlSaldo(tx, { cheque, estado, usuarioId: req.usuario?.id || null });
+      }
+      return tx.cheques.update({ where: { id: chequeId }, data: { estado } });
     });
     res.json({ success: true, data: actualizado });
   } catch (error) {
+    if (error.status) return res.status(error.status).json({ success: false, mensaje: error.message });
     console.error('PATCH /bancos/cheques/:chequeId/estado:', error);
     res.status(500).json({ success: false, mensaje: 'Error al actualizar estado del cheque' });
+  }
+});
+
+// Un cheque anulado o protestado no sale de la cuenta: se reversa su egreso.
+// Si lo originó otro documento, se anula desde ahí para no descuadrarlo.
+async function devolverChequeAlSaldo(tx, { cheque, estado, usuarioId }) {
+  const { empresaId, bancoId, id, numero } = cheque;
+  if (await tx.pagos_proveedor.count({ where: { chequeId: id, anulado: false } })) {
+    throw errorCheque('Este cheque paga una compra: anule primero el pago en Cuentas por Pagar');
+  }
+  if (await tx.movimientos_caja_chica.count({ where: { chequeId: id, anulado: false } })) {
+    throw errorCheque('Este cheque está usado en Caja Chica: anule primero ese movimiento');
+  }
+  const comprobantes = await tx.$queryRaw`
+    SELECT c.numero FROM "comprobantes_bancarios" c
+    JOIN "comprobantes_bancarios_pagos" p ON p."comprobanteId" = c.id
+    WHERE c."empresaId" = ${empresaId} AND c."cuentaBancariaId" = ${bancoId} AND c.estado <> 'ANULADO'
+      AND p."tipoPago" = 'CHEQUE' AND TRIM(p.referencia) = ${numero}
+    LIMIT 1
+  `;
+  if (comprobantes.length) {
+    throw errorCheque(`Este cheque está en el comprobante ${comprobantes[0].numero}: anule primero el comprobante`);
+  }
+
+  const movimientos = await tx.movimientos_bancarios.findMany({ where: { chequeId: id, empresaId } });
+  const egreso = movimientos.reduce((s, m) => s + Number(m.haber) - Number(m.debe), 0);
+  if (!(egreso > 0.004)) return;
+  let asientoId = null;
+  const contabilizado = movimientos.find((m) => m.asientoId);
+  if (contabilizado) {
+    const reverso = await crearAsientoReversoComprobanteBancario({
+      asientoId: contabilizado.asientoId, motivo: `Cheque ${numero} ${estado.toLowerCase()}`, usuarioId, db: tx,
+    });
+    asientoId = reverso.id;
+  }
+  await registrarMovimientoBancarioLigado({
+    bancoId, empresaId, tipo: 'DEPOSITO', referencia: numero, monto: egreso, esIngreso: true,
+    concepto: `Reverso cheque ${numero} ${estado.toLowerCase()}`, chequeId: id, asientoId, db: tx,
+  });
+}
+
+// POST /api/bancos/:id/cheques/anulado — registrar un número dañado o anulado
+router.post('/:id/cheques/anulado', autorizarPermiso('cheques.gestionar'), async (req, res) => {
+  try {
+    const empresaId = obtenerEmpresaId(req);
+    const bancoId = parseIntSafe(req.params.id);
+    const numero = String(req.body?.numero || '').trim();
+    if (!bancoId || !numero || numero.length > 30) {
+      return res.status(400).json({ success: false, mensaje: 'Indique el número del cheque' });
+    }
+    const cuenta = await prisma.bancos.findFirst({ where: { id: bancoId, empresaId } });
+    if (!cuenta) return res.status(404).json({ success: false, mensaje: 'Cuenta bancaria no encontrada' });
+
+    const cheque = await prisma.cheques.create({
+      data: {
+        bancoId, empresaId, numero, beneficiario: 'ANULADO', fecha: new Date(), monto: 0, estado: 'ANULADO',
+        concepto: String(req.body?.concepto || 'Cheque dañado o anulado sin emitir').slice(0, 300),
+        usuarioId: req.usuario?.id || null,
+      },
+    });
+    res.status(201).json({ success: true, data: cheque });
+  } catch (error) {
+    if (error.code === 'P2002') {
+      return res.status(409).json({ success: false, mensaje: 'Ya existe un cheque con ese número en esta cuenta' });
+    }
+    console.error('POST /bancos/:id/cheques/anulado:', error);
+    res.status(500).json({ success: false, mensaje: 'Error al registrar el cheque anulado' });
   }
 });
 

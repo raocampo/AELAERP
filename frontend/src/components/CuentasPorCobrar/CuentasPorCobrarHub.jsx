@@ -150,6 +150,7 @@ function TabFacturas({ estado, onCobrar }) {
                 <th>Factura</th>
                 <th>Cliente</th>
                 <th>Fecha</th>
+                {estado === 'vigentes' && <th>Crédito / vence</th>}
                 <th style={{ textAlign: 'right' }}>Total</th>
                 <th style={{ textAlign: 'right' }}>Cobrado</th>
                 <th style={{ textAlign: 'right' }}>N. Créd.</th>
@@ -163,6 +164,11 @@ function TabFacturas({ estado, onCobrar }) {
                   <td style={{ fontWeight: 600 }}>{f.numeroFactura}</td>
                   <td>{f.razonSocialComprador}</td>
                   <td>{formatFechaCorta(f.fechaEmision)}</td>
+                  {estado === 'vigentes' && (
+                    <td style={{ color: f.credito && f.credito.vence < hoyLocal() ? '#dc2626' : undefined }}>
+                      {f.credito ? `${f.credito.plazo} ${f.credito.unidadTiempo} · ${formatFechaCorta(f.credito.vence)}` : '—'}
+                    </td>
+                  )}
                   <td style={{ textAlign: 'right' }}>${formatMoney(f.importeTotal)}</td>
                   <td style={{ textAlign: 'right' }}>${formatMoney(f.cobrado)}</td>
                   <td style={{ textAlign: 'right', color: parseFloat(f.notaCredito || 0) > 0 ? '#dc2626' : undefined }}>

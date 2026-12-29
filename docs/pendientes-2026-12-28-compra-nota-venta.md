@@ -2,6 +2,10 @@
 
 ## Estado para retomar
 
+**Cerrado (28-dic):** el usuario confirmó que la nota de venta ya se registra en
+Compras. Lo que sigue en esta sección y en «Siguiente paso del incidente» queda
+como antecedente.
+
 Prioridad acordada: revisar este incidente antes de seguir con funciones nuevas.
 La captura muestra `Invalid prisma.facturas_compra.create() invocation` y un
 texto demasiado largo para su columna, sin identificarla (`not available`).
@@ -114,5 +118,5 @@ nuevo y respondía 409. Clientes tenía el mismo fallo.
 - Ventas, compras, POS y app no cambian: su consulta sigue guardando.
 - Prueba: `backend/test/consultaSriSinGuardar.test.js`. Backend 529/529,
   frontend 104/104, lint de las dos pantallas y compilación correctos.
-- Falta publicar y repetir el caso real. Los registros que creó la consulta ya
+- Publicado en `904cf7a`; falta que el cliente repita el caso. Los registros que creó la consulta ya
   están en el maestro: se pueden buscar y completar.

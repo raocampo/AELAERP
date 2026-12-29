@@ -17,6 +17,7 @@ const ETIQUETAS = {
   CHEQUE: 'Cheque',
   OTRO_FINANCIERO: 'Otros con sistema financiero',
   COMPENSACION: 'Compensación (equipo recibido)',
+  CREDITO: 'Crédito',
   SIN_DETALLE: 'Sin forma de pago registrada',
 };
 const ORDEN = Object.keys(ETIQUETAS);

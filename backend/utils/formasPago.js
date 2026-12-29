@@ -7,6 +7,8 @@ function categoriaFormaPago({ uid, formaPago } = {}) {
   if (['16', '19', 'tarjeta débito', 'tarjeta crédito', 'tarjeta'].includes(clave)) return 'TARJETA';
   if (['app', 'app móvil', 'aplicaciones (ahorita/de una)', '17'].includes(clave)) return 'APP';
   if (['chq', 'cheque'].includes(clave)) return 'CHEQUE';
+  // Venta a crédito: no entra dinero hoy; se cobra por Cuentas por Cobrar.
+  if (['cre', 'crédito', 'credito'].includes(clave)) return 'CREDITO';
   // Compensación de deudas (SRI 15) — p. ej. el valor de un equipo recibido
   // en trade-in (uid 'TI', módulo Equipos). No entra dinero: ni caja ni banco.
   if (['15', 'ti', 'ant', 'compensación de deudas', 'compensacion'].includes(clave)) return 'COMPENSACION';
@@ -46,7 +48,7 @@ const FORMA_PAGO_DESC = {
 const ETIQUETAS_CORTAS = {
   '01': 'Efectivo', '16': 'Tarjeta débito', '19': 'Tarjeta crédito',
   '17': 'App (Ahorita/De Una)', TRF: 'Transferencia / Depósito', CHQ: 'Cheque',
-  APP: 'App (Ahorita/De Una)', '15': 'Compensación de deudas', TI: 'Equipo recibido (trade-in)',
+  APP: 'App (Ahorita/De Una)', CRE: 'Crédito', '15': 'Compensación de deudas', TI: 'Equipo recibido (trade-in)',
 };
 
 function etiquetaPago(pago) {

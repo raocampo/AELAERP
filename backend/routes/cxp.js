@@ -15,6 +15,7 @@ const {
   siguienteNumeroGenerico,
   round2,
 } = require('../utils/contabilidad');
+const { registrarChequeEmitido, liberarChequeDePago } = require('../utils/cheques');
 const { parsearNotaCreditoRecibidaXml } = require('../utils/sri');
 const { calcularSaldoCajaChica } = require('../utils/cajaChicaSaldo');
 
@@ -215,7 +216,7 @@ router.post('/pagos', autorizarPermiso('cxp.gestionar'), async (req, res) => {
   try {
     const db = req.prisma;
     const empresaId = obtenerEmpresaId(req);
-    const { compraId, monto, metodoPago, fecha, bancoId, chequeId, cajaChicaId, referencia, observaciones } = req.body || {};
+    const { compraId, monto, metodoPago, fecha, bancoId, chequeId, cajaChicaId, referencia, observaciones, fechaCobroCheque } = req.body || {};
 
     const compraIdNum = parseIntSafe(compraId);
     if (!compraIdNum) return res.status(400).json({ success: false, mensaje: 'Compra requerida' });
@@ -270,12 +271,24 @@ router.post('/pagos', autorizarPermiso('cxp.gestionar'), async (req, res) => {
 
       const numero = await siguienteNumeroGenerico({ modelo: 'pagos_proveedor', prefijo: 'OP', empresaId, fecha: fecha || new Date(), tx });
 
+      // El cheque queda anotado en el control de cheques de la cuenta.
+      let chequeIdFinal = chequeId ? parseIntSafe(chequeId) : null;
+      if (!chequeIdFinal && metodoPago === 'cheque' && bancoId && referencia) {
+        const cheque = await registrarChequeEmitido(tx, {
+          empresaId, bancoId: parseIntSafe(bancoId), numero: referencia,
+          beneficiario: compra.razonSocialProveedor, fecha: fecha || new Date(), fechaCobro: fechaCobroCheque || null,
+          monto: montoNum, concepto: `Pago ${numero} compra ${compra.numeroFactura}`,
+          proveedorId: compra.proveedorId || null, usuarioId: req.usuario?.id || null, acumular: true,
+        });
+        chequeIdFinal = cheque?.id || null;
+      }
+
       const nuevo = await tx.pagos_proveedor.create({
         data: {
           empresaId, compraId: compraIdNum, proveedorId: compra.proveedorId || null,
           numero, fecha: fecha ? new Date(fecha) : new Date(), monto: montoNum, metodoPago,
           bancoId: bancoId ? parseIntSafe(bancoId) : null,
-          chequeId: chequeId ? parseIntSafe(chequeId) : null,
+          chequeId: chequeIdFinal,
           cajaChicaId: cajaChicaIdNum,
           referencia: referencia || null, observaciones: observaciones || null,
           usuarioId: req.usuario?.id || null,
@@ -585,6 +598,7 @@ router.patch('/pagos/:id/anular', autorizarPermiso('cxp.gestionar'), async (req,
 
     await db.$transaction(async (tx) => {
       await crearAsientoReversoPagoProveedor({ pagoId: id, usuarioId: req.usuario?.id, db: tx });
+      await liberarChequeDePago(tx, pago);
       await tx.pagos_proveedor.update({
         where: { id },
         data: {

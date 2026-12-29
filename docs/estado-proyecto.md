@@ -2,11 +2,9 @@
 
 Fecha de referencia: **28 de diciembre de 2026**
 
-Última revisión: copia local actualizada hasta `8926db2` (125 commits desde
-`ca020d1`). Prioridad antes de continuar con funciones nuevas: comprobar en
-producción el error de longitud al registrar una nota de venta de un proveedor
-en Compras. Las validaciones están implementadas; falta comprobar su despliegue y el campo original
-todavía no está identificado. Ver [seguimiento del 28-dic](pendientes-2026-12-28-compra-nota-venta.md).
+Última revisión: el 28-dic el usuario confirmó que Compras ya registra la nota de
+venta del proveedor. Incidente cerrado. Ver
+[seguimiento del 28-dic](pendientes-2026-12-28-compra-nota-venta.md).
 
 La corrección de Compras se publicó en `main` como `c4774a4`. Después se
 implementó localmente el IVA turístico: tarifa diferenciada 8%, habilitación
@@ -200,13 +198,14 @@ constan en el [seguimiento de la sesión](pendientes-2026-12-28-compra-nota-vent
 ## 5. Pendientes vigentes (28-dic-2026)
 
 ### Alta de proveedores y clientes con consulta al SRI
-- Corregido el 28-dic (falta publicar y probar): en Proveedores y Clientes, la consulta por RUC o cédula guardaba el registro antes de pulsar «Guardar», y el guardado respondía «Ya existe…». Ver [seguimiento](pendientes-2026-12-28-compra-nota-venta.md).
+- Corregido el 28-dic (publicado en `904cf7a`; falta que el cliente lo confirme): en Proveedores y Clientes, la consulta por RUC o cédula guardaba el registro antes de pulsar «Guardar», y el guardado respondía «Ya existe…». Ver [seguimiento](pendientes-2026-12-28-compra-nota-venta.md).
 
-### Prioridad: compra con nota de venta
-- Comprobar el despliegue y las validaciones de longitud en `POST /api/compras`; probar una nota de venta física de USD 50, con secuencial corto y con el número completo.
-- El usuario no recuerda los datos que originaron el error. No se ha confirmado qué columna excedió su longitud ni si el esquema del tenant difiere del esquema versionado. No ampliar columnas sin comprobarlo.
-- Si reaparece con datos válidos, consultar los tamaños reales de `facturas_compra` en la BD de la empresa afectada y contrastarlos con `schema.prisma`. Instrucciones y pruebas en [pendientes-2026-12-28-compra-nota-venta.md](pendientes-2026-12-28-compra-nota-venta.md).
-- Mantener los pendientes anteriores; revisar la tabla de IR 2027 en fuente oficial antes de la nómina de enero. La revisión normativa de esta sesión se centró en el IVA turístico.
+### IVA en el libro de ventas, crédito y control de cheques
+- Publicados el 28-dic; falta probarlos en producción. Ver [seguimiento](pendientes-2026-12-28-iva-credito-cheques.md).
+
+### Compra con nota de venta: cerrado
+- El usuario confirmó el 28-dic que ya se registra en producción.
+- Mantener los pendientes anteriores; revisar la tabla de IR 2027 en fuente oficial antes de la nómina de enero.
 
 ### IVA turístico: comprobar despliegue
 - Verificar despliegue, migración `20270101000000_iva_turistico`, cliente Prisma y APK 1.2.7. No se ha ejecutado esta migración en producción.

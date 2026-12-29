@@ -30,6 +30,7 @@ const { configEmision, resolverPuntoEmision } = require('../utils/establecimient
 const { registrarMovimientoCaja } = require('../utils/caja');
 const { esEfectivo } = require('../utils/formasPago');
 const { validarPagosConBanco, registrarMovimientosBancariosDeVenta } = require('../utils/pagosVenta');
+const { camposCredito } = require('../utils/credito');
 const { aplicarMovimientosVentaDesdeDetalles } = require('../utils/inventario');
 const { esErrorConectividad } = require('../utils/colaSRI');
 const { getCertBuffer, tieneCertificado, getCertInfo } = require('../utils/certUtils');
@@ -807,7 +808,8 @@ router.get('/exportar/pdf', permitirVerFacturacion, async (req, res) => {
         select: {
           numeroFactura: true, fechaEmision: true,
           razonSocialComprador: true, identificacionComprador: true,
-          subtotal0: true, subtotal15: true, totalIva: true, importeTotal: true,
+          subtotal0: true, subtotal5: true, subtotal8: true, subtotal12: true, subtotal15: true,
+          subtotalNoObjetoIva: true, totalIva: true, importeTotal: true,
           estadoSri: true, anulada: true,
         },
       }),
@@ -834,16 +836,24 @@ router.get('/exportar/pdf', permitirVerFacturacion, async (req, res) => {
       AUTORIZADO: 'Autorizado', RECHAZADO: 'Rechazado', ANULADO: 'Anulado', HISTORICO: 'Histórica',
     };
 
+    // Bases 5%, 8% y 12% (y no objeto): columna aparte solo si las hay, para
+    // que bases + IVA cuadren con el total.
+    const otrasBases = (f) => ['subtotal5', 'subtotal8', 'subtotal12', 'subtotalNoObjetoIva']
+      .reduce((s, k) => s + Number(f[k] || 0), 0);
+    const hayOtras = facturas.some((f) => otrasBases(f) > 0);
+    let posX = ML;
     const COLS = [
-      { x: ML,      w: 90,  label: 'N° Factura', align: 'left'  },
-      { x: ML+90,   w: 52,  label: 'Fecha',      align: 'left'  },
-      { x: ML+142,  w: 155, label: 'Cliente',    align: 'left'  },
-      { x: ML+297,  w: 72,  label: 'RUC/CI',     align: 'left'  },
-      { x: ML+369,  w: 42,  label: 'Base 0%',    align: 'right' },
-      { x: ML+411,  w: 43,  label: 'Base 15%',   align: 'right' },
-      { x: ML+454,  w: 38,  label: 'Total',      align: 'right' },
-      { x: ML+492,  w: 39,  label: 'Estado',     align: 'center'},
-    ];
+      ['N° Factura', 74, 'left'], ['Fecha', 42, 'left'], ['Cliente', hayOtras ? 92 : 134, 'left'], ['RUC/CI', 60, 'left'],
+      ['Base 0%', 40, 'right'], ['Base 15%', 45, 'right'], ...(hayOtras ? [['Otras', 42, 'right']] : []),
+      ['IVA', 42, 'right'], ['Total', 48, 'right'], ['Estado', 46, 'center'],
+    ].map(([label, w, align]) => { const c = { x: posX, w: w - 2, label, align }; posX += w; return c; });
+
+    // El nombre se recorta según su ancho real: pdfkit lo partiría en dos líneas.
+    const recortar = (texto, ancho) => {
+      let t = texto;
+      while (t && doc.widthOfString(t) > ancho - 1) t = t.slice(0, -1);
+      return t.trimEnd();
+    };
 
     let y = 32;
     const drawColHeaders = () => {
@@ -878,7 +888,7 @@ router.get('/exportar/pdf', permitirVerFacturacion, async (req, res) => {
     const fmtDate = (v) => v ? new Date(v).toLocaleDateString('es-EC') : '';
     const fmtNum  = (v) => `$${Number(v || 0).toFixed(2)}`;
 
-    let totBase0 = 0, totBase15 = 0, totTotal = 0, rowIdx = 0;
+    let totBase0 = 0, totBase15 = 0, totOtras = 0, totIva = 0, totTotal = 0, rowIdx = 0;
     for (const f of facturas) {
       if (y > doc.page.height - 64) {
         doc.addPage(); y = 32; drawColHeaders();
@@ -887,14 +897,17 @@ router.get('/exportar/pdf', permitirVerFacturacion, async (req, res) => {
       doc.fontSize(7.5).font('Helvetica').fillColor(f.anulada ? '#94a3b8' : NEGRO);
       const cells = [
         f.numeroFactura || '', fmtDate(f.fechaEmision),
-        (f.razonSocialComprador || '').slice(0, 30), f.identificacionComprador || '',
-        fmtNum(f.subtotal0), fmtNum(f.subtotal15), fmtNum(f.importeTotal),
+        recortar(f.razonSocialComprador || '', COLS[2].w), f.identificacionComprador || '',
+        fmtNum(f.subtotal0), fmtNum(f.subtotal15), ...(hayOtras ? [fmtNum(otrasBases(f))] : []),
+        fmtNum(f.totalIva), fmtNum(f.importeTotal),
         f.anulada ? 'Anulada' : (ESTADO_LABEL[f.estadoSri] || f.estadoSri || ''),
       ];
       COLS.forEach((c, i) => doc.text(cells[i], c.x, y, { width: c.w, align: c.align, lineBreak: false }));
       y += ROWH;
       totBase0  += Number(f.subtotal0  || 0);
       totBase15 += Number(f.subtotal15 || 0);
+      totOtras  += otrasBases(f);
+      totIva    += Number(f.totalIva || 0);
       totTotal  += Number(f.importeTotal || 0);
       rowIdx++;
     }
@@ -905,7 +918,7 @@ router.get('/exportar/pdf', permitirVerFacturacion, async (req, res) => {
     y += 4;
     doc.rect(ML, y - 1, W, ROWH + 2).fill('#ecfeff');
     doc.fontSize(7.5).font('Helvetica-Bold').fillColor(VERDE);
-    const tots = ['TOTALES', '', '', '', fmtNum(totBase0), fmtNum(totBase15), fmtNum(totTotal), ''];
+    const tots = ['TOTALES', '', '', '', fmtNum(totBase0), fmtNum(totBase15), ...(hayOtras ? [fmtNum(totOtras)] : []), fmtNum(totIva), fmtNum(totTotal), ''];
     COLS.forEach((c, i) => doc.text(tots[i], c.x, y, { width: c.w, align: c.align, lineBreak: false }));
 
     doc.end();
@@ -1167,6 +1180,7 @@ async function emitirFacturaVentaInterno({ empresaId, usuario, tenantSlug, req, 
       puntoEmision: puntoEmisionBody,
       idempotencyKey,
       placaVehiculo,
+      condicionesCredito,
     } = datos;
 
     // Venta encolada offline (POS sin internet, ver frontend/src/utils/
@@ -1287,6 +1301,16 @@ async function emitirFacturaVentaInterno({ empresaId, usuario, tenantSlug, req, 
     // Validar antes de reservar el secuencial o registrar venta/inventario/caja.
     validarIvaFactura(detallesFinales, fechaEmisionEC);
 
+    let camposDeCredito;
+    try {
+      camposDeCredito = camposCredito({
+        pagos, identificacionComprador, tipoIdentificacionComprador,
+        condiciones: condicionesCredito, fechaEmision: fechaEmisionEC,
+      });
+    } catch (errCredito) {
+      throw errorFactura(errCredito.message, errCredito.status || 400);
+    }
+
     // Anexo 23 de la Ficha Técnica: los productos con código de material de
     // construcción del SRI llevan ese código en <codigoAuxiliar> de cada ítem.
     detallesFinales = await completarCodigoAuxiliarSri(prisma, empresaId, detallesFinales);
@@ -1314,6 +1338,8 @@ async function emitirFacturaVentaInterno({ empresaId, usuario, tenantSlug, req, 
     // estab/ptoEmi y dirección de ESTE punto en el XML (no los de configuracion_sri).
     detallesFinales = await validarContextoIvaTuristico(prisma, empresaId, detallesFinales, fechaEmisionEC, establecimiento);
     const configDoc = await configEmision(config, { empresaId, establecimiento, puntoEmision });
+    // El crédito va primero: el SRI admite pocos campos y no debe recortarse.
+    const camposAdicionales = [...camposDeCredito, ...seriesVenta.camposAdicionales];
 
     // Número, XML, factura, inventario, caja y bancos en UNA sola transacción.
     // El secuencial se reserva DENTRO de ella (2026-12-17): si algo falla
@@ -1354,7 +1380,7 @@ async function emitirFacturaVentaInterno({ empresaId, usuario, tenantSlug, req, 
         detalles: detallesFinales, pagos: pagosDocumento, propina, observaciones,
         vendedor: usuario.nombre || null,
         placaVehiculo: placaVehiculoNormalizada,
-        camposAdicionales: seriesVenta.camposAdicionales,
+        camposAdicionales,
       }, configDoc));
 
       pagosFinales = pagosDocumento || [{ formaPago: 'Efectivo', total: totales.importeTotal }];
@@ -1396,7 +1422,7 @@ async function emitirFacturaVentaInterno({ empresaId, usuario, tenantSlug, req, 
           vendedor: usuario.nombre || null,
           placaVehiculo: placaVehiculoNormalizada,
           emisorId: usuario.id,
-          ...(seriesVenta.camposAdicionales.length ? { infoAdicional: seriesVenta.camposAdicionales } : {}),
+          ...(camposAdicionales.length ? { infoAdicional: camposAdicionales } : {}),
         },
       });
 

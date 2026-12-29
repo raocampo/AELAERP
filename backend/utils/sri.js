@@ -1666,7 +1666,8 @@ async function generarRIDEFactura(factura, configSri, outputPath, opciones = {})
     // línea en la columna angosta y antes desbordaba la caja de la fila.
     doc.fontSize(6.5).font('Helvetica');
     const pagoRows = pagos.map((p) => {
-      const fpLabel = FORMA_PAGO_DESC[p.formaPago] || p.formaPago || 'Efectivo';
+      let fpLabel = FORMA_PAGO_DESC[p.formaPago] || p.formaPago || 'Efectivo';
+      if (p.uid === 'CRE') fpLabel = `${fpLabel} — CRÉDITO A ${p.plazo || 0} ${String(p.unidadTiempo || 'dias').toUpperCase()}`;
       return {
         fpLabel,
         total: p.total,

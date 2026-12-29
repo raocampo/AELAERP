@@ -61,7 +61,8 @@ function desglosarEfectivoBanco(fila) {
   for (const p of lineas) {
     const monto = Number(p.total || 0);
     // Compensación (equipo recibido en trade-in): no es dinero que entró.
-    if (categoriaFormaPago(p) === 'COMPENSACION') continue;
+    // Tampoco el crédito: se cobra después.
+    if (['COMPENSACION', 'CREDITO'].includes(categoriaFormaPago(p))) continue;
     if (esEfectivo(p)) efectivo += monto; else banco += monto;
   }
   return { efectivo, banco };
