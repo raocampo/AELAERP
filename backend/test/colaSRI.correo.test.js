@@ -17,7 +17,10 @@ function escenario(t, opciones = {}) {
   });
   const errores = [];
   t.mock.method(console, 'log', () => {});
-  t.mock.method(console, 'error', (...args) => errores.push(args));
+  // Node 20 escribe aquí el aviso de MockTimers; no es un error de la cola.
+  t.mock.method(console, 'error', (...args) => {
+    if (!String(args[0]).includes('ExperimentalWarning')) errores.push(args);
+  });
 
   const factura = {
     id: 1, empresaId: 7, emisorId: 2, estadoSri: 'FIRMADO_PENDIENTE_ENVIO', anulada: false,
