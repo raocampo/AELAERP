@@ -122,6 +122,8 @@ const APPS_MOVILES = [
 ];
 
 const ModalPago = ({ inicial, onGuardar, onCerrar }) => {
+  // Plan Lite básico: solo efectivo u otros con sistema financiero.
+  const basico = useAuth().sistema?.planBasico;
   const [pago, setPago] = useState(inicial || {
     uid: '01', codigoFormaPago: '01',
     valor: '', plazo: '0', unidadTiempo: 'dias',
@@ -190,7 +192,7 @@ const ModalPago = ({ inicial, onGuardar, onCerrar }) => {
         <div className="fact-field" style={{ marginBottom: 14 }}>
           <label>Forma de Pago *</label>
           <select name="uid" value={pago.uid} onChange={handleChange}>
-            {FORMAS_PAGO_SRI.map(f => (
+            {FORMAS_PAGO_SRI.filter((f) => !basico || ['01', '20'].includes(f.uid)).map(f => (
               <option key={f.uid} value={f.uid}>{f.icon} {f.label}</option>
             ))}
           </select>

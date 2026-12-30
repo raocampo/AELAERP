@@ -127,7 +127,10 @@ async function registrarMovimientoCaja({
       empresaId,
       usuarioId: usuarioId ? parseInt(usuarioId, 10) : null,
       tipo,
-      categoria,
+      // La columna admite 30 caracteres; hay formas de pago con nombre más largo.
+      categoria: categoria === 'Otros con utilización del sistema financiero'
+        ? 'Otros (sistema financiero)'
+        : (categoria ? String(categoria).slice(0, 30) : categoria),
       monto: montoNum,
       esEfectivo,
       descripcion,

@@ -35,7 +35,7 @@ const { registrarMovimientoCaja } = require('../utils/caja');
 const { esEfectivo } = require('../utils/formasPago');
 const { validarPagosConBanco, registrarMovimientosBancariosDeVenta } = require('../utils/pagosVenta');
 const { camposCredito } = require('../utils/credito');
-const { consultarCupo, mensajeCupo } = require('../utils/cupoAnual');
+const { consultarCupo, mensajeCupo, esLiteConTopes } = require('../utils/cupoAnual');
 const { aplicarMovimientosVentaDesdeDetalles } = require('../utils/inventario');
 const { esErrorConectividad } = require('../utils/colaSRI');
 const { getCertBuffer, tieneCertificado, getCertInfo, getClaveCertificado, configuracionSriPublica } = require('../utils/certUtils');
@@ -1153,7 +1153,8 @@ async function emitirFacturaVentaInterno({ empresaId, usuario, tenantSlug, req, 
     // el cobro se vea en el módulo Bancos) — se hace cumplir aquí, no solo en
     // la UI, antes de consumir un secuencial del SRI.
     try {
-      validarPagosConBanco(pagos || []);
+      const planReq = req?.empresa?.id === empresaId ? req.empresa : null;
+      if (!(planReq && esLiteConTopes(planReq))) validarPagosConBanco(pagos || []);
     } catch (errPago) {
       throw errorFactura(errPago.message, errPago.status || 400);
     }
@@ -1217,6 +1218,12 @@ async function emitirFacturaVentaInterno({ empresaId, usuario, tenantSlug, req, 
       where: { id: empresaId },
       select: { id: true, plan: true, factAnualesMax: true, modulosContratados: true },
     });
+    // Formas de pago que admite el plan (antes de consumir secuencial).
+    try {
+      if (empresaPlan && esLiteConTopes(empresaPlan)) validarPagosConBanco(pagos || [], empresaPlan);
+    } catch (errPago) {
+      throw errorFactura(errPago.message, errPago.status || 400);
+    }
     const cupo = empresaPlan ? await consultarCupo(prisma, empresaPlan) : null;
     if (cupo && cupo.usadas >= cupo.limite) throw errorFactura(mensajeCupo(cupo.limite), 403);
 

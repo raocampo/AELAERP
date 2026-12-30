@@ -1,10 +1,24 @@
 const { requiereBanco, esEfectivo, categoriaFormaPago } = require('./formasPago');
 const { registrarMovimientoBancarioLigado } = require('./contabilidad');
+const { esLiteConTopes } = require('./cupoAnual');
 
 // Validación real (no solo de UI): rechaza pagos con transferencia/tarjeta/
 // app móvil que no traigan bancoId. Se llama antes de abrir la transacción
 // de la venta (fail-fast).
-function validarPagosConBanco(pagos = []) {
+// El plan Lite básico solo cobra en efectivo u «otros con sistema financiero»
+// (SRI 20), sin cuenta bancaria. Lista cerrada: lo desconocido se rechaza.
+const PAGOS_PLAN_BASICO = new Set(['01', 'efectivo', '20', 'otros con utilización del sistema financiero']);
+
+function validarPagosConBanco(pagos = [], empresa = null) {
+  if (empresa && esLiteConTopes(empresa)) {
+    const noIncluido = pagos.some((p) => !PAGOS_PLAN_BASICO.has(String(p.uid ?? p.formaPago ?? '01').trim().toLowerCase()));
+    if (noIncluido) {
+      const err = new Error('El plan Lite solo permite cobrar en efectivo u otros con utilización del sistema financiero');
+      err.status = 400;
+      throw err;
+    }
+    return;
+  }
   const faltante = pagos.find((p) => requiereBanco(p) && !p.bancoId);
   if (faltante) {
     const err = new Error('Debe seleccionar una cuenta bancaria para pagos con transferencia, tarjeta o app móvil');
@@ -28,7 +42,7 @@ async function registrarMovimientosBancariosDeVenta({
 }) {
   const resultados = [];
   for (const p of pagos) {
-    if (!requiereBanco(p)) continue;
+    if (!requiereBanco(p) || !p.bancoId) continue;
     resultados.push(await registrarMovimientoBancarioLigado({
       bancoId: p.bancoId,
       empresaId,

@@ -784,7 +784,7 @@ router.put('/:id', async (req, res) => {
     }
     const pagosNuevos = pagosParaCajaYBanco(pagosFinales, formaPagoFinal, total, bancoId, referencia);
     try {
-      validarPagosConBanco(pagosNuevos);
+      validarPagosConBanco(pagosNuevos, req.empresa);
     } catch (errPago) {
       return res.status(errPago.status || 400).json({ success: false, mensaje: errPago.message });
     }
@@ -981,7 +981,7 @@ router.post('/', checkLimiteNotasVenta, async (req, res) => {
     }
     const pagosNuevos = pagosParaCajaYBanco(pagosFinales, formaPagoFinal, total, bancoId, referencia);
     try {
-      validarPagosConBanco(pagosNuevos);
+      validarPagosConBanco(pagosNuevos, req.empresa);
     } catch (errPago) {
       return res.status(errPago.status || 400).json({ success: false, mensaje: errPago.message });
     }

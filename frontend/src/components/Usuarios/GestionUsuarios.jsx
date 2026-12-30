@@ -22,7 +22,7 @@ const FORM_VACIO = {
 };
 
 export default function GestionUsuarios() {
-  const { usuario } = useAuth();
+  const { usuario, sistema } = useAuth();
   const [usuarios, setUsuarios] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [guardando, setGuardando] = useState(false);
@@ -249,7 +249,9 @@ export default function GestionUsuarios() {
                 <div className="usu-field">
                   <label>Rol</label>
                   <select name="rol" value={form.rol} onChange={handleChange}>
-                    {ROLE_OPTIONS.map((role) => (
+                    {ROLE_OPTIONS.filter((role) => !sistema?.planBasico
+                      || ['admin', 'secretaria', 'operador', 'cajero'].includes(role.value)
+                      || role.value === form.rol).map((role) => (
                       <option key={role.value} value={role.value}>{role.label}</option>
                     ))}
                   </select>
@@ -281,33 +283,35 @@ export default function GestionUsuarios() {
                 )}
 
                 {/* Permisos adicionales — acceso temporal a módulos fuera del rol */}
-                <div className="usu-field full">
-                  <div className="usu-permisos-section">
-                    <div className="usu-permisos-title">
-                      🔑 Permisos adicionales
-                      <span className="usu-permisos-hint">
-                        Acceso temporal a módulos fuera del rol asignado
-                      </span>
-                    </div>
-                    <div className="usu-permisos-grid">
-                      {PERMISOS_POR_MODULO.map(({ modulo, permisos }) => (
-                        <div key={modulo} className="usu-permisos-modulo">
-                          <div className="usu-permisos-modulo-label">{modulo}</div>
-                          {permisos.map((p) => (
-                            <label key={p} className="usu-perm-check">
-                              <input
-                                type="checkbox"
-                                checked={form.permisosExtra.includes(p)}
-                                onChange={() => togglePermisoExtra(p)}
-                              />
-                              <span>{PERMISO_LABELS[p] || p}</span>
-                            </label>
-                          ))}
-                        </div>
-                      ))}
+                {!sistema?.planBasico && (
+                  <div className="usu-field full">
+                    <div className="usu-permisos-section">
+                      <div className="usu-permisos-title">
+                        🔑 Permisos adicionales
+                        <span className="usu-permisos-hint">
+                          Acceso temporal a módulos fuera del rol asignado
+                        </span>
+                      </div>
+                      <div className="usu-permisos-grid">
+                        {PERMISOS_POR_MODULO.map(({ modulo, permisos }) => (
+                          <div key={modulo} className="usu-permisos-modulo">
+                            <div className="usu-permisos-modulo-label">{modulo}</div>
+                            {permisos.map((p) => (
+                              <label key={p} className="usu-perm-check">
+                                <input
+                                  type="checkbox"
+                                  checked={form.permisosExtra.includes(p)}
+                                  onChange={() => togglePermisoExtra(p)}
+                                />
+                                <span>{PERMISO_LABELS[p] || p}</span>
+                              </label>
+                            ))}
+                          </div>
+                        ))}
+                      </div>
                     </div>
                   </div>
-                </div>
+                )}
               </div>
 
               <div className="usu-modal-footer">

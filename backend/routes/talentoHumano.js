@@ -8,6 +8,7 @@ const express = require('express');
 const router  = express.Router();
 const prisma  = require('../config/prisma');
 const { proteger, autorizarPermiso } = require('../middleware/auth');
+const { requiereModulo } = require('../middleware/modulos');
 const {
   crearAsientoNominaPeriodo, crearAsientoPagoNominaPeriodo,
   crearAsientoPagoVacaciones, crearAsientoPagoEspecialNomina,
@@ -48,6 +49,8 @@ function _camposRdep(body) {
       ? parseFloat(body.gastosPersonalesProyectados) || 0 : 0,
   };
 }
+
+router.use(proteger, requiereModulo('talentoHumanoHabilitado'));
 
 const verRRHH      = [proteger, autorizarPermiso('rrhh.ver')];
 const gestionarRRHH = [proteger, autorizarPermiso('rrhh.gestionar')];

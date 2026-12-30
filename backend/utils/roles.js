@@ -49,6 +49,9 @@ const ROLE_DEFINITIONS = {
   },
 };
 
+// Roles que puede asignar una empresa con plan Lite básico.
+const ROLES_PLAN_BASICO = ['admin', 'secretaria', 'operador', 'cajero'];
+
 const ROLE_ALIASES = {
   administrador: 'admin',
   financiero: 'contador',
@@ -214,6 +217,7 @@ const tienePermiso = (rol, permiso, permisosExtra = []) => {
 
 module.exports = {
   DEFAULT_ROLE,
+  ROLES_PLAN_BASICO,
   PERMISSIONS,
   listarRoles,
   listarClavesRoles,

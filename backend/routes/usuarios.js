@@ -9,6 +9,8 @@ const bcrypt   = require('bcryptjs');
 const prisma   = require('../config/prisma');
 const { proteger, soloAdmin } = require('../middleware/auth');
 const { checkLimiteUsuarios } = require('../middleware/edition');
+const { esLiteConTopes } = require('../utils/cupoAnual');
+const MENSAJE_ROL_BASICO = 'El plan Lite permite los roles Administrador, Secretaria, Operador y Cajero';
 const {
   normalizarUsername,
   normalizarEmail,
@@ -20,6 +22,7 @@ const {
   DEFAULT_ROLE,
   esRolValido,
   listarRolesComoTexto,
+  ROLES_PLAN_BASICO,
   normalizarRol,
   PERMISSIONS,
 } = require('../utils/roles');
@@ -116,6 +119,10 @@ router.post('/', proteger, soloAdmin, checkLimiteUsuarios, async (req, res) => {
         success: false,
         mensaje: `Rol inválido. Roles permitidos: ${listarRolesComoTexto()}`,
       });
+    }
+
+    if (esLiteConTopes(req.empresa) && !ROLES_PLAN_BASICO.includes(rolNormalizado)) {
+      return res.status(400).json({ success: false, mensaje: MENSAJE_ROL_BASICO });
     }
 
     const hash = await bcrypt.hash(password, 10);
@@ -221,6 +228,10 @@ router.put('/:id', proteger, soloAdmin, async (req, res) => {
           success: false,
           mensaje: `Rol inválido. Roles permitidos: ${listarRolesComoTexto()}`,
         });
+      }
+      if (esLiteConTopes(req.empresa) && rolNormalizado !== normalizarRol(actual.rol)
+        && !ROLES_PLAN_BASICO.includes(rolNormalizado)) {
+        return res.status(400).json({ success: false, mensaje: MENSAJE_ROL_BASICO });
       }
       data.rol = rolNormalizado;
     }

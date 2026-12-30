@@ -41,6 +41,10 @@ const FORMAS_FACTURA = [
   { value: 'APP', sriCodigo: '17', label: '📱 App (Ahorita / De Una / Otra)' },
 ];
 
+const OTRO_FINANCIERO = 'Otros con utilización del sistema financiero';
+// Plan Lite básico: solo efectivo u otros con sistema financiero.
+const FORMAS_FACTURA_BASICO = [FORMAS_FACTURA[0], { value: '20', sriCodigo: '20', label: `🏦 ${OTRO_FINANCIERO}` }];
+const FORMAS_NOTA_BASICO = ['Efectivo', OTRO_FINANCIERO];
 const FORMAS_NOTA = ['Efectivo', 'Transferencia', 'Tarjeta débito', 'Tarjeta crédito', 'Cheque', 'Aplicaciones (Ahorita/De Una)'];
 
 export default function PuntoVenta() {
@@ -1038,11 +1042,11 @@ export default function PuntoVenta() {
                       <div className="pos-pago-tradein" title="Forma de pago SRI 15 — compensación de deudas">🔁 {pago.etiqueta || etiquetaPagoTradeIn(pago.tradeInNumero)}</div>
                     ) : tipoDocumento === 'factura' ? (
                       <select value={pago.formaPago} onChange={(e) => actualizarLineaPago(index, 'formaPago', e.target.value)}>
-                        {FORMAS_FACTURA.map((forma) => <option key={forma.value} value={forma.value}>{forma.label}</option>)}
+                        {(sistema?.planBasico ? FORMAS_FACTURA_BASICO : FORMAS_FACTURA).map((forma) => <option key={forma.value} value={forma.value}>{forma.label}</option>)}
                       </select>
                     ) : (
                       <select value={pago.formaPago} onChange={(e) => actualizarLineaPago(index, 'formaPago', e.target.value)}>
-                        {FORMAS_NOTA.map((forma) => <option key={forma} value={forma}>{forma}</option>)}
+                        {(sistema?.planBasico ? FORMAS_NOTA_BASICO : FORMAS_NOTA).map((forma) => <option key={forma} value={forma}>{forma}</option>)}
                       </select>
                     )}
                     <div className="pos-pago-linea-row">

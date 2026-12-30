@@ -645,7 +645,11 @@ export default function FormNotaVenta() {
                   {pagos.map((pago, index) => (
                     <div className="fnv-pago-linea" key={index}>
                       <select value={pago.formaPago} onChange={e => actualizarLineaPago(index, 'formaPago', e.target.value)}>
-                        {FORMAS_PAGO.map(f => <option key={f.uid} value={f.uid}>{f.icon} {f.label}</option>)}
+                        {(sistema?.planBasico
+                          // La forma ya guardada se muestra aunque el plan no la admita.
+                          ? [FORMAS_PAGO[0], { uid: 'Otros con utilización del sistema financiero', label: 'Otros con utilización del sistema financiero', icon: '🏦' },
+                            ...FORMAS_PAGO.slice(1).filter((f) => f.uid === pago.formaPago)]
+                          : FORMAS_PAGO).map(f => <option key={f.uid} value={f.uid}>{f.icon} {f.label}</option>)}
                       </select>
                       <input
                         type="number" min="0" step="0.01"

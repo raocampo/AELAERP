@@ -59,7 +59,8 @@ export default function Dashboard() {
     { label: 'Retenciones',   activo: Boolean(sistema?.retencionesHabilitadas), soloRegimenGeneral: true },
     { label: 'Liquidaciones', activo: Boolean(sistema?.liquidacionesHabilitadas) },
     { label: 'ATS',           activo: Boolean(sistema?.atsHabilitado), soloRegimenGeneral: true },
-  ].filter((m) => !(m.soloRegimenGeneral && sistema?.negocioPopular));
+  ].filter((m) => !(m.soloRegimenGeneral && sistema?.negocioPopular))
+    .filter((m) => m.activo || !sistema?.planBasico);
 
   // Barra límite anual
   const limiteAnual = stats?.limiteAnual ?? null;
@@ -284,10 +285,12 @@ export default function Dashboard() {
                 </span>
               ))}
             </div>
-            <p className="dash-note">
-              Active o desactive módulos desde{' '}
-              <Link to="/configuracion-sistema" style={{ color: '#0f766e' }}>Configuración del Sistema</Link>.
-            </p>
+            {!sistema?.planBasico && (
+              <p className="dash-note">
+                Active o desactive módulos desde{' '}
+                <Link to="/configuracion-sistema" style={{ color: '#0f766e' }}>Configuración del Sistema</Link>.
+              </p>
+            )}
           </section>
         )}
       </div>

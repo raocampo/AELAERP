@@ -187,6 +187,22 @@ export const RUTAS_OCULTAS_NEGOCIO_POPULAR = [
   '/reportes-tributarios',
 ];
 
+// Plan Lite básico (marca `planBasico` del servidor): no se presentan estos
+// módulos; de Configuración solo queda el SRI y de Administración, Usuarios.
+export const RUTAS_OCULTAS_PLAN_BASICO = [
+  '/retenciones', '/retenciones-recibidas', '/ats', '/declaraciones', '/reportes-tributarios',
+  '/contabilidad', '/activos-fijos', '/cuentas-por-cobrar', '/cuentas-por-pagar', '/caja-chica',
+  '/bancos', '/talento-humano',
+  '/configuracion-sistema', '/configuracion/utilidades', '/configuracion/sucursales',
+  '/asistente-ia', '/suscripcion', '/auditoria', '/empresas',
+];
+
+export function ocultoEnPlanBasico(ruta, sistema) {
+  if (!sistema?.planBasico || !ruta) return false;
+  const base = ruta.split('?')[0];
+  return RUTAS_OCULTAS_PLAN_BASICO.some((r) => base === r || base.startsWith(`${r}/`));
+}
+
 export function ocultoPorNegocioPopular(ruta, sistema) {
   if (!sistema?.negocioPopular || !ruta) return false;
   const base = ruta.split('?')[0];

@@ -9,9 +9,13 @@
 const express = require('express');
 const prisma = require('../config/prisma');
 const { proteger, autorizarPermiso } = require('../middleware/auth');
+const { esLiteConTopes } = require('../utils/cupoAnual');
 
 const router = express.Router();
 router.use(proteger, autorizarPermiso('auditoria.ver'));
+router.use((req, res, next) => (esLiteConTopes(req.empresa)
+  ? res.status(403).json({ success: false, mensaje: 'La auditoría no está incluida en el plan Lite' })
+  : next()));
 
 const MAX_EXPORTAR = 5000;
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;

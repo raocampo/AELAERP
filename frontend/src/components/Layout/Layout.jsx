@@ -6,7 +6,7 @@
 // ====================================
 
 import { useState, useEffect, Component } from 'react';
-import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
+import { Outlet, NavLink, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import AvisoCupo from './AvisoCupo';
 import { useAuth } from '../../context/useAuth';
 import { obtenerRolLabel, tienePermiso, normalizarRol } from '../../utils/roles';
@@ -14,6 +14,7 @@ import {
   moduloDeshabilitadoPorConfiguracion,
   planBloqueadoPorRequisito,
   ocultoPorNegocioPopular,
+  ocultoEnPlanBasico,
 } from '../../utils/sistema';
 import UpgradeModal from '../Upgrade/UpgradeModal';
 import CambiarPassword from '../Auth/CambiarPassword';
@@ -521,6 +522,7 @@ export default function Layout() {
                 if (item.ocultoParaRoles?.includes(normalizarRol(usuario?.rol))) return false;
                 if (item.soloRoles && !item.soloRoles.includes(normalizarRol(usuario?.rol))) return false;
                 if (ocultoPorNegocioPopular(item.to, sistema)) return false;
+                if (ocultoEnPlanBasico(item.to, sistema)) return false;
                 return true;
               })
               .map((item) => {
@@ -657,7 +659,11 @@ export default function Layout() {
           </NavLink>
         </div>
         <OutletErrorBoundary>
-          <Outlet />
+          {/* Entrar por la dirección tampoco abre lo que el plan no presenta.
+              La suscripción sigue accesible para poder renovar. */}
+          {location.pathname !== '/suscripcion' && ocultoEnPlanBasico(location.pathname, sistema)
+            ? <Navigate to="/dashboard" replace />
+            : <Outlet />}
         </OutletErrorBoundary>
       </main>
 

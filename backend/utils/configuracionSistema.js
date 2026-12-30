@@ -209,6 +209,8 @@ async function obtenerConfiguracionSistemaOperativa(empresaOrId, tx = prisma) {
   const config      = await asegurarConfiguracionSistemaEmpresa(empresa, tx);
   const tipoSistema = normalizarTipoSistema(config?.tipoSistema || empresa.plan || process.env.AELA_EDITION);
   const caps        = capacidadesModulos(empresa);
+  // Lite sin módulos contratados: la interfaz muestra solo lo básico.
+  const planBasico  = require('./cupoAnual').esLiteConTopes(empresa);
 
   // Régimen tributario (configuracion_sri, no configuracion_sistema) — se
   // expone aquí porque el frontend necesita saber en un solo lugar si el
@@ -226,6 +228,7 @@ async function obtenerConfiguracionSistemaOperativa(empresaOrId, tx = prisma) {
 
   // Fusión: lo que dice la BD, pero limitado por el techo (módulos contratados o plan)
   return {
+    planBasico,
     ...construirConfiguracionSistemaBase(empresa),
     ...config,
     empresaId:   empresa.id,
