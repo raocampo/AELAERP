@@ -372,6 +372,7 @@ function _generarPdfProforma(p, configSri, outputPath) {
 
 // Todas las rutas requieren autenticación
 router.use(proteger);
+router.use(require('../middleware/edition').noEnPlanBasico);
 
 // Fallback: en modo monoempresa (sin tenant resuelto) req.prisma es undefined;
 // usar el proxy global que apunta a DATABASE_URL

@@ -113,7 +113,7 @@ const GRUPOS_MENU = [
     icon: '📊',
     label: 'Ventas',
     items: [
-      { to: '/facturas',                    icon: '🧾', label: 'Facturas',              planMin: 'medium', permiso: 'facturacion.ver', modulo: 'facturacionHabilitada' },
+      { to: '/facturas',                    icon: '🧾', label: 'Facturas',              permiso: 'facturacion.ver', modulo: 'facturacionHabilitada' },
       { to: '/facturas/importar-historicas', icon: '📥', label: 'Importar históricas',   planMin: 'medium', permiso: 'facturacion.importar', modulo: 'facturacionHabilitada' },
       { to: '/proformas',                   icon: '📋', label: 'Proformas',             permiso: 'proformas.gestionar' },
       { to: '/notas-venta',     icon: '🗒️', label: 'Notas de Venta',    permiso: 'notasVenta.gestionar', modulo: 'facturacionHabilitada' },

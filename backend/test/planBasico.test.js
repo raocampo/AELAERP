@@ -22,3 +22,18 @@ test('los roles del plan Lite existen', () => {
   assert.deepEqual(ROLES_PLAN_BASICO, ['admin', 'secretaria', 'operador', 'cajero']);
   assert.equal(ROLES_PLAN_BASICO.every((rol) => esRolValido(rol)), true);
 });
+
+test('Lite permite 3 usuarios y rechaza los módulos que no ofrece', () => {
+  const { limitesPlan } = require('../utils/configuracionSistema');
+  const { noEnPlanBasico } = require('../middleware/edition');
+  assert.equal(limitesPlan('lite').maxUsuarios, 3);
+  const probar = (empresa) => {
+    let estado = 200;
+    const res = { status(s) { estado = s; return this; }, json() { return this; } };
+    noEnPlanBasico({ empresa }, res, () => {});
+    return estado;
+  };
+  assert.equal(probar({ plan: 'lite' }), 403);
+  assert.equal(probar({ plan: 'medium' }), 200);
+  assert.equal(probar({ plan: 'lite', modulosContratados: ['bancosHabilitado'] }), 200);
+});

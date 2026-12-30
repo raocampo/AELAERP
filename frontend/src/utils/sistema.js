@@ -106,7 +106,7 @@ export function crearEmpresaFallback(edition = 'full') {
   return {
     plan,
     factAnualesMax: plan === 'lite' ? 100 : null,
-    maxUsuarios: plan === 'lite' ? 1 : plan === 'medium' ? 3 : null,
+    maxUsuarios: plan === 'pro' ? null : 3,
   };
 }
 
@@ -195,6 +195,10 @@ export const RUTAS_OCULTAS_PLAN_BASICO = [
   '/bancos', '/talento-humano',
   '/configuracion-sistema', '/configuracion/utilidades', '/configuracion/sucursales',
   '/asistente-ia', '/suscripcion', '/auditoria', '/empresas',
+  // Lo que la tarjeta del plan Lite no ofrece
+  '/proformas', '/estadisticas', '/notas-debito', '/guias-remision', '/liquidaciones', '/buzon',
+  '/facturas/importar-historicas', '/compras/importar-historicas', '/finanzas',
+  '/restaurante', '/equipos', '/servicio-tecnico', '/panel-vendedor',
 ];
 
 export function ocultoEnPlanBasico(ruta, sistema) {

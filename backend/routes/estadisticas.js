@@ -13,6 +13,7 @@ const { asegurarConfiguracionSistemaEmpresa } = require('../utils/configuracionS
 const { stockPorSucursal } = require('../utils/stockSucursal');
 
 router.use(proteger);
+router.use(require('../middleware/edition').noEnPlanBasico);
 // En modo monoinstancia resolverTenant (app.js) no inyecta req.prisma —
 // solo lo hace para tenants SaaS resueltos. Sin este fallback (mismo
 // patrón que empresas.js/cajaChica.js/cxc.js/cxp.js) req.prisma queda

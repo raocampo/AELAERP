@@ -144,7 +144,7 @@ function capacidadesModulos(empresa = {}) {
 // ─── Limites por plan ─────────────────────────────────────────────────────────
 function limitesPlan(plan) {
   switch (normalizarPlan(plan)) {
-    case 'lite':   return { factAnualesMax: 100,  maxUsuarios: 1    };
+    case 'lite':   return { factAnualesMax: 100,  maxUsuarios: 3    };
     case 'medium': return { factAnualesMax: null, maxUsuarios: 3    };
     case 'pro':    return { factAnualesMax: null,  maxUsuarios: null };
     default:       return { factAnualesMax: 0, maxUsuarios: 0 };
@@ -265,9 +265,11 @@ async function obtenerConfiguracionSistemaOperativa(empresaOrId, tx = prisma) {
     regimenDecimoCuarto:      ['sierra', 'costa'].includes(config?.regimenDecimoCuarto) ? config.regimenDecimoCuarto : 'sierra',
     // No gateado por plan — preferencia operativa igual que sucursalesHabilitado.
     importacionesHabilitado:  Boolean(config?.importacionesHabilitado ?? false),
+    // La tarjeta del plan Lite no ofrece Mesas y Comandas.
+    ...(planBasico && { restauranteHabilitado: false }),
     // Equipos y Servicio Técnico — no gateado por plan, igual que Mesas y
     // Comandas: se activa solo para el cliente cuyo negocio lo necesita.
-    equiposHabilitado:        Boolean(config?.equiposHabilitado ?? false),
+    equiposHabilitado:        !planBasico && Boolean(config?.equiposHabilitado ?? false),
     equiposOpciones:          normalizarOpcionesEquipos(config?.equiposOpciones),
     ivaTuristicoOpciones:     normalizarOpcionesIvaTuristico(config?.ivaTuristicoOpciones),
     periodosIvaTuristico:     calendario.periodos,

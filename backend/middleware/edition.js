@@ -21,6 +21,11 @@ const soloPro = (req, res, next) => {
   if (obtenerPlan(req) !== 'pro') return denegarPlan(req, res, 'Esta funcionalidad requiere un plan Pro válido.');
   next();
 };
+// Lo que la tarjeta del plan Lite no ofrece. Va después de `proteger`.
+const noEnPlanBasico = (req, res, next) => {
+  if (esLiteConTopes(req.empresa)) return denegarPlan(req, res, 'El plan Lite no incluye este módulo.');
+  next();
+};
 const soloMono = (req, res, next) => {
   const plan = obtenerPlan(req);
   if (!plan || (['multi', 'multiempresa'].includes(process.env.MODO_EMPRESA) && plan !== 'pro')) return denegarPlan(req, res, 'AELA Pro es requerido para el modo multiempresa.');
@@ -86,4 +91,4 @@ const checkLimiteUsuarios = async (req, res, next) => {
   } catch (error) { return errorVerificacion(res, error); }
 };
 
-module.exports = { obtenerPlan, soloFull: soloMediumOPro, soloMediumOPro, soloPro, soloMono, checkLimiteFacturas, checkLimiteNotasVenta, checkLimiteUsuarios, checkLimiteProductos };
+module.exports = { noEnPlanBasico, obtenerPlan, soloFull: soloMediumOPro, soloMediumOPro, soloPro, soloMono, checkLimiteFacturas, checkLimiteNotasVenta, checkLimiteUsuarios, checkLimiteProductos };

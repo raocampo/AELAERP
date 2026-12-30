@@ -254,10 +254,10 @@ function App() {
                 <Route path="proformas/:id/editar" element={<PermissionRoute permission="proformas.gestionar"><FormProforma /></PermissionRoute>} />
 
                 {/* Facturas — requieren Medium o superior */}
-                <Route path="facturas"                   element={<MediumRoute><ModuleRoute moduleKey="facturacion"><PermissionRoute permission="facturacion.ver"><ListaFacturas /></PermissionRoute></ModuleRoute></MediumRoute>} />
-                <Route path="facturas/nueva"             element={<MediumRoute><ModuleRoute moduleKey="facturacion"><PermissionRoute permission="facturacion.emitir"><FormFactura /></PermissionRoute></ModuleRoute></MediumRoute>} />
+                <Route path="facturas"                   element={<ModuleRoute moduleKey="facturacion"><PermissionRoute permission="facturacion.ver"><ListaFacturas /></PermissionRoute></ModuleRoute>} />
+                <Route path="facturas/nueva"             element={<ModuleRoute moduleKey="facturacion"><PermissionRoute permission="facturacion.emitir"><FormFactura /></PermissionRoute></ModuleRoute>} />
                 <Route path="facturas/importar-historicas" element={<MediumRoute><ModuleRoute moduleKey="facturacion"><PermissionRoute permission="facturacion.importar"><ImportarFacturasHistoricas /></PermissionRoute></ModuleRoute></MediumRoute>} />
-                <Route path="facturas/:id"               element={<MediumRoute><ModuleRoute moduleKey="facturacion"><PermissionRoute permission="facturacion.ver"><DetalleFactura /></PermissionRoute></ModuleRoute></MediumRoute>} />
+                <Route path="facturas/:id"               element={<ModuleRoute moduleKey="facturacion"><PermissionRoute permission="facturacion.ver"><DetalleFactura /></PermissionRoute></ModuleRoute>} />
 
                 {/* Clientes */}
                 <Route path="clientes" element={<PermissionRoute permission="clientes.gestionar"><GestionClientes /></PermissionRoute>} />

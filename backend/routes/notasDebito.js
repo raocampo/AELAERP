@@ -12,6 +12,7 @@ const sri     = require('../utils/sri');
 const { configEmision, resolverPuntoEmision } = require('../utils/establecimientoEmision');
 const { proteger, autorizarPermiso } = require('../middleware/auth');
 const { requiereModulo } = require('../middleware/modulos');
+const { noEnPlanBasico } = require('../middleware/edition');
 const { esErrorConectividad } = require('../utils/colaSRI');
 const { construirConfiguracionSriBase } = require('../utils/sriContribuyente');
 const { getCertBuffer, tieneCertificado, getClaveCertificado } = require('../utils/certUtils');
@@ -19,6 +20,7 @@ const { enviarDocumentoFiscal } = require('../utils/email');
 const { conPdfTemporal, descargarPdfTemporal } = require('../utils/archivoTemporal');
 
 router.use(proteger);
+router.use(noEnPlanBasico);
 router.use(requiereModulo('facturacionHabilitada'));
 router.use(autorizarPermiso('facturacion.emitir'));
 

@@ -24,7 +24,7 @@ const PLANES = {
   lite: {
     label: 'Lite', sublabel: 'Gratis', color: '#F9A825',
     descripcion: 'Facturación, POS, Caja y Compras (ingreso manual) para RIMPE Negocio Popular.',
-    limites: '100 comprobantes/año · 1 usuario · 200 productos',
+    limites: '100 comprobantes/año · 3 usuarios · 200 productos',
     modulos: ['Facturas', 'Notas de Venta', 'Caja Diaria', 'POS', 'Compras (manual)', 'Inventario', 'Clientes / Productos'],
   },
   medium: {

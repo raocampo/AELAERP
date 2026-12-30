@@ -2692,6 +2692,9 @@ async function importarFilas(db, req, filas, etiquetaAuditoria) {
   return { ok: true, importadas: importadas.length, errores: errores.length, detalle: { importadas, errores } };
 }
 
+// Importar históricas no está en el plan Lite
+router.use('/importar', require('../middleware/edition').noEnPlanBasico);
+
 // GET /api/facturas/importar/xml-instrucciones
 router.get('/importar/xml-instrucciones', autorizarPermiso('facturacion.importar'), (_req, res) => {
   res.json({

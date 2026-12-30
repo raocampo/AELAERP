@@ -5,7 +5,7 @@
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/useAuth';
 import { tienePermiso } from '../../utils/roles';
-import { ocultoPorNegocioPopular } from '../../utils/sistema';
+import { ocultoEnPlanBasico, ocultoPorNegocioPopular } from '../../utils/sistema';
 import './QuickBar.css';
 
 // Cada entrada: { label, icon, to, permiso?, planMin?, modulo? }
@@ -16,9 +16,9 @@ const QUICK_LINKS = {
   '/dashboard': [
     { label: 'POS',            icon: '🛍️', to: '/pos',              permiso: 'pos.usar',           modulo: 'posHabilitado' },
     { label: 'Caja',           icon: '💵', to: '/caja',             permiso: 'caja.ver',           modulo: 'cajaDiariaHabilitada' },
-    { label: 'Nueva Factura',  icon: '🧾', to: '/facturas/nueva',   permiso: 'facturacion.emitir', planMin: 'medium' },
+    { label: 'Nueva Factura',  icon: '🧾', to: '/facturas/nueva',   permiso: 'facturacion.emitir', modulo: 'facturacionHabilitada' },
     { label: 'Nota de Venta',  icon: '🗒️', to: '/notas-venta/nueva', permiso: 'notasVenta.gestionar' },
-    { label: 'Nueva Compra',   icon: '🛒', to: '/compras/nueva',    permiso: 'compras.gestionar',  planMin: 'medium', modulo: 'comprasHabilitadas' },
+    { label: 'Nueva Compra',   icon: '🛒', to: '/compras/nueva',    permiso: 'compras.gestionar',  modulo: 'comprasHabilitadas' },
     { label: 'Clientes',       icon: '👤', to: '/clientes',          permiso: 'clientes.gestionar' },
     { label: 'Estadísticas',   icon: '📈', to: '/estadisticas',     permiso: 'estadisticas.ver' },
     { label: 'Buzón SRI',      icon: '📥', to: '/buzon',            permiso: 'compras.gestionar',  planMin: 'medium' },
@@ -45,7 +45,7 @@ const QUICK_LINKS = {
   ],
   '/clientes': [
     { label: 'Nuevo Cliente',    icon: '➕', to: '/clientes',          permiso: 'clientes.gestionar' },
-    { label: 'Nueva Factura',    icon: '🧾', to: '/facturas/nueva',    permiso: 'facturacion.emitir', planMin: 'medium' },
+    { label: 'Nueva Factura',    icon: '🧾', to: '/facturas/nueva',    permiso: 'facturacion.emitir' },
     { label: 'Nota de Venta',    icon: '🗒️', to: '/notas-venta/nueva', permiso: 'notasVenta.gestionar' },
     { label: 'Hub Financiero',   icon: '📊', to: '/finanzas',          permiso: 'facturacion.ver',    planMin: 'medium' },
   ],
@@ -111,6 +111,7 @@ export default function QuickBar() {
     if (l.planMin && PLAN_PESO[l.planMin] > planPeso) return false;
     if (l.modulo && !sistema?.[l.modulo]) return false;
     if (ocultoPorNegocioPopular(l.to, sistema)) return false;
+    if (ocultoEnPlanBasico(l.to, sistema)) return false;
     return true;
   });
 

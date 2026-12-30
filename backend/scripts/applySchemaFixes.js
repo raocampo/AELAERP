@@ -560,6 +560,10 @@ const FIXES = [
   // Techo de módulos contratados por tenant (2026-07-17) — null = usar el techo
   // legado derivado de `plan`, ver capacidadesModulos() en configuracionSistema.js.
   `ALTER TABLE "empresas" ADD COLUMN IF NOT EXISTS "modulosContratados" JSONB`,
+  // Plan Lite: hasta 3 usuarios, como ofrece la página (antes 1)
+  `UPDATE "empresas" SET "maxUsuarios" = 3
+    WHERE lower("plan"::text) = 'lite' AND "maxUsuarios" = 1
+      AND ("modulosContratados" IS NULL OR "modulosContratados"::text = '[]')`,
   // Facturación como módulo activable (2026-07-17) — antes siempre visible sin flag.
   `ALTER TABLE "configuracion_sistema" ADD COLUMN IF NOT EXISTS "facturacionHabilitada" BOOLEAN NOT NULL DEFAULT true`,
   // Regalos/combos de proveedor en compras (2026-07-23) — prefijos configurables
