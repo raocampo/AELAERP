@@ -173,6 +173,21 @@ function registrarEnBitacora(req, res) {
   });
 }
 
+// Copia del envío antes de procesarlo: si falla el proceso o hay que restaurar la
+// base, se reprocesa desde aquí (scripts/recibidosExt.js) sin pedir reenvío.
+// Un fallo al guardar la copia no impide procesar.
+async function guardarRecibido(req) {
+  if (req.method !== 'POST' || req.path === '/facturas/verificar') return;
+  try {
+    await req.prisma.$executeRaw`
+      INSERT INTO ext_api_recibidos ("ruta", "cuerpo")
+      VALUES (${String(req.path).slice(0, 200)}, ${JSON.stringify(req.body || {})}::jsonb)
+    `;
+  } catch (e) {
+    console.error('[ext] copia del envío:', e.message);
+  }
+}
+
 // ─── Middleware: autenticación por API key ────────────────────────────────────
 async function autenticarApiKey(req, res, next) {
   const apiKey = req.headers['x-api-key'];
@@ -206,6 +221,7 @@ async function autenticarApiKey(req, res, next) {
     req.tenant = tenant;
     req.prisma = await getTenantPrisma(tenant);
     registrarEnBitacora(req, res);
+    await guardarRecibido(req);
     // Las funciones contables que no reciben `db` usan el prisma de contexto:
     // activarlo con este tenant (app.js no puede, la key se resuelve aquí).
     prismaModule.runWithClient(req.prisma, next);

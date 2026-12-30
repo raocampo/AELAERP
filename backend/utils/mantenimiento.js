@@ -4,7 +4,8 @@
 //   MANTENIMIENTO_RUCS=ruc1,ruc2             solo esas empresas, aun dentro de un slug permitido
 //   MANTENIMIENTO_MENSAJE=texto para los usuarios (opcional)
 const MENSAJE = 'Estamos realizando tareas de mantenimiento. Por favor, intente más tarde.';
-const LIBRES = ['/api/health', '/api/super-admin', '/api/suscripcion-pago/payphone-callback'];
+// La API externa sigue recibiendo: quien envía puede no tener forma de reenviar.
+const LIBRES = ['/api/ext', '/api/health', '/api/super-admin', '/api/suscripcion-pago/payphone-callback'];
 
 const enMantenimiento = () => ['1', 'true', 'si'].includes(String(process.env.MANTENIMIENTO || '').trim().toLowerCase());
 
@@ -27,7 +28,10 @@ function mantenimiento(req, res, next) {
     .includes(String(req.tenant?.slug || 'principal').toLowerCase());
   const libre = LIBRES.some((ruta) => req.path === ruta || req.path.startsWith(`${ruta}/`));
 
-  if (enMantenimiento() && !libre && !permitido()) {
+  // El acceso MCP no trae empresa en la petición: se cierra para todos.
+  const cerrado = req.path === '/api/mcp' || req.path.startsWith('/api/mcp/');
+
+  if (enMantenimiento() && !libre && (cerrado || !permitido())) {
     res.setHeader('Retry-After', '1800');
     return responderMantenimiento(res);
   }

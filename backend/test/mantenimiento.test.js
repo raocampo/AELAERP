@@ -29,6 +29,10 @@ test('en mantenimiento solo pasan las rutas libres y las empresas permitidas', a
   assert.equal((await pedir('/api/facturas', 'empresa-pruebas')).status, 200);
   assert.equal((await pedir('/api/health')).status, 200);
   assert.equal((await pedir('/api/super-admin/tenants')).status, 200);
+  // La API externa sigue recibiendo; MCP se cierra aunque la principal esté permitida.
+  assert.equal((await pedir('/api/ext/v1/facturas')).status, 200);
+  process.env.MANTENIMIENTO_PERMITIDOS = 'principal';
+  assert.equal((await pedir('/api/mcp')).status, 503);
 });
 
 test('dentro de una base permitida solo entran los RUC indicados', async (t) => {

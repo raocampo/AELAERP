@@ -177,11 +177,39 @@ test('POST /facturas/anular exige anular antes los cobros y reversa el asiento',
   });
 });
 
+test('cada envío se copia antes de procesarlo, también si falla', async () => {
+  await conServidor(async (call) => {
+    const pago = { claveAcceso: CLAVE_B, monto: 5, metodoPago: 'efectivo' };
+    await call('POST', '/pagos', pago);
+    await call('POST', '/facturas/verificar', { clavesAcceso: [CLAVE_A] });
+    await new Promise(r => setTimeout(r, 20));
+    const copias = db.st.log.filter(f => f[0] === '/pagos');
+    assert.equal(copias.length, 1);
+    assert.deepEqual(JSON.parse(copias[0][1]), pago);
+    assert.equal(db.st.log.some(f => f[0] === '/facturas/verificar'), false);
+  });
+});
+
+test('reprocesar reenvía en orden y omite cobros que se duplicarían', async () => {
+  const { reprocesar } = require('../scripts/recibidosExt');
+  const enviados = [];
+  const resumen = await reprocesar([
+    { id: 1, ruta: '/facturas', cuerpo: { claveAcceso: CLAVE_B } },
+    { id: 2, ruta: '/pagos', cuerpo: { monto: 5 } },
+    { id: 3, ruta: '/pagos', cuerpo: { monto: 5, idPagoExterno: 'AV-1' } },
+  ], {
+    apiUrl: 'http://x/api', apiKey: 'k', avisar: () => {},
+    pedir: async (url) => { enviados.push(url); return { ok: !url.endsWith('/pagos'), status: 500, text: async () => '' }; },
+  });
+  assert.deepEqual(enviados, ['http://x/api/ext/v1/facturas', 'http://x/api/ext/v1/pagos']);
+  assert.deepEqual(resumen, { procesados: 1, fallidos: [3], omitidos: [2] });
+});
+
 test('las llamadas POST quedan en la bitácora con su referencia y error', async () => {
   await conServidor(async (call) => {
     await call('POST', '/pagos', { claveAcceso: CLAVE_B, monto: 5, metodoPago: 'efectivo' });
     await new Promise(r => setTimeout(r, 20));
-    const fila = db.st.log[0];
+    const fila = db.st.log.find(f => f[0] === 'POST');
     assert.equal(fila[0], 'POST');
     assert.equal(fila[2], 404);
     assert.equal(fila[3], CLAVE_B);
