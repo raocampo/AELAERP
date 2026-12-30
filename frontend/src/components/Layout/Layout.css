@@ -395,6 +395,7 @@
   .layout-topbar { padding-left: 48px; min-height: 40px; gap: 6px; }
   .layout-topbar .quickbar { padding-left: 0; padding-bottom: 6px; border-bottom: none; }
   .layout-main > .banner-trial { margin-left: 48px; }
+  .layout-main > .aviso-cupo { margin-left: 48px; }
   .layout-help-btn { padding: 6px 10px; }
   .layout-help-btn .layout-help-txt { display: none; }
   .layout-main.sidebar-main-colapsado { margin-left: 0 !important; }

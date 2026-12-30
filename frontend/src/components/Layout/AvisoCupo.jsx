@@ -25,8 +25,8 @@ export default function AvisoCupo() {
   // Aviso destacado cuando queda el 20 % o menos.
   const poco = [comprobantes, productos].some((d) => d.restantes <= d.limite * 0.2);
   return (
-    <div role="status" style={{
-      margin: '0 0 12px', padding: '8px 14px', borderRadius: 8, fontSize: 14,
+    <div role="status" className="aviso-cupo" style={{
+      marginBottom: 12, padding: '8px 14px', borderRadius: 8, fontSize: 14,
       background: poco ? '#fef3c7' : '#ecfeff', color: poco ? '#92400e' : '#155e75',
     }}>
       <strong>Plan Lite:</strong> {texto(comprobantes, 'comprobantes este año (facturas y notas de venta)')}

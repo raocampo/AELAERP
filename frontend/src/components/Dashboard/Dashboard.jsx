@@ -159,7 +159,7 @@ export default function Dashboard() {
         <div className="dash-metric">
           <span>Productos activos</span>
           <strong>{cargando ? '…' : (stats?.productos ?? 0)}</strong>
-          {esLite && <small>Límite: 100</small>}
+          {esLite && limiteAnual && <small>Límite: 200</small>}
         </div>
       </div>
 
@@ -177,7 +177,7 @@ export default function Dashboard() {
           </div>
           {pctUsado >= 90 && (
             <p className="dash-limite-aviso">
-              ⚠️ Estás cerca del límite anual de tu plan {planLabel}. Considera actualizar a un plan superior.
+              ⚠️ {pctUsado >= 100 ? 'Alcanzó' : 'Está cerca de'} el límite anual de su plan {planLabel}. Considere actualizar a un plan superior.
             </p>
           )}
         </div>
