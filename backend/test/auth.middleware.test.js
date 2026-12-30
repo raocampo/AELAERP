@@ -1,5 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const jwt = require('jsonwebtoken');
 const {
   proteger,
   soloAdmin,
@@ -77,4 +78,26 @@ test('autorizarPermiso respeta la matriz de permisos por rol', () => {
   middleware({ usuario: { rol: 'operador' } }, resBloqueado, () => {});
   assert.equal(resBloqueado.statusCode, 403);
   assert.match(resBloqueado.body.mensaje, /no tiene permiso/i);
+});
+
+test('proteger usa el rol vigente en la base y no el del token', async () => {
+  process.env.JWT_SECRET ||= 'secreto-de-prueba';
+  const token = (empresaId) => jwt.sign({ id: 1, rol: 'admin', empresaId }, process.env.JWT_SECRET);
+  const pedir = async (empresaId, rolBase, acceso) => {
+    const req = {
+      headers: { authorization: `Bearer ${token(empresaId)}` },
+      prisma: {
+        usuarios: { findUnique: async () => ({ id: 1, rol: rolBase, empresaId: 1, activo: true }) },
+        usuario_empresas: { findUnique: async () => acceso },
+        empresas: { findUnique: async () => ({ id: empresaId, plan: 'pro' }) },
+      },
+    };
+    const res = crearRes();
+    await proteger(req, res, () => {});
+    return { res, rol: req.usuario?.rol };
+  };
+  assert.equal((await pedir(1, 'operador', null)).rol, 'operador');
+  assert.equal((await pedir(2, 'operador', { rol: 'contador' })).rol, 'contador');
+  assert.equal((await pedir(2, 'admin', null)).rol, 'admin');
+  assert.equal((await pedir(2, 'operador', null)).res.statusCode, 401);
 });

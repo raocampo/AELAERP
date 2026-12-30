@@ -6,6 +6,18 @@ const prisma = require('../config/prisma');
 const { normalizarRol, tienePermiso, obtenerRolLabel } = require('../utils/roles');
 const { empresaPermitida, responderMantenimiento } = require('../utils/mantenimiento');
 
+// Rol del usuario en la empresa activa: el propio en su empresa, el asignado en
+// usuario_empresas en otra, y 'admin' para el administrador principal.
+async function rolVigente(db, usuario, empresaId) {
+  if (!empresaId || empresaId === usuario.empresaId) return usuario.rol;
+  const acceso = await db.usuario_empresas.findUnique({
+    where: { usuarioId_empresaId: { usuarioId: usuario.id, empresaId } },
+    select: { rol: true },
+  });
+  if (acceso) return acceso.rol;
+  return normalizarRol(usuario.rol) === 'admin' ? usuario.rol : null;
+}
+
 // ─── Proteger rutas (JWT requerido) ──────────────────────────────────────────
 // Inyecta req.usuario y req.empresa
 const proteger = async (req, res, next) => {
@@ -44,11 +56,15 @@ const proteger = async (req, res, next) => {
       return res.status(401).json({ success: false, mensaje: 'No autorizado — usuario inactivo o inexistente' });
     }
 
-    // Usar el rol del JWT (efectivo para la empresa activa) en lugar del rol base de la BD.
-    // En login normal ambos coinciden; en cambiarEmpresa el JWT tiene el rol de usuario_empresas.
+    // El rol es el vigente en la base, no el guardado en el token: al cambiarlo,
+    // la sesión abierta lo toma en la siguiente petición.
+    const rol = await rolVigente(db, usuario, decoded.empresaId);
+    if (!rol) {
+      return res.status(401).json({ success: false, mensaje: 'Ya no tiene acceso a esta empresa. Inicie sesión nuevamente.' });
+    }
     req.usuario = {
       ...usuario,
-      rol: normalizarRol(decoded.rol ?? usuario.rol),
+      rol: normalizarRol(rol),
       permisosExtra: Array.isArray(usuario.permisosExtra) ? usuario.permisosExtra : [],
     };
 
