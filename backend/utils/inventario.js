@@ -20,8 +20,11 @@ async function aplicarMovimientoInventario({
   // Sucursales fase 3: undefined = automática (caja del request, o la del
   // movimiento original si es una anulación); número = esa sucursal.
   sucursalId = undefined,
+  // Venta de un producto escrito a mano que bodega todavía no ingresa.
+  permitirNegativo = false,
 }) {
-  const config = await asegurarConfiguracionSistemaEmpresa(empresaId, tx);
+  const base = await asegurarConfiguracionSistemaEmpresa(empresaId, tx);
+  const config = permitirNegativo ? { ...base, permitirStockNegativo: true } : base;
   if (!config?.inventarioHabilitado) return null;
 
   const producto = await tx.productos_servicios.findFirst({
@@ -37,7 +40,8 @@ async function aplicarMovimientoInventario({
   const stockAnterior = roundStock(producto.stockActual);
   const stockNuevo = roundStock(stockAnterior + delta);
 
-  if (!config.permitirStockNegativo && stockNuevo < 0) {
+  // Solo las salidas se frenan: un ingreso menor que lo ya vendido debe poder registrarse.
+  if (!config.permitirStockNegativo && delta < 0 && stockNuevo < 0) {
     throw new Error(`Stock insuficiente para ${producto.nombre}. Disponible: ${stockAnterior}`);
   }
 
@@ -93,6 +97,21 @@ const LIMITE_PRODUCTOS_LITE = 200;
 // (nunca al revertir/anular — ver aplicarMovimientosVentaDesdeDetalles).
 // Con el módulo de inventario apagado el producto igual se crea (sin control
 // de stock: inventariable false), para no tener que volver a escribirlo.
+const MARCA_PENDIENTE = 'pendiente de ingreso en bodega';
+const TIPOS_DE_VENTA = ['VENTA_NOTA', 'VENTA_FACTURA', 'ANULACION_NOTA', 'ANULACION_FACTURA'];
+
+// Creado desde una venta y sin ningún movimiento de bodega todavía: se puede
+// seguir vendiendo, y el stock negativo muestra cuánto falta por ingresar.
+async function _pendienteDeIngreso(tx, productoId) {
+  const creado = await tx.movimientos_inventario.count({
+    where: { productoId, observacion: { contains: MARCA_PENDIENTE } },
+  });
+  if (!creado) return false;
+  return (await tx.movimientos_inventario.count({
+    where: { productoId, tipo: { notIn: TIPOS_DE_VENTA } },
+  })) === 0;
+}
+
 async function _asegurarProductosDesdeDetalles({ tx, empresaId, detalles, inventariable = true }) {
   const porCodigo = new Map();
   for (const d of detalles) {
@@ -101,7 +120,7 @@ async function _asegurarProductosDesdeDetalles({ tx, empresaId, detalles, invent
     if (!codigo || porCodigo.has(codigo)) continue;
     porCodigo.set(codigo, d);
   }
-  if (porCodigo.size === 0) return;
+  if (porCodigo.size === 0) return new Set();
 
   const codigos = [...porCodigo.keys()];
   const existentes = await tx.productos_servicios.findMany({
@@ -110,7 +129,7 @@ async function _asegurarProductosDesdeDetalles({ tx, empresaId, detalles, invent
   });
   const yaExisten = new Set(existentes.map((p) => p.codigoPrincipal));
   const faltantes = codigos.filter((c) => !yaExisten.has(c));
-  if (faltantes.length === 0) return;
+  if (faltantes.length === 0) return new Set();
 
   const empresa = await tx.empresas.findUnique({ where: { id: empresaId }, select: { plan: true } });
   const plan = empresa?.plan === 'full' ? 'pro' : (empresa?.plan || 'pro');
@@ -141,6 +160,7 @@ async function _asegurarProductosDesdeDetalles({ tx, empresaId, detalles, invent
       if (err.code !== 'P2002') throw err;
     }
   }
+  return new Set(faltantes);
 }
 
 async function aplicarMovimientosVentaDesdeDetalles({
@@ -156,8 +176,9 @@ async function aplicarMovimientosVentaDesdeDetalles({
   const config = await asegurarConfiguracionSistemaEmpresa(empresaId, tx);
   // Las líneas manuales marcadas "Añadir al catálogo" se guardan como producto
   // siempre, también sin el módulo de inventario (antes se omitían).
+  let creados = new Set();
   if (!revertir) {
-    await _asegurarProductosDesdeDetalles({ tx, empresaId, detalles, inventariable: Boolean(config?.inventarioHabilitado) });
+    creados = await _asegurarProductosDesdeDetalles({ tx, empresaId, detalles, inventariable: Boolean(config?.inventarioHabilitado) });
   }
   if (!config?.inventarioHabilitado) return [];
 
@@ -205,15 +226,20 @@ async function aplicarMovimientosVentaDesdeDetalles({
     if (!cantidad) continue;
 
     const delta = revertir ? cantidad : -cantidad;
+    const nuevo = creados.has(producto.codigoPrincipal);
+    const faltaStock = !revertir && !config.permitirStockNegativo
+      && roundStock(producto.stockActual) - cantidad < 0;
+    const permitirNegativo = faltaStock && (nuevo || await _pendienteDeIngreso(tx, producto.id));
     const resultado = await aplicarMovimientoInventario({
       tx,
+      permitirNegativo,
       empresaId,
       productoId: producto.id,
       usuarioId,
       tipo,
       deltaCantidad: delta,
       referencia,
-      observacion: `${revertir ? 'Reverso' : 'Salida'} automática por ${tipoDocumento.toLowerCase()}`,
+      observacion: `${revertir ? 'Reverso' : 'Salida'} automática por ${tipoDocumento.toLowerCase()}${nuevo ? ` · producto nuevo, ${MARCA_PENDIENTE}` : ''}`,
       metadata,
       costoUnitario: producto.costoUnitario,
     });
