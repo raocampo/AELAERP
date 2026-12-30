@@ -937,6 +937,14 @@ const FIXES = [
   )`,
   `CREATE INDEX IF NOT EXISTS "ext_api_log_createdAt_idx" ON "ext_api_log"("createdAt")`,
   `CREATE INDEX IF NOT EXISTS "ext_api_log_referencia_idx" ON "ext_api_log"("referencia")`,
+  // Copia de los envíos de la API externa. Sin comentarios SQL dentro de cada sentencia.
+  `CREATE TABLE IF NOT EXISTS "ext_api_recibidos" (
+    "id" SERIAL PRIMARY KEY,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "ruta" VARCHAR(200) NOT NULL,
+    "cuerpo" JSONB NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS "ext_api_recibidos_createdAt_idx" ON "ext_api_recibidos"("createdAt")`,
   // Verificación automática del régimen del emisor contra el SRI (2026-11-13)
   `ALTER TABLE "configuracion_sri" ADD COLUMN IF NOT EXISTS "regimenSriVerificadoEn" TIMESTAMP(3)`,
   `ALTER TABLE "configuracion_sri" ADD COLUMN IF NOT EXISTS "regimenSriCambio" JSONB`,
