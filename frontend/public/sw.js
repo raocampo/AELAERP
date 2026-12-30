@@ -9,7 +9,7 @@
 //      guarda en cola IndexedDB (Background Sync)
 // ============================================================
 
-const CACHE_APP    = 'aela-app-v6';
+const CACHE_APP    = 'aela-app-v7';
 const CACHE_API    = 'aela-api-v3';
 const SYNC_TAG     = 'aela-sync-queue';
 
@@ -67,6 +67,24 @@ function esErrorConectividad(err) {
   );
 }
 
+const esHtmlRecibido = (resp) => (resp.headers.get('content-type') || '').includes('text/html');
+
+async function responderAsset(request) {
+  const guardado = await caches.match(request);
+  if (guardado && !esHtmlRecibido(guardado)) return guardado;
+  try {
+    const resp = await fetch(request);
+    if (esHtmlRecibido(resp)) return new Response('', { status: 404 });
+    if (resp.ok) {
+      const copia = resp.clone();
+      caches.open(CACHE_APP).then((c) => c.put(request, copia));
+    }
+    return resp;
+  } catch {
+    return new Response('', { status: 503 });
+  }
+}
+
 // ─── Intercepción de peticiones ─────────────────────────────
 self.addEventListener('fetch', (event) => {
   const { request } = event;
@@ -95,7 +113,14 @@ self.addEventListener('fetch', (event) => {
       return;
     }
 
-    // Assets estáticos (JS/CSS con hash) → Cache First (actualiza en background)
+    // Programa (/assets): nunca guardar ni entregar la página HTML en su lugar.
+    // Pasa tras publicar, cuando se pide un archivo que ya no existe.
+    if (new URL(url).pathname.startsWith('/assets/')) {
+      event.respondWith(responderAsset(request));
+      return;
+    }
+
+    // Demás archivos estáticos → Cache First (actualiza en background)
     event.respondWith(
       caches.match(request).then((cached) => {
         const networkFetch = fetch(request)

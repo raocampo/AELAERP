@@ -24,6 +24,7 @@ import LectorCodigoProvider from '../../context/LectorCodigoProvider';
 import api from '../../services/api';
 import toast from 'react-hot-toast';
 import { procesarCola, resumenCola } from '../../utils/syncQueue';
+import { esErrorDeVersion, recargarLimpio, recuperarVersion } from '../../utils/recuperacion';
 import ColaSinConexion from './ColaSinConexion';
 import './Layout.css';
 
@@ -33,24 +34,22 @@ class OutletErrorBoundary extends Component {
   static getDerivedStateFromError(error) { return { error }; }
   componentDidCatch(err, info) {
     console.error('[AELA Outlet]', err, info?.componentStack);
-    // Chunk load error = deploy nuevo con hashes distintos; recarga automática una vez
-    const isChunkError = /Failed to fetch dynamically imported module|Loading chunk|ChunkLoadError/i.test(err?.message || '');
-    if (isChunkError && !sessionStorage.getItem('aela_chunk_reload')) {
-      sessionStorage.setItem('aela_chunk_reload', '1');
-      window.location.reload();
-    }
+    if (esErrorDeVersion(err)) recuperarVersion();
   }
   render() {
     if (this.state.error) {
+      const nuevaVersion = esErrorDeVersion(this.state.error);
       return (
         <div style={{ padding: 32, textAlign: 'center', color: '#ef4444' }}>
-          <p style={{ fontWeight: 700 }}>⚠️ Error al cargar el módulo</p>
+          <p style={{ fontWeight: 700 }}>{nuevaVersion ? 'Hay una versión nueva' : '⚠️ Error al cargar el módulo'}</p>
           <p style={{ fontSize: 13, color: '#64748b', margin: '8px 0 16px' }}>
-            {this.state.error?.message || 'Error inesperado'}
+            {nuevaVersion
+              ? 'Estamos actualizando el sistema. Si no avanza solo, pulse Recargar.'
+              : (this.state.error?.message || 'Error inesperado')}
           </p>
           <button
             className="btn-primary"
-            onClick={() => { this.setState({ error: null }); window.location.reload(); }}
+            onClick={recargarLimpio}
           >
             Recargar
           </button>

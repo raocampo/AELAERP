@@ -23,7 +23,7 @@
       "destination": "/estado-orden.html"
     },
     {
-      "source": "/(.*)",
+      "source": "/((?!assets/).*)",
       "destination": "/index.html"
     }
   ]
