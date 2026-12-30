@@ -41,6 +41,7 @@ const { getPrismaMaster } = require('../config/prismaMaster');
 const { getTenantPrisma } = require('../config/prismaTenant');
 const prismaModule    = require('../config/prisma');
 const { parsearNumeroFactura } = require('../utils/importarFacturasHistoricas');
+const { superaTope } = require('../utils/consumidorFinal');
 const {
   crearAsientoFacturaAutorizada,
   crearAsientoCobroCliente,
@@ -363,6 +364,11 @@ router.post('/facturas', async (req, res) => {
 
     const { lineas, subtotal0, subtotal5, subtotal15, totalIva, importeTotal } = calcularLineas(items);
 
+    const advertencia = superaTope(clienteTipoIdentificacion, clienteIdentificacion, importeTotal)
+      ? 'Factura a consumidor final sobre $50.00: envíe la cédula o RUC del cliente.'
+      : null;
+    if (advertencia) console.warn(`[ext] ${numeroFactura}: ${advertencia}`);
+
     const creada = await req.prisma.facturas.create({
       data: {
         empresaId:                   empresa.id,
@@ -388,7 +394,7 @@ router.post('/facturas', async (req, res) => {
         numeroAutorizacion:          numeroAutorizacion || String(claveAcceso),
         fechaAutorizacion:           fecha,
         origenRegistro:              'WEBSERVICE',
-        observaciones:               observaciones || null,
+        observaciones:               [advertencia && `AVISO: ${advertencia}`, observaciones].filter(Boolean).join(' · ') || null,
       },
       select: { id: true, numeroFactura: true, importeTotal: true, estadoSri: true, fechaEmision: true },
     });
@@ -402,7 +408,7 @@ router.post('/facturas', async (req, res) => {
       console.error(`[ext] Asiento contable factura ${creada.id}:`, contErr.message);
     }
 
-    res.status(201).json({ success: true, data: { ...creada, asientoOk } });
+    res.status(201).json({ success: true, data: { ...creada, asientoOk }, ...(advertencia && { advertencia }) });
   } catch (err) {
     console.error('[ext] POST /facturas:', err.message);
     if (err.code === 'P2002') {

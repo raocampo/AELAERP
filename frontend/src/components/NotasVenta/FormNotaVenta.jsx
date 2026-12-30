@@ -5,6 +5,7 @@
 // ====================================
 
 import { useState, useEffect, useRef } from 'react';
+import { errorConsumidorFinal } from '../../utils/consumidorFinal';
 import { completarCodigosManuales } from '../../utils/productoManual';
 import { useNavigate, useParams } from 'react-router-dom';
 import { format } from 'date-fns';
@@ -361,6 +362,8 @@ export default function FormNotaVenta() {
       return toast.error('Complete descripción y precio en todos los ítems');
     }
     if (totales.total <= 0) return toast.error('El total debe ser mayor a 0');
+    const errorTope = errorConsumidorFinal(tipoId, identificacion, totales.total);
+    if (errorTope) return toast.error(errorTope);
     if (pagos.length > 1 && !pagosCuadran) {
       return toast.error(restantePago > 0
         ? `Falta $${restantePago.toFixed(2)} por repartir entre las formas de pago`

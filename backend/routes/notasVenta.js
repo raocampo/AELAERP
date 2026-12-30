@@ -23,6 +23,7 @@ const { registrarAuditoria }   = require('../utils/auditoria');
 const { registrarMovimientoCaja } = require('../utils/caja');
 const { esEfectivo, requiereBanco } = require('../utils/formasPago');
 const { validarPagosConBanco, registrarMovimientosBancariosDeVenta } = require('../utils/pagosVenta');
+const { superaTope, mensajeTope } = require('../utils/consumidorFinal');
 const { aplicarMovimientosVentaDesdeDetalles } = require('../utils/inventario');
 const { Prisma } = require('@prisma/client');
 const { ErrorEquipos } = require('../utils/equipos');
@@ -775,6 +776,9 @@ router.put('/:id', async (req, res) => {
     }
 
     const { subtotal, totalDescuento, total } = calcularTotalesDetalle(detalles);
+    if (superaTope(tipoIdentificacion, identificacion, total)) {
+      return res.status(400).json({ success: false, mensaje: mensajeTope(total) });
+    }
 
     let pagosFinales, formaPagoFinal;
     try {
@@ -972,6 +976,9 @@ router.post('/', checkLimiteNotasVenta, async (req, res) => {
     }
 
     const { subtotal, totalDescuento, total } = calcularTotalesDetalle(detalles);
+    if (superaTope(tipoIdentificacion, identificacion, total)) {
+      return res.status(400).json({ success: false, mensaje: mensajeTope(total) });
+    }
 
     let pagosFinales, formaPagoFinal;
     try {

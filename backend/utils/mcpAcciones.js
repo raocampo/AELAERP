@@ -312,7 +312,7 @@ async function prepararAprobacionCompras(args, { db, empresa }) {
 const emitirFactura = (...a) => require('../routes/facturas').emitirFacturaVenta(...a);
 
 // Límite del SRI para facturar a consumidor final sin identificar al comprador.
-const LIMITE_CONSUMIDOR_FINAL = 50;
+const { LIMITE_CONSUMIDOR_FINAL } = require('./consumidorFinal');
 
 // Códigos de la tabla de formas de pago del SRI, con el mismo uid que usa
 // FormFactura (así caja/bancos categorizan igual que desde la pantalla).

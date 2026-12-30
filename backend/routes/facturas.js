@@ -34,6 +34,7 @@ const { configEmision, resolverPuntoEmision } = require('../utils/establecimient
 const { registrarMovimientoCaja } = require('../utils/caja');
 const { esEfectivo } = require('../utils/formasPago');
 const { validarPagosConBanco, registrarMovimientosBancariosDeVenta } = require('../utils/pagosVenta');
+const { superaTope, mensajeTope, totalFactura } = require('../utils/consumidorFinal');
 const { camposCredito } = require('../utils/credito');
 const { consultarCupo, mensajeCupo, esLiteConTopes } = require('../utils/cupoAnual');
 const { aplicarMovimientosVentaDesdeDetalles } = require('../utils/inventario');
@@ -1211,6 +1212,12 @@ async function emitirFacturaVentaInterno({ empresaId, usuario, tenantSlug, req, 
 
     // Validar antes de reservar el secuencial o registrar venta/inventario/caja.
     validarIvaFactura(detallesFinales, fechaEmisionEC);
+
+    // Tope de consumidor final, antes de consumir secuencial, stock o caja.
+    const totalVenta = totalFactura(detallesFinales, propina);
+    if (superaTope(tipoIdentificacionComprador, identificacionComprador, totalVenta)) {
+      throw errorFactura(mensajeTope(totalVenta));
+    }
 
     // Cupo del plan Lite: aquí pasan la web, el POS, la app y el asistente.
     // Va después de la idempotencia: un reintento no consume cupo.

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { errorConsumidorFinal } from '../../utils/consumidorFinal';
 import { completarCodigosManuales } from '../../utils/productoManual';
 import toast from 'react-hot-toast';
 import CrearProductoRapido from '../shared/CrearProductoRapido';
@@ -688,6 +689,8 @@ export default function PuntoVenta() {
 
   const emitirDocumento = async () => {
     if (errorIva) return toast.error(errorIva);
+    const errorTope = errorConsumidorFinal(tipoId, identificacion, total);
+    if (errorTope) return toast.error(errorTope);
     if (carrito.length === 0) {
       toast.error('Agregue al menos un producto al carrito');
       return;

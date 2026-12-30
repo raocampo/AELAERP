@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '../../../context/AuthContext';
 import IvaTuristicoLinea from '../../../components/IvaTuristicoLinea';
+import { errorConsumidorFinal } from '../../../utils/consumidorFinal';
 import { puedeUsarIvaTuristico } from '../../../utils/ivaTuristico';
 import {
   ActivityIndicator,
@@ -89,6 +90,8 @@ export default function CheckoutScreen() {
   };
 
   const emitir = async () => {
+    const errorTope = errorConsumidorFinal(params.tipoId, params.identificacion, total);
+    if (errorTope) { Alert.alert('Identifique al cliente', errorTope); return; }
     const faltaDato = validarLineas(pagos);
     if (faltaDato) {
       Alert.alert('Revise la forma de pago', faltaDato);

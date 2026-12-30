@@ -4,6 +4,7 @@
 // ====================================
 
 import { useState, useEffect, useRef } from 'react';
+import { errorConsumidorFinal } from '../../utils/consumidorFinal';
 import { completarCodigosManuales } from '../../utils/productoManual';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { format } from 'date-fns';
@@ -646,6 +647,8 @@ const FormFactura = () => {
     if (!idComprador || !razonSocial) return toast.error('Faltan datos del cliente');
     if (detalles.length === 0) return toast.error('Agregue al menos un ítem a la factura');
     if (errorIva) return toast.error(errorIva);
+    const errorTope = errorConsumidorFinal(tipoId, idComprador, totales.importeTotal);
+    if (errorTope) return toast.error(errorTope);
     if (detalles.some(d => !d.descripcion || !d.precioUnitario)) {
       return toast.error('Complete la descripción y precio de todos los ítems');
     }
