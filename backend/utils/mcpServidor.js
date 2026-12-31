@@ -14,6 +14,7 @@ const { tienePermiso } = require('./roles');
 const { resumenVentas } = require('./resumenVentas');
 const { saldoPendientePorCliente, estadoCuentaCliente } = require('./vendedor');
 const { construirWhereCompras, estadoDeclaracionCompra } = require('./comprasFiltro');
+const { motivoSinCobro } = require('./cuentasPorCobrar');
 const { HERRAMIENTAS_ACCION, ErrorAccion } = require('./mcpAcciones');
 
 const VERSIONES = ['2025-06-18', '2025-03-26', '2024-11-05'];
@@ -227,7 +228,7 @@ const HERRAMIENTAS = [
         anulacion: f.anulada ? { anulada: true, modo: f.anulacionModo || null, motivo: f.motivoAnulacion || null } : { anulada: false },
         cobro: {
           cobrado: r2(s.cobrado), notasDeCredito: r2(s.nc),
-          saldoPendiente: f.anulada ? 0 : Math.max(0, r2(n(f.importeTotal) - s.cobrado - s.nc)),
+          saldoPendiente: f.anulada || await motivoSinCobro(db, f) ? 0 : Math.max(0, r2(n(f.importeTotal) - s.cobrado - s.nc)),
         },
       };
     },

@@ -29,6 +29,7 @@ const {
 } = require('../utils/contabilidad');
 const { registrarCobroFactura } = require('../utils/cobrosCliente');
 const { datosCredito } = require('../utils/credito');
+const { CAMPOS_COBRO, soloPorCobrar, motivoSinCobro } = require('../utils/cuentasPorCobrar');
 
 // ─── Helper: resolver logo (mismo patrón que sri.js / proformas.js) ──────────
 function _resolverLogo(logoUrl) {
@@ -198,21 +199,21 @@ router.get('/vigentes', autorizarPermiso('cxc.ver'), async (req, res) => {
     const db = req.prisma;
     const empresaId = obtenerEmpresaId(req);
 
-    const facturas = await db.facturas.findMany({
+    const facturas = await soloPorCobrar(db, empresaId, await db.facturas.findMany({
       where: { empresaId, anulada: false, estadoSri: 'AUTORIZADO' },
       select: {
         id: true, numeroFactura: true, fechaEmision: true, importeTotal: true,
-        razonSocialComprador: true, identificacionComprador: true, clienteId: true, pagos: true,
+        razonSocialComprador: true, identificacionComprador: true, clienteId: true, ...CAMPOS_COBRO,
       },
       orderBy: { fechaEmision: 'desc' },
-    });
+    }));
 
     const [cobrado, notaCredito] = await Promise.all([
       obtenerCobradoPorFactura(db, empresaId, facturas.map((f) => f.id)),
       obtenerNotasCreditoPorFactura(db, empresaId, facturas.map((f) => f.id)),
     ]);
     const vigentes = facturas
-      .map(({ pagos, ...f }) => ({
+      .map(({ pagos, origenRegistro, vendedorId, ...f }) => ({
         ...f,
         credito: datosCredito({ ...f, pagos }),
         cobrado: cobrado.get(f.id) || 0,
@@ -445,10 +446,10 @@ router.get('/reporte/antiguedad', autorizarPermiso('cxc.ver'), async (req, res) 
     const empresaId = obtenerEmpresaId(req);
     const hoy = new Date();
 
-    const facturas = await db.facturas.findMany({
+    const facturas = await soloPorCobrar(db, empresaId, await db.facturas.findMany({
       where: { empresaId, anulada: false, estadoSri: 'AUTORIZADO' },
-      select: { id: true, numeroFactura: true, fechaEmision: true, importeTotal: true, razonSocialComprador: true, identificacionComprador: true, clienteId: true },
-    });
+      select: { id: true, numeroFactura: true, fechaEmision: true, importeTotal: true, razonSocialComprador: true, identificacionComprador: true, clienteId: true, ...CAMPOS_COBRO },
+    }));
 
     const [cobrado, notaCredito] = await Promise.all([
       obtenerCobradoPorFactura(db, empresaId, facturas.map((f) => f.id)),
@@ -487,10 +488,10 @@ router.get('/reporte/estado-cuenta', autorizarPermiso('cxc.ver'), async (req, re
     const clienteId = parseIntSafe(req.query.clienteId);
 
     if (!clienteId) {
-      const facturas = await db.facturas.findMany({
+      const facturas = await soloPorCobrar(db, empresaId, await db.facturas.findMany({
         where: { empresaId, anulada: false, estadoSri: 'AUTORIZADO' },
-        select: { id: true, clienteId: true, importeTotal: true, razonSocialComprador: true, identificacionComprador: true },
-      });
+        select: { id: true, clienteId: true, importeTotal: true, razonSocialComprador: true, identificacionComprador: true, ...CAMPOS_COBRO },
+      }));
       const [cobrado, notaCredito] = await Promise.all([
         obtenerCobradoPorFactura(db, empresaId, facturas.map((f) => f.id)),
         obtenerNotasCreditoPorFactura(db, empresaId, facturas.map((f) => f.id)),
@@ -510,9 +511,9 @@ router.get('/reporte/estado-cuenta', autorizarPermiso('cxc.ver'), async (req, re
     const [facturas, cobros] = await Promise.all([
       db.facturas.findMany({
         where: { empresaId, clienteId, anulada: false, estadoSri: 'AUTORIZADO' },
-        select: { id: true, numeroFactura: true, fechaEmision: true, importeTotal: true },
+        select: { id: true, numeroFactura: true, fechaEmision: true, importeTotal: true, ...CAMPOS_COBRO },
         orderBy: { fechaEmision: 'asc' },
-      }),
+      }).then((filas) => soloPorCobrar(db, empresaId, filas)),
       db.cobros_cliente.findMany({
         where: { empresaId, clienteId, anulado: false },
         select: { id: true, numero: true, fecha: true, monto: true, metodoPago: true, facturaId: true },
@@ -527,7 +528,7 @@ router.get('/reporte/estado-cuenta', autorizarPermiso('cxc.ver'), async (req, re
     res.json({
       success: true,
       data: {
-        facturas: facturas.map((f) => ({
+        facturas: facturas.map(({ pagos, origenRegistro, vendedorId, ...f }) => ({
           ...f,
           cobrado: cobrado.get(f.id) || 0,
           notaCredito: notaCredito.get(f.id) || 0,
@@ -765,6 +766,8 @@ router.post('/cobros/importar', autorizarPermiso('cxc.gestionar'), conContextoSu
           if (!factura) throw new Error('Factura no encontrada');
           if (factura.anulada) throw new Error('La factura está anulada');
           if (factura.estadoSri !== 'AUTORIZADO') throw new Error('Factura no autorizada por el SRI');
+          const sinCobro = await motivoSinCobro(tx, factura);
+          if (sinCobro) throw new Error(sinCobro);
 
           await tx.$queryRaw`SELECT id FROM facturas WHERE id = ${factura.id} FOR UPDATE`;
 

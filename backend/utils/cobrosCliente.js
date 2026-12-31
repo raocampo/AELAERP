@@ -5,6 +5,7 @@
 // devengan la comisión del vendedor exactamente igual.
 // ====================================
 const { crearAsientoCobroCliente, siguienteNumeroGenerico, round2 } = require('./contabilidad');
+const { motivoSinCobro } = require('./cuentasPorCobrar');
 const { devengarComisionCobro } = require('./comisiones');
 
 const METODOS_COBRO = ['efectivo', 'transferencia', 'cheque', 'tarjeta'];
@@ -58,6 +59,9 @@ async function registrarCobroFactura(db, datos) {
     if (!factura) throw errorConEstado('Factura no encontrada', 404);
     if (factura.anulada) throw errorConEstado('La factura está anulada', 400);
     if (factura.estadoSri !== 'AUTORIZADO') throw errorConEstado('La factura no está autorizada por el SRI', 400);
+
+    const sinCobro = await motivoSinCobro(tx, factura);
+    if (sinCobro) throw errorConEstado(sinCobro, 409);
 
     const saldoPendiente = await saldoFactura(tx, empresaId, facturaId, factura.importeTotal);
     if (montoNum > saldoPendiente + 0.01) {

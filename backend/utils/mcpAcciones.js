@@ -20,6 +20,7 @@ const { calcularTotales, crearProforma, vincularFacturaAProforma } = require('./
 const { tieneCertificado } = require('./certUtils');
 const { validarDatosCobro, saldoFactura, registrarCobroFactura } = require('./cobrosCliente');
 const { obtenerConfiguracionSistemaOperativa } = require('./configuracionSistema');
+const { motivoSinCobro } = require('./cuentasPorCobrar');
 const { construirWhereCompras, aplicarCambioLote, MAX_LOTE } = require('./comprasFiltro');
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -185,6 +186,8 @@ async function prepararCobro(args, { db, empresa }) {
   if (f.anulada) throw new ErrorAccion(`La factura ${f.numeroFactura} está anulada.`);
   if (f.estadoSri !== 'AUTORIZADO') throw new ErrorAccion(`La factura ${f.numeroFactura} no está autorizada por el SRI (estado ${f.estadoSri}).`);
 
+  const sinCobro = await motivoSinCobro(db, f);
+  if (sinCobro) throw new ErrorAccion(sinCobro);
   const saldo = await saldoFactura(db, empresa.id, f.id, f.importeTotal);
   if (saldo <= 0.009) throw new ErrorAccion(`La factura ${f.numeroFactura} ya está cobrada por completo.`);
   const monto = args.monto === undefined || args.monto === null || args.monto === '' ? saldo : r2(args.monto);

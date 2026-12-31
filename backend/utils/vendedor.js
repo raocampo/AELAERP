@@ -1,6 +1,7 @@
 // Helpers del módulo Agente Vendedor. Ver docs/roadmap-agente-vendedor.md.
 const { round2 } = require('./contabilidad');
 const { normalizarRol } = require('./roles');
+const { CAMPOS_COBRO, soloPorCobrar } = require('./cuentasPorCobrar');
 
 // Solo facturas que representan una venta real (mismo criterio que
 // empresas.js/estadisticas.js).
@@ -34,15 +35,15 @@ async function agruparSuma(model, where, byField, sumField) {
 async function saldoPendientePorCliente(db, empresaId, clienteIds) {
   if (!Array.isArray(clienteIds) || clienteIds.length === 0) return new Map();
 
-  const facturas = await db.facturas.findMany({
+  const facturas = await soloPorCobrar(db, empresaId, await db.facturas.findMany({
     where: {
       empresaId,
       clienteId: { in: clienteIds },
       anulada: false,
       estadoSri: { in: ESTADOS_FACTURA_VALIDOS },
     },
-    select: { id: true, clienteId: true, importeTotal: true },
-  });
+    select: { id: true, clienteId: true, importeTotal: true, ...CAMPOS_COBRO },
+  }));
   const fIds = facturas.map((f) => f.id);
   const [cobrados, notasCredito] = await Promise.all([
     agruparSuma(db.cobros_cliente, { empresaId, facturaId: { in: fIds }, anulado: false }, 'facturaId', 'monto'),
@@ -61,16 +62,16 @@ async function saldoPendientePorCliente(db, empresaId, clienteIds) {
 
 // Estado de cuenta de UN cliente: lista de facturas con saldo > 0 y el total.
 async function estadoCuentaCliente(db, empresaId, clienteId) {
-  const facturas = await db.facturas.findMany({
+  const facturas = await soloPorCobrar(db, empresaId, await db.facturas.findMany({
     where: {
       empresaId,
       clienteId,
       anulada: false,
       estadoSri: { in: ESTADOS_FACTURA_VALIDOS },
     },
-    select: { id: true, numeroFactura: true, fechaEmision: true, importeTotal: true },
+    select: { id: true, numeroFactura: true, fechaEmision: true, importeTotal: true, ...CAMPOS_COBRO },
     orderBy: { fechaEmision: 'desc' },
-  });
+  }));
   const fIds = facturas.map((f) => f.id);
   const [cobrados, notasCredito] = await Promise.all([
     agruparSuma(db.cobros_cliente, { empresaId, facturaId: { in: fIds }, anulado: false }, 'facturaId', 'monto'),
@@ -100,7 +101,7 @@ async function estadoCuentaCliente(db, empresaId, clienteId) {
 async function facturasPendientesPorClientes(db, empresaId, clienteIds) {
   if (!Array.isArray(clienteIds) || clienteIds.length === 0) return [];
 
-  const facturas = await db.facturas.findMany({
+  const facturas = await soloPorCobrar(db, empresaId, await db.facturas.findMany({
     where: {
       empresaId,
       clienteId: { in: clienteIds },
@@ -109,10 +110,10 @@ async function facturasPendientesPorClientes(db, empresaId, clienteIds) {
     },
     select: {
       id: true, numeroFactura: true, fechaEmision: true, importeTotal: true,
-      clienteId: true, razonSocialComprador: true,
+      clienteId: true, razonSocialComprador: true, ...CAMPOS_COBRO,
     },
     orderBy: { fechaEmision: 'asc' },
-  });
+  }));
   const fIds = facturas.map((f) => f.id);
   const [cobrados, notasCredito] = await Promise.all([
     agruparSuma(db.cobros_cliente, { empresaId, facturaId: { in: fIds }, anulado: false }, 'facturaId', 'monto'),

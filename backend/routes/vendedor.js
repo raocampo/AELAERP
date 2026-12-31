@@ -18,6 +18,7 @@ const { siguienteNumeroGenerico, round2 } = require('../utils/contabilidad');
 const { registrarMovimientoCaja } = require('../utils/caja');
 const { registrarMovimientoBancarioLigado } = require('../utils/contabilidad');
 const { devengarComisionCobro } = require('../utils/comisiones');
+const { motivoSinCobro } = require('../utils/cuentasPorCobrar');
 
 const METODOS_COBRO_VENDEDOR = ['efectivo', 'transferencia'];
 
@@ -332,6 +333,8 @@ router.post('/cobros', autorizarPermiso('vendedor.cobros'), async (req, res) => 
       if (!factura) throw Object.assign(new Error('Factura no encontrada'), { status: 404 });
       if (factura.anulada) throw Object.assign(new Error('La factura está anulada'), { status: 400 });
       if (factura.estadoSri !== 'AUTORIZADO') throw Object.assign(new Error('La factura no está autorizada por el SRI'), { status: 400 });
+      const sinCobro = await motivoSinCobro(tx, factura);
+      if (sinCobro) throw Object.assign(new Error(sinCobro), { status: 409 });
 
       // Sin walk-in: la factura debe ser de un cliente de mi cartera (admin/
       // supervisor no tienen restricción, scopeVendedor devuelve {}).

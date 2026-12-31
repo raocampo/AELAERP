@@ -2,6 +2,8 @@ const prisma = require('../config/prisma');
 const { CONCEPTOS_NOMINA } = require('./catalogosCuentasReferencia');
 const { parsearNotaCreditoRecibidaXml } = require('./sri');
 const { diaCalendarioEC } = require('./fechas');
+const { categoriaFormaPago } = require('./formasPago');
+const { motivoSinCobro } = require('./cuentasPorCobrar');
 
 const round2 = (n) => Number((Number(n || 0)).toFixed(2));
 
@@ -583,6 +585,38 @@ async function crearAsientoPagoEspecialNomina({ empresaId, pagoEspecialId, usuar
   return { asiento, creado: true };
 }
 
+// Dónde quedó el dinero de la venta: Caja o Bancos si se pagó al emitir;
+// Cuentas por Cobrar si se debe (o si se compensó con un anticipo, cuyo cobro
+// acredita esa cuenta).
+async function _debitosDeVenta({ factura, total, cuentaCxC, db }) {
+  const porCobrar = [{ cuentaId: cuentaCxC.id, descripcion: `Factura ${factura.numeroFactura}`, debe: total, haber: 0 }];
+  if (await motivoSinCobro(db, factura) === null) return porCobrar;
+
+  const pagos = factura.pagos;
+  const suma = round2(pagos.reduce((acc, p) => acc + Number(p.total || 0), 0));
+  if (Math.abs(suma - total) > 0.02) return porCobrar; // formas de pago que no cuadran: no adivinar
+
+  const lineas = [];
+  let resto = total;
+  for (const [i, pago] of pagos.entries()) {
+    const monto = i === pagos.length - 1 ? resto : round2(pago.total);
+    resto = round2(resto - monto);
+    const categoria = categoriaFormaPago(pago);
+    let cuenta = cuentaCxC;
+    if (categoria === 'EFECTIVO') {
+      cuenta = await ensureCuentaMovimiento({ empresaId: factura.empresaId, tx: db, codigo: '1.1.01.001', nombre: 'Caja', tipo: 'ACTIVO', naturaleza: 'DEBITO' });
+    } else if (categoria !== 'COMPENSACION') {
+      const banco = pago.bancoId
+        ? await db.bancos.findFirst({ where: { id: toInt(pago.bancoId), empresaId: factura.empresaId }, include: { cuentaContable: true } })
+        : null;
+      cuenta = banco?.cuentaContable
+        || await ensureCuentaMovimiento({ empresaId: factura.empresaId, tx: db, codigo: '1.1.02.001', nombre: 'Bancos', tipo: 'ACTIVO', naturaleza: 'DEBITO' });
+    }
+    lineas.push({ cuentaId: cuenta.id, descripcion: `Factura ${factura.numeroFactura}`, debe: monto, haber: 0 });
+  }
+  return lineas;
+}
+
 async function crearAsientoFacturaAutorizada({ facturaId, usuarioId, fecha = new Date(), db = prisma }) {
   const facturaIdNum = toInt(facturaId);
   const factura = await db.facturas.findUnique({ where: { id: facturaIdNum } });
@@ -615,7 +649,7 @@ async function crearAsientoFacturaAutorizada({ facturaId, usuarioId, fecha = new
 
   const nf = factura.numeroFactura;
   const rawDetalles = [
-    { cuentaId: cuentaCxC.id,        descripcion: `Factura ${nf}`,           debe: total,     haber: 0 },
+    ...await _debitosDeVenta({ factura, total, cuentaCxC, db }),
     { cuentaId: cuentaVentas0.id,    descripcion: `Ventas 0% factura ${nf}`, debe: 0,         haber: subtotal0  },
     { cuentaId: cuentaVentasGrav.id, descripcion: `Ventas factura ${nf}`,    debe: 0,         haber: ventasGrav },
     { cuentaId: cuentaIvaVentas.id,  descripcion: `IVA factura ${nf}`,       debe: 0,         haber: totalIva   },
