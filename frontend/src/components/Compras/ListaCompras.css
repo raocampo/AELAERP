@@ -363,7 +363,7 @@
   .compras-table tbody td.compras-cel-total::before,
   .compras-table tbody td.compras-col-check::before,
   .compras-table tbody td.compras-cel-abrir::before { display: none; }
-  .compras-table tbody tr:not(.abierta) td:not(.compras-col-check, .compras-cel-proveedor, .compras-cel-numero, .compras-cel-total, .compras-cel-abrir) { display: none; }
+  .compras-table tbody tr:has(> td.compras-cel-abrir):not(.abierta) td:not(.compras-col-check, .compras-cel-proveedor, .compras-cel-numero, .compras-cel-total, .compras-cel-abrir) { display: none; }
   .compras-table tbody tr.abierta td.compras-cel-operacion { border-bottom: 0; }
   .compras-cel-abrir button {
     border: 1px solid #c7d2fe;
@@ -474,12 +474,13 @@
 
 /* ── Celular: lo principal a la vista, el resto plegado ─────────── */
 @media (max-width: 768px) {
-  .compras-header p, .compras-header-actions .compras-volver { display: none; }
-  .compras-header-actions { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+  .compras-header:has(.compras-mas) p, .compras-header-actions .compras-volver:has(~ .compras-mas) { display: none; }
+  .compras-header-actions:has(> .compras-mas) .compras-volver { display: none; }
+  .compras-header-actions:has(> .compras-mas) { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
   .compras-header-actions > button { width: 100%; }
   .compras-header-actions .compras-nueva { order: -2; }
   .compras-header-actions .compras-mas { display: block; order: -1; }
-  .compras-header-actions:not(.abierto) > button:not(.compras-nueva, .compras-mas) { display: none; }
+  .compras-header-actions:has(> .compras-mas):not(.abierto) > button:not(.compras-nueva, .compras-mas) { display: none; }
 
   .compras-summary { grid-template-columns: repeat(3, 1fr); gap: .4rem; padding: .6rem; }
   .compras-summary-card { padding: .45rem .5rem; min-width: 0; }
@@ -487,7 +488,7 @@
   .compras-summary-card strong { font-size: .95rem; margin-top: .15rem; }
 
   .compras-filtros .compras-ver-filtros { display: block; }
-  .compras-filtros:not(.abierto) > :not(input:first-child, .compras-ver-filtros) { display: none; }
+  .compras-filtros:has(> .compras-ver-filtros):not(.abierto) > :not(input:first-child, .compras-ver-filtros) { display: none; }
 }
 
 @media (max-width: 480px) {

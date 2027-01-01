@@ -120,6 +120,12 @@ export default function QuickBar() {
   return (
     <nav className="quickbar" aria-label="Acciones rápidas">
       <span className="quickbar-label">Accesos rápidos</span>
+      {/* En el celular, una lista en lugar de botones que se deslizan. */}
+      <select className="quickbar-lista" aria-label="Accesos rápidos" value=""
+        onChange={(e) => { const l = links[Number(e.target.value)]; if (l) navigate(l.to); }}>
+        <option value="" disabled>Ir a…</option>
+        {links.map((l, i) => <option key={`${l.to}-${l.label}`} value={i}>{l.icon} {l.label}</option>)}
+      </select>
       {links.map((l) => (
         <button
           key={`${l.to}-${l.label}`}

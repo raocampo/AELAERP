@@ -614,3 +614,22 @@
   cursor: pointer;
 }
 .fact-check-catalogo input[type="checkbox"] { width: auto; margin: 0; }
+
+/* Cada campo de la línea: en computadora no altera la fila; en el celular,
+   ficha con el nombre sobre el campo. Ver docs/guia-diseno-ui.md */
+.fact-campo { display: contents; }
+@media (max-width: 600px) {
+  .fact-tabla-outer, .fact-detalles-wrap { overflow: visible; }
+  .fact-detalles-wrap { background: none; border: 0; }
+  .fact-det-header { display: none; }
+  .fact-det-row, .fact-det-row:nth-child(even) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; align-items: end; min-width: 0; padding: .8rem; margin-bottom: .6rem; background: #ffffff; border: 1px solid #e2e8f0; border-radius: .9rem; }
+  .fact-det-row:last-child { border-bottom: 1px solid #e2e8f0; }
+  .fact-campo { display: flex; flex-direction: column; gap: .2rem; min-width: 0; }
+  .fact-campo::before { content: attr(data-et); font-size: .72rem; font-weight: 600; color: #64748b; }
+  .fact-campo.ancho { grid-column: 1 / -1; }
+  .fact-campo.arriba { order: -1; }
+  .fact-campo > * { width: 100%; min-width: 0; text-align: left !important; }
+  .fact-det-row .fact-campo :is(input, select) { min-height: 40px; font-size: .9rem; box-sizing: border-box; }
+  .fact-det-row > button { grid-column: 1 / -1; justify-self: end; width: 40px; min-height: 40px; }
+  .fact-det-row > label { grid-column: 1 / -1; }
+}

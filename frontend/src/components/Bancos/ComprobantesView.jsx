@@ -623,9 +623,9 @@ function ListaComprobantes({ tipo, onNuevo, onVer, onDescargar, onEditar, onVisu
         <button className="btn btn-ghost btn-sm" onClick={() => { setFiltros({ desde: '', hasta: '', q: '', estado: '' }); setPagina(0); }}>Restablecer</button>
       </div>
 
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
-        <span style={{ fontWeight: 600, color: '#0f766e' }}>{meta.icono} {meta.titulo} ({total})</span>
-        <div style={{ display: 'flex', gap: '0.5rem' }}>
+      <div className="pagina-cabecera" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
+        <span style={{ fontWeight: 600, color: '#1e293b' }}>{meta.icono} {meta.titulo} ({total})</span>
+        <div className="pagina-acciones" style={{ display: 'flex', gap: '0.5rem' }}>
           <button className="btn btn-ghost btn-sm" onClick={exportarExcel} disabled={items.length === 0} title="Exportar el listado a Excel">
             📊 Exportar Excel
           </button>

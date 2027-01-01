@@ -948,43 +948,59 @@ const FormFactura = () => {
                 const sub    = fmtLinea(cant * precio - desc);
                 return (
                   <div key={idx} className="fact-det-row">
-                    <input style={{ flex: '0 0 66px' }} value={det.codigoPrincipal}
-                      onChange={e => actualizarDetalle(idx, 'codigoPrincipal', e.target.value)}
-                      placeholder="SRV001" />
-                    <input style={{ flex: '0 0 44px' }} value={det.codigoAuxiliar}
-                      onChange={e => actualizarDetalle(idx, 'codigoAuxiliar', e.target.value)}
-                      placeholder="-" />
-                    {moduloEquipos && !det.esPaquete && lineaConSerie(det, codigosSerie) ? (
-                      <button type="button" style={{ flex: '0 0 50px', padding: '2px 4px' }}
-                        className={(det.series || []).length && (det.series || []).length === Number(det.cantidad) ? 'btn-secondary' : 'btn-primary'}
-                        title={(det.series || []).join(', ') || 'Elegir IMEI/serie'}
-                        onClick={() => setLineaSeries(idx)}>
-                        {Number(det.cantidad) || 0} IMEI
-                      </button>
-                    ) : (
-                      <input type="text" inputMode="decimal" aria-label="Cantidad"
-                        style={{ flex: '0 0 50px', textAlign: 'center' }}
-                        value={det.cantidad}
-                        onChange={e => actualizarDetalle(idx, 'cantidad', normalizarDecimal(e.target.value))} />
-                    )}
-                    <input style={{ flex: 1, minWidth: 100 }}
-                      value={det.descripcion}
-                      onChange={e => actualizarDetalle(idx, 'descripcion', e.target.value)}
-                      placeholder="Descripción" required />
-                    <input type="text" inputMode="decimal" aria-label="Precio unitario"
-                      style={{ flex: '0 0 72px', textAlign: 'right' }}
-                      value={det.precioUnitario}
-                      onChange={e => actualizarDetalle(idx, 'precioUnitario', normalizarDecimal(e.target.value))}
-                      placeholder="0.0000" required />
-                    <SelectorIvaFactura style={{ flex: '0 0 62px' }} value={det.ivaPorcentaje} fechaEmision={fechaEmision} sistema={sistema} establecimiento={puntoVenta?.establecimiento} detalle={det} onFechaServicio={(valor) => actualizarDetalle(idx, 'fechaServicioTuristico', valor)}
-                      onChange={e => actualizarDetalle(idx, 'ivaPorcentaje', parseInt(e.target.value))} />
-                    <input type="text" inputMode="decimal" aria-label="Descuento de la línea"
-                      style={{ flex: '0 0 48px', textAlign: 'right' }}
-                      value={det.descuento}
-                      onChange={e => actualizarDetalle(idx, 'descuento', normalizarDecimal(e.target.value))} />
-                    <span style={{ flex: '0 0 60px', textAlign: 'right', fontWeight: 700, fontSize: '0.78rem', lineHeight: '26px' }}>
-                      ${sub}
-                    </span>
+                    <div className="fact-campo" data-et="Código">
+                      <input style={{ flex: '0 0 66px' }} value={det.codigoPrincipal}
+                        onChange={e => actualizarDetalle(idx, 'codigoPrincipal', e.target.value)}
+                        placeholder="SRV001" />
+                    </div>
+                    <div className="fact-campo" data-et="Auxiliar">
+                      <input style={{ flex: '0 0 44px' }} value={det.codigoAuxiliar}
+                        onChange={e => actualizarDetalle(idx, 'codigoAuxiliar', e.target.value)}
+                        placeholder="-" />
+                    </div>
+                    <div className="fact-campo" data-et="Cantidad">
+                      {moduloEquipos && !det.esPaquete && lineaConSerie(det, codigosSerie) ? (
+                        <button type="button" style={{ flex: '0 0 50px', padding: '2px 4px' }}
+                          className={(det.series || []).length && (det.series || []).length === Number(det.cantidad) ? 'btn-secondary' : 'btn-primary'}
+                          title={(det.series || []).join(', ') || 'Elegir IMEI/serie'}
+                          onClick={() => setLineaSeries(idx)}>
+                          {Number(det.cantidad) || 0} IMEI
+                        </button>
+                      ) : (
+                        <input type="text" inputMode="decimal" aria-label="Cantidad"
+                          style={{ flex: '0 0 50px', textAlign: 'center' }}
+                          value={det.cantidad}
+                          onChange={e => actualizarDetalle(idx, 'cantidad', normalizarDecimal(e.target.value))} />
+                      )}
+                    </div>
+                    <div className="fact-campo ancho arriba" data-et="Descripción">
+                      <input style={{ flex: 1, minWidth: 100 }}
+                        value={det.descripcion}
+                        onChange={e => actualizarDetalle(idx, 'descripcion', e.target.value)}
+                        placeholder="Descripción" required />
+                    </div>
+                    <div className="fact-campo" data-et="Precio unitario">
+                      <input type="text" inputMode="decimal" aria-label="Precio unitario"
+                        style={{ flex: '0 0 72px', textAlign: 'right' }}
+                        value={det.precioUnitario}
+                        onChange={e => actualizarDetalle(idx, 'precioUnitario', normalizarDecimal(e.target.value))}
+                        placeholder="0.0000" required />
+                    </div>
+                    <div className="fact-campo" data-et="IVA">
+                      <SelectorIvaFactura style={{ flex: '0 0 62px' }} value={det.ivaPorcentaje} fechaEmision={fechaEmision} sistema={sistema} establecimiento={puntoVenta?.establecimiento} detalle={det} onFechaServicio={(valor) => actualizarDetalle(idx, 'fechaServicioTuristico', valor)}
+                        onChange={e => actualizarDetalle(idx, 'ivaPorcentaje', parseInt(e.target.value))} />
+                    </div>
+                    <div className="fact-campo" data-et="Descuento">
+                      <input type="text" inputMode="decimal" aria-label="Descuento de la línea"
+                        style={{ flex: '0 0 48px', textAlign: 'right' }}
+                        value={det.descuento}
+                        onChange={e => actualizarDetalle(idx, 'descuento', normalizarDecimal(e.target.value))} />
+                    </div>
+                    <div className="fact-campo" data-et="Total">
+                      <span style={{ flex: '0 0 60px', textAlign: 'right', fontWeight: 700, fontSize: '0.78rem', lineHeight: '26px' }}>
+                        ${sub}
+                      </span>
+                    </div>
                     <button type="button" className="btn-icon danger"
                       style={{ flex: '0 0 20px', padding: '2px', fontSize: '0.75rem' }}
                       onClick={() => eliminarDetalle(idx)} title="Eliminar">✕</button>

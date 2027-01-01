@@ -267,10 +267,3 @@
 .suscr-loading { padding: 40px; text-align: center; color: var(--text-secondary, #64748b); }
 .suscr-error   { padding: 20px; color: #dc2626; background: #fee2e2; border-radius: 8px; }
 
-@media (prefers-color-scheme: dark) {
-  .suscr-plan-card,
-  .suscr-forma-card,
-  .suscr-forma-card--selected,
-  .suscr-transferencia-info { background: var(--surface, #1e293b); }
-  .suscr-tabla th { background: #1e293b; }
-}

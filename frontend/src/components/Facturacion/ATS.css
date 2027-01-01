@@ -358,14 +358,3 @@
 .ats-paginador button:disabled { opacity: 0.4; cursor: not-allowed; }
 .ats-paginador span { font-size: 0.83rem; color: #475569; padding: 0 4px; }
 
-@media (prefers-color-scheme: dark) {
-  .ats-mini-card { background: #1e293b; border-color: #334155; }
-  .ats-mini-label { color: #94a3b8; }
-  .ats-mini-val   { color: #e2e8f0; }
-  .ats-tabs-bar { border-bottom-color: #334155; }
-  .ats-tab-btn  { color: #94a3b8; }
-  .ats-tab-btn.activo { color: #60a5fa; border-bottom-color: #60a5fa; }
-  .ats-paginador button { background: #1e293b; border-color: #334155; color: #60a5fa; }
-  .ats-paginador button:hover:not(:disabled) { background: #1e3a5f; }
-  .ats-paginador span { color: #94a3b8; }
-}

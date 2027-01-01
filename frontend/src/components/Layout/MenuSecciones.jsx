@@ -16,16 +16,22 @@ const textoDe = (boton) => [...boton.childNodes].map((n) => n.textContent.trim()
 export default function MenuSecciones({ children, etiqueta = 'Sección' }) {
   const caja = useRef(null);
   const [menu, setMenu] = useState({ opciones: [], activa: 0 });
+  const firma = useRef('');
 
-  // Sin dependencias a propósito: las opciones cambian con la pantalla; solo se
-  // guarda estado cuando de verdad difiere, así no hay bucle.
+  // Sin dependencias a propósito: las opciones cambian con la pantalla. Solo se
+  // toca el estado cuando cambia la firma: llamar a setMenu en cada redibujado
+  // (aunque devuelva lo mismo) provoca un bucle en pantallas grandes.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useLayoutEffect(() => {
     const botones = botonesDe(caja.current);
     botones.forEach((b) => b.setAttribute('data-seccion', ''));
     const opciones = botones.map(textoDe);
     const activa = Math.max(0, botones.findIndex((b) => ACTIVO.test(b.className) || b.getAttribute('aria-selected') === 'true'));
-    setMenu((previo) => (previo.activa === activa && previo.opciones.join('|') === opciones.join('|') ? previo : { opciones, activa }));
+    const nueva = `${activa}|${opciones.join('|')}`;
+    if (nueva !== firma.current) {
+      firma.current = nueva;
+      setMenu({ opciones, activa });
+    }
   });
 
   return (

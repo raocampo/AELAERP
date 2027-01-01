@@ -373,3 +373,9 @@
   .th-metrics { grid-template-columns: 1fr 1fr; }
   .th-quick-links { grid-template-columns: 1fr; }
 }
+
+@media (max-width: 600px) {
+  .th-form-grid { grid-template-columns: minmax(0, 1fr); }
+  .th-form-grid > *, .th-form-grid fieldset { min-width: 0; }
+  .th-form-grid :is(input, select, textarea) { width: 100%; min-width: 0; }
+}

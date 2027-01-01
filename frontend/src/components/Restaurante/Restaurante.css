@@ -61,13 +61,6 @@
 
 .rest-llamada-item button { margin-left: auto; }
 
-@media (prefers-color-scheme: dark) {
-  .rest-llamada-item {
-    background: linear-gradient(rgba(245, 158, 11, 0.12), rgba(245, 158, 11, 0.12)), #1e293b;
-    color: #fbbf24;
-    border-color: rgba(245, 158, 11, 0.4);
-  }
-}
 
 .rest-mesa-qr-btn {
   margin-top: 4px;
@@ -81,9 +74,6 @@
   font-weight: 600;
 }
 
-@media (prefers-color-scheme: dark) {
-  .rest-mesa-qr-btn { background: #1e293b; }
-}
 
 /* ── Mapa de mesas ─────────────────────────────────────────── */
 
@@ -480,15 +470,6 @@
   line-height: 1.5;
 }
 
-@media (prefers-color-scheme: dark) {
-  .rest-reportes-tabs { border-bottom-color: #334155; }
-  .rest-filters label { color: #94a3b8; }
-  .rest-filters input, .rest-filters select { background: #0f172a; border-color: #334155; color: #f1f5f9; }
-  .rest-kpi, .rest-equilibrio-resultado { background: #1e293b; }
-  .rest-kpi strong { color: #f1f5f9; }
-  .rest-reportes-tabla th { border-bottom-color: #334155; }
-  .rest-reportes-tabla td { border-bottom-color: #334155; }
-}
 
 /* ── Vista de cocina ───────────────────────────────────────── */
 
@@ -547,35 +528,6 @@
   .rest-item-precio, .rest-item-estado { grid-column: 2 / 3; }
 }
 
-@media (prefers-color-scheme: dark) {
-  .rest-header p { color: #94a3b8; }
-  .rest-empty { background: #1e293b; color: #94a3b8; }
-  .rest-mesa-card.libre { background: rgba(16, 185, 129, 0.12); }
-  .rest-mesa-card.ocupada { background: rgba(239, 68, 68, 0.12); }
-  .rest-modal, .rest-buscar-drop { background: #1e293b; }
-  .rest-modal h2 { color: #f1f5f9; }
-  .rest-form label { color: #cbd5e1; }
-  .rest-form input, .rest-buscar-input {
-    background: #0f172a;
-    border-color: #334155;
-    color: #f1f5f9;
-  }
-  .rest-buscar-item { border-bottom-color: #334155; color: #f1f5f9; }
-  .rest-buscar-item:hover { background: #0f172a; }
-  .rest-item-row { background: #1e293b; }
-  /* Capa de color plana (#1e293b) detrás del tinte translúcido — .rest-page
-     no define su propio fondo oscuro (hereda el gris claro de .layout-main),
-     así que un rgba() solo se componía sobre ese gris y quedaba casi
-     invisible en vez de sobre una superficie oscura real. */
-  .rest-item-row.nuevo { background: linear-gradient(rgba(245, 158, 11, 0.12), rgba(245, 158, 11, 0.12)), #1e293b; }
-  .rest-item-nombre, .rest-item-precio { color: #f1f5f9; }
-  .rest-item-cant button { background: #0f172a; border-color: #334155; color: #f1f5f9; }
-  .rest-comanda-footer { background: #1e293b; }
-  .rest-comanda-totales strong { color: #f1f5f9; }
-  .rest-cocina-card { background: #1e293b; }
-  .rest-cocina-card.urgente { background: rgba(239, 68, 68, 0.15); }
-  .rest-cocina-item { color: #f1f5f9; }
-}
 
 /* QR del menú: elegir local (varios locales, 2026-12-22) */
 .rest-qr-local { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }

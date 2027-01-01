@@ -371,9 +371,11 @@ function F104View({ data, onRecargar }) {
             {esDebito ? fmt(resultado.ivaACobrarPagar) : fmt(Math.abs(resultado.ivaACobrarPagar))}
           </div>
           {esCredito && (
-            <div style={{ fontSize: 12, marginTop: 6, opacity: 0.85 }}>
-              Saldo para el próximo mes — 615 (adquisiciones): {fmt(resultado.saldoCreditoAdquisicionesProximoMes)} · 617 (retenciones): {fmt(resultado.saldoCreditoRetencionesProximoMes)}
-            </div>
+            <dl className="decl-resultado-detalle">
+              <dt>Saldo para el próximo mes</dt>
+              <div><span>615 · adquisiciones</span><strong>{fmt(resultado.saldoCreditoAdquisicionesProximoMes)}</strong></div>
+              <div><span>617 · retenciones</span><strong>{fmt(resultado.saldoCreditoRetencionesProximoMes)}</strong></div>
+            </dl>
           )}
           {retencionesEmitidas?.ivaRetenidoAProveedores > 0 && (
             <div style={{ fontSize: 12, marginTop: 6, opacity: 0.85 }}>

@@ -9,6 +9,8 @@ import { IcVer, IcEditar, IcPDF, IcDuplicar, IcCandado, IcCandadoAbierto, IcActi
 import ConfiguracionCuentasReferencia from './ConfiguracionCuentasReferencia';
 import './ContabilidadHub.css';
 import MenuSecciones from '../Layout/MenuSecciones';
+import { useArbolCuentas } from './useArbolCuentas';
+import NombreCuenta from './NombreCuenta';
 
 const toMoney = (n) => Number(n || 0).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
 const crearDetalleVacio = () => ({ cuentaId: '', centroCostoId: '', descripcion: '', debe: '', haber: '' });
@@ -251,6 +253,8 @@ const ContabilidadHub = () => {
   const mayorizacionPag = usePagina(mayorizacionLote?.tabla || []);
 
   const [cierreLoading, setCierreLoading] = useState(false);
+  const arbol = useArbolCuentas();
+  const [masPlan, setMasPlan] = useState(false);
   const [cierreSubTab, setCierreSubTab] = useState('situacion'); // 'situacion' | 'resultados' | 'comprobacion' | 'flujo' | 'patrimonio'
   const [flujoEfectivo, setFlujoEfectivo] = useState(null);
   const [cambiosPatrimonio, setCambiosPatrimonio] = useState(null);
@@ -650,12 +654,12 @@ const ContabilidadHub = () => {
       cargarDiario();
       cargarCentrosCosto();
       if (plan.length === 0) {
-        setPlanFiltros((prev) => ({ ...prev, soloMovimiento: true, activo: 'true' }));
+        setPlanFiltros((prev) => (prev.soloMovimiento && prev.activo === 'true' ? prev : { ...prev, soloMovimiento: true, activo: 'true' }));
       }
     }
     if (tab === 'mayor') {
       if (plan.length === 0) {
-        setPlanFiltros((prev) => ({ ...prev, soloMovimiento: true, activo: 'true' }));
+        setPlanFiltros((prev) => (prev.soloMovimiento && prev.activo === 'true' ? prev : { ...prev, soloMovimiento: true, activo: 'true' }));
       }
       if (mayorFiltros.cuentaId) {
         cargarLibroMayor();
@@ -1339,7 +1343,7 @@ const ContabilidadHub = () => {
           <button className={tab === 'mayor' ? 'active' : ''} onClick={() => setTab('mayor')}>Libro Mayor</button>
           <button className={tab === 'cierre' ? 'active' : ''} onClick={() => setTab('cierre')}>Cierre y Estados</button>
           <button className={tab === 'periodos' ? 'active' : ''} onClick={() => setTab('periodos')}>Períodos Contables</button>
-          <button className={tab === 'plan' ? 'active' : ''} onClick={() => setTab('plan')}>Plan de Cuentas</button>
+          <button className={tab === 'plan' ? 'active' : ''} onClick={() => { setPlanFiltros({ q: '', tipo: '', activo: 'todos', soloMovimiento: false }); setTab('plan'); }}>Plan de Cuentas</button>
           <button className={tab === 'centros-costo' ? 'active' : ''} onClick={() => setTab('centros-costo')}>Centros de Costo</button>
         </div>
       </MenuSecciones>
@@ -1479,7 +1483,7 @@ const ContabilidadHub = () => {
                 <div style={{ overflowX: 'auto' }}><table className="conta-table">
                   <thead>
                     <tr>
-                      <th>#</th>
+                      <th>N.°</th>
                       <th>Fecha</th>
                       <th>Tipo</th>
                       <th>Descripción</th>
@@ -2524,6 +2528,10 @@ const ContabilidadHub = () => {
               <button className="btn-secondary" onClick={cargarPlan}>Filtrar</button>
               {hayPlanBase && (
                 <>
+                  <button type="button" className="btn-secondary plan-mas" aria-expanded={masPlan} onClick={() => setMasPlan((v) => !v)}>
+                    {masPlan ? 'Menos ▴' : 'Más opciones ▾'}
+                  </button>
+                  <div className={`plan-acciones${masPlan ? ' abiertas' : ''}`}>
                   <button className="btn-secondary" onClick={() => instalarPlanBase(false)} disabled={instalandoPlanBase} title="Agrega cuentas AELA faltantes sin borrar las existentes">
                     {instalandoPlanBase ? 'Procesando...' : 'Cargar plan base AELA'}
                   </button>
@@ -2534,7 +2542,7 @@ const ContabilidadHub = () => {
                     onClick={restaurarPlanBase}
                     disabled={restaurandoPlanBase}
                     title="Elimina cuentas sin movimientos que no son del plan AELA y restaura el plan base completo"
-                    style={{ background: '#b45309', color: '#fff', border: 'none', borderRadius: '.4rem', padding: '.35rem .75rem', cursor: 'pointer', fontSize: '.82rem', fontWeight: 600 }}
+                    className="btn-danger"
                   >
                     {restaurandoPlanBase ? 'Restaurando...' : '↩ Restaurar plan AELA'}
                   </button>
@@ -2544,6 +2552,7 @@ const ContabilidadHub = () => {
                   <button className="btn-secondary" onClick={() => instalarPlanSupercias(true)} disabled={instalandoSupercias} title="Sincroniza con el catálogo oficial Supercias">
                     Sincronizar NIIF
                   </button>
+                  </div>
                 </>
               )}
             </div>
@@ -2551,7 +2560,14 @@ const ContabilidadHub = () => {
             {planLoading ? (
               <div className="conta-loading">Cargando plan de cuentas...</div>
             ) : (
-              <table className="conta-table">
+              <>
+              <div className="cuenta-barra">
+                <span>Toque una cuenta para ver sus subcuentas.</span>
+                <button type="button" className="btn-secondary" onClick={arbol.alternarTodo}>
+                  {arbol.todo ? 'Contraer todo' : 'Desplegar todo'}
+                </button>
+              </div>
+              <table className="conta-table plan-arbol" data-sin-tarjetas>
                 <thead>
                   <tr>
                     <th>Código</th>
@@ -2564,10 +2580,10 @@ const ContabilidadHub = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {plan.map((cuenta) => (
-                    <tr key={cuenta.id}>
-                      <td>{cuenta.codigo}</td>
-                      <td>{cuenta.nombre}</td>
+                  {arbol.filas(plan, Boolean(planFiltros.q || planFiltros.tipo || planFiltros.soloMovimiento || planFiltros.activo === 'false')).map((cuenta) => (
+                    <tr key={cuenta.id} style={{ '--nivel': cuenta.nivel }}>
+                      <td className="plan-codigo">{cuenta.codigo}</td>
+                      <td><NombreCuenta fila={{ ...cuenta, codigo: cuenta.codigo, nombre: cuenta.nombre }} arbol={arbol}>{!cuenta.activo && <em className="cuenta-inactiva"> inactiva</em>}</NombreCuenta></td>
                       <td>{cuenta.tipo}</td>
                       <td>{cuenta.nivel}</td>
                       <td>{cuenta.aceptaMovimiento ? 'Sí' : 'No'}</td>
@@ -2583,6 +2599,7 @@ const ContabilidadHub = () => {
                   )}
                 </tbody>
               </table>
+              </>
             )}
           </div>
           )}
@@ -2792,6 +2809,14 @@ const ContabilidadHub = () => {
               <div className="conta-loading">Procesando estados...</div>
             ) : (
               <>
+                {['situacion', 'resultados', 'comprobacion'].includes(cierreSubTab) && (
+                  <div className="cuenta-barra">
+                    <span>Toque una cuenta para ver sus subcuentas.</span>
+                    <button type="button" className="btn-secondary" onClick={arbol.alternarTodo}>
+                      {arbol.todo ? 'Contraer todo' : 'Desplegar todo'}
+                    </button>
+                  </div>
+                )}
                 {/* ── Estado de Situación Financiera ── */}
                 {cierreSubTab === 'situacion' && (
                   <table className="conta-table conta-table-estados">
@@ -2800,27 +2825,27 @@ const ContabilidadHub = () => {
                     </thead>
                     <tbody>
                       {/* ACTIVO */}
-                      {(balanceGeneral?.activos || []).map((f) => (
+                      {arbol.filas(balanceGeneral?.activos).map((f) => (
                         <tr key={f.id} className={f.esGrupo ? 'fila-grupo' : 'fila-hoja'} style={{ '--nivel': f.nivel }}>
-                          <td className="col-cuenta"><span className="cuenta-indent">{f.codigo} {f.nombre}</span></td>
+                          <td className="col-cuenta"><NombreCuenta fila={f} arbol={arbol} /></td>
                           <td className="text-right">{f.totalDebe ? toMoney(f.totalDebe) : ''}</td>
                           <td className="text-right">{f.totalHaber ? toMoney(f.totalHaber) : ''}</td>
                           <td className="text-right saldo-col">{toMoney(f.saldo)}</td>
                         </tr>
                       ))}
                       {/* PASIVO */}
-                      {(balanceGeneral?.pasivos || []).map((f) => (
+                      {arbol.filas(balanceGeneral?.pasivos).map((f) => (
                         <tr key={f.id} className={f.esGrupo ? 'fila-grupo' : 'fila-hoja'} style={{ '--nivel': f.nivel }}>
-                          <td className="col-cuenta"><span className="cuenta-indent">{f.codigo} {f.nombre}</span></td>
+                          <td className="col-cuenta"><NombreCuenta fila={f} arbol={arbol} /></td>
                           <td className="text-right">{f.totalDebe ? toMoney(f.totalDebe) : ''}</td>
                           <td className="text-right">{f.totalHaber ? toMoney(f.totalHaber) : ''}</td>
                           <td className="text-right saldo-col">{toMoney(f.saldo)}</td>
                         </tr>
                       ))}
                       {/* PATRIMONIO */}
-                      {(balanceGeneral?.patrimonio || []).map((f) => (
+                      {arbol.filas(balanceGeneral?.patrimonio).map((f) => (
                         <tr key={f.id} className={f.esGrupo ? 'fila-grupo' : 'fila-hoja'} style={{ '--nivel': f.nivel }}>
-                          <td className="col-cuenta"><span className="cuenta-indent">{f.codigo} {f.nombre}</span></td>
+                          <td className="col-cuenta"><NombreCuenta fila={f} arbol={arbol} /></td>
                           <td className="text-right">{f.totalDebe ? toMoney(f.totalDebe) : ''}</td>
                           <td className="text-right">{f.totalHaber ? toMoney(f.totalHaber) : ''}</td>
                           <td className="text-right saldo-col">{toMoney(f.saldo)}</td>
@@ -2852,9 +2877,9 @@ const ContabilidadHub = () => {
                       <tr><th>Cuenta</th><th className="text-right">Débito</th><th className="text-right">Crédito</th><th className="text-right">Saldo</th></tr>
                     </thead>
                     <tbody>
-                      {(estadoResultados?.filas || estadoResultados?.tabla || []).map((f) => (
+                      {arbol.filas(estadoResultados?.filas || estadoResultados?.tabla).map((f) => (
                         <tr key={f.id} className={f.esGrupo ? 'fila-grupo' : 'fila-hoja'} style={{ '--nivel': f.nivel }}>
-                          <td className="col-cuenta"><span className="cuenta-indent">{f.codigo} {f.nombre}</span></td>
+                          <td className="col-cuenta"><NombreCuenta fila={f} arbol={arbol} /></td>
                           <td className="text-right">{f.totalDebe ? toMoney(f.totalDebe) : ''}</td>
                           <td className="text-right">{f.totalHaber ? toMoney(f.totalHaber) : ''}</td>
                           <td className="text-right saldo-col">{toMoney(f.saldo)}</td>
@@ -2883,9 +2908,9 @@ const ContabilidadHub = () => {
                         <tr><th>Cuenta</th><th className="text-right">Débito</th><th className="text-right">Crédito</th><th className="text-right">Saldo</th></tr>
                       </thead>
                       <tbody>
-                        {(balance?.filas || balance?.tabla || []).map((f) => (
+                        {arbol.filas(balance?.filas || balance?.tabla).map((f) => (
                           <tr key={f.id} className={f.esGrupo ? 'fila-grupo' : 'fila-hoja'} style={{ '--nivel': f.nivel }}>
-                            <td className="col-cuenta"><span className="cuenta-indent">{f.codigo} {f.nombre}</span></td>
+                            <td className="col-cuenta"><NombreCuenta fila={f} arbol={arbol} /></td>
                             <td className="text-right">{f.totalDebe ? toMoney(f.totalDebe) : ''}</td>
                             <td className="text-right">{f.totalHaber ? toMoney(f.totalHaber) : ''}</td>
                             <td className="text-right saldo-col">{toMoney(f.saldo)}</td>
@@ -2958,7 +2983,7 @@ const ContabilidadHub = () => {
                       <div className="conta-kpi"><span>Patrimonio Final</span><strong>{toMoney(cambiosPatrimonio?.totalFinal)}</strong></div>
                       <div className="conta-kpi"><span>Utilidad Neta del Período (sin trasladar)</span><strong>{toMoney(cambiosPatrimonio?.utilidadNetaPeriodo)}</strong></div>
                     </div>
-                    <table className="conta-table conta-table-estados">
+                    <table className="conta-table conta-table-estados estados-patrimonio">
                       <thead>
                         <tr><th>Cuenta</th><th className="text-right">Saldo Inicial</th><th className="text-right">Movimiento</th><th className="text-right">Saldo Final</th></tr>
                       </thead>

@@ -24,7 +24,7 @@
     order: 4; flex: 1 1 100%; display: flex; justify-content: space-between; gap: .75rem;
     font-size: .86rem; text-align: right !important;
   }
-  table[data-tarjetas="tarjetas"] td:is([data-rol="visible"], [data-rol="detalle"])::before { content: attr(data-etiqueta); color: #94a3b8; text-align: left; }
+  table[data-tarjetas="tarjetas"] td:is([data-rol="visible"], [data-rol="detalle"])::before { content: attr(data-etiqueta); color: #94a3b8; text-align: left; flex: 0 0 auto; }
   table[data-tarjetas="tarjetas"] tr[data-plegable] > td[data-rol="detalle"] { display: none; }
   table[data-tarjetas="tarjetas"] tr[data-plegable][data-abierta] > td[data-rol="detalle"] { display: flex; }
   table[data-tarjetas="tarjetas"] td[data-rol="importe"]::before { content: attr(data-etiqueta) " "; font-size: .72rem; font-weight: 600; color: #94a3b8; }
@@ -76,9 +76,14 @@
   .layout-main :is(.conta-grid, .conta-tab-body, .conta-card, .prod-card, .rep-resumen-grid) { min-width: 0; max-width: 100%; }
   .layout-main .conta-grid { grid-template-columns: minmax(0, 1fr) !important; }
 
+  /* Botones del encabezado: dos por fila; el principal, a lo ancho y al final. */
+  .layout-main :is(.fact-header-actions, .liq-header-actions, .proveedores-header-actions, .clientes-header-actions, .rest-header-actions, .eqp-acciones, .compra-header-actions, .compras-header-actions, .prod-header-actions, .ret-header-actions, .sri-config-header-actions, .pagina-acciones) { display: flex; flex-direction: row !important; flex-wrap: wrap; gap: .5rem; width: 100%; }
+  .layout-main :is(.fact-header-actions, .liq-header-actions, .proveedores-header-actions, .clientes-header-actions, .rest-header-actions, .eqp-acciones, .compra-header-actions, .compras-header-actions, .prod-header-actions, .ret-header-actions, .sri-config-header-actions, .pagina-acciones) > * { flex: 1 1 calc(50% - .5rem) !important; width: auto !important; min-width: 0; min-height: 42px; margin: 0; justify-content: center; }
+  .layout-main :is(.fact-header-actions, .liq-header-actions, .proveedores-header-actions, .clientes-header-actions, .rest-header-actions, .eqp-acciones, .compra-header-actions, .compras-header-actions, .prod-header-actions, .ret-header-actions, .sri-config-header-actions, .pagina-acciones) > .btn-primary { flex-basis: 100% !important; order: 2; }
+
   /* Cifras de resumen: dos por fila. */
-  .layout-main :is(.conta-kpis) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: .5rem; }
-  .layout-main .conta-kpis > * { min-width: 0; padding: .6rem .7rem; }
+  .layout-main :is(.conta-kpis, .cash-kpis, .clientes-summary, .proveedores-summary, .est-metrics) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: .5rem; }
+  .layout-main :is(.conta-kpis, .cash-kpis, .clientes-summary, .proveedores-summary, .est-metrics) > * { min-width: 0; padding: .6rem .7rem; margin: 0; }
 
   /* Período (mes y año): etiqueta junto a su campo; botones a lo ancho. */
   .layout-main :is(.ats-periodo-selector, .rep-periodo-selector) { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .5rem; align-items: center; }
@@ -89,9 +94,9 @@
   .layout-main .conta-actions > * { flex: 1 1 auto; min-width: 0; }
 
   /* Filtros: dos columnas parejas; el botón principal, a lo ancho. */
-  .layout-main :is(.bancos-filtros, .conta-filters, .eqp-filtros, .ret-filtros, .prf-filtros, .compras-filtros-no, .proveedores-filtros, .clientes-filtros, .md-filtros, .liq-filtros, .gr-filtros, .filtros-bar, .fact-filtros, .aud-filtros, .rest-filters, .sa-filters, .pagina-filtros) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; align-items: end; max-width: 100%; }
-  .layout-main :is(.bancos-filtros, .conta-filters, .eqp-filtros, .ret-filtros, .prf-filtros, .compras-filtros-no, .proveedores-filtros, .clientes-filtros, .md-filtros, .liq-filtros, .gr-filtros, .filtros-bar, .fact-filtros, .aud-filtros, .rest-filters, .sa-filters, .pagina-filtros) > * { width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; margin: 0; }
-  .layout-main :is(.bancos-filtros, .conta-filters, .eqp-filtros, .ret-filtros, .prf-filtros, .compras-filtros-no, .proveedores-filtros, .clientes-filtros, .md-filtros, .liq-filtros, .gr-filtros, .filtros-bar, .fact-filtros, .aud-filtros, .rest-filters, .sa-filters, .pagina-filtros) > :is(select, button, .btn, input:not([type="date"]):not([type="month"]):not([type="number"]), [class*="search"]) { grid-column: 1 / -1; }
+  .layout-main :is(.bancos-filtros, .conta-filters, .eqp-filtros, .ret-filtros, .prf-filtros, .compras-filtros-no, .proveedores-filtros, .clientes-filtros, .md-filtros, .liq-filtros, .gr-filtros, .filtros-bar, .fact-filtros, .aud-filtros, .rest-filters, .sa-filters, .th-toolbar, .pagina-filtros) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; align-items: end; max-width: 100%; }
+  .layout-main :is(.bancos-filtros, .conta-filters, .eqp-filtros, .ret-filtros, .prf-filtros, .compras-filtros-no, .proveedores-filtros, .clientes-filtros, .md-filtros, .liq-filtros, .gr-filtros, .filtros-bar, .fact-filtros, .aud-filtros, .rest-filters, .sa-filters, .th-toolbar, .pagina-filtros) > * { width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; margin: 0; }
+  .layout-main :is(.bancos-filtros, .conta-filters, .eqp-filtros, .ret-filtros, .prf-filtros, .compras-filtros-no, .proveedores-filtros, .clientes-filtros, .md-filtros, .liq-filtros, .gr-filtros, .filtros-bar, .fact-filtros, .aud-filtros, .rest-filters, .sa-filters, .th-toolbar, .pagina-filtros) > :is(select, .btn-primary, input:not([type="date"]):not([type="month"]):not([type="number"]), [class*="search"]) { grid-column: 1 / -1; }
 
   /* Encabezado de pantalla: igual en todos los módulos. */
   .layout-main :is(.af-hub-header, .ats-header, .aud-cabecera, .ayuda-header, .bancos-header, .buzon-header, .cash-header, .cc-hub-header, .clientes-header, .compras-header, .syscfg-header, .sri-config-header, .conta-header, .est-header, .fact-header, .gr-header, .liq-header, .lista-header, .prod-header, .prf-lista-header, .proveedores-header, .rep-header, .ret-header, .usuarios-header, .pos-topbar, .rest-header, .eqp-header, .th-page-header, .pagina-cabecera) {
@@ -123,4 +128,14 @@
   .layout-main .decl-formulario-header { flex-wrap: wrap; gap: .5rem; }
   .layout-main .decl-formulario-header > * { min-width: 0; max-width: 100%; }
   .layout-main .decl-formulario-header > :last-child { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: .5rem; }
+}
+
+/* Nombres largos en tarjetas de mesas y listados. */
+@media (max-width: 600px) { .layout-main :is(.rest-mesa, .rest-mesa *) { overflow-wrap: anywhere; min-width: 0; } }
+
+@media (max-width: 600px) {
+  /* Elegir entre dos modos: dos botones iguales en una fila. */
+  .layout-main .ifh-modo-toggle > * { flex: 1 1 0; min-width: 0; white-space: normal; }
+  /* Filtros dentro del encabezado: ocupan todo su ancho. */
+  .layout-main .th-page-header .th-toolbar > * { min-width: 0 !important; }
 }

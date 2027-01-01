@@ -24,5 +24,8 @@
 /* Cabecera de las tablas: clara. */
 .layout-main table thead th { background: #f8fafc !important; color: #64748b !important; }
 
+/* Cabecera de las listas de líneas armadas sin <table>. */
+.layout-main .fact-det-header { background: #f8fafc !important; color: #64748b !important; }
+
 .menu-secciones { display: contents; }
 .menu-secciones-lista { display: none; }

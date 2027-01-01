@@ -132,9 +132,6 @@
   object-fit: cover;
 }
 
-@media (prefers-color-scheme: dark) {
-  .prod-menu-digital { border-top-color: #334155; }
-}
 
 .prod-form label {
   display: flex;

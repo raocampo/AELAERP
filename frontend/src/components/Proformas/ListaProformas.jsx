@@ -10,6 +10,7 @@ import toast from 'react-hot-toast';
 import { useAuth } from '../../context/useAuth';
 import { tienePermiso } from '../../utils/roles';
 import './ListaProformas.css';
+import MenuSecciones from '../Layout/MenuSecciones';
 
 const ESTADOS = [
   { valor: '',           label: 'Todos',      color: '#64748b', bg: '#f1f5f9' },
@@ -99,18 +100,20 @@ export default function ListaProformas() {
           value={filtros.q}
           onChange={e => handleFiltro('q', e.target.value)}
         />
-        <div className="prf-filtro-estados">
-          {ESTADOS.map(e => (
-            <button
-              key={e.valor}
-              className={`prf-filtro-btn ${filtros.estado === e.valor ? 'activo' : ''}`}
-              onClick={() => handleFiltro('estado', e.valor)}
-              style={filtros.estado === e.valor ? { color: e.color, borderColor: e.color, background: e.bg } : {}}
-            >
-              {e.label}
-            </button>
-          ))}
-        </div>
+        <MenuSecciones etiqueta="Estado">
+          <div className="prf-filtro-estados">
+            {ESTADOS.map(e => (
+              <button
+                key={e.valor}
+                className={`prf-filtro-btn ${filtros.estado === e.valor ? 'activo' : ''}`}
+                onClick={() => handleFiltro('estado', e.valor)}
+                style={filtros.estado === e.valor ? { color: e.color, borderColor: e.color, background: e.bg } : {}}
+              >
+                {e.label}
+              </button>
+            ))}
+          </div>
+        </MenuSecciones>
         {veVendedor && vendedores.length > 0 && (
           <select
             className="prf-filtro-search"

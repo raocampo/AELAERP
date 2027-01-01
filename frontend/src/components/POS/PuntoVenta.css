@@ -14,17 +14,6 @@
   margin-bottom: 14px;
 }
 
-@media (prefers-color-scheme: dark) {
-  .pos-comanda-banner {
-    /* Capa de color plana (#1e293b) detrás del tinte translúcido — .pos-page
-       no define su propio fondo oscuro (hereda el gris claro de
-       .layout-main), así que un rgba() solo se componía sobre ese gris y
-       quedaba casi invisible en vez de sobre una superficie oscura real. */
-    background: linear-gradient(rgba(245, 158, 11, 0.12), rgba(245, 158, 11, 0.12)), #1e293b;
-    color: #fbbf24;
-    border-color: rgba(245, 158, 11, 0.4);
-  }
-}
 
 .pos-topbar {
   display: flex;
@@ -157,9 +146,6 @@
   color: #dc2626;
 }
 
-@media (prefers-color-scheme: dark) {
-  .pos-pago-restante { color: #f87171; }
-}
 
 .pos-search-wrap {
   position: relative;
@@ -325,12 +311,6 @@
 .btn-link.danger { color: #EF4444; }
 .btn-link.danger:hover { color: #DC2626; }
 
-@media (prefers-color-scheme: dark) {
-  .btn-link { color: #4ADE80; }
-  .btn-link:hover { color: #86EFAC; }
-  .btn-link.danger { color: #F87171; }
-  .btn-link.danger:hover { color: #FCA5A5; }
-}
 
 .pos-product {
   display: flex;

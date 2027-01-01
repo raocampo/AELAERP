@@ -57,9 +57,6 @@
   align-items: center;
 }
 
-@media (prefers-color-scheme: dark) {
-  .badge-bloqueo-cf { background: #1e293b; color: #94a3b8; border-color: #334155; }
-}
 
 .det-fact-acciones {
   display: flex;

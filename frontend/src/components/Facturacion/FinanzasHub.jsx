@@ -153,10 +153,10 @@ const FinanzasHub = () => {
             <div className="fhub-card-acciones">
               {mod.acciones
                 .filter((ac) => !ocultoPorNegocioPopular(ac.ruta, sistema))
-                .map((ac) => (
+                .map((ac, i) => (
                 <button
                   key={ac.label}
-                  className="fhub-btn"
+                  className={`fhub-btn ${i === 0 ? 'btn-primary' : 'btn-secondary'}`}
                   onClick={() => navigate(ac.ruta)}
                 >
                   {ac.label}

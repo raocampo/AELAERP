@@ -64,7 +64,18 @@ mide 1.3rem y las acciones ocupan el ancho. Usar la clase `pagina-cabecera`
 Talento Humano va **antes** de Configuración. El orden está en `GRUPOS_MENU`
 (`components/Layout/Layout.jsx`).
 
-## 8. Antes de entregar
+## 8. Patrones para celular
+
+- **Accesos rápidos:** lista desplegable «Ir a…», no botones que se deslizan.
+- **Botones del encabezado:** dos por fila; la acción principal, al final y a todo el ancho.
+- **Líneas que se escriben** (factura, compra, proforma): una ficha por línea, cada campo con su etiqueta.
+- **Cuentas contables** (plan y estados financieros): árbol desplegable, se toca la cuenta para ver sus subcuentas, con botón «Desplegar todo». Usar `useArbolCuentas` y `NombreCuenta`.
+- **Resultados destacados** (impuesto a pagar o crédito): título, cifra grande y detalle en líneas separadas.
+- **Tema claro fijo:** no agregar `prefers-color-scheme: dark`.
+- En un `useEffect`, no guardar un objeto nuevo si no cambió nada (devolver el anterior): provoca un bucle y la pantalla se cae.
+- Probar con datos cargados **y** con la empresa vacía (sin plan de cuentas, sin productos).
+
+## 9. Antes de entregar
 
 1. Revisar a **375 px** y en computadora.
 2. Con datos, incluidos nombres largos: nada se sale ni se corta.

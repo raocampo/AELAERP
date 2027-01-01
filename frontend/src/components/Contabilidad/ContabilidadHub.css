@@ -1090,3 +1090,71 @@
 }
 
 
+
+/* Cuentas desplegables (plan de cuentas y estados financieros). */
+.cuenta-barra { display: flex; justify-content: space-between; align-items: center; gap: .75rem; margin: 0 0 .5rem; font-size: .82rem; color: #64748b; }
+.cuenta-boton { display: flex; gap: .35rem; width: 100%; background: none; border: 0; padding-top: 0; padding-bottom: 0; padding-right: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.cuenta-boton:hover { color: #6d28d9; }
+.cuenta-flecha { color: #7c3aed; width: .9rem; flex: 0 0 auto; }
+.cuenta-hoja { padding-left: calc((var(--nivel, 1) - 1) * 18px + 1.25rem); }
+.plan-arbol .cuenta-indent { padding-left: 0; }
+.plan-arbol tr .cuenta-boton, .plan-arbol tr .cuenta-hoja { padding-left: calc((var(--nivel, 1) - 1) * 18px); }
+.plan-arbol tr .cuenta-hoja { padding-left: calc((var(--nivel, 1) - 1) * 18px + 1.25rem); }
+.cuenta-inactiva { color: #94a3b8; font-size: .75rem; }
+.plan-mas { display: none; }
+.plan-acciones { display: contents; }
+
+@media (max-width: 600px) {
+  .cuenta-barra { flex-wrap: wrap; }
+  .cuenta-boton { min-height: 36px; align-items: center; }
+
+  /* Estados financieros: cuenta y saldo en una línea; débito y crédito debajo. */
+  .layout-main .conta-table-estados, .layout-main .conta-table-estados tbody { display: block; width: 100%; min-width: 0; }
+  .layout-main .conta-table-estados thead { display: none; }
+  .layout-main .conta-table-estados tr { display: flex; flex-wrap: wrap; align-items: center; column-gap: .75rem; padding: .35rem 0; border-bottom: 1px solid #e2e8f0; }
+  .layout-main .conta-table-estados td { display: block; border: 0; padding: 0; background: none; }
+  .layout-main .conta-table-estados td:first-child { flex: 1 1 0; min-width: 0; width: auto; overflow-wrap: anywhere; }
+  .layout-main .conta-table-estados td:last-child { order: 2; margin-left: auto; font-weight: 700; white-space: nowrap; }
+  .layout-main .conta-table-estados td:nth-child(2), .layout-main .conta-table-estados td:nth-child(3) { order: 3; font-size: .72rem; color: #94a3b8; font-weight: 400; }
+  .layout-main .conta-table-estados td:nth-child(2):not(:empty) { flex-basis: auto; margin-left: 1.25rem; }
+  .layout-main .conta-table-estados td:empty { display: none; }
+  .layout-main .conta-table-estados td:nth-child(2):not(:empty)::before { content: "Débito "; }
+  .layout-main .conta-table-estados td:nth-child(3):not(:empty)::before { content: "Crédito "; }
+  .layout-main .estados-patrimonio td:nth-child(2):not(:empty)::before { content: "Inicial "; }
+  .layout-main .estados-patrimonio td:nth-child(3):not(:empty)::before { content: "Movimiento "; }
+  /* El salto de línea entre el nombre y el detalle. */
+  .layout-main .conta-table-estados tr::after { content: ""; flex-basis: 100%; order: 2; height: 0; }
+  .layout-main .conta-table-estados .cuenta-indent { padding-left: calc((var(--nivel, 1) - 1) * 10px); }
+  .layout-main .conta-table-estados .cuenta-hoja { padding-left: calc((var(--nivel, 1) - 1) * 10px + 1.25rem); }
+
+  /* Plan de cuentas: una fila por cuenta con sus acciones. */
+  .layout-main table.plan-arbol, .layout-main table.plan-arbol tbody { display: block; width: 100%; min-width: 0; }
+  .layout-main table.plan-arbol thead { display: none; }
+  .layout-main table.plan-arbol tr { display: flex; flex-wrap: wrap; align-items: center; border-bottom: 1px solid #e2e8f0; padding: .2rem 0; }
+  .layout-main table.plan-arbol td { display: none; border: 0; padding: 0; }
+  .layout-main table.plan-arbol td:nth-child(2) { display: block; flex: 1 1 0; min-width: 0; font-size: .85rem; overflow-wrap: anywhere; }
+  .layout-main table.plan-arbol td:last-child { display: flex; gap: .5rem; flex: 0 0 auto; }
+  .layout-main table.plan-arbol td:last-child .btn-link { font-size: .74rem; padding: .35rem .1rem; }
+  .layout-main table.plan-arbol td[colspan] { display: block; flex: 1 1 100%; }
+  .layout-main table.plan-arbol tr .cuenta-boton, .layout-main table.plan-arbol tr .cuenta-hoja { padding-left: calc((var(--nivel, 1) - 1) * 10px); }
+  .layout-main table.plan-arbol tr .cuenta-hoja { display: block; padding-top: .45rem; padding-bottom: .45rem; padding-left: calc((var(--nivel, 1) - 1) * 10px + 1.25rem); }
+
+  .plan-mas { display: block; }
+  .plan-acciones { display: flex; flex-direction: column; gap: .5rem; }
+  .plan-acciones:not(.abiertas) { display: none; }
+
+  /* Filtros con buscador de cuenta y botones de exportación. */
+  .layout-main .conta-filters > div { grid-column: 1 / -1; min-width: 0; }
+  .layout-main .conta-filters > div input { width: 100%; min-width: 0; }
+}
+
+@media (max-width: 600px) {
+  /* Excel, CSV y PDF: se reparten el ancho y saltan de línea, sin cortarse. */
+  .layout-main .conta-filters > .conta-btn-group { display: flex; flex-wrap: wrap; grid-column: 1 / -1; width: 100%; min-width: 0; }
+  .layout-main .conta-btn-group > * { flex: 1 1 calc(50% - .5rem); min-width: 0; }
+}
+
+/* En computadora el plan ya tiene su columna de código. */
+@media (min-width: 601px) {
+  .plan-arbol .cuenta-codigo { display: none; }
+}
