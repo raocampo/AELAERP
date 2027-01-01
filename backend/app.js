@@ -14,6 +14,8 @@ const app = express();
 const monitorErrores = require('./utils/monitorErrores');
 app.use(monitorErrores.middlewareMonitor);
 monitorErrores.vigilarProceso();
+app.disable('x-powered-by');
+app.use(require('./utils/cabeceras').cabeceras());
 app.use(require('./utils/respuestasSeguras').respuestasSeguras);
 // En Railway las peticiones llegan a través de un proxy: confiar en el primer
 // salto para que req.ip sea la IP del visitante (límites por IP de las rutas
