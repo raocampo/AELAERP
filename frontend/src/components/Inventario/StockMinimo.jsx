@@ -16,7 +16,7 @@ export default function StockMinimo() {
   }, [habilitado]);
   if (!habilitado) return <p>Esta función requiere un plan con operación avanzada.</p>;
   return <section className="sin-correo">
-    <h1>Stock mínimo</h1><p>Existencias totales de la empresa. Los valores negativos incluyen movimientos pendientes de regularización.</p>
+    <div className="pagina-cabecera"><h1>Stock mínimo</h1><p>Existencias totales de la empresa. Los valores negativos incluyen movimientos pendientes de regularización.</p></div>
     <button className="btn-secondary" onClick={() => descargarExcel(api, '/operacion/stock-minimo', { formato: 'xlsx' }, 'stock-minimo.xlsx').catch(() => toast.error('No se pudo descargar el reporte.'))}>Descargar Excel completo</button>
     {!datos ? <p>Cargando…</p> : <>
       <p>{datos.total} productos · {datos.negativos} con existencias negativas</p>

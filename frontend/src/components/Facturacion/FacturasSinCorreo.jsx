@@ -51,8 +51,8 @@ export default function FacturasSinCorreo() {
   const cambiar = (campo, valor) => setConsulta(prev => ({ ...prev, [campo]: valor, page: 1 }));
   if (!habilitado) return <p>Esta función requiere un plan con operación avanzada.</p>;
   return <section className="sin-correo">
-    <h1>Facturas sin correo confirmado</h1>
-    <p>Revise los destinatarios antes de seleccionar. Las facturas sin registro podrían haberse enviado anteriormente.</p>
+    <div className="pagina-cabecera"><h1>Facturas sin correo confirmado</h1>
+    <p>Revise los destinatarios antes de seleccionar. Las facturas sin registro podrían haberse enviado anteriormente.</p></div>
     <div className="sin-correo-filtros">
       <label>Desde <input type="date" value={consulta.desde} disabled={ocupado} onChange={e => cambiar('desde', e.target.value)} /></label>
       <label>Hasta <input type="date" value={consulta.hasta} disabled={ocupado} onChange={e => cambiar('hasta', e.target.value)} /></label>

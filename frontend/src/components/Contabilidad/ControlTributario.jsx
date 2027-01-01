@@ -19,8 +19,8 @@ export default function ControlTributario() {
   useEffect(() => { cargar(); }, [cargar]);
   if (!habilitado) return <p>Esta función requiere un plan con operación avanzada.</p>;
   return <section className="sin-correo">
-    <h1>Control tributario</h1>
-    <p>Consulta de comprobantes. Los avisos de numeración son informativos. Incluye pendientes de períodos anteriores. No modifica ni envía documentos.</p>
+    <div className="pagina-cabecera"><h1>Control tributario</h1>
+    <p>Consulta de comprobantes. Los avisos de numeración son informativos. Incluye pendientes de períodos anteriores. No modifica ni envía documentos.</p></div>
     <div className="sin-correo-filtros">
       <label>Desde <input type="date" value={consulta.desde} onChange={e => setConsulta(p => ({ ...p, desde: e.target.value }))} /></label>
       <label>Hasta <input type="date" value={consulta.hasta} onChange={e => setConsulta(p => ({ ...p, hasta: e.target.value }))} /></label>

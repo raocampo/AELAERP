@@ -25,7 +25,7 @@ export default function KardexValorizado() {
   }, [id, periodo, habilitado]);
   if (!habilitado) return <p>Esta función requiere un plan con operación avanzada.</p>;
   const descargar = formato => (formato === 'xlsx' ? descargarExcel : descargarPdf)(api, `/kardex/${id}`, { ...periodo, formato }, `kardex-${id}.${formato}`).catch(() => toast.error('No se pudo descargar el Kardex.'));
-  return <section className="sin-correo"><h1>Kardex valorizado</h1>
+  return <section className="sin-correo"><div className="pagina-cabecera"><h1>Kardex valorizado</h1></div>
     <label>Buscar producto por código o nombre <input value={busqueda} onChange={e => setBusqueda(e.target.value)} placeholder="Escriba al menos dos letras" /></label>
     <div className="sin-correo-filtros">{productos.map(p => <button key={p.id} className="btn-secondary" onClick={() => { setBusqueda(''); navigate(`/inventario/kardex/${p.id}`); }}>{p.codigoPrincipal} · {p.nombre}</button>)}</div>
     <div className="sin-correo-filtros"><label>Desde <input type="date" value={periodo.desde} onChange={e => setPeriodo(p => ({ ...p, desde: e.target.value }))} /></label><label>Hasta <input type="date" value={periodo.hasta} onChange={e => setPeriodo(p => ({ ...p, hasta: e.target.value }))} /></label>

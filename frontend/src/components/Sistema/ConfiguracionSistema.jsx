@@ -375,7 +375,6 @@ export default function ConfiguracionSistema() {
         </div>
       </div>
 
-      {pestana === 'general' && sistema?.planBasico === false && <BancarizacionConfiguracion />}
       <MenuSecciones>
         <nav className="syscfg-tabs" role="tablist" aria-label="Secciones de la configuración">
           {PESTANAS.map((p) => (
@@ -392,6 +391,8 @@ export default function ConfiguracionSistema() {
           ))}
         </nav>
       </MenuSecciones>
+
+      {pestana === 'general' && sistema?.planBasico === false && <BancarizacionConfiguracion />}
 
       {pestana === 'utilitarios' && <Utilitarios impCfg={impCfg} />}
 
