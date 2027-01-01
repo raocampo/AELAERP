@@ -191,11 +191,8 @@ export default function BuzonSRI() {
   const [dmImportando,     setDmImportando]     = useState(false);
 
   // ── Estado modo "Conectar desde portal SRI" ──────────────────
-  const [syncModo,   setSyncModo]   = useState(false);  // false=automático, true=portal
-  const [syncToken,  setSyncToken]  = useState(null);
-  const [syncFase,   setSyncFase]   = useState('idle'); // idle|generando|esperando|procesando|error
-  const [syncError,  setSyncError]  = useState('');
-  const [syncTotal,  setSyncTotal]  = useState(null);
+  const [syncModo,   setSyncModo]   = useState(true);  // false=automático, true=portal
+  const [textoPortal, setTextoPortal] = useState('');
 
   const [textareaClaves, setTextareaClaves] = useState('');
   const [consultando, setConsultando] = useState(false);
@@ -599,61 +596,35 @@ export default function BuzonSRI() {
 
   const dmReiniciar = () => {
     setDmPassword(''); setDmResultados([]); setDmSeleccionados(new Set()); setDmResumen(null); setDmPaso(1);
-    setSyncToken(null); setSyncFase('idle'); setSyncError(''); setSyncTotal(null);
+    setTextoPortal('');
   };
 
-  // ── Funciones modo "Conectar desde portal SRI" ──────────────
-  const _BACKEND = (import.meta.env.VITE_API_URL || 'http://localhost:5600/api').replace(/\/api$/, '');
+  // ── Modo "Copiar y pegar desde el portal SRI" ───────────────
+  // El usuario copia la página de comprobantes recibidos y la pega: de ese
+  // texto solo se toman las claves de acceso (49 dígitos seguidos).
+  const clavesPegadas = [...new Set(textoPortal.match(/(?<!\d)\d{49}(?!\d)/g) || [])];
 
-  const generarScript = (tokenId) =>
-    `(function(){var c=[...new Set((document.body.innerText.match(/\\d{49}/g)||[]))];` +
-    `if(!c.length){alert('No se encontraron comprobantes en esta página. Realice la consulta en el portal SRI primero.');return;}` +
-    `navigator.sendBeacon('${_BACKEND}/api/buzon/sri/sync/${tokenId}/recibir',` +
-    `new Blob([new URLSearchParams({payload:JSON.stringify({claves:c})}).toString()],` +
-    `{type:'application/x-www-form-urlencoded'}));` +
-    `alert('✅ '+c.length+' comprobante(s) enviado(s) a AELA. Regrese al sistema.');})()`;
-
-  const dmIniciarSync = async () => {
-    setSyncFase('generando');
+  const dmBuscarPegadas = async () => {
+    setDmConsultando(true);
+    const LOTE = 50;
+    const todos = [];
+    let aviso = null;
     try {
-      const res = await api.post('/buzon/sri/sync/iniciar', {});
-      const token = res.data.tokenId;
-      setSyncToken(token);
-      setSyncFase('esperando');
-
-      const iv = setInterval(async () => {
-        try {
-          const s = await api.get(`/buzon/sri/sync/${token}/estado`);
-          const { status, total, result, error } = s.data;
-          if (status === 'procesando') { setSyncFase('procesando'); setSyncTotal(total); }
-          if (status === 'done') {
-            clearInterval(iv);
-            setSyncFase('done');
-            const resultados = result?.resultados || [];
-            setDmResultados(resultados);
-            setDmSeleccionados(new Set(resultados.filter((r) => r.estado === 'nuevo').map((r) => r.clave)));
-            setDmPaso(2);
-            const nuevos = result?.nuevos ?? resultados.filter((r) => r.estado === 'nuevo').length;
-            toast.success(`${nuevos} nuevos de ${total} comprobantes recibidos del portal SRI`);
-          }
-          if (status === 'error') {
-            clearInterval(iv);
-            setSyncFase('error');
-            setSyncError(error || 'Error procesando comprobantes');
-          }
-          if (status === 'expirado') {
-            clearInterval(iv);
-            setSyncFase('error');
-            setSyncError('La sesión expiró (30 min). Genere un nuevo script.');
-          }
-        } catch { /* continuar polling */ }
-      }, 3000);
-
-      // Limpiar polling tras 35 min
-      setTimeout(() => clearInterval(iv), 35 * 60 * 1000);
+      for (let i = 0; i < clavesPegadas.length; i += LOTE) {
+        setDmProgreso(`Consultando ${Math.min(i + LOTE, clavesPegadas.length)} de ${clavesPegadas.length}...`);
+        const res = await api.post('/buzon/consultar', { claves: clavesPegadas.slice(i, i + LOTE) });
+        todos.push(...(res.data?.resultados || []));
+        if (res.data?.avisoSri) aviso = res.data.avisoSri;
+      }
+      setDmResultados(todos);
+      setDmSeleccionados(new Set(todos.filter((r) => r.estado === 'nuevo').map((r) => r.clave)));
+      setDmPaso(2);
+      if (aviso) toast(aviso, { duration: 10000 });
     } catch (err) {
-      setSyncFase('error');
-      setSyncError(err.response?.data?.mensaje || 'No se pudo generar el script de sincronización');
+      toast.error(err.response?.data?.mensaje || 'Error al consultar el SRI');
+    } finally {
+      setDmConsultando(false);
+      setDmProgreso('');
     }
   };
 
@@ -771,7 +742,7 @@ export default function BuzonSRI() {
               <div className="buzon-modo-tabs">
                 <button
                   className={`buzon-modo-tab${!syncModo ? ' active' : ''}`}
-                  onClick={() => { setSyncModo(false); setSyncFase('idle'); setSyncToken(null); setSyncError(''); }}
+                  onClick={() => { setSyncModo(false); }}
                 >
                   🔑 Ingreso automático
                 </button>
@@ -779,7 +750,7 @@ export default function BuzonSRI() {
                   className={`buzon-modo-tab${syncModo ? ' active' : ''}`}
                   onClick={() => setSyncModo(true)}
                 >
-                  🌐 Conectar desde portal SRI
+                  🌐 Copiar y pegar desde el SRI
                 </button>
               </div>
 
@@ -831,38 +802,22 @@ export default function BuzonSRI() {
                 <div style={{ marginTop: '1.25rem', padding: '10px 14px', background: '#f8fafc', borderRadius: 8, border: '1px solid #e2e8f0', fontSize: '.8rem', color: '#64748b' }}>
                   🔒 Tus credenciales se usan solo para esta consulta y no se guardan.
                   Si prefiere, use{' '}
-                  <button className="buzon-link-btn" onClick={() => { setSyncModo(true); setSyncFase('idle'); }}>
-                    🌐 Conectar desde portal SRI
+                  <button className="buzon-link-btn" onClick={() => { setSyncModo(true); }}>
+                    🌐 Copiar y pegar desde el SRI
                   </button>{' '}o{' '}
                   <button className="buzon-link-btn" onClick={() => handleTabChange('txt')}>📄 Importar TXT</button>.
                 </div>
               </>)}
 
-              {/* ── MODO PORTAL (script de consola) ── */}
+              {/* ── MODO PORTAL (copiar y pegar) ── */}
               {syncModo && (
                 <div className="buzon-sync-container">
-                  {syncFase === 'idle' && (
-                    <>
-                      <p className="buzon-step-hint">
-                        Usted inicia sesión en el portal SRI en <strong>su propio navegador</strong> y ejecuta
-                        un mini-script en la consola (F12) que envía las claves de acceso directamente a AELA.
-                        Sin compartir contraseñas. Sin restricciones de IP.
-                      </p>
-                      <div className="buzon-step-actions" style={{ marginTop: '1rem' }}>
-                        <button className="btn-primary" onClick={dmIniciarSync}
-                          disabled={syncFase === 'generando'}>
-                          Generar script de conexión →
-                        </button>
-                      </div>
-                    </>
-                  )}
-
-                  {(syncFase === 'esperando' || syncFase === 'procesando') && syncToken && (
-                    <div className="buzon-sync-pasos">
-                      <div className="buzon-sync-paso">
-                        <span className="buzon-sync-num">1</span>
+                  <div className="buzon-sync-pasos">
+                    <div className="buzon-sync-paso">
+                      <span className="buzon-sync-num">1</span>
+                      <div>
+                        <strong>Abra el portal SRI</strong>, inicie sesión, elija el período y pulse <em>Consultar</em>.
                         <div>
-                          <strong>Abra el portal SRI</strong>
                           <a className="buzon-sync-link" href="https://srienlinea.sri.gob.ec/comprobantes-electronicos-internet/pages/consultas/recibidos/comprobantesRecibidos.jsf"
                             target="_blank" rel="noopener noreferrer"
                             onClick={(e) => {
@@ -875,51 +830,31 @@ export default function BuzonSRI() {
                           </a>
                         </div>
                       </div>
-                      <div className="buzon-sync-paso">
-                        <span className="buzon-sync-num">2</span>
-                        <div><strong>Inicie sesión</strong> si se lo pide, luego seleccione el período y haga clic en <em>Consultar</em>.</div>
-                      </div>
-                      <div className="buzon-sync-paso">
-                        <span className="buzon-sync-num">3</span>
-                        <div>
-                          <strong>Abra la consola del navegador</strong> con <kbd>F12</kbd> → pestaña <em>Consola</em> y pegue este script:
-                          <div className="buzon-sync-script-wrap">
-                            <code className="buzon-sync-script">{generarScript(syncToken)}</code>
-                            <button className="buzon-sync-copy"
-                              onClick={() => { navigator.clipboard.writeText(generarScript(syncToken)); toast.success('Script copiado'); }}>
-                              📋 Copiar
-                            </button>
-                          </div>
-                          <p className="buzon-sync-nota">
-                            El script busca los números de 49 dígitos (claves de acceso) en la página y los envía a AELA. No accede a su contraseña ni a datos personales.
-                          </p>
-                        </div>
-                      </div>
-
-                      {syncFase === 'esperando' && (
-                        <div className="buzon-alerta-info" style={{ marginTop: '1rem' }}>
-                          ⏳ Esperando datos del portal SRI... (esta ventana se actualiza sola)
-                        </div>
-                      )}
-                      {syncFase === 'procesando' && (
-                        <div className="buzon-alerta-ok" style={{ marginTop: '1rem' }}>
-                          ✅ Script ejecutado · {syncTotal} clave(s) recibidas · Consultando el SRI...
-                        </div>
-                      )}
                     </div>
-                  )}
-
-                  {syncFase === 'error' && (
-                    <div className="buzon-alerta-warning" style={{ marginTop: '1rem' }}>
-                      ❌ {syncError}
-                      <div style={{ marginTop: '.75rem' }}>
-                        <button className="btn-secondary"
-                          onClick={() => { setSyncFase('idle'); setSyncToken(null); setSyncError(''); }}>
-                          Intentar de nuevo
-                        </button>
+                    <div className="buzon-sync-paso">
+                      <span className="buzon-sync-num">2</span>
+                      <div>En la ventana del SRI, con la lista a la vista, presione <kbd>Ctrl</kbd>+<kbd>A</kbd> (selecciona todo) y luego <kbd>Ctrl</kbd>+<kbd>C</kbd> (copia).</div>
+                    </div>
+                    <div className="buzon-sync-paso">
+                      <span className="buzon-sync-num">3</span>
+                      <div style={{ flex: 1 }}>
+                        Vuelva aquí, haga clic en el cuadro y presione <kbd>Ctrl</kbd>+<kbd>V</kbd>. Si la lista tiene varias páginas, pegue una debajo de otra.
+                        <textarea className="buzon-textarea" rows={5} style={{ marginTop: '.5rem' }}
+                          placeholder="Pegue aquí la página del SRI"
+                          value={textoPortal} onChange={(e) => setTextoPortal(e.target.value)} />
+                        <p className="buzon-sync-nota">
+                          {textoPortal && !clavesPegadas.length
+                            ? 'No se reconoce ningún comprobante en lo pegado. Revise que la lista del SRI esté visible antes de copiar.'
+                            : `${clavesPegadas.length} comprobante(s) reconocido(s). AELA solo toma las claves de acceso; su contraseña del SRI no se comparte.`}
+                        </p>
                       </div>
                     </div>
-                  )}
+                  </div>
+                  <div className="buzon-step-actions" style={{ marginTop: '1rem' }}>
+                    <button className="btn-primary" onClick={dmBuscarPegadas} disabled={!clavesPegadas.length || dmConsultando}>
+                      {dmConsultando ? `⏳ ${dmProgreso || 'Consultando el SRI...'}` : 'Buscar comprobantes →'}
+                    </button>
+                  </div>
                 </div>
               )}
             </div>
