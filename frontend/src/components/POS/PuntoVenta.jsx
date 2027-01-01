@@ -1202,7 +1202,7 @@ export default function PuntoVenta() {
               <tbody>
                 {carrito.map((item) => (
                   <tr key={item.uid}>
-                    <td>
+                    <td data-label="Código">
                       <input value={item.codigoPrincipal}
                         onChange={(e) => actualizarLinea(item.uid, 'codigoPrincipal', e.target.value)}
                         placeholder="SRV001" style={{ width: 80 }} />
@@ -1214,14 +1214,14 @@ export default function PuntoVenta() {
                         </label>
                       )}
                     </td>
-                    <td>
+                    <td data-label="Descripción">
                       <input value={item.descripcion}
                         onChange={(e) => actualizarLinea(item.uid, 'descripcion', e.target.value)}
                         title={item.descripcion || undefined}
                         aria-label={`Descripción: ${item.descripcion || 'sin descripción'}`}
                         placeholder="Descripción" style={{ width: '100%', minWidth: 140 }} />
                     </td>
-                    <td>
+                    <td data-label="Cantidad">
                       {moduloEquipos && !item.esPaquete && lineaConSerie(item, codigosSerie) ? (
                         // La cantidad la dan los IMEI elegidos (uno por unidad).
                         <button type="button"
@@ -1234,20 +1234,20 @@ export default function PuntoVenta() {
                         <input className="pos-num" type="text" inputMode="decimal" aria-label="Cantidad" value={item.cantidad} onChange={(e) => actualizarLinea(item.uid, 'cantidad', normalizarDecimal(e.target.value))} />
                       )}
                     </td>
-                    <td>
+                    <td data-label="Precio">
                       <input className="pos-num" type="text" inputMode="decimal" aria-label="Precio unitario" value={item.precioUnitario} onChange={(e) => actualizarLinea(item.uid, 'precioUnitario', normalizarDecimal(e.target.value))} />
                     </td>
                     {tipoDocumento === 'factura' && (
-                      <td>
+                      <td data-label="IVA">
                         <SelectorIvaFactura value={item.ivaPorcentaje} fechaEmision={fechaEmision} sistema={sistema} establecimiento={puntoVenta?.establecimiento} detalle={item} onFechaServicio={(valor) => actualizarLinea(item.uid, 'fechaServicioTuristico', valor)}
                           onChange={(e) => actualizarLinea(item.uid, 'ivaPorcentaje', Number(e.target.value))} />
                       </td>
                     )}
-                    <td>
+                    <td data-label="Descuento">
                       <input className="pos-num" type="text" inputMode="decimal" aria-label="Descuento de la línea" value={item.descuento || 0} onChange={(e) => actualizarLinea(item.uid, 'descuento', normalizarDecimal(e.target.value))} />
                     </td>
-                    <td className="pos-linea-total">{fmtMoneda(Number(item.cantidad || 0) * Number(item.precioUnitario || 0) - Number(item.descuento || 0))}</td>
-                    <td><button type="button" className="btn-link danger" onClick={() => quitarLinea(item.uid)}>Quitar</button></td>
+                    <td data-label="Total" className="pos-linea-total">{fmtMoneda(Number(item.cantidad || 0) * Number(item.precioUnitario || 0) - Number(item.descuento || 0))}</td>
+                    <td data-label="Acciones"><button type="button" className="btn-link danger" onClick={() => quitarLinea(item.uid)}>Quitar</button></td>
                   </tr>
                 ))}
                 {carrito.length === 0 && (

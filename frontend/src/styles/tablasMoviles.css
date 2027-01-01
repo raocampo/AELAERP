@@ -1,0 +1,30 @@
+/* Fichas de lectura y edición: sin cambiar las acciones ni la tabla de escritorio. */
+@media (max-width: 600px) {
+  .clientes-table-wrap, .pos-table-wrap { overflow: visible; }
+  .clientes-table-wrap .clientes-table, .clientes-table-wrap .clientes-table tbody, .pos-table-wrap .pos-table, .pos-table-wrap .pos-table tbody {
+    display: block; width: 100%; min-width: 0;
+  }
+  .clientes-table-wrap .clientes-table thead, .pos-table-wrap .pos-table thead { display: none; }
+  .clientes-table-wrap .clientes-table tbody tr, .pos-table-wrap .pos-table tbody tr {
+    display: block; width: 100%; min-width: 0; padding: 10px;
+    margin-bottom: 12px; border: 1px solid #dce4ee; border-radius: 8px;
+    box-sizing: border-box; background: white;
+  }
+  .clientes-table-wrap .clientes-table tbody td, .pos-table-wrap .pos-table tbody td {
+    display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 10px;
+    width: 100%; min-width: 0; padding: 7px 0; box-sizing: border-box;
+    white-space: normal; overflow-wrap: anywhere; border: 0; text-align: left;
+  }
+  .clientes-table-wrap .clientes-table td::before, .pos-table-wrap .pos-table td::before {
+    content: attr(data-label); color: #607086; font-size: 0.8rem; font-weight: 500;
+  }
+  .clientes-table-wrap .clientes-table td > *, .pos-table-wrap .pos-table td > * { min-width: 0; max-width: 100%; grid-column: 2; }
+  .pos-table-wrap .pos-table td input:not([type=checkbox]), .pos-table-wrap .pos-table td select {
+    width: 100% !important; min-width: 0 !important; max-width: 100%; box-sizing: border-box;
+  }
+  .pos-table-wrap .pos-table td.pos-empty { display: block; }
+  .pos-table-wrap .pos-table td.pos-empty::before { display: none; }
+  .clientes-table-wrap .clientes-table td.acciones .tbl-acciones { flex-wrap: wrap; }
+  .clientes-table-wrap .clientes-table input[type=checkbox] { width: auto; justify-self: start; }
+  .det-tabla-wrap { overflow: visible; }
+}

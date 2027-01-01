@@ -40,6 +40,7 @@ export default function GestionClientes() {
 
   const [clientes, setClientes] = useState([]);
   const [total, setTotal] = useState(0);
+  const [resumen, setResumen] = useState(null);
   const [cargando, setCargando] = useState(true);
   const [busqueda, setBusqueda] = useState('');
   const [form, setForm] = useState(FORM_INICIAL);
@@ -118,6 +119,7 @@ export default function GestionClientes() {
       const res = await api.get('/clientes', { params: { q: busqueda, page, limit: LIMIT } });
       setClientes(res.data?.data || []);
       setTotal(res.data?.total || 0);
+      setResumen(res.data?.resumen || null);
     } catch {
       toast.error('No se pudo cargar la lista de clientes');
     } finally {
@@ -279,7 +281,7 @@ export default function GestionClientes() {
     }
   };
 
-  const camposCompletos = clientes.filter((c) => c.email || c.telefono).length;
+  const camposCompletos = resumen?.conContacto ?? '—';
 
   const abrirImport = () => { setImportResult(null); setModalImport(true); };
   const cerrarImport = () => { setModalImport(false); setImportResult(null); };
@@ -337,11 +339,11 @@ export default function GestionClientes() {
       <div className="clientes-summary">
         <article className="clientes-summary-card">
           <span>Total clientes</span>
-          <strong>{total}</strong>
+          <strong>{resumen?.total ?? total}</strong>
         </article>
         <article className="clientes-summary-card">
           <span>Activos</span>
-          <strong>{clientes.filter((c) => c.activo).length}</strong>
+          <strong>{resumen?.activos ?? '—'}</strong>
         </article>
         <article className="clientes-summary-card">
           <span>Con contacto</span>
@@ -396,13 +398,13 @@ export default function GestionClientes() {
                 <tbody>
                   {catastroResultados.map((c) => (
                     <tr key={c.ruc}>
-                      <td><span className="tipo-badge">RUC</span> {c.ruc}</td>
-                      <td>{c.razonSocial}</td>
-                      <td style={{ fontSize: '0.8rem', color: '#64748b' }}>
+                      <td data-label="Identificación"><span><span className="tipo-badge">RUC</span> {c.ruc}</span></td>
+                      <td data-label="Razón social">{c.razonSocial}</td>
+                      <td data-label="Nombre comercial" style={{ fontSize: '0.8rem', color: '#64748b' }}>
                         {c.tipoContribuyente === 'PERSONAS NATURALES' ? 'Natural' : 'Sociedad'}
                       </td>
-                      <td style={{ fontSize: '0.8rem', color: '#64748b' }}>{c.provincia || '—'}</td>
-                      <td className="acciones">
+                      <td data-label="Provincia" style={{ fontSize: '0.8rem', color: '#64748b' }}>{c.provincia || '—'}</td>
+                      <td data-label="Acciones" className="acciones">
                         <button className="btn-secondary btn-sm" onClick={() => agregarDesdeCatastro(c)}>
                           + Agregar
                         </button>
@@ -478,7 +480,7 @@ export default function GestionClientes() {
                     onClick={() => abrirEditar(c)}
                   >
                     {puedeAsignarVendedor && (
-                      <td onClick={(e) => e.stopPropagation()}>
+                      <td data-label="Seleccionar" onClick={(e) => e.stopPropagation()}>
                         <input
                           type="checkbox"
                           checked={seleccionados.has(c.id)}
@@ -486,27 +488,29 @@ export default function GestionClientes() {
                         />
                       </td>
                     )}
-                    <td>
+                    <td data-label="Identificación">
+                      <span>
                       <span className="tipo-badge">
                         {TIPOS_IDENTIFICACION.find((t) => t.valor === c.tipoIdentificacion)?.label || c.tipoIdentificacion}
                       </span>{' '}
                       {c.identificacion}
+                      </span>
                     </td>
-                    <td>{c.razonSocial}</td>
-                    <td>{c.nombreComercial || '—'}</td>
-                    <td>{c.email || '—'}</td>
-                    <td>{c.telefono || '—'}</td>
-                    <td>
+                    <td data-label="Razón social">{c.razonSocial}</td>
+                    <td data-label="Nombre comercial">{c.nombreComercial || '—'}</td>
+                    <td data-label="Correo">{c.email || '—'}</td>
+                    <td data-label="Teléfono">{c.telefono || '—'}</td>
+                    <td data-label="Estado">
                       <span className={`estado-badge ${c.activo ? 'activo' : 'inactivo'}`}>
                         {c.activo ? 'Activo' : 'Inactivo'}
                       </span>
                     </td>
                     {puedeAsignarVendedor && (
-                      <td style={{ fontSize: '0.85rem', color: c.vendedorId ? '#1e293b' : '#94a3b8' }}>
+                      <td data-label="Vendedor" style={{ fontSize: '0.85rem', color: c.vendedorId ? '#1e293b' : '#94a3b8' }}>
                         {nombreVendedor(c.vendedorId)}
                       </td>
                     )}
-                    <td className="acciones" onClick={(e) => e.stopPropagation()}>
+                    <td data-label="Acciones" className="acciones" onClick={(e) => e.stopPropagation()}>
                       <div className="tbl-acciones">
                         <button className="btn-icon ic-editar" title="Editar cliente" onClick={() => abrirEditar(c)}><IcEditar/></button>
                         <button

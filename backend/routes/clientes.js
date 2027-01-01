@@ -33,6 +33,7 @@ const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 
 router.get('/', proteger, async (req, res) => {
   try {
     const { q, page = 1, limit = 50 } = req.query;
+    const resumen = await require('../utils/clientesResumen').obtenerResumenClientes(prisma, req.empresa.id);
     const skip = (parseInt(page) - 1) * parseInt(limit);
     const take = parseInt(limit);
 
@@ -74,6 +75,7 @@ router.get('/', proteger, async (req, res) => {
         success: true,
         data:    clientes,
         total:   Number(countResult[0].count),
+        resumen,
       });
     }
 
@@ -88,7 +90,7 @@ router.get('/', proteger, async (req, res) => {
       prisma.clientes.count({ where: { empresaId: req.empresa.id } }),
     ]);
 
-    res.json({ success: true, data: clientes, total });
+    res.json({ success: true, data: clientes, total, resumen });
   } catch (error) {
     console.error('Error al listar clientes:', error);
     res.status(500).json({ success: false, mensaje: 'Error al listar clientes' });
