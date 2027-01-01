@@ -6,6 +6,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { errorConsumidorFinal } from '../../utils/consumidorFinal';
+import ModalIdentificarCliente from '../Clientes/ModalIdentificarCliente';
 import { completarCodigosManuales } from '../../utils/productoManual';
 import { useNavigate, useParams } from 'react-router-dom';
 import { format } from 'date-fns';
@@ -79,6 +80,7 @@ export default function FormNotaVenta() {
   const [email,        setEmail]        = useState('');
   const [clienteId,    setClienteId]    = useState(null);
   const [buscandoSRI,  setBuscandoSRI]  = useState(false);
+  const [avisoTope, setAvisoTope] = useState(''); // abre la ventana para identificar al cliente
   const [mensajeSRI,   setMensajeSRI]   = useState('');
 
   // ── Detalle ──────────────────────────────────────────────────────────────
@@ -363,7 +365,7 @@ export default function FormNotaVenta() {
     }
     if (totales.total <= 0) return toast.error('El total debe ser mayor a 0');
     const errorTope = errorConsumidorFinal(tipoId, identificacion, totales.total);
-    if (errorTope) return toast.error(errorTope);
+    if (errorTope) return setAvisoTope(errorTope);
     if (pagos.length > 1 && !pagosCuadran) {
       return toast.error(restantePago > 0
         ? `Falta $${restantePago.toFixed(2)} por repartir entre las formas de pago`
@@ -772,6 +774,23 @@ export default function FormNotaVenta() {
         </div>
 
       </form>
+      {avisoTope && (
+        <ModalIdentificarCliente
+          mensaje={avisoTope}
+          onCerrar={() => setAvisoTope('')}
+          onListo={(c) => {
+            setTipoId(c.tipoId);
+            setIdentificacion(c.identificacion);
+            setRazonSocial(c.razonSocial);
+            setDireccion(c.direccion);
+            setEmail(c.email);
+            setClienteId(c.clienteId);
+            setMensajeSRI('');
+            setAvisoTope('');
+            toast.success('Cliente cargado. Revise y vuelva a emitir.');
+          }}
+        />
+      )}
     </div>
   );
 }

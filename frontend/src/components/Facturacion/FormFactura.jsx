@@ -5,6 +5,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { errorConsumidorFinal } from '../../utils/consumidorFinal';
+import ModalIdentificarCliente from '../Clientes/ModalIdentificarCliente';
 import { completarCodigosManuales } from '../../utils/productoManual';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { format } from 'date-fns';
@@ -302,6 +303,7 @@ const FormFactura = () => {
 
   // Consulta SRI
   const [buscandoSRI, setBuscandoSRI] = useState(false);
+  const [avisoTope, setAvisoTope] = useState(''); // abre la ventana para identificar al cliente
   const [mensajeSRI,  setMensajeSRI]  = useState('');
 
   // ── Detalles ─────────────────────────────────────────────────────────────
@@ -648,7 +650,7 @@ const FormFactura = () => {
     if (detalles.length === 0) return toast.error('Agregue al menos un ítem a la factura');
     if (errorIva) return toast.error(errorIva);
     const errorTope = errorConsumidorFinal(tipoId, idComprador, totales.importeTotal);
-    if (errorTope) return toast.error(errorTope);
+    if (errorTope) return setAvisoTope(errorTope);
     if (detalles.some(d => !d.descripcion || !d.precioUnitario)) {
       return toast.error('Complete la descripción y precio de todos los ítems');
     }
@@ -1172,6 +1174,24 @@ const FormFactura = () => {
           inicial={pagoInicial}
           onGuardar={guardarPago}
           onCerrar={() => { setModalPago(false); setPagoEditIdx(null); }}
+        />
+      )}
+      {avisoTope && (
+        <ModalIdentificarCliente
+          mensaje={avisoTope}
+          onCerrar={() => setAvisoTope('')}
+          onListo={(c) => {
+            setTipoId(c.tipoId);
+            setIdComprador(c.identificacion);
+            setRazonSocial(c.razonSocial);
+            setDireccion(c.direccion);
+            setEmail(c.email);
+            setClienteId(c.clienteId);
+            setMensajeSRI('');
+            setTelefono(c.telefono);
+            setAvisoTope('');
+            toast.success('Cliente cargado. Revise y vuelva a emitir.');
+          }}
         />
       )}
     </div>
