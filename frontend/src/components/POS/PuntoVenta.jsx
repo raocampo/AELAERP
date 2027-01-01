@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { errorConsumidorFinal } from '../../utils/consumidorFinal';
+import ModalIdentificarCliente from '../Clientes/ModalIdentificarCliente';
 import { completarCodigosManuales } from '../../utils/productoManual';
 import toast from 'react-hot-toast';
 import CrearProductoRapido from '../shared/CrearProductoRapido';
@@ -127,6 +128,8 @@ export default function PuntoVenta() {
   });
   const [docEmitido, setDocEmitido] = useState(null); // { id, tipo, numero, total }
   const [showModalCliente, setShowModalCliente] = useState(false);
+  const [avisoTope, setAvisoTope] = useState(''); // abre la ventana para identificar al cliente
+  const clientePendiente = useRef(null);
   const [puntoVenta, setPuntoVenta] = useState(null);
   const dropRef = useRef(null);
 
@@ -159,8 +162,25 @@ export default function PuntoVenta() {
     return () => window.removeEventListener('aela:sync-item-ok', onSyncOk);
   }, []);
 
+  const aplicarCliente = (c) => {
+    setIdentificacion(c.identificacion);
+    setRazonSocial(c.razonSocial);
+    setDireccion(c.direccion);
+    setEmail(c.email);
+    setTelefono(c.telefono);
+    setClienteIdBD(c.clienteId);
+    setClienteOriginal({ direccion: c.direccion, email: c.email, telefono: c.telefono });
+    setMensajeSRI('');
+  };
+
   // Al cambiar tipo: si es 07 → poner consumidor final; si sale de 07 → limpiar campos
   useEffect(() => {
+    // El cliente elegido en la ventana se carga sobre el nuevo tipo.
+    if (clientePendiente.current) {
+      aplicarCliente(clientePendiente.current);
+      clientePendiente.current = null;
+      return;
+    }
     if (tipoId === '07') {
       setIdentificacion('9999999999999');
       setRazonSocial('CONSUMIDOR FINAL');
@@ -690,7 +710,7 @@ export default function PuntoVenta() {
   const emitirDocumento = async () => {
     if (errorIva) return toast.error(errorIva);
     const errorTope = errorConsumidorFinal(tipoId, identificacion, total);
-    if (errorTope) return toast.error(errorTope);
+    if (errorTope) return setAvisoTope(errorTope);
     if (carrito.length === 0) {
       toast.error('Agregue al menos un producto al carrito');
       return;
@@ -1290,6 +1310,19 @@ export default function PuntoVenta() {
         </section>
       </div>
     </div>
+
+    {avisoTope && (
+      <ModalIdentificarCliente
+        mensaje={avisoTope}
+        onCerrar={() => setAvisoTope('')}
+        onListo={(c) => {
+          if (c.tipoId === tipoId) aplicarCliente(c);
+          else { clientePendiente.current = c; setTipoId(c.tipoId); }
+          setAvisoTope('');
+          toast.success('Cliente cargado. Revise y cobre.');
+        }}
+      />
+    )}
 
     {/* Modal de completar datos del cliente */}
     {showModalCliente && (
