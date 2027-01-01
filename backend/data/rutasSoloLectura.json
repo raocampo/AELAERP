@@ -210,6 +210,7 @@
   "GET /api/inventario/movimientos/exportar/csv",
   "GET /api/inventario/resumen",
   "GET /api/inventario/stock-sucursales",
+  "GET /api/kardex/:id",
   "GET /api/lector-remoto/sesiones/:id/codigos",
   "GET /api/liquidaciones",
   "GET /api/liquidaciones-compra",

@@ -270,6 +270,9 @@ Las escrituras de proformas requieren proformas.gestionar, excepto `POST /api/pr
 Véase el [retorno de PayPhone](retorno-payphone.md) para el comportamiento GET/POST del aviso y las validaciones de publicación pendientes.
 # Diagnóstico del navegador (2027)
 
+Kardex: `GET /api/kardex/:id` con `desde`, `hasta`, `formato=xlsx|pdf`.
+[Criterios de valoración y saldos](entrega-2027-kardex.md).
+
 Ficha del proveedor y bancarización: `GET/PUT /api/perfil-proveedor/:id`,
 `GET/PUT /api/bancarizacion` y `POST /api/bancarizacion/consulta`.
 Alcance por empresa, permisos y campos en

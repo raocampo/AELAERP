@@ -119,6 +119,7 @@ const ContabilidadHub = lazy(() => import('./components/Contabilidad/Contabilida
 const ActivosFijosHub = lazy(() => import('./components/ActivosFijos/ActivosFijosHub'));
 const BajasInventario = lazy(() => import('./components/Inventario/BajasInventario'));
 const StockMinimo = lazy(() => import('./components/Inventario/StockMinimo'));
+const KardexValorizado = lazy(() => import('./components/Inventario/KardexValorizado'));
 const ListaNotasDebito = lazy(() => import('./components/Facturacion/ListaNotasDebito'));
 const FormNotaDebito = lazy(() => import('./components/Facturacion/FormNotaDebito'));
 const Declaraciones = lazy(() => import('./components/Declaraciones/Declaraciones'));
@@ -310,6 +311,8 @@ function App() {
 
                 {/* Inventario — disponible desde Lite (máx 200 productos) */}
                 <Route path="inventario" element={<ModuleRoute moduleKey="inventario"><PermissionRoute permission="inventario.ver"><GestionProductos initialTab="inventario" /></PermissionRoute></ModuleRoute>} />
+                <Route path="inventario/kardex" element={<ModuleRoute moduleKey="inventario"><PermissionRoute permission="inventario.ver"><KardexValorizado /></PermissionRoute></ModuleRoute>} />
+                <Route path="inventario/kardex/:id" element={<ModuleRoute moduleKey="inventario"><PermissionRoute permission="inventario.ver"><KardexValorizado /></PermissionRoute></ModuleRoute>} />
                 <Route path="inventario/stock-minimo" element={<ModuleRoute moduleKey="inventario"><PermissionRoute permission="inventario.ver"><StockMinimo /></PermissionRoute></ModuleRoute>} />
                 <Route path="inventario/bajas" element={<ModuleRoute moduleKey="inventario"><PermissionRoute permission="inventario.ver"><BajasInventario /></PermissionRoute></ModuleRoute>} />
 

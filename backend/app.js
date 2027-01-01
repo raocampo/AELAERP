@@ -153,6 +153,7 @@ montarApi('/api/auth', authRoutes);
 montarApi('/api/operacion', require('./routes/operacionDiaria'));
 montarApi('/api/perfil-proveedor', require('./routes/perfilProveedor'));
 montarApi('/api/bancarizacion', require('./routes/bancarizacion'));
+montarApi('/api/kardex', require('./routes/kardex'));
 montarApi('/api/control-tributario', require('./routes/controlTributario'));
 montarApi('/api/usuarios', usuariosRoutes);
 montarApi('/api/auditoria', require('./routes/auditoria')); // quién hizo qué y cuándo (auditoria.ver)

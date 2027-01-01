@@ -1330,6 +1330,11 @@ Cuando contacte a soporte, tenga a la mano:
 *Última actualización: Mayo 2026*
 # Diagnóstico de pantallas
 
+El panel de inventario incluye «Kardex valorizado» para buscar un producto y
+descargar movimientos en Excel/PDF. Un guion en saldo monetario indica que
+faltan datos de apertura o costos; no equivale a saldo cero. Ver
+[Kardex](entrega-2027-kardex.md).
+
 En operación avanzada puede completar la ficha tributaria al editar un
 proveedor. Se guarda por separado y no aplica retenciones. Configuración →
 General permite definir el umbral de bancarización de la empresa; empieza

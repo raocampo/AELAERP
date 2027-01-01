@@ -132,6 +132,7 @@ export default function Dashboard() {
         {sistema?.inventarioHabilitado && (
           <div className={`dash-metric ${hayStockBajo ? 'dash-metric--warn' : ''}`}>
             <span>Stock bajo mínimo</span>
+            {sistema?.planBasico === false && tienePermiso(usuario?.rol, 'inventario.ver', usuario?.permisosExtra) && <Link to="/inventario/kardex">Kardex valorizado</Link>}
             {sistema?.planBasico === false && tienePermiso(usuario?.rol, 'inventario.ver', usuario?.permisosExtra) && <Link to="/inventario/stock-minimo">Revisar y exportar</Link>}
             <strong>{cargando ? '…' : (stats?.stockBajo ?? 0)}</strong>
             <small>{hayStockBajo ? '⚠️ Reabastecer' : 'Sin alertas'}</small>
