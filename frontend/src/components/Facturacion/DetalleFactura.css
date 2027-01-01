@@ -87,13 +87,17 @@
 
 .det-grid-2 {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  /* Dos columnas solo si cada una tiene espacio (el menú lateral resta ancho). */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
   gap: 16px;
   margin-bottom: 16px;
 }
 
+.det-grid-2 > .det-card { min-width: 0; margin-bottom: 0; }
+
 @media (max-width: 640px) {
-  .det-grid-2 { grid-template-columns: 1fr; }
+  .detalle-factura-container { padding: 12px; }
+  .det-card { padding: 14px; }
 }
 
 .det-row {
@@ -108,6 +112,7 @@
 
 .det-row:last-child { border-bottom: none; }
 .det-row span:first-child { color: #64748b; flex-shrink: 0; min-width: 110px; }
+.det-row > * + * { min-width: 0; overflow-wrap: anywhere; }
 
 /* Timeline */
 .sri-timeline {
@@ -262,7 +267,7 @@
 }
 
 /* Tabla de detalles */
-.det-tabla-wrap { overflow-x: auto; }
+.det-tabla-wrap { overflow-x: auto; container-type: inline-size; }
 
 .det-tabla {
   width: 100%;
@@ -288,6 +293,21 @@
 
 .det-tabla tr:last-child td { border-bottom: none; }
 .det-tabla tr:nth-child(even) td { background: #fafbfc; }
+
+/* En pantallas angostas cada producto se muestra como una ficha. */
+@container (max-width: 560px) {
+  .det-tabla thead { display: none; }
+  .det-tabla, .det-tabla tbody, .det-tabla td { display: block; }
+  .det-tabla tr { display: block; padding: 8px 0; border-bottom: 1px solid #e2e8f0; }
+  .det-tabla tr:last-child { border-bottom: none; }
+  .det-tabla td,
+  .det-tabla tr:nth-child(even) td {
+    display: flex; justify-content: space-between; gap: 12px;
+    padding: 3px 0; border: none; background: none;
+    text-align: right; overflow-wrap: anywhere;
+  }
+  .det-tabla td::before { content: attr(data-label); color: #64748b; text-align: left; flex-shrink: 0; }
+}
 
 .text-right { text-align: right; }
 
