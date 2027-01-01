@@ -226,6 +226,112 @@ router.get('/pagos', autorizarPermiso('cxp.ver'), async (req, res) => {
   }
 });
 
+// Un pago a proveedor con todo lo que arrastra: saldo, cheque, asiento, caja y
+// caja chica. Lo usan esta pantalla y el registro de una compra ya pagada.
+// Sin `monto` se paga todo el saldo.
+async function registrarPagoProveedor(tx, {
+  empresaId, usuarioId, compraId: compraIdNum, monto, metodoPago, fecha, bancoId, chequeId,
+  cajaChicaId: cajaChicaIdNum = null, referencia, observaciones, fechaCobroCheque, saleDeCaja,
+}) {
+  await tx.$queryRaw`SELECT id FROM facturas_compra WHERE id = ${compraIdNum} FOR UPDATE`;
+
+  const compra = await tx.facturas_compra.findFirst({ where: { id: compraIdNum, empresaId } });
+  if (!compra) throw Object.assign(new Error('Compra no encontrada'), { status: 404 });
+  if (compra.anulada) throw Object.assign(new Error('La compra está anulada'), { status: 400 });
+  if (compra.egresoCajaRegistrado) {
+    throw Object.assign(new Error('Esta compra ya se pagó desde la caja al registrarla'), { status: 409 });
+  }
+
+  const [agregados, notaCredito] = await Promise.all([
+    tx.pagos_proveedor.aggregate({
+      where: { empresaId, compraId: compraIdNum, anulado: false },
+      _sum: { monto: true },
+    }),
+    obtenerNotasCreditoPorCompra(tx, empresaId, [compra]),
+  ]);
+  const saldoPendiente = calcularSaldoConNC(compra.importeTotal, agregados._sum.monto, notaCredito.get(compra.id));
+  const montoNum = monto == null ? saldoPendiente : round2(monto);
+  if (!(montoNum > 0)) throw Object.assign(new Error('La compra no tiene saldo por pagar'), { status: 409 });
+  if (montoNum > saldoPendiente + 0.01) {
+    throw Object.assign(new Error(`El monto excede el saldo pendiente (${saldoPendiente.toFixed(2)})`), { status: 409 });
+  }
+
+  // Pago con caja chica: el fondo debe estar activo y tener saldo — se
+  // descuenta como cualquier otro egreso (ver movimientos_caja_chica
+  // tipo COMPRA, creado abajo).
+  let fondo = null;
+  if (cajaChicaIdNum) {
+    fondo = await tx.cajas_chicas.findFirst({
+      where: { id: cajaChicaIdNum, empresaId },
+      include: { movimientos: { where: { anulado: false } } },
+    });
+    if (!fondo) throw Object.assign(new Error('Fondo de caja chica no encontrado'), { status: 404 });
+    if (fondo.estado !== 'ACTIVO') throw Object.assign(new Error('El fondo de caja chica está cerrado'), { status: 409 });
+    const saldoFondo = calcularSaldoCajaChica(fondo.movimientos);
+    if (montoNum > saldoFondo + 0.009) {
+      throw Object.assign(new Error(`El monto ($${montoNum}) supera el saldo disponible del fondo ($${saldoFondo})`), { status: 409 });
+    }
+  }
+
+  const numero = await siguienteNumeroGenerico({ modelo: 'pagos_proveedor', prefijo: 'OP', empresaId, fecha: fecha || new Date(), tx });
+
+  // El cheque queda anotado en el control de cheques de la cuenta.
+  let chequeIdFinal = chequeId ? parseIntSafe(chequeId) : null;
+  if (!chequeIdFinal && metodoPago === 'cheque' && bancoId && referencia) {
+    const cheque = await registrarChequeEmitido(tx, {
+      empresaId, bancoId: parseIntSafe(bancoId), numero: referencia,
+      beneficiario: compra.razonSocialProveedor, fecha: fecha || new Date(), fechaCobro: fechaCobroCheque || null,
+      monto: montoNum, concepto: `Pago ${numero} compra ${compra.numeroFactura}`,
+      proveedorId: compra.proveedorId || null, usuarioId: usuarioId || null, acumular: true,
+    });
+    chequeIdFinal = cheque?.id || null;
+  }
+
+  const nuevo = await tx.pagos_proveedor.create({
+    data: {
+      empresaId, compraId: compraIdNum, proveedorId: compra.proveedorId || null,
+      numero, fecha: fecha ? new Date(fecha) : new Date(), monto: montoNum, metodoPago,
+      bancoId: bancoId ? parseIntSafe(bancoId) : null,
+      chequeId: chequeIdFinal,
+      cajaChicaId: cajaChicaIdNum,
+      referencia: referencia || null, observaciones: observaciones || null,
+      usuarioId: usuarioId || null,
+    },
+  });
+
+  await crearAsientoPagoProveedor({ pagoId: nuevo.id, usuarioId: usuarioId, fecha: nuevo.fecha, db: tx });
+
+  // El efectivo puede salir de la caja del día o de otro lado (gerencia):
+  // lo indica quien paga.
+  if (metodoPago === 'efectivo' && saleDeCaja === true) {
+    await registrarMovimientoCaja({
+      tx, empresaId, usuarioId: usuarioId, fecha: nuevo.fecha, tipo: 'EGRESO', categoria: 'PAGO_PROVEEDOR',
+      monto: montoNum, descripcion: `Pago ${numero} — compra ${compra.numeroFactura}`,
+      referencia: numero, origenId: nuevo.id, metadata: { pagoId: nuevo.id, compraId: compraIdNum },
+    });
+  }
+
+  if (fondo) {
+    const numeroMov = await siguienteNumeroGenerico({ modelo: 'movimientos_caja_chica', prefijo: 'COM', empresaId, fecha: nuevo.fecha, tx });
+    await tx.movimientos_caja_chica.create({
+      data: {
+        cajaChicaId: fondo.id, empresaId,
+        numero: numeroMov, tipo: 'COMPRA',
+        fecha: nuevo.fecha,
+        concepto: `Compra ${compra.numeroFactura} — ${compra.razonSocialProveedor}`,
+        monto: montoNum,
+        nroComprobante: compra.numeroFactura,
+        proveedor: compra.razonSocialProveedor,
+        facturaCompraId: compra.id,
+        pagoProveedorId: nuevo.id,
+        usuarioId: usuarioId,
+      },
+    });
+  }
+
+  return nuevo;
+}
+
 // POST /api/cxp/pagos — registrar pago (parcial o total)
 router.post('/pagos', autorizarPermiso('cxp.gestionar'), async (req, res) => {
   try {
@@ -248,103 +354,10 @@ router.post('/pagos', autorizarPermiso('cxp.gestionar'), async (req, res) => {
       return res.status(400).json({ success: false, mensaje: 'Seleccione el fondo de caja chica' });
     }
 
-    const pago = await db.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT id FROM facturas_compra WHERE id = ${compraIdNum} FOR UPDATE`;
-
-      const compra = await tx.facturas_compra.findFirst({ where: { id: compraIdNum, empresaId } });
-      if (!compra) throw Object.assign(new Error('Compra no encontrada'), { status: 404 });
-      if (compra.anulada) throw Object.assign(new Error('La compra está anulada'), { status: 400 });
-      if (compra.egresoCajaRegistrado) {
-        throw Object.assign(new Error('Esta compra ya se pagó desde la caja al registrarla'), { status: 409 });
-      }
-
-      const [agregados, notaCredito] = await Promise.all([
-        tx.pagos_proveedor.aggregate({
-          where: { empresaId, compraId: compraIdNum, anulado: false },
-          _sum: { monto: true },
-        }),
-        obtenerNotasCreditoPorCompra(tx, empresaId, [compra]),
-      ]);
-      const saldoPendiente = calcularSaldoConNC(compra.importeTotal, agregados._sum.monto, notaCredito.get(compra.id));
-      if (montoNum > saldoPendiente + 0.01) {
-        throw Object.assign(new Error(`El monto excede el saldo pendiente (${saldoPendiente.toFixed(2)})`), { status: 409 });
-      }
-
-      // Pago con caja chica: el fondo debe estar activo y tener saldo — se
-      // descuenta como cualquier otro egreso (ver movimientos_caja_chica
-      // tipo COMPRA, creado abajo).
-      let fondo = null;
-      if (cajaChicaIdNum) {
-        fondo = await tx.cajas_chicas.findFirst({
-          where: { id: cajaChicaIdNum, empresaId },
-          include: { movimientos: { where: { anulado: false } } },
-        });
-        if (!fondo) throw Object.assign(new Error('Fondo de caja chica no encontrado'), { status: 404 });
-        if (fondo.estado !== 'ACTIVO') throw Object.assign(new Error('El fondo de caja chica está cerrado'), { status: 409 });
-        const saldoFondo = calcularSaldoCajaChica(fondo.movimientos);
-        if (montoNum > saldoFondo + 0.009) {
-          throw Object.assign(new Error(`El monto ($${montoNum}) supera el saldo disponible del fondo ($${saldoFondo})`), { status: 409 });
-        }
-      }
-
-      const numero = await siguienteNumeroGenerico({ modelo: 'pagos_proveedor', prefijo: 'OP', empresaId, fecha: fecha || new Date(), tx });
-
-      // El cheque queda anotado en el control de cheques de la cuenta.
-      let chequeIdFinal = chequeId ? parseIntSafe(chequeId) : null;
-      if (!chequeIdFinal && metodoPago === 'cheque' && bancoId && referencia) {
-        const cheque = await registrarChequeEmitido(tx, {
-          empresaId, bancoId: parseIntSafe(bancoId), numero: referencia,
-          beneficiario: compra.razonSocialProveedor, fecha: fecha || new Date(), fechaCobro: fechaCobroCheque || null,
-          monto: montoNum, concepto: `Pago ${numero} compra ${compra.numeroFactura}`,
-          proveedorId: compra.proveedorId || null, usuarioId: req.usuario?.id || null, acumular: true,
-        });
-        chequeIdFinal = cheque?.id || null;
-      }
-
-      const nuevo = await tx.pagos_proveedor.create({
-        data: {
-          empresaId, compraId: compraIdNum, proveedorId: compra.proveedorId || null,
-          numero, fecha: fecha ? new Date(fecha) : new Date(), monto: montoNum, metodoPago,
-          bancoId: bancoId ? parseIntSafe(bancoId) : null,
-          chequeId: chequeIdFinal,
-          cajaChicaId: cajaChicaIdNum,
-          referencia: referencia || null, observaciones: observaciones || null,
-          usuarioId: req.usuario?.id || null,
-        },
-      });
-
-      await crearAsientoPagoProveedor({ pagoId: nuevo.id, usuarioId: req.usuario?.id, fecha: nuevo.fecha, db: tx });
-
-      // El efectivo puede salir de la caja del día o de otro lado (gerencia):
-      // lo indica quien paga.
-      if (metodoPago === 'efectivo' && saleDeCaja === true) {
-        await registrarMovimientoCaja({
-          tx, empresaId, usuarioId: req.usuario?.id, fecha: nuevo.fecha, tipo: 'EGRESO', categoria: 'PAGO_PROVEEDOR',
-          monto: montoNum, descripcion: `Pago ${numero} — compra ${compra.numeroFactura}`,
-          referencia: numero, origenId: nuevo.id, metadata: { pagoId: nuevo.id, compraId: compraIdNum },
-        });
-      }
-
-      if (fondo) {
-        const numeroMov = await siguienteNumeroGenerico({ modelo: 'movimientos_caja_chica', prefijo: 'COM', empresaId, fecha: nuevo.fecha, tx });
-        await tx.movimientos_caja_chica.create({
-          data: {
-            cajaChicaId: fondo.id, empresaId,
-            numero: numeroMov, tipo: 'COMPRA',
-            fecha: nuevo.fecha,
-            concepto: `Compra ${compra.numeroFactura} — ${compra.razonSocialProveedor}`,
-            monto: montoNum,
-            nroComprobante: compra.numeroFactura,
-            proveedor: compra.razonSocialProveedor,
-            facturaCompraId: compra.id,
-            pagoProveedorId: nuevo.id,
-            usuarioId: req.usuario?.id,
-          },
-        });
-      }
-
-      return nuevo;
-    });
+    const pago = await db.$transaction((tx) => registrarPagoProveedor(tx, {
+      empresaId, usuarioId: req.usuario?.id, compraId: compraIdNum, monto: montoNum, metodoPago,
+      fecha, bancoId, chequeId, cajaChicaId: cajaChicaIdNum, referencia, observaciones, fechaCobroCheque, saleDeCaja,
+    }));
 
     res.status(201).json({ success: true, data: pago });
   } catch (error) {
@@ -659,3 +672,5 @@ router.patch('/pagos/:id/anular', autorizarPermiso('cxp.gestionar'), async (req,
 });
 
 module.exports = router;
+module.exports.registrarPagoProveedor = registrarPagoProveedor;
+module.exports.METODOS_VALIDOS = METODOS_VALIDOS;

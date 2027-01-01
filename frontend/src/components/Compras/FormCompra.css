@@ -323,3 +323,7 @@
     align-items: flex-start;
   }
 }
+
+.compra-pago { display: grid; gap: .6rem; margin-top: .6rem; }
+.compra-pago label { display: grid; gap: .25rem; font-size: .85rem; font-weight: 600; }
+.compra-pago select, .compra-pago input { width: 100%; min-width: 0; }

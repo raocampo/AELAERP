@@ -11,6 +11,7 @@ import { useLectorCodigo } from '../../context/useLectorCodigo';
 import { guardarParaSincronizar } from '../../utils/syncQueue';
 import { precargarCatalogos, buscarEnCatalogo } from '../../utils/catalogosOffline';
 import { esErrorDeRed } from '../../utils/offlineUtils';
+import { tienePermiso } from '../../utils/roles';
 import './FormCompra.css';
 
 const FORMAS_PAGO = [
@@ -69,7 +70,18 @@ function labelProveedor(proveedor) {
 
 export default function FormCompra() {
   const navigate = useNavigate();
-  const { sistema } = useAuth();
+  const { sistema, usuario, esLite } = useAuth();
+  // Registrar el pago junto con la compra pide lo mismo que Cuentas por Pagar.
+  const puedePagar = !esLite && Boolean(sistema?.contabilidadHabilitada)
+    && tienePermiso(usuario?.rol, 'cxp.gestionar', usuario?.permisosExtra);
+  const [pago, setPago] = useState({ metodoPago: '', bancoId: '', cajaChicaId: '', referencia: '' });
+  const [bancos, setBancos] = useState([]);
+  const [fondos, setFondos] = useState([]);
+  useEffect(() => {
+    if (!puedePagar) return;
+    api.get('/bancos').then((r) => setBancos((r.data?.data || []).filter((b) => b.activo))).catch(() => {});
+    api.get('/caja-chica', { params: { estado: 'ACTIVO' } }).then((r) => setFondos(r.data?.data || [])).catch(() => {});
+  }, [puedePagar]);
   // Código leído que no existe: abre la ventana "Crear producto" con él.
   const [codigoNuevo, setCodigoNuevo] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -163,6 +175,7 @@ export default function FormCompra() {
 
   const reiniciarFormulario = () => {
     setGuardado(null);
+    setPago({ metodoPago: '', bancoId: '', cajaChicaId: '', referencia: '' });
     setResumenGuardado(null);
     setDocumentoImportado(null);
     setClaveAcceso('');
@@ -556,6 +569,7 @@ export default function FormCompra() {
         actualizarProductosExistentes: form.actualizarProductosExistentes,
         registrarInventario: (sistema?.inventarioHabilitado && !form.esGastoPersonal) ? form.registrarInventario : false,
         registrarEgresoCaja: sistema?.cajaDiariaHabilitada ? form.registrarEgresoCaja : false,
+        pago: puedePagar && pago.metodoPago && !form.registrarEgresoCaja ? pago : null,
         ...(form.tipoComprobante === 'IMPORTACION' ? {
           numeroDim: form.numeroDim.trim(),
           fechaDim: form.fechaDim,
@@ -1119,15 +1133,63 @@ export default function FormCompra() {
             />
             <span>Registrar entrada en inventario</span>
           </label>
-          <label className="compra-check">
-            <input
-              type="checkbox"
-              checked={form.registrarEgresoCaja}
-              onChange={(e) => actualizarForm('registrarEgresoCaja', e.target.checked)}
-              disabled={!sistema?.cajaDiariaHabilitada}
-            />
-            <span>Registrar pago como egreso de caja</span>
-          </label>
+          {!puedePagar ? (
+            <label className="compra-check">
+              <input
+                type="checkbox"
+                checked={form.registrarEgresoCaja}
+                onChange={(e) => actualizarForm('registrarEgresoCaja', e.target.checked)}
+                disabled={!sistema?.cajaDiariaHabilitada}
+              />
+              <span>Registrar pago como egreso de caja</span>
+            </label>
+          ) : (
+            <div className="compra-pago">
+              <label>
+                <span>Pago de esta compra</span>
+                <select
+                  value={form.registrarEgresoCaja ? 'caja' : pago.metodoPago}
+                  onChange={(e) => {
+                    const valor = e.target.value;
+                    actualizarForm('registrarEgresoCaja', valor === 'caja');
+                    setPago((p) => ({ ...p, metodoPago: valor === 'caja' ? '' : valor }));
+                  }}
+                >
+                  <option value="">Queda por pagar</option>
+                  {sistema?.cajaDiariaHabilitada && <option value="caja">Ya está pagada: efectivo de la caja del día</option>}
+                  <option value="efectivo">Ya está pagada: efectivo (no sale de la caja)</option>
+                  <option value="transferencia">Ya está pagada: transferencia</option>
+                  <option value="tarjeta">Ya está pagada: tarjeta</option>
+                  <option value="cheque">Ya está pagada: cheque</option>
+                  {fondos.length > 0 && <option value="caja_chica">Ya está pagada: caja chica</option>}
+                </select>
+              </label>
+              {['transferencia', 'tarjeta', 'cheque'].includes(pago.metodoPago) && (
+                <>
+                  <label>
+                    <span>Banco</span>
+                    <select value={pago.bancoId} onChange={(e) => setPago((p) => ({ ...p, bancoId: e.target.value }))}>
+                      <option value="">— Sin especificar —</option>
+                      {bancos.map((b) => <option key={b.id} value={b.id}>{b.nombre}</option>)}
+                    </select>
+                  </label>
+                  <label>
+                    <span>{pago.metodoPago === 'cheque' ? 'N° de cheque' : 'Referencia'}</span>
+                    <input value={pago.referencia} onChange={(e) => setPago((p) => ({ ...p, referencia: e.target.value }))} />
+                  </label>
+                </>
+              )}
+              {pago.metodoPago === 'caja_chica' && (
+                <label>
+                  <span>Fondo de caja chica</span>
+                  <select value={pago.cajaChicaId} onChange={(e) => setPago((p) => ({ ...p, cajaChicaId: e.target.value }))}>
+                    <option value="">— Seleccione —</option>
+                    {fondos.map((x) => <option key={x.id} value={x.id}>{x.codigo} — {x.nombre}</option>)}
+                  </select>
+                </label>
+              )}
+            </div>
+          )}
 
           {!sistema?.inventarioHabilitado && (
             <p className="compra-note">Inventario está deshabilitado en Configuración del Sistema, así que solo se actualizará el catálogo.</p>

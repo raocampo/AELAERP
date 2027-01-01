@@ -5,7 +5,9 @@ const express = require('express');
 const multer = require('multer');
 const prisma = require('../config/prisma');
 const { proteger, autorizarPermiso } = require('../middleware/auth');
-const { soloFull } = require('../middleware/edition');
+const { soloFull, obtenerPlan } = require('../middleware/edition');
+const { tienePermiso } = require('../utils/roles');
+const { registrarPagoProveedor, METODOS_VALIDOS: METODOS_PAGO_PROVEEDOR } = require('./cxp');
 const { requiereModulo } = require('../middleware/modulos');
 const { registrarAuditoria } = require('../utils/auditoria');
 const { aplicarMovimientoInventario } = require('../utils/inventario');
@@ -1297,6 +1299,9 @@ router.post('/', async (req, res) => {
       crearProductosFaltantes = false,
       actualizarProductosExistentes = true,
       registrarEgresoCaja = false,
+      // Compra ya pagada fuera de este registro de caja: { metodoPago, bancoId,
+      // referencia, cajaChicaId }. Queda como pago a proveedor.
+      pago = null,
       esGastoPersonal = false,
       categoriaGastoPersonal,
       // Compras de importación (DIM/DAU) — solo cuando tipoComprobante === 'IMPORTACION'
@@ -1318,6 +1323,24 @@ router.post('/', async (req, res) => {
     }
     if (!limpiarTexto(numeroFactura)) {
       return res.status(400).json({ success: false, mensaje: 'El número de factura de compra es requerido' });
+    }
+
+    if (pago) {
+      if (!METODOS_PAGO_PROVEEDOR.includes(pago.metodoPago)) {
+        return res.status(400).json({ success: false, mensaje: 'Forma de pago de la compra no válida' });
+      }
+      if (toBoolean(registrarEgresoCaja, false)) {
+        return res.status(400).json({ success: false, mensaje: 'Elija una sola forma de pago para la compra' });
+      }
+      if (pago.metodoPago === 'caja_chica' && !Number(pago.cajaChicaId)) {
+        return res.status(400).json({ success: false, mensaje: 'Seleccione el fondo de caja chica' });
+      }
+      // Mismas condiciones que Cuentas por Pagar.
+      const config = await obtenerConfiguracionSistemaOperativa(req.empresa.id);
+      if (!['medium', 'pro'].includes(obtenerPlan(req)) || !config?.contabilidadHabilitada
+        || !tienePermiso(req.usuario.rol, 'cxp.gestionar', req.usuario.permisosExtra)) {
+        return res.status(403).json({ success: false, mensaje: 'Su plan o su usuario no permiten registrar pagos a proveedores' });
+      }
     }
 
     const validacionTexto = validarTextosCompra({
@@ -1601,6 +1624,15 @@ router.post('/', async (req, res) => {
         },
       });
 
+      // En la misma transacción: si el pago no se puede hacer, la compra no se guarda.
+      if (pago && Number(creada.importeTotal) > 0) {
+        await registrarPagoProveedor(tx, {
+          empresaId: req.empresa.id, usuarioId: req.usuario.id, compraId: creada.id,
+          metodoPago: pago.metodoPago, fecha: fechaDoc, bancoId: pago.bancoId,
+          cajaChicaId: Number(pago.cajaChicaId) || null, referencia: limpiarTexto(pago.referencia),
+        });
+      }
+
       return {
         compra: actualizada,
         resumen: {
@@ -1611,7 +1643,7 @@ router.post('/', async (req, res) => {
           itemsPendientes: pendientes.length,
         },
       };
-    });
+    }, { maxWait: 10000, timeout: 30000 });
 
     await registrarAuditoria({
       usuarioId: req.usuario.id,
@@ -1647,6 +1679,9 @@ router.post('/', async (req, res) => {
     });
   } catch (error) {
     console.error('POST /compras:', error);
+    if (error.status && error.status < 500) {
+      return res.status(error.status).json({ success: false, mensaje: error.message });
+    }
     if (error.code === 'P2000') {
       return res.status(400).json({ success: false, mensaje: mensajeLongitudCompra(error) });
     }
