@@ -416,10 +416,9 @@ router.get('/:id/compras', async (req, res) => {
       take: 20,
       select: {
         id: true,
-        numero: true,
+        numeroFactura: true,
         fechaEmision: true,
         importeTotal: true,
-        estado: true,
         anulada: true,
       },
     });
@@ -432,7 +431,8 @@ router.get('/:id/compras', async (req, res) => {
 
     res.json({
       success: true,
-      data: compras,
+      // El historial web consume `numero`; Prisma consulta el nombre real del campo.
+      data: compras.map((compra) => ({ ...compra, numero: compra.numeroFactura })),
       totalCompras: resumen._count.id,
       montoTotal: Number(resumen._sum.importeTotal || 0),
     });
