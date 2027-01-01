@@ -463,13 +463,13 @@ const DetalleFactura = () => {
                 const sub   = (cant * prec - desc).toFixed(2);
                 return (
                   <tr key={i}>
-                    <td>{d.codigoPrincipal || '—'}</td>
-                    <td>{d.descripcion}</td>
-                    <td className="text-right">{cant}</td>
-                    <td className="text-right">${prec.toFixed(2)}</td>
-                    <td className="text-right">${desc.toFixed(2)}</td>
-                    <td><span className="iva-badge">{d.ivaPorcentaje || 0}%</span></td>
-                    <td className="text-right"><strong>${sub}</strong></td>
+                    <td data-label="Código">{d.codigoPrincipal || '—'}</td>
+                    <td data-label="Descripción">{d.descripcion}</td>
+                    <td data-label="Cant." className="text-right">{cant}</td>
+                    <td data-label="P. Unit." className="text-right">${prec.toFixed(2)}</td>
+                    <td data-label="Desc." className="text-right">${desc.toFixed(2)}</td>
+                    <td data-label="IVA"><span className="iva-badge">{d.ivaPorcentaje || 0}%</span></td>
+                    <td data-label="Subtotal" className="text-right"><strong>${sub}</strong></td>
                   </tr>
                 );
               })}
