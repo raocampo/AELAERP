@@ -9,6 +9,7 @@ const { soloFull } = require('../middleware/edition');
 const { requiereModulo } = require('../middleware/modulos');
 const { registrarAuditoria } = require('../utils/auditoria');
 const { aplicarMovimientoInventario } = require('../utils/inventario');
+const { entradasDeCompra } = require('../utils/anulacionCompra');
 const { registrarMovimientoCaja } = require('../utils/caja');
 const { crearAsientoFacturaCompraRegistrada, crearAsientoReversoCompraAnulada, round2 } = require('../utils/contabilidad');
 const { resolverOMarcarPendiente, registrarItemCompraPendiente } = require('../utils/comprasInventario');
@@ -1833,6 +1834,8 @@ router.put('/:id', async (req, res) => {
   }
 });
 
+class ErrorAnulacion extends Error {}
+
 // PATCH /api/compras/:id/anular — anular con reversión de inventario y caja
 router.patch('/:id/anular', async (req, res) => {
   try {
@@ -1856,37 +1859,49 @@ router.patch('/:id/anular', async (req, res) => {
         empresaId, compraId, usuarioId: req.usuario.id, motivo: `Compra anulada: ${motivo}`,
       });
 
-      // 1. Marcar como anulada
-      await tx.facturas_compra.update({
-        where: { id: compraId },
+      // 1. Con pagos vigentes no se anula: quedarían pagando una compra que ya
+      // no existe. El bloqueo de la fila evita que se anule dos veces a la vez.
+      await tx.$queryRaw`SELECT id FROM facturas_compra WHERE id = ${compraId} AND "empresaId" = ${empresaId} FOR UPDATE`;
+      const pagosActivos = await tx.pagos_proveedor.count({ where: { empresaId, compraId, anulado: false } });
+      if (pagosActivos > 0) {
+        throw new ErrorAnulacion(`No se puede anular: la compra tiene ${pagosActivos} pago(s) al proveedor. Anule primero los pagos en Cuentas por Pagar.`);
+      }
+      const marcada = await tx.facturas_compra.updateMany({
+        where: { id: compraId, empresaId, anulada: false },
         data: { anulada: true, motivoAnulacion: motivo },
       });
+      if (marcada.count === 0) throw new ErrorAnulacion('La compra ya está anulada');
 
-      // 2. Revertir movimientos de inventario si aplica
-      if (compra.movimientosInventario > 0) {
+      // 2. Devolver del inventario exactamente lo que ingresó esta compra. No
+      // se toca el costo del producto.
+      const entradas = await entradasDeCompra(tx, { empresaId, compraId });
+      // Compras antiguas sin movimientos identificables: por sus líneas.
+      if (entradas.length === 0 && compra.movimientosInventario > 0) {
         const detalles = Array.isArray(compra.detalles)
           ? compra.detalles
           : (typeof compra.detalles === 'string' ? JSON.parse(compra.detalles) : []);
-
         for (const detalle of detalles) {
           if (!detalle.productoId || !detalle.inventariable) continue;
-          const cantidad = Number(detalle.cantidad || 0);
-          if (cantidad <= 0) continue;
-
-          const mov = await aplicarMovimientoInventario({
-            tx,
-            empresaId,
-            productoId: detalle.productoId,
-            usuarioId: req.usuario.id,
-            tipo: 'ANULACION_COMPRA',
-            deltaCantidad: -cantidad,
-            referencia: compra.numeroFactura,
-            observacion: `Reverso por anulación de compra ${compra.numeroFactura}`,
-            metadata: { compraId, motivo },
-            costoUnitario: detalle.precioUnitario,
-          });
-          if (mov) resumen.inventarioRevertido += 1;
+          const unidades = Math.max(1, parseInt(detalle.unidadesPorPaquete ?? 1, 10) || 1);
+          entradas.push({ productoId: detalle.productoId, sucursalId: null, cantidad: Number(detalle.cantidad || 0) * unidades });
         }
+      }
+
+      for (const entrada of entradas) {
+        if (!(entrada.cantidad > 0)) continue;
+        const mov = await aplicarMovimientoInventario({
+          tx,
+          empresaId,
+          productoId: entrada.productoId,
+          usuarioId: req.usuario.id,
+          tipo: 'ANULACION_COMPRA',
+          deltaCantidad: -entrada.cantidad,
+          referencia: compra.numeroFactura,
+          observacion: `Reverso por anulación de compra ${compra.numeroFactura}`,
+          metadata: { compraId, motivo },
+          sucursalId: entrada.sucursalId ?? undefined,
+        });
+        if (mov) resumen.inventarioRevertido += 1;
       }
 
       // 3. Revertir egreso de caja si aplica
@@ -1937,7 +1952,7 @@ router.patch('/:id/anular', async (req, res) => {
     });
   } catch (error) {
     console.error('PATCH /compras/:id/anular:', error);
-    if (error instanceof ErrorEquipos) {
+    if (error instanceof ErrorEquipos || error instanceof ErrorAnulacion) {
       return res.status(error.status || 400).json({ success: false, mensaje: error.message });
     }
     res.status(500).json({ success: false, mensaje: error.message || 'No se pudo anular la compra' });
