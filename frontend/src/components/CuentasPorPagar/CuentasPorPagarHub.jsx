@@ -28,7 +28,7 @@ function ModalPago({ compra, onClose, onSaved }) {
     monto: String(compra.saldoPendiente),
     metodoPago: 'efectivo',
     fecha: hoyLocal(),
-    bancoId: '', chequeId: '', cajaChicaId: '', referencia: '', observaciones: '', fechaCobroCheque: '',
+    bancoId: '', chequeId: '', cajaChicaId: '', referencia: '', observaciones: '', fechaCobroCheque: '', saleDeCaja: true,
   });
   const bancos = useBancos();
   const fondosCajaChica = useFondosCajaChica();
@@ -102,6 +102,15 @@ function ModalPago({ compra, onClose, onSaved }) {
               <div className="form-group">
                 <label>Fecha de cobro (si es posfechado)</label>
                 <input type="date" name="fechaCobroCheque" value={form.fechaCobroCheque} min={form.fecha} onChange={handleChange} />
+              </div>
+            )}
+            {form.metodoPago === 'efectivo' && (
+              <div className="form-group full-col">
+                <label style={{ display: 'flex', gap: '.5rem', alignItems: 'center', fontSize: '.85rem' }}>
+                  <input type="checkbox" style={{ width: 'auto' }} checked={form.saleDeCaja}
+                    onChange={(e) => setForm((p) => ({ ...p, saleDeCaja: e.target.checked }))} />
+                  El dinero sale de la caja del día
+                </label>
               </div>
             )}
             <div className="form-group full-col">
@@ -862,7 +871,7 @@ function TabReportesCxP() {
 function ModalAnticipoProveedor({ onClose, onSaved }) {
   const [form, setForm] = useState({
     nombreProveedor: '', monto: '', fecha: hoyLocal(),
-    metodoPago: 'efectivo', referencia: '', observaciones: '',
+    metodoPago: 'efectivo', referencia: '', observaciones: '', saleDeCaja: true,
   });
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState('');
@@ -916,6 +925,15 @@ function ModalAnticipoProveedor({ onClose, onSaved }) {
               {METODOS_PAGO.map((m) => <option key={m} value={m}>{m.charAt(0).toUpperCase() + m.slice(1)}</option>)}
             </select>
           </div>
+          {form.metodoPago === 'efectivo' && (
+            <div className="form-group full-col">
+              <label style={{ display: 'flex', gap: '.5rem', alignItems: 'center', fontSize: '.85rem' }}>
+                <input type="checkbox" style={{ width: 'auto' }} checked={form.saleDeCaja}
+                  onChange={(e) => setForm((p) => ({ ...p, saleDeCaja: e.target.checked }))} />
+                El dinero sale de la caja del día
+              </label>
+            </div>
+          )}
           <div>
             <label style={{ display: 'block', fontSize: '.82rem', marginBottom: '.2rem', fontWeight: 600 }}>Referencia</label>
             <input name="referencia" value={form.referencia} onChange={handleChange}

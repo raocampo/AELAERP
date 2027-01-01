@@ -7,6 +7,7 @@
 const { crearAsientoCobroCliente, siguienteNumeroGenerico, round2 } = require('./contabilidad');
 const { motivoSinCobro } = require('./cuentasPorCobrar');
 const { devengarComisionCobro } = require('./comisiones');
+const { registrarMovimientoCaja } = require('./caja');
 
 const METODOS_COBRO = ['efectivo', 'transferencia', 'cheque', 'tarjeta'];
 
@@ -82,6 +83,14 @@ async function registrarCobroFactura(db, datos) {
     });
 
     await crearAsientoCobroCliente({ cobroId: nuevo.id, usuarioId, fecha: nuevo.fecha, db: tx });
+
+    if (metodoPago === 'efectivo') {
+      await registrarMovimientoCaja({
+        tx, empresaId, usuarioId, fecha: nuevo.fecha, tipo: 'INGRESO', categoria: 'COBRO_CLIENTE',
+        monto: montoNum, descripcion: `Cobro ${numero} — factura ${factura.numeroFactura}`,
+        referencia: numero, origenId: nuevo.id, metadata: { cobroId: nuevo.id },
+      });
+    }
 
     // Agente Vendedor Fase 4: si la factura es de un pedido de vendedor,
     // devenga la comisión "al cobrar" (proporcional, sin IVA).
