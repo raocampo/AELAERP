@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 // ====================================
 // CrearProductoRapido — crear un producto sin salir de la venta o compra
 // ====================================
@@ -159,9 +160,9 @@ export default function CrearProductoRapido({ codigo, compra = false, onCreado, 
 
         <div className="cpr-pie">
           <button type="button" className="btn-secondary" onClick={() => onCerrar?.()} disabled={guardando}>Cancelar</button>
-          <button type="submit" className="btn-primary" disabled={guardando}>
+          <AccionEscritura type="submit" className="btn-primary" disabled={guardando}>
             {guardando ? 'Guardando…' : compra ? 'Crear y agregar a la compra' : 'Crear y agregar a la venta'}
-          </button>
+          </AccionEscritura>
         </div>
       </form>
     </div>,

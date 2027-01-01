@@ -111,7 +111,7 @@ router.get('/tipos-gasto', autorizarPermiso('cajaChica.ver'), async (req, res) =
     // comunes para no arrancar de una lista vacía — el usuario las puede
     // editar/desactivar/agregar más después vía el CRUD normal.
     const total = await db.tipo_gasto_caja_chica.count({ where: { empresaId } });
-    if (total === 0) {
+    if (total === 0 && !require('../utils/accesoSuscripcion').soloLecturaActual()) {
       await db.tipo_gasto_caja_chica.createMany({
         data: TIPOS_GASTO_DEFAULT.map((t) => ({ ...t, empresaId })),
         skipDuplicates: true,

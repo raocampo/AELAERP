@@ -1,3 +1,4 @@
+import AccionEscritura from '../../../components/AccionEscritura';
 /**
  * Taller — tablero de órdenes de servicio técnico en el celular.
  *
@@ -179,10 +180,10 @@ export default function TallerIndex() {
       )}
 
       {puedeRecibir && (
-        <TouchableOpacity style={s.fab} onPress={() => router.push('/(tabs)/taller/nueva')} activeOpacity={0.85}>
+        <AccionEscritura as={TouchableOpacity} style={s.fab} onPress={() => router.push('/(tabs)/taller/nueva')} activeOpacity={0.85}>
           <Ionicons name="add" size={22} color="#fff" />
           <Text style={s.fabTxt}>Recibir equipo</Text>
-        </TouchableOpacity>
+        </AccionEscritura>
       )}
 
       <EscanerCamara

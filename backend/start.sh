@@ -20,35 +20,5 @@ if [ -z "$DATABASE_URL" ]; then
   exit 1
 fi
 
-echo "--- Verificando historial de migraciones (baseline si es necesario) ---"
-node scripts/baselineMigrations.js
-
-echo ""
-echo "--- Aplicando migraciones nuevas (prisma migrate deploy) ---"
-npx prisma migrate deploy
-DB_EXIT=$?
-if [ $DB_EXIT -ne 0 ]; then
-  echo ""
-  echo "ADVERTENCIA: prisma migrate deploy falló (exit $DB_EXIT) — el servidor arrancará igual."
-  echo ""
-fi
-
-echo ""
-echo "--- Inicializando BD master (migrateMaster.js) ---"
-node scripts/migrateMaster.js
-MASTER_EXIT=$?
-if [ $MASTER_EXIT -ne 0 ]; then
-  echo "ADVERTENCIA: migrateMaster.js salió con error $MASTER_EXIT — el servidor arranca igual."
-fi
-
-echo ""
-echo "--- Corrigiendo credenciales de tenants (fixTenantCredentials.js) ---"
-node scripts/fixTenantCredentials.js
-
-echo ""
-echo "--- Aplicando correcciones de schema (SQL directo, idempotente) ---"
-node scripts/applySchemaFixes.js
-
-echo ""
-echo "--- Iniciando servidor Node.js ---"
-exec node server.js
+# Migraciones, ajustes de esquema y servidor. Se detiene si falla una migración.
+exec node scripts/arranque.js --railway

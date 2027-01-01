@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 import { useCallback, useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import api from '../../services/api';
@@ -180,7 +181,7 @@ export default function AsistenteIA() {
         <form className="ia-crear" onSubmit={crear}>
           <input value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={80}
             placeholder="Nombre para reconocerla (ej. Claude en mi laptop)" />
-          <button type="submit" className="btn-primary" disabled={creando}>{creando ? 'Creando…' : '🔑 Crear clave'}</button>
+          <AccionEscritura type="submit" className="btn-primary" disabled={creando}>{creando ? 'Creando…' : '🔑 Crear clave'}</AccionEscritura>
         </form>
         <label className={`ia-permiso ${permiteAcciones ? 'activo' : ''}`}>
           <input type="checkbox" checked={permiteAcciones} onChange={(e) => setPermiteAcciones(e.target.checked)} />

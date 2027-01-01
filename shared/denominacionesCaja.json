@@ -1,0 +1,14 @@
+[
+  {"clave":"billete100","grupo":"Billetes","centavos":10000},
+  {"clave":"billete50","grupo":"Billetes","centavos":5000},
+  {"clave":"billete20","grupo":"Billetes","centavos":2000},
+  {"clave":"billete10","grupo":"Billetes","centavos":1000},
+  {"clave":"billete5","grupo":"Billetes","centavos":500},
+  {"clave":"billete1","grupo":"Billetes","centavos":100},
+  {"clave":"moneda1","grupo":"Monedas","centavos":100},
+  {"clave":"moneda50","grupo":"Monedas","centavos":50},
+  {"clave":"moneda25","grupo":"Monedas","centavos":25},
+  {"clave":"moneda10","grupo":"Monedas","centavos":10},
+  {"clave":"moneda5","grupo":"Monedas","centavos":5},
+  {"clave":"moneda1centavo","grupo":"Monedas","centavos":1}
+]

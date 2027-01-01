@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 // ====================================
 // COMPONENTE: DETALLE DE PROFORMA
 // frontend/src/components/Proformas/DetalleProforma.jsx
@@ -297,24 +298,24 @@ export default function DetalleProforma() {
         <div className="prf-det-header-actions">
           {/* Editar — solo BORRADOR o ENVIADA */}
           {puedeEditar && ['BORRADOR', 'ENVIADA'].includes(proforma.estado) && (
-            <button className="btn-secondary" onClick={() => navigate(`/proformas/${id}/editar`)}>
+            <AccionEscritura className="btn-secondary" onClick={() => navigate(`/proformas/${id}/editar`)}>
               ✏️ Editar
-            </button>
+            </AccionEscritura>
           )}
           {/* Cambiar estado */}
           {proforma.estado === 'BORRADOR' && puedeEditar && (
-            <button className="btn-secondary" disabled={procesando} onClick={() => cambiarEstado('ENVIADA')}>
+            <AccionEscritura className="btn-secondary" disabled={procesando} onClick={() => cambiarEstado('ENVIADA')}>
               📤 Marcar como Enviada
-            </button>
+            </AccionEscritura>
           )}
           {proforma.estado === 'ENVIADA' && puedeEditar && (
             <>
-              <button className="btn-secondary" disabled={procesando} onClick={() => cambiarEstado('ACEPTADA')}>
+              <AccionEscritura className="btn-secondary" disabled={procesando} onClick={() => cambiarEstado('ACEPTADA')}>
                 ✅ Aceptada
-              </button>
-              <button className="btn-secondary prf-btn-rechazar" disabled={procesando} onClick={() => cambiarEstado('RECHAZADA')}>
+              </AccionEscritura>
+              <AccionEscritura className="btn-secondary prf-btn-rechazar" disabled={procesando} onClick={() => cambiarEstado('RECHAZADA')}>
                 ❌ Rechazada
-              </button>
+              </AccionEscritura>
             </>
           )}
           {/* Convertir a Factura */}
@@ -333,9 +334,9 @@ export default function DetalleProforma() {
           <button className="btn-secondary" onClick={abrirModalWhatsApp} title="Compartir por WhatsApp">
             💬 WhatsApp
           </button>
-          <button className="btn-secondary" onClick={abrirModalEmail} title="Enviar por Email (con PDF adjunto)">
+          <AccionEscritura className="btn-secondary" onClick={abrirModalEmail} title="Enviar por Email (con PDF adjunto)">
             📧 Email
-          </button>
+          </AccionEscritura>
           {/* PDF y Print */}
           <button className="btn-secondary" onClick={descargarPdf} disabled={descargandoPdf} title="Descargar PDF">
             {descargandoPdf ? '⏳ Generando...' : '⬇️ PDF'}
@@ -345,9 +346,9 @@ export default function DetalleProforma() {
           </button>
           {/* Anular */}
           {puedeAnular && !['CONVERTIDA', 'ANULADA'].includes(proforma.estado) && (
-            <button className="btn-secondary prf-btn-anular" disabled={procesando} onClick={anular}>
+            <AccionEscritura className="btn-secondary prf-btn-anular" disabled={procesando} onClick={anular}>
               🚫 Anular
-            </button>
+            </AccionEscritura>
           )}
         </div>
       </div>
@@ -542,9 +543,9 @@ export default function DetalleProforma() {
             />
             <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
               <button className="btn-secondary" onClick={() => setModalEmail(false)}>Cancelar</button>
-              <button className="btn-primary" onClick={enviarEmail} disabled={enviandoEmail}>
+              <AccionEscritura className="btn-primary" onClick={enviarEmail} disabled={enviandoEmail}>
                 {enviandoEmail ? 'Enviando...' : '📧 Enviar'}
-              </button>
+              </AccionEscritura>
             </div>
           </div>
         </div>

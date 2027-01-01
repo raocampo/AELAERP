@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 // ====================================
 // IMPORTAR RETENCIONES RECIBIDAS DESDE EXCEL
 // frontend/src/components/Facturacion/ImportarRetencionesRecibidas.jsx
@@ -345,7 +346,7 @@ export default function ImportarRetencionesRecibidas({ onImportado }) {
           )}
 
           <div className="ifh-acciones">
-            <button className="btn-secondary" onClick={reiniciar}>Nueva importación</button>
+            <AccionEscritura className="btn-secondary" onClick={reiniciar}>Nueva importación</AccionEscritura>
           </div>
         </div>
       )}

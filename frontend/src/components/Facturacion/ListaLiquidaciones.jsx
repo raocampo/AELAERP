@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 // ====================================
 // LISTA DE LIQUIDACIONES DE COMPRA
 // frontend/src/components/Facturacion/ListaLiquidaciones.jsx
@@ -126,9 +127,9 @@ export default function ListaLiquidaciones() {
           <button className="btn-secondary" onClick={() => navigate('/dashboard')}>
             Salir al Dashboard
           </button>
-          <button className="btn-primary" onClick={() => navigate('/liquidaciones/nueva')}>
+          <AccionEscritura className="btn-primary" onClick={() => navigate('/liquidaciones/nueva')}>
             + Nueva Liquidación
-          </button>
+          </AccionEscritura>
         </div>
       </div>
 
@@ -198,16 +199,16 @@ export default function ListaLiquidaciones() {
                           <IcXML/>
                         </button>
                         {!liq.anulada && liq.estadoSri !== 'AUTORIZADO' && (
-                          <button className="btn-icon ic-reenviar" title="Reenviar al SRI"
+                          <AccionEscritura className="btn-icon ic-reenviar" title="Reenviar al SRI"
                             onClick={() => reenviar(liq.id)}>
                             <IcReenviar/>
-                          </button>
+                          </AccionEscritura>
                         )}
                         {!liq.anulada && (
-                          <button className="btn-icon ic-anular" title="Anular"
+                          <AccionEscritura className="btn-icon ic-anular" title="Anular"
                             onClick={() => { setModalAnular(liq.id); setMotivoAnular(''); }}>
                             <IcAnular/>
-                          </button>
+                          </AccionEscritura>
                         )}
                       </div>
                     </td>
@@ -246,7 +247,7 @@ export default function ListaLiquidaciones() {
             />
             <div className="liq-modal-btns">
               <button className="btn-secondary" onClick={() => setModalAnular(null)}>Cancelar</button>
-              <button className="btn-danger" onClick={anular}>Confirmar Anulación</button>
+              <AccionEscritura className="btn-danger" onClick={anular}>Confirmar Anulación</AccionEscritura>
             </div>
           </div>
         </div>

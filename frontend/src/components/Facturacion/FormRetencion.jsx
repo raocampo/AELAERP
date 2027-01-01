@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 // ====================================
 // FORMULARIO: NUEVA RETENCION
 // frontend/src/components/Facturacion/FormRetencion.jsx
@@ -359,13 +360,13 @@ export default function FormRetencion() {
           <div className="ret-exito-acciones">
             <button className="btn-exito-pdf" onClick={descargarPDF}>Descargar RIDE PDF</button>
             <button className="btn-exito-lista" onClick={() => navigate('/retenciones')}>Ver Lista</button>
-            <button className="btn-exito-nueva" onClick={() => {
+            <AccionEscritura className="btn-exito-nueva" onClick={() => {
               setGuardado(null);
               limpiarCompraSeleccionada();
             }}
             >
               Nueva Retención
-            </button>
+            </AccionEscritura>
           </div>
         </div>
       </div>
@@ -715,7 +716,7 @@ export default function FormRetencion() {
               </div>
 
               {impuestos.length > 1 && (
-                <button type="button" className="btn-del-impuesto" onClick={() => eliminarImpuesto(idx)}>✕</button>
+                <AccionEscritura type="button" className="btn-del-impuesto" onClick={() => eliminarImpuesto(idx)}>✕</AccionEscritura>
               )}
             </div>
           ))}
@@ -744,9 +745,9 @@ export default function FormRetencion() {
           <button type="button" className="btn-cancelar-ret" onClick={() => navigate('/retenciones')}>
             Cancelar
           </button>
-          <button type="submit" className="btn-emitir-ret" disabled={loading || cargandoCompra}>
+          <AccionEscritura type="submit" className="btn-emitir-ret" disabled={loading || cargandoCompra}>
             {loading ? 'Emitiendo...' : 'Emitir Retención'}
-          </button>
+          </AccionEscritura>
         </div>
       </form>
     </div>

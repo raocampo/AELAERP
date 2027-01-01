@@ -618,6 +618,10 @@ async function cancelar(args, ctx) {
 }
 
 async function historial(db, usuarioId, limite = 30) {
+  if (require('./accesoSuscripcion').soloLecturaActual()) {
+    const [r] = await db.$queryRaw`SELECT to_regclass('mcp_operaciones') AS tabla`;
+    if (!r.tabla) return [];
+  }
   return db.$queryRaw`
     SELECT o."id", o."codigo", o."tipo",
       CASE WHEN o."estado" = 'PENDIENTE' AND o."expiraEn" <= CURRENT_TIMESTAMP THEN 'VENCIDA' ELSE o."estado" END AS "estado", o."resumen", o."resultado", o."error", o."creadoEn", o."resueltoEn", t."nombre" AS "clave"

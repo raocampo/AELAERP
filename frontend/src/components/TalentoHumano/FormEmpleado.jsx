@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import api from '../../services/api';
@@ -354,9 +355,9 @@ const FormEmpleado = () => {
           <button type="button" className="btn-th-secondary" onClick={() => navigate('/talento-humano/empleados')}>
             Cancelar
           </button>
-          <button type="submit" className="btn-th-primary" disabled={guardando}>
+          <AccionEscritura type="submit" className="btn-th-primary" disabled={guardando}>
             {guardando ? 'Guardando…' : esNuevo ? 'Crear empleado' : 'Guardar cambios'}
-          </button>
+          </AccionEscritura>
         </div>
       </form>
     </div>

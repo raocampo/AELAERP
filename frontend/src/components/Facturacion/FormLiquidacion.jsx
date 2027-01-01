@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 // ====================================
 // FORMULARIO: NUEVA LIQUIDACIÓN DE COMPRA
 // frontend/src/components/Facturacion/FormLiquidacion.jsx
@@ -166,7 +167,7 @@ export default function FormLiquidacion() {
           <div className="lf-exito-acciones">
             <button className="btn-exito-lf-pdf"   onClick={descargarPDF}>Descargar RIDE PDF</button>
             <button className="btn-exito-lf-lista"  onClick={() => navigate('/liquidaciones')}>Ver Lista</button>
-            <button className="btn-exito-lf-nueva"  onClick={() => setGuardado(null)}>Nueva Liquidación</button>
+            <AccionEscritura className="btn-exito-lf-nueva"  onClick={() => setGuardado(null)}>Nueva Liquidación</AccionEscritura>
           </div>
         </div>
       </div>
@@ -289,7 +290,7 @@ export default function FormLiquidacion() {
                       <td className="lf-det-total">${total.toFixed(2)}</td>
                       <td>
                         {detalles.length > 1 && (
-                          <button type="button" className="btn-del-lf" onClick={() => eliminarLinea(idx)}>✕</button>
+                          <AccionEscritura type="button" className="btn-del-lf" onClick={() => eliminarLinea(idx)}>✕</AccionEscritura>
                         )}
                       </td>
                     </tr>

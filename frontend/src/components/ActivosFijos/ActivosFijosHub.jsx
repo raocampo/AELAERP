@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import api from '../../services/api';
 import { useAuth } from '../../context/useAuth';
@@ -297,7 +298,7 @@ function FormActivo({ activo, categorias, onClose, onSaved }) {
 
         <div className="af-modal-actions">
           <button type="button" className="af-btn af-btn-secondary" onClick={onClose}>Cancelar</button>
-          <button type="submit" className="af-btn af-btn-primary" disabled={guardando}>{guardando ? 'Guardando…' : 'Guardar'}</button>
+          <AccionEscritura type="submit" className="af-btn af-btn-primary" disabled={guardando}>{guardando ? 'Guardando…' : 'Guardar'}</AccionEscritura>
         </div>
       </form>
     </Modal>
@@ -474,9 +475,9 @@ function FormBaja({ activo, onClose, onSaved }) {
 
         <div className="af-modal-actions">
           <button type="button" className="af-btn af-btn-secondary" onClick={onClose}>Cancelar</button>
-          <button type="submit" className="af-btn af-btn-danger" disabled={guardando}>
+          <AccionEscritura type="submit" className="af-btn af-btn-danger" disabled={guardando}>
             {guardando ? 'Registrando…' : form.tipo === 'VENTA' ? 'Registrar venta' : 'Dar de baja'}
-          </button>
+          </AccionEscritura>
         </div>
       </form>
     </Modal>
@@ -581,7 +582,7 @@ function FormAjuste({ activo, onClose, onSaved }) {
         </div>
         <div className="af-modal-actions">
           <button type="button" className="af-btn af-btn-secondary" onClick={onClose}>Cancelar</button>
-          <button type="submit" className="af-btn af-btn-primary" disabled={guardando}>{guardando ? 'Registrando…' : 'Registrar ajuste'}</button>
+          <AccionEscritura type="submit" className="af-btn af-btn-primary" disabled={guardando}>{guardando ? 'Registrando…' : 'Registrar ajuste'}</AccionEscritura>
         </div>
       </form>
     </Modal>
@@ -627,7 +628,7 @@ function FormTraslado({ activo, onClose, onSaved }) {
         </div>
         <div className="af-modal-actions">
           <button type="button" className="af-btn af-btn-secondary" onClick={onClose}>Cancelar</button>
-          <button type="submit" className="af-btn af-btn-primary" disabled={guardando}>{guardando ? 'Guardando…' : 'Registrar traslado'}</button>
+          <AccionEscritura type="submit" className="af-btn af-btn-primary" disabled={guardando}>{guardando ? 'Guardando…' : 'Registrar traslado'}</AccionEscritura>
         </div>
       </form>
     </Modal>
@@ -702,12 +703,12 @@ function DetalleActivo({ activoId, categorias, puedeGestionar, onVolver, onToast
           {!vigente && <button type="button" className="af-btn af-btn-secondary" onClick={() => abrirPdf(`/activos-fijos/${activo.id}/acta-baja`, errorPdf)}>Acta de baja</button>}
           {puedeGestionar && (
             <>
-              <button type="button" className="af-btn af-btn-secondary" onClick={() => setModal('editar')}>Editar</button>
+              <AccionEscritura type="button" className="af-btn af-btn-secondary" onClick={() => setModal('editar')}>Editar</AccionEscritura>
               {vigente && <button type="button" className="af-btn af-btn-secondary" onClick={() => setModal('traslado')}>Trasladar</button>}
               {vigente && <button type="button" className="af-btn af-btn-secondary" onClick={() => setModal('ajuste')}>Ajuste de valor</button>}
               {vigente && <button type="button" className="af-btn af-btn-danger" onClick={() => setModal('baja')}>Baja / venta</button>}
               {vigente && !tieneDepreciaciones && !activo.asientoAltaId && !activo.tieneAjustes && (
-                <button type="button" className="af-btn af-btn-secondary" onClick={eliminar}>Eliminar</button>
+                <AccionEscritura type="button" className="af-btn af-btn-secondary" onClick={eliminar}>Eliminar</AccionEscritura>
               )}
             </>
           )}
@@ -828,7 +829,7 @@ function DetalleActivo({ activoId, categorias, puedeGestionar, onVolver, onToast
                     <td className="num">{a.vidaRestanteMeses || '—'}</td>
                     <td>{a.asientoNumero || '—'}</td>
                     <td>{a.descripcion || ''}</td>
-                    <td>{puedeGestionar && a.anulable && <button type="button" className="af-btn af-btn-link af-texto-peligro" onClick={() => anularAjuste(a)}>Anular</button>}</td>
+                    <td>{puedeGestionar && a.anulable && <AccionEscritura type="button" className="af-btn af-btn-link af-texto-peligro" onClick={() => anularAjuste(a)}>Anular</AccionEscritura>}</td>
                   </tr>
                 ))}
               </tbody>
@@ -946,8 +947,8 @@ function TabActivos({ categorias, puedeGestionar, onAbrir, onNuevo, onImportar, 
         <button type="button" className="af-btn af-btn-secondary" onClick={exportar}>Exportar Excel</button>
         <button type="button" className="af-btn af-btn-secondary" onClick={etiquetas} disabled={!activos.length}
           title="Etiquetas con código QR de los activos listados (A4, 24 por hoja)">Etiquetas QR</button>
-        {puedeGestionar && <button type="button" className="af-btn af-btn-secondary" onClick={onImportar} disabled={!categorias.length}>Importar Excel</button>}
-        {puedeGestionar && <button type="button" className="af-btn af-btn-primary" onClick={onNuevo} disabled={!categorias.length}>+ Nuevo activo</button>}
+        {puedeGestionar && <AccionEscritura type="button" className="af-btn af-btn-secondary" onClick={onImportar} disabled={!categorias.length}>Importar Excel</AccionEscritura>}
+        {puedeGestionar && <AccionEscritura type="button" className="af-btn af-btn-primary" onClick={onNuevo} disabled={!categorias.length}>+ Nuevo activo</AccionEscritura>}
       </div>
       {error && <div className="af-alert af-alert-error">{error}</div>}
       {cargando ? <div className="af-loading">Cargando activos…</div> : activos.length === 0 ? (
@@ -1072,10 +1073,10 @@ function TabDepreciacion({ periodoSugerido, puedeGestionar, onCambio, onToast })
         )}
         <div className="af-spacer" />
         {puedeGestionar && (
-          <button type="button" className="af-btn af-btn-primary" onClick={generar}
+          <AccionEscritura type="button" className="af-btn af-btn-primary" onClick={generar}
             disabled={procesando || cargando || !previa?.items.length || previa?.sinCuentas.length > 0}>
             {procesando ? 'Registrando…' : 'Registrar depreciación del mes'}
-          </button>
+          </AccionEscritura>
         )}
       </div>
       {error && <div className="af-alert af-alert-error">{error}</div>}
@@ -1139,7 +1140,7 @@ function TabDepreciacion({ periodoSugerido, puedeGestionar, onCambio, onToast })
                   <tr key={`${h.periodo}-${h.anulada}-${h.asientoId}`} className={h.anulada ? 'af-anulada' : ''}>
                     <td>{formatPeriodo(h.periodo)}</td><td className="num">{h.activos}</td><td className="num">{formatMoney(h.total)}</td>
                     <td>{h.asientoNumero || '—'}</td><td>{h.anulada ? 'Anulada' : 'Registrada'}</td>
-                    <td>{puedeGestionar && h.anulable && <button type="button" className="af-btn af-btn-link af-texto-peligro" onClick={() => anular(h.periodo)}>Anular</button>}</td>
+                    <td>{puedeGestionar && h.anulable && <AccionEscritura type="button" className="af-btn af-btn-link af-texto-peligro" onClick={() => anular(h.periodo)}>Anular</AccionEscritura>}</td>
                   </tr>
                 ))}
               </tbody>
@@ -1244,7 +1245,7 @@ function FormCategoria({ categoria, onClose, onSaved }) {
         <p className="af-ayuda">La vida útil y el % residual son los valores por defecto para activos nuevos; no cambian los ya registrados.</p>
         <div className="af-modal-actions">
           <button type="button" className="af-btn af-btn-secondary" onClick={onClose}>Cancelar</button>
-          <button type="submit" className="af-btn af-btn-primary" disabled={guardando}>{guardando ? 'Guardando…' : 'Guardar'}</button>
+          <AccionEscritura type="submit" className="af-btn af-btn-primary" disabled={guardando}>{guardando ? 'Guardando…' : 'Guardar'}</AccionEscritura>
         </div>
       </form>
     </Modal>
@@ -1283,9 +1284,9 @@ function TabCategorias({ categorias, puedeGestionar, onCambio, onToast }) {
     <>
       {puedeGestionar && (
         <div className="af-toolbar">
-          <button type="button" className="af-btn af-btn-secondary" onClick={predeterminadas}>Crear categorías predeterminadas (SRI)</button>
+          <AccionEscritura type="button" className="af-btn af-btn-secondary" onClick={predeterminadas}>Crear categorías predeterminadas (SRI)</AccionEscritura>
           <div className="af-spacer" />
-          <button type="button" className="af-btn af-btn-primary" onClick={() => setModal({})}>+ Nueva categoría</button>
+          <AccionEscritura type="button" className="af-btn af-btn-primary" onClick={() => setModal({})}>+ Nueva categoría</AccionEscritura>
         </div>
       )}
       {error && <div className="af-alert af-alert-error">{error}</div>}
@@ -1312,8 +1313,8 @@ function TabCategorias({ categorias, puedeGestionar, onCambio, onToast }) {
                   <td>{c.cuentaDeterioroAcum ? <span title={c.cuentaDeterioroAcum.nombre}>{c.cuentaDeterioroAcum.codigo}</span> : '—'}</td>
                   <td className="num">{c.totalActivos}</td>
                   <td className="af-acciones">
-                    {puedeGestionar && <button type="button" className="af-btn af-btn-link" onClick={() => setModal(c)}>Editar</button>}
-                    {puedeGestionar && c.totalActivos === 0 && <button type="button" className="af-btn af-btn-link af-texto-peligro" onClick={() => eliminar(c)}>Eliminar</button>}
+                    {puedeGestionar && <AccionEscritura type="button" className="af-btn af-btn-link" onClick={() => setModal(c)}>Editar</AccionEscritura>}
+                    {puedeGestionar && c.totalActivos === 0 && <AccionEscritura type="button" className="af-btn af-btn-link af-texto-peligro" onClick={() => eliminar(c)}>Eliminar</AccionEscritura>}
                   </td>
                 </tr>
               ))}
@@ -1486,9 +1487,9 @@ function ModalImportar({ onClose, onImportado }) {
         <div className="af-toolbar">
           <button type="button" className="af-btn af-btn-secondary" onClick={descargarPlantilla}>Descargar plantilla</button>
           <input type="file" accept=".xlsx,.xls" onChange={(e) => { setArchivo(e.target.files?.[0] || null); setVista(null); }} />
-          <button type="button" className="af-btn af-btn-primary" onClick={() => enviar(false)} disabled={!archivo || procesando}>
+          <AccionEscritura type="button" className="af-btn af-btn-primary" onClick={() => enviar(false)} disabled={!archivo || procesando}>
             {procesando && !vista ? 'Validando…' : 'Validar archivo'}
-          </button>
+          </AccionEscritura>
         </div>
         {vista && (
           <>
@@ -1519,10 +1520,10 @@ function ModalImportar({ onClose, onImportado }) {
         )}
         <div className="af-modal-actions">
           <button type="button" className="af-btn af-btn-secondary" onClick={onClose}>Cerrar</button>
-          <button type="button" className="af-btn af-btn-primary" onClick={() => enviar(true)}
+          <AccionEscritura type="button" className="af-btn af-btn-primary" onClick={() => enviar(true)}
             disabled={!vista || !vista.validas?.length || vista.errores?.length > 0 || procesando}>
             {procesando && vista ? 'Importando…' : `Importar ${vista?.validas?.length || 0} activo(s)`}
-          </button>
+          </AccionEscritura>
         </div>
       </div>
     </Modal>

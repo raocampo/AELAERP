@@ -1,3 +1,4 @@
+import AccionEscritura from '../../../components/AccionEscritura';
 import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
@@ -12,7 +13,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import api from '../../../services/api';
+import api from '../../../services/api';
 import { fechaCorta } from '../../../utils/fechas';
 import type { Factura } from '../../../types';
 
@@ -146,13 +147,13 @@ export default function FacturasScreen() {
       />
 
       {/* FAB — Nueva factura */}
-      <TouchableOpacity
+      <AccionEscritura as={TouchableOpacity}
         style={s.fab}
         onPress={() => router.push('/(tabs)/facturas/nueva')}
         activeOpacity={0.85}
       >
         <Ionicons name="add" size={28} color="#fff" />
-      </TouchableOpacity>
+      </AccionEscritura>
     </SafeAreaView>
   );
 }

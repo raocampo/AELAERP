@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -60,7 +61,7 @@ function ModalMesa({ mesa, locales, localInicial, onClose, onGuardado }) {
           )}
           <div className="rest-form-actions">
             <button type="button" className="btn-secondary" onClick={onClose} disabled={guardando}>Cancelar</button>
-            <button type="submit" className="btn-primary" disabled={guardando}>{guardando ? 'Guardando...' : 'Guardar'}</button>
+            <AccionEscritura type="submit" className="btn-primary" disabled={guardando}>{guardando ? 'Guardando...' : 'Guardar'}</AccionEscritura>
           </div>
         </form>
       </div>
@@ -172,14 +173,14 @@ export default function MapaMesas() {
             </select>
           )}
           {puedeEditarMenu && (
-            <button className="btn-secondary" onClick={() => navigate('/restaurante/menu')}>🍲 Editar menú</button>
+            <AccionEscritura className="btn-secondary" onClick={() => navigate('/restaurante/menu')}>🍲 Editar menú</AccionEscritura>
           )}
           <button className="btn-secondary" onClick={() => setModalQR(true)}>📋 Menú Digital (QR)</button>
           <button className="btn-secondary" onClick={() => setModoAdmin((v) => !v)}>
             {modoAdmin ? 'Salir de edición' : '⚙️ Administrar mesas'}
           </button>
           {modoAdmin && (
-            <button className="btn-primary" onClick={() => setModalMesa({})}>+ Nueva mesa</button>
+            <AccionEscritura className="btn-primary" onClick={() => setModalMesa({})}>+ Nueva mesa</AccionEscritura>
           )}
         </div>
       </div>
@@ -200,7 +201,7 @@ export default function MapaMesas() {
       ) : mesasVisibles.length === 0 ? (
         <div className="rest-empty">
           {mesas.length === 0 ? 'No hay mesas configuradas todavía.' : 'Este local todavía no tiene mesas.'}{' '}
-          <button className="btn-primary" onClick={() => { setModoAdmin(true); setModalMesa({}); }}>Crear la primera mesa</button>
+          <AccionEscritura className="btn-primary" onClick={() => { setModoAdmin(true); setModalMesa({}); }}>Crear la primera mesa</AccionEscritura>
         </div>
       ) : (
         <div className="rest-grid">

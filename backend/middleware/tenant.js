@@ -127,34 +127,7 @@ async function resolverTenant(req, res, next) {
       });
     }
 
-    if (tenant.estado === 'vencido') {
-      return res.status(402).json({
-        success: false,
-        mensaje: 'Su plan ha vencido. Por favor, renueve su suscripción.',
-        codigo: 'PLAN_VENCIDO',
-      });
-    }
-
-    // Auto-detección de vencimiento: trial expirado
-    if (tenant.esTrial && tenant.trialExpiresAt && new Date() > new Date(tenant.trialExpiresAt)) {
-      _actualizarEstadoVencido(tenant, slug, 'vencido');
-      return res.status(402).json({
-        success: false,
-        mensaje: 'Su período de prueba ha vencido. Contacte a soporte para activar su plan.',
-        codigo: 'TRIAL_EXPIRADO',
-      });
-    }
-
-    // Auto-detección de vencimiento: plan pagado expirado
-    if (!tenant.esTrial && tenant.estado === 'activo' && tenant.fechaVencimiento && new Date() > new Date(tenant.fechaVencimiento)) {
-      _actualizarEstadoVencido(tenant, slug, 'vencido');
-      return res.status(402).json({
-        success: false,
-        mensaje: 'Su suscripción ha vencido. Por favor, renueve su plan.',
-        codigo: 'PLAN_VENCIDO',
-      });
-    }
-
+    // Una cuenta vencida conserva consultas y renovación; cada ruta aplica la política.
     if (tenant.estado === 'provisioning') {
       return responderErrorPublico(res, 503, {
         success: false,
@@ -180,15 +153,6 @@ async function resolverTenant(req, res, next) {
     console.error('Error resolviendo tenant:', err?.message);
     res.status(500).json({ success: false, mensaje: 'Error interno al resolver tenant.' });
   }
-}
-
-// ─── Actualizar estado en BD master (fire-and-forget) ────────────────────────
-function _actualizarEstadoVencido(tenant, slug, nuevoEstado) {
-  const master = getPrismaMaster();
-  if (!master) return;
-  master.tenants.update({ where: { id: tenant.id }, data: { estado: nuevoEstado } })
-    .then(() => invalidarCacheTenant(slug))
-    .catch(() => {});
 }
 
 // ─── Invalidar cache de un tenant (llamar tras actualizar plan/estado) ────────

@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 // Panel de Comisiones y Metas del Agente Vendedor (Fase 4).
 // Ver docs/roadmap-agente-vendedor.md. Visible solo para quien puede asignar
 // vendedores (mismo permiso que la asignación de cartera en GestionClientes).
@@ -106,13 +107,13 @@ export default function ComisionesVendedorPanel() {
                         </td>
                         <td style={{ textAlign: 'right' }}>{pct != null ? `${pct.toFixed(0)}%` : '—'}</td>
                         <td>
-                          <button
+                          <AccionEscritura
                             className="btn btn-secondary btn-sm"
                             disabled={guardandoId === f.vendedorId}
                             onClick={() => guardarMeta(f.vendedorId)}
                           >
                             {guardandoId === f.vendedorId ? 'Guardando…' : 'Guardar meta'}
-                          </button>
+                          </AccionEscritura>
                         </td>
                       </tr>
                     );

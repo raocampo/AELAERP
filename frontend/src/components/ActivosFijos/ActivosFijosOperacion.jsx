@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 // Activos Fijos — operación: ficha técnica, fotos y documentos, mantenimiento
 // y toma física de inventario con lector de QR.
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
@@ -249,7 +250,7 @@ export function PanelAdjuntos({ activo, puedeGestionar, onCambio, onError }) {
                     {puedeGestionar && (
                       <span className="af-acciones">
                         {!f.principal && <button type="button" className="af-btn af-btn-link" onClick={() => principal(f)} title="Usar en la hoja de vida">★</button>}
-                        <button type="button" className="af-btn af-btn-link af-texto-peligro" onClick={() => eliminar(f)} aria-label="Eliminar">✕</button>
+                        <AccionEscritura type="button" className="af-btn af-btn-link af-texto-peligro" onClick={() => eliminar(f)} aria-label="Eliminar">✕</AccionEscritura>
                       </span>
                     )}
                   </figcaption>
@@ -263,7 +264,7 @@ export function PanelAdjuntos({ activo, puedeGestionar, onCambio, onError }) {
                 <li key={d.id}>
                   <button type="button" className="af-btn af-btn-link" onClick={() => ver(d)}>📄 {d.nombre}</button>
                   <span className="af-ayuda">{d.descripcion ? `${d.descripcion} · ` : ''}{formatTamano(d.tamano)} · {formatFecha(d.createdAt)}</span>
-                  {puedeGestionar && <button type="button" className="af-btn af-btn-link af-texto-peligro" onClick={() => eliminar(d)}>Eliminar</button>}
+                  {puedeGestionar && <AccionEscritura type="button" className="af-btn af-btn-link af-texto-peligro" onClick={() => eliminar(d)}>Eliminar</AccionEscritura>}
                 </li>
               ))}
             </ul>
@@ -325,7 +326,7 @@ export function FormMantenimiento({ activo, inicial, onClose, onSaved }) {
         </div>
         <div className="af-modal-actions">
           <button type="button" className="af-btn af-btn-secondary" onClick={onClose}>Cancelar</button>
-          <button type="submit" className="af-btn af-btn-primary" disabled={guardando}>{guardando ? 'Guardando…' : 'Registrar orden'}</button>
+          <AccionEscritura type="submit" className="af-btn af-btn-primary" disabled={guardando}>{guardando ? 'Guardando…' : 'Registrar orden'}</AccionEscritura>
         </div>
       </form>
     </Modal>
@@ -485,7 +486,7 @@ export function PanelMantenimientos({ activo, puedeGestionar, onCambio, onError 
     <section className="af-panel">
       <div className="af-panel-header">
         <h3>Mantenimientos{gastoTotal > 0 ? <small className="af-sub-inline"> · invertido ${formatMoney(gastoTotal)}</small> : null}</h3>
-        {puedeGestionar && vigente && <button type="button" className="af-btn af-btn-secondary" onClick={() => setNueva(true)}>+ Nueva orden</button>}
+        {puedeGestionar && vigente && <AccionEscritura type="button" className="af-btn af-btn-secondary" onClick={() => setNueva(true)}>+ Nueva orden</AccionEscritura>}
       </div>
       {ordenes.length === 0 ? (
         <p className="af-vacio">Sin órdenes de mantenimiento.{activo.frecuenciaMantenimientoMeses ? '' : ' Defina una frecuencia en "Editar" para recibir alertas de mantenimiento preventivo.'}</p>
@@ -775,7 +776,7 @@ function FormVerificarItem({ item, ubicaciones, onClose, onSaved }) {
         </div>
         <div className="af-modal-actions">
           <button type="button" className="af-btn af-btn-secondary" onClick={onClose}>Cancelar</button>
-          <button type="submit" className="af-btn af-btn-primary" disabled={guardando}>Guardar</button>
+          <AccionEscritura type="submit" className="af-btn af-btn-primary" disabled={guardando}>Guardar</AccionEscritura>
         </div>
       </form>
     </Modal>
@@ -903,7 +904,7 @@ function DetalleToma({ tomaId, ubicaciones, puedeGestionar, onVolver, onToast, o
         <div className="af-hub-header-actions">
           <button type="button" className="af-btn af-btn-secondary"
             onClick={() => descargarArchivo(`/activos-fijos/tomas/${tomaId}`, `Toma-fisica-${toma.numero}.xlsx`, setError, { formato: 'xlsx' })}>Exportar Excel</button>
-          {abierta && <button type="button" className="af-btn af-btn-secondary" onClick={anular}>Anular</button>}
+          {abierta && <AccionEscritura type="button" className="af-btn af-btn-secondary" onClick={anular}>Anular</AccionEscritura>}
           {abierta && <button type="button" className="af-btn af-btn-primary" onClick={cerrar}>Cerrar toma</button>}
         </div>
       </div>
@@ -930,7 +931,7 @@ function DetalleToma({ tomaId, ubicaciones, puedeGestionar, onVolver, onToast, o
             <datalist id="af-ubicaciones-toma">{ubicaciones.map((u) => <option key={u} value={u} />)}</datalist>
           </label>
           <div className="af-lector-botones">
-            <button type="submit" className="af-btn af-btn-primary" disabled={procesando || !lectura.trim()}>Registrar</button>
+            <AccionEscritura type="submit" className="af-btn af-btn-primary" disabled={procesando || !lectura.trim()}>Registrar</AccionEscritura>
             <BotonEscaner onCodigo={leerCodigo} titulo="Leer etiquetas de activos con la cámara" />
           </div>
           {ultima && (
@@ -1047,7 +1048,7 @@ export function TabTomaFisica({ categorias, puedeGestionar, onToast, onAbrir, on
           Verifique físicamente los activos con el lector de códigos QR (o la cámara del celular) leyendo las etiquetas impresas desde la pestaña Activos.
         </p>
         <div className="af-spacer" />
-        {puedeGestionar && !abierta && <button type="button" className="af-btn af-btn-primary" onClick={() => setNueva(true)}>+ Nueva toma física</button>}
+        {puedeGestionar && !abierta && <AccionEscritura type="button" className="af-btn af-btn-primary" onClick={() => setNueva(true)}>+ Nueva toma física</AccionEscritura>}
         {abierta && <button type="button" className="af-btn af-btn-primary" onClick={() => setSeleccion(abierta.id)}>Continuar {abierta.numero}</button>}
       </div>
       {error && <div className="af-alert af-alert-error">{error}</div>}

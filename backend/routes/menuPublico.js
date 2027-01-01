@@ -35,6 +35,7 @@ router.get('/:empresaId', async (req, res) => {
     if (!empresaId) return res.status(400).json({ success: false, mensaje: 'empresaId inválido' });
 
     const db = req.prisma || prisma;
+    if (!await require('../utils/accesoSuscripcion').comprobarEmpresaPublica(req, res, db, empresaId)) return;
 
     // Sin req.empresa (no hay login) — el módulo se valida a mano contra el
     // empresaId de la URL, no con requiereModulo() que asume una sesión.
@@ -135,6 +136,7 @@ router.post('/:empresaId/llamar-mesero', async (req, res) => {
     }
 
     const db = req.prisma || prisma;
+    if (!await require('../utils/accesoSuscripcion').comprobarEmpresaPublica(req, res, db, empresaId)) return;
     const cfgSistema = await db.configuracion_sistema.findUnique({ where: { empresaId }, select: { restauranteHabilitado: true } });
     if (!cfgSistema?.restauranteHabilitado) {
       return res.status(404).json({ success: false, mensaje: 'Función no disponible' });

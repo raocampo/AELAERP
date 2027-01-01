@@ -405,6 +405,7 @@ async function buscarPorIdentificador(tx, empresaId, valor) {
 // Solo si la empresa aún no tiene ninguno; el índice único (empresaId,
 // nombre) + skipDuplicates evita duplicados si dos pantallas llegan a la vez.
 async function asegurarTiposBase(db, empresaId) {
+  if (require('./accesoSuscripcion').soloLecturaActual()) return 0;
   const existentes = await db.equipos_tipos.count({ where: { empresaId } });
   if (existentes > 0) return 0;
   const data = Object.entries(PLANTILLAS).map(([plantilla, p]) => ({

@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../services/api';
@@ -191,9 +192,9 @@ function ModalNuevoFondo({ onClose, onSaved }) {
           {error && <p className="cc-error">{error}</p>}
           <div className="cc-form-actions">
             <button type="button" className="cc-btn cc-btn-secondary" onClick={onClose}>Cancelar</button>
-            <button type="submit" className="cc-btn cc-btn-primary" disabled={guardando}>
+            <AccionEscritura type="submit" className="cc-btn cc-btn-primary" disabled={guardando}>
               {guardando ? 'Creando...' : '✓ Crear fondo'}
-            </button>
+            </AccionEscritura>
           </div>
         </form>
       </div>
@@ -303,9 +304,9 @@ function ModalGasto({ cajaChicaId, saldoDisponible, onClose, onSaved }) {
           {error && <p className="cc-error">{error}</p>}
           <div className="cc-form-actions">
             <button type="button" className="cc-btn cc-btn-secondary" onClick={onClose}>Cancelar</button>
-            <button type="submit" className="cc-btn cc-btn-primary" disabled={guardando}>
+            <AccionEscritura type="submit" className="cc-btn cc-btn-primary" disabled={guardando}>
               {guardando ? 'Guardando...' : '✓ Registrar gasto'}
-            </button>
+            </AccionEscritura>
           </div>
         </form>
       </div>
@@ -586,9 +587,9 @@ function ModalTiposGasto({ onClose }) {
                         : <span className="cc-badge cc-badge-anulado">Inactivo</span>}
                     </td>
                     <td>
-                      <button className="cc-btn-anular" onClick={() => editar(t)}>Editar</button>
+                      <AccionEscritura className="cc-btn-anular" onClick={() => editar(t)}>Editar</AccionEscritura>
                       {' '}
-                      <button className="cc-btn-anular" onClick={() => eliminar(t)}>Eliminar</button>
+                      <AccionEscritura className="cc-btn-anular" onClick={() => eliminar(t)}>Eliminar</AccionEscritura>
                     </td>
                   </tr>
                 ))}
@@ -716,14 +717,14 @@ function FondoDetalle({ fondoId, onVolver, onRefreshLista }) {
 
       {activo && (
         <div className="cc-acciones">
-          <button className="cc-btn cc-btn-primary" onClick={() => setModal('gasto')}>+ Registrar gasto</button>
-          <button
+          <AccionEscritura className="cc-btn cc-btn-primary" onClick={() => setModal('gasto')}>+ Registrar gasto</AccionEscritura>
+          <AccionEscritura
             className="cc-btn cc-btn-secondary"
             onClick={() => navigate('/compras/nueva')}
             title="Registre la compra en Compras y luego regístrela pagada desde Cuentas por Pagar, eligiendo Caja Chica como método"
           >
             + Registrar compra
-          </button>
+          </AccionEscritura>
           <button
             className="cc-btn cc-btn-success"
             disabled={fondo.totalPendienteReponer <= 0}
@@ -733,13 +734,13 @@ function FondoDetalle({ fondoId, onVolver, onRefreshLista }) {
           </button>
           <button className="cc-btn cc-btn-secondary" onClick={() => setModal('incrementar')}>↑ Incrementar</button>
           <button className="cc-btn cc-btn-secondary" onClick={() => setModal('disminuir')}>↓ Disminuir</button>
-          <button
+          <AccionEscritura
             className="cc-btn cc-btn-secondary"
             onClick={() => navigate(`/contabilidad?tab=diario&nuevoAsientoReferencia=CC-MANUAL-${fondoId}`)}
             title="Registrar un movimiento contable del fondo que no encaja en las operaciones de arriba"
           >
             🧾 Asiento manual
-          </button>
+          </AccionEscritura>
           <button className="cc-btn cc-btn-danger" onClick={handleCerrar} disabled={cerrando}>
             {cerrando ? 'Cerrando...' : '✕ Cerrar fondo'}
           </button>
@@ -799,7 +800,7 @@ function FondoDetalle({ fondoId, onVolver, onRefreshLista }) {
                   {activo && (
                     <td>
                       {!m.anulado && m.tipo === 'GASTO' && (
-                        <button className="cc-btn-anular" onClick={() => handleAnularVale(m.id)}>Anular</button>
+                        <AccionEscritura className="cc-btn-anular" onClick={() => handleAnularVale(m.id)}>Anular</AccionEscritura>
                       )}
                     </td>
                   )}
@@ -933,9 +934,9 @@ export default function CajaChicaHub() {
           <button className="cc-btn cc-btn-secondary" onClick={() => setShowTiposGasto(true)}>
             ⚙ Tipos de gasto
           </button>
-          <button className="cc-btn cc-btn-primary" onClick={() => setShowNuevo(true)}>
+          <AccionEscritura className="cc-btn cc-btn-primary" onClick={() => setShowNuevo(true)}>
             + Nuevo fondo
-          </button>
+          </AccionEscritura>
         </div>
       </div>
 
@@ -956,7 +957,7 @@ export default function CajaChicaHub() {
         <div className="cc-vacio-block">
           <p>{tab === 'activos' ? 'No hay fondos activos.' : 'No hay fondos cerrados.'}</p>
           {tab === 'activos' && (
-            <button className="cc-btn cc-btn-primary" onClick={() => setShowNuevo(true)}>Crear primer fondo</button>
+            <AccionEscritura className="cc-btn cc-btn-primary" onClick={() => setShowNuevo(true)}>Crear primer fondo</AccionEscritura>
           )}
         </div>
       ) : (

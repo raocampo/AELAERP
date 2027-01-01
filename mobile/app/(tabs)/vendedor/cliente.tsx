@@ -1,3 +1,4 @@
+import AccionEscritura from '../../../components/AccionEscritura';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, Linking, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -87,7 +88,7 @@ export default function DetalleClienteScreen() {
           </Text>
         </View>
 
-        <TouchableOpacity
+        <AccionEscritura as={TouchableOpacity}
           style={s.pedidoBtn}
           activeOpacity={0.85}
           onPress={() => router.push({
@@ -97,7 +98,7 @@ export default function DetalleClienteScreen() {
         >
           <Ionicons name="add-circle-outline" size={19} color="#fff" />
           <Text style={s.pedidoBtnTxt}>Nuevo pedido</Text>
-        </TouchableOpacity>
+        </AccionEscritura>
       </View>
 
       <Text style={s.seccionTitulo}>Facturas pendientes</Text>

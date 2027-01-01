@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 // ====================================
 // COMPONENTE: DETALLE DE FACTURA
 // frontend/src/components/Facturacion/DetalleFactura.jsx
@@ -288,15 +289,15 @@ const DetalleFactura = () => {
           <button className="btn-secondary" onClick={imprimirRecibo}>🖨️ Recibo POS</button>
           <button className="btn-secondary" onClick={descargarXML}>📥 XML</button>
           {factura.estadoSri === 'AUTORIZADO' && !factura.anulada && (
-            <button className="btn-secondary" onClick={enviarCorreo}>✉️ Enviar por correo</button>
+            <AccionEscritura className="btn-secondary" onClick={enviarCorreo}>✉️ Enviar por correo</AccionEscritura>
           )}
           {['PENDIENTE_FIRMA', 'RECHAZADO', 'ERROR', 'FIRMADO_PENDIENTE_ENVIO'].includes(factura.estadoSri) && !factura.anulada && !errorIva && (
-            <button className="btn-secondary" onClick={reenviar}>{factura.estadoSri === 'PENDIENTE_FIRMA' ? '🧾 Firmar y enviar' : '🔄 Reenviar SRI'}</button>
+            <AccionEscritura className="btn-secondary" onClick={reenviar}>{factura.estadoSri === 'PENDIENTE_FIRMA' ? '🧾 Firmar y enviar' : '🔄 Reenviar SRI'}</AccionEscritura>
           )}
           {!factura.anulada && factura.estadoSri !== 'ANULADO' && !bloqueadoConsumidorFinal && (
-            <button className="btn-danger-outline" onClick={() => setModalAnular(true)}>
+            <AccionEscritura className="btn-danger-outline" onClick={() => setModalAnular(true)}>
               🚫 Anular factura
-            </button>
+            </AccionEscritura>
           )}
           {!factura.anulada && factura.estadoSri !== 'ANULADO' && !bloqueadoConsumidorFinal && (
             <button className="btn-nc" onClick={() => setModalNC(true)}>
@@ -333,12 +334,12 @@ const DetalleFactura = () => {
             </p>
           )}
           <div className="det-anulacion-acciones">
-            <button className="btn-primary" onClick={confirmarAnulacionSri} disabled={procesandoSri}>
+            <AccionEscritura className="btn-primary" onClick={confirmarAnulacionSri} disabled={procesandoSri}>
               ✅ Confirmar anulación en el SRI
-            </button>
-            <button className="btn-secondary" onClick={anularConNC} disabled={procesandoSri}>
+            </AccionEscritura>
+            <AccionEscritura className="btn-secondary" onClick={anularConNC} disabled={procesandoSri}>
               📝 Emitir nota de crédito
-            </button>
+            </AccionEscritura>
           </div>
         </div>
       )}
@@ -562,7 +563,7 @@ const DetalleFactura = () => {
               <button className="btn-secondary" onClick={() => { setModalAnular(false); setMotivoAnular(''); setCrearNCEleccion(true); }}>
                 Cancelar
               </button>
-              <button
+              <AccionEscritura
                 className="btn-danger"
                 onClick={anularFactura}
                 disabled={anulando || !motivoAnular.trim()}
@@ -572,7 +573,7 @@ const DetalleFactura = () => {
                   : factura.estadoSri !== 'AUTORIZADO'
                     ? '🚫 Anular factura'
                     : (enPlazoSri && crearNCEleccion === false) ? '🚫 Anular (completar en el SRI)' : '🚫 Anular + emitir NC'}
-              </button>
+              </AccionEscritura>
             </div>
           </div>
         </div>
@@ -671,9 +672,9 @@ const DetalleFactura = () => {
 
             <div className="modal-actions">
               <button className="btn-secondary" onClick={() => setModalNC(false)}>Cancelar</button>
-              <button className="btn-primary" onClick={emitirNC} disabled={enviandoNC}>
+              <AccionEscritura className="btn-primary" onClick={emitirNC} disabled={enviandoNC}>
                 {enviandoNC ? 'Emitiendo...' : '✅ Emitir NC'}
-              </button>
+              </AccionEscritura>
             </div>
           </div>
         </div>

@@ -49,8 +49,7 @@ async function run() {
           { stdio: 'inherit' }
         );
       } catch {
-        // Si ya fue marcada (re-run del script), ignorar el error.
-        console.log(`[baseline]   ⚠ ${migration} ya estaba marcada o falló — se ignora.`);
+        throw new Error(`No se pudo registrar la migración ${migration}.`);
       }
     }
 
@@ -58,7 +57,7 @@ async function run() {
 
   } catch (err) {
     console.error('[baseline] Error inesperado:', err.message);
-    // No abortamos el arranque — el servidor intentará continuar.
+    process.exitCode = 1;
   } finally {
     await client.end().catch(() => {});
   }

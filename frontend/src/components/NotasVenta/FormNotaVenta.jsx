@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 // ====================================
 // FORMULARIO NOTA DE VENTA — AELA
 // Para RIMPE Negocio Popular
@@ -624,10 +625,10 @@ export default function FormNotaVenta() {
                       </td>
                       <td className="fnv-cell-total">${lineTotal.toFixed(2)}</td>
                       <td style={{ textAlign: 'center' }}>
-                        <button type="button" onClick={() => eliminarLinea(idx)}
+                        <AccionEscritura type="button" onClick={() => eliminarLinea(idx)}
                           style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#e53e3e', fontSize: 18, lineHeight: 1 }}>
                           ×
-                        </button>
+                        </AccionEscritura>
                       </td>
                     </tr>
                   );
@@ -766,11 +767,11 @@ export default function FormNotaVenta() {
           <button type="button" className="btn btn-secondary" onClick={() => navigate(editando ? `/notas-venta/${id}` : '/notas-venta')}>
             Cancelar
           </button>
-          <button type="submit" className="btn btn-primary" disabled={submitting || (pagos.length > 1 && !pagosCuadran)}>
+          <AccionEscritura type="submit" className="btn btn-primary" disabled={submitting || (pagos.length > 1 && !pagosCuadran)}>
             {submitting
               ? (editando ? 'Guardando...' : 'Emitiendo...')
               : (editando ? '✓ Guardar cambios' : '✓ Emitir Nota de Venta')}
-          </button>
+          </AccionEscritura>
         </div>
 
       </form>

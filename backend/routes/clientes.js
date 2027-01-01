@@ -33,6 +33,7 @@ const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 
 router.get('/', proteger, async (req, res) => {
   try {
     const { q, page = 1, limit = 50 } = req.query;
+    const resumen = await require('../utils/clientesResumen').obtenerResumenClientes(prisma, req.empresa.id);
     const skip = (parseInt(page) - 1) * parseInt(limit);
     const take = parseInt(limit);
 
@@ -74,6 +75,7 @@ router.get('/', proteger, async (req, res) => {
         success: true,
         data:    clientes,
         total:   Number(countResult[0].count),
+        resumen,
       });
     }
 
@@ -88,7 +90,7 @@ router.get('/', proteger, async (req, res) => {
       prisma.clientes.count({ where: { empresaId: req.empresa.id } }),
     ]);
 
-    res.json({ success: true, data: clientes, total });
+    res.json({ success: true, data: clientes, total, resumen });
   } catch (error) {
     console.error('Error al listar clientes:', error);
     res.status(500).json({ success: false, mensaje: 'Error al listar clientes' });
@@ -220,7 +222,7 @@ router.get('/sri/:identificacion', proteger, async (req, res) => {
           telefono:           catastroLocal.telefono || null,
         },
       });
-      upsertDirectorio({
+      if (!require('../utils/accesoSuscripcion').soloLecturaActual()) upsertDirectorio({
         identificacion:     id,
         tipoIdentificacion: catastroLocal.tipoIdentificacion,
         razonSocial:        catastroLocal.razonSocial,
@@ -253,7 +255,7 @@ router.get('/sri/:identificacion', proteger, async (req, res) => {
           telefono:           parsed.telefono,
         },
       });
-      upsertDirectorio({
+      if (!require('../utils/accesoSuscripcion').soloLecturaActual()) upsertDirectorio({
         identificacion:     id,
         tipoIdentificacion: parsed.tipoIdentificacion,
         razonSocial:        parsed.razonSocial,
@@ -290,7 +292,7 @@ router.get('/sri/:identificacion', proteger, async (req, res) => {
           telefono:           empresaConocida.telefono || null,
         },
       });
-      upsertDirectorio({
+      if (!require('../utils/accesoSuscripcion').soloLecturaActual()) upsertDirectorio({
         identificacion:     id,
         tipoIdentificacion: '04',
         razonSocial:        empresaConocida.razonSocial,
@@ -480,7 +482,7 @@ router.post('/importar-excel', proteger, autorizarPermiso('clientes.importar'), 
     for (const item of validos) {
       // Siempre enriquecer el directorio global, independientemente de si el
       // cliente ya existe en esta empresa o no.
-      upsertDirectorio({ ...item.data, fuente: 'importacion' });
+      if (!require('../utils/accesoSuscripcion').soloLecturaActual()) upsertDirectorio({ ...item.data, fuente: 'importacion' });
 
       try {
         const existe = await db.clientes.findFirst({

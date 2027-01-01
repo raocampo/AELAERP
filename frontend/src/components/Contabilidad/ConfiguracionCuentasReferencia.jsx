@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 import { useCallback, useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import api from '../../services/api';
@@ -93,9 +94,9 @@ const ConfiguracionCuentasReferencia = ({ categoria, titulo, plan }) => {
             </table>
           </div>
           <div className="conta-form-actions">
-            <button type="button" className="btn-primary" disabled={guardando} onClick={guardar}>
+            <AccionEscritura type="button" className="btn-primary" disabled={guardando} onClick={guardar}>
               {guardando ? 'Guardando...' : 'Guardar configuración'}
-            </button>
+            </AccionEscritura>
           </div>
         </>
       )}

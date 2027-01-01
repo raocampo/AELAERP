@@ -1,3 +1,4 @@
+const { estadoAcceso, conAcceso, soloLecturaActual } = require('./accesoSuscripcion');
 const { conPdfTemporal, enviarArchivoPdf } = require('./archivoTemporal');
 // ============================================================
 //  AELA — Cola SRI: Worker de reintentos automáticos
@@ -122,6 +123,7 @@ async function getConfigSRI(empresaId) {
 // El resultado (enviado, error o sin destinatario) queda registrado en la
 // factura (utils/correoFacturas.js) para verlo y reenviarlo desde el detalle.
 async function notificarFacturaAutorizada(factura, config, autorizacion, pdfPath) {
+  if (soloLecturaActual()) return;
   await enviarCorreoFactura({
     db: prisma, factura, config, pdfPath, numeroAutorizacion: autorizacion.numeroAutorizacion,
   });
@@ -656,7 +658,7 @@ let _workerActivo = false;
 // Procesa los pendientes de UNA sola base de datos (la que esté activa como
 // contexto del proxy `prisma` en este momento — global o de un tenant, ver
 // `ejecutarCiclo` más abajo).
-async function procesarPendientesEnDB() {
+async function procesarPendientesEnDB(tenant = null) {
   try {
     const [facturas, retenciones, liquidaciones, notasDebito, notasCredito] = await Promise.all([
       prisma.facturas.findMany({
@@ -669,7 +671,7 @@ async function procesarPendientesEnDB() {
       prisma.retenciones.findMany({
         where:   { estadoSri: 'FIRMADO_PENDIENTE_ENVIO' },
         select:  {
-          id: true, empresaId: true, emisorId: true, claveAcceso: true,
+          id: true, empresaId: true, createdAt: true, emisorId: true, claveAcceso: true,
           xmlGenerado: true, xmlFirmado: true, fechaEmision: true, mensajesSri: true,
         },
         orderBy: { createdAt: 'asc' },
@@ -678,7 +680,7 @@ async function procesarPendientesEnDB() {
       prisma.liquidaciones_compra.findMany({
         where:   { estadoSri: 'FIRMADO_PENDIENTE_ENVIO' },
         select:  {
-          id: true, empresaId: true, claveAcceso: true,
+          id: true, empresaId: true, createdAt: true, claveAcceso: true,
           xmlGenerado: true, xmlFirmado: true, mensajesSri: true,
         },
         orderBy: { createdAt: 'asc' },
@@ -687,7 +689,7 @@ async function procesarPendientesEnDB() {
       prisma.notas_debito.findMany({
         where:   { estadoSri: 'FIRMADO_PENDIENTE_ENVIO' },
         select:  {
-          id: true, empresaId: true, claveAcceso: true,
+          id: true, empresaId: true, createdAt: true, claveAcceso: true,
           xmlGenerado: true, xmlFirmado: true, motivos: true, mensajesSri: true,
         },
         orderBy: { createdAt: 'asc' },
@@ -696,7 +698,7 @@ async function procesarPendientesEnDB() {
       prisma.notas_credito.findMany({
         where:   { estadoSri: 'FIRMADO_PENDIENTE_ENVIO' },
         select:  {
-          id: true, empresaId: true, claveAcceso: true,
+          id: true, empresaId: true, createdAt: true, claveAcceso: true,
           xmlGenerado: true, xmlFirmado: true, mensajesSri: true,
         },
         orderBy: { createdAt: 'asc' },
@@ -709,12 +711,21 @@ async function procesarPendientesEnDB() {
       console.log(`[ColaSRI] Procesando ${total} comprobantes pendientes...`);
     }
 
+    const procesar = async (documento, reintentar) => {
+      if (documento.anulada) return;
+      const empresa = tenant ? null : await prisma.empresas.findUnique({ where: { id: documento.empresaId } });
+      const acceso = estadoAcceso(tenant, empresa);
+      if (acceso.modo === 'suspendido') return;
+      if (acceso.modo === 'lectura' && (!acceso.fechaVencimiento || !documento.createdAt || new Date(documento.createdAt) > new Date(acceso.fechaVencimiento))) return;
+      await conAcceso(acceso, () => reintentar(documento));
+    };
+    // Solo documentos emitidos antes de vencer. No se crean comprobantes ni se envían correos.
     // Procesar secuencialmente para no sobrecargar el SRI
-    for (const f of facturas)      await reintentarFactura(f);
-    for (const r of retenciones)   await reintentarRetencion(r);
-    for (const l of liquidaciones) await reintentarLiquidacion(l);
-    for (const n of notasDebito)   await reintentarNotaDebito(n);
-    for (const nc of notasCredito) await reintentarNotaCredito(nc);
+    for (const f of facturas)      await procesar(f, reintentarFactura);
+    for (const r of retenciones)   await procesar(r, reintentarRetencion);
+    for (const l of liquidaciones) await procesar(l, reintentarLiquidacion);
+    for (const n of notasDebito)   await procesar(n, reintentarNotaDebito);
+    for (const nc of notasCredito) await procesar(nc, reintentarNotaCredito);
 
   } catch (err) {
     console.error('[ColaSRI] Error en ciclo:', err.message);
@@ -740,11 +751,11 @@ async function ejecutarCiclo() {
     // BD de cada tenant SaaS activo, si este backend tiene modo SaaS.
     const master = getPrismaMaster();
     if (master) {
-      const tenants = await master.tenants.findMany({ where: { estado: 'activo' } });
+      const tenants = await master.tenants.findMany({ where: { estado: { in: ['activo', 'vencido'] } } });
       for (const tenant of tenants) {
         try {
           const tenantClient = await getTenantPrisma(tenant);
-          await prisma.runWithClient(tenantClient, procesarPendientesEnDB);
+          await prisma.runWithClient(tenantClient, () => procesarPendientesEnDB(tenant));
         } catch (err) {
           console.error(`[ColaSRI] Error procesando tenant "${tenant.slug}":`, err.message);
         }

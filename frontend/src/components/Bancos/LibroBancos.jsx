@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../services/api';
@@ -233,9 +234,9 @@ export default function LibroBancos() {
             </div>
             <div className="modal-actions">
               <button className="btn btn-ghost" onClick={() => setModalContabilizar(false)} disabled={contabilizando}>Cancelar</button>
-              <button className="btn btn-primary" onClick={contabilizarPendientes} disabled={contabilizando || !contabilizandoCuentaId}>
+              <AccionEscritura className="btn btn-primary" onClick={contabilizarPendientes} disabled={contabilizando || !contabilizandoCuentaId}>
                 {contabilizando ? 'Contabilizando…' : 'Crear asientos'}
-              </button>
+              </AccionEscritura>
             </div>
           </div>
         </div>
@@ -318,13 +319,13 @@ export default function LibroBancos() {
         <span style={{ fontSize: '0.82rem', color: 'var(--color-text-muted, #64748b)' }}>
           {seleccionados.size > 0 ? `${seleccionados.size} seleccionado${seleccionados.size > 1 ? 's' : ''}` : 'Seleccione movimientos'}
         </span>
-        <button
+        <AccionEscritura
           className="btn btn-sm btn-success"
           disabled={seleccionados.size === 0 || guardando}
           onClick={() => conciliarLote(Array.from(seleccionados), true)}
         >
           ✓ Conciliar seleccionadas
-        </button>
+        </AccionEscritura>
         <button
           className="btn btn-sm btn-ghost"
           disabled={seleccionados.size === 0 || guardando}
@@ -332,13 +333,13 @@ export default function LibroBancos() {
         >
           ✗ Desconciliar
         </button>
-        <button
+        <AccionEscritura
           className="btn btn-sm btn-primary"
           disabled={movimientos.length === 0 || guardando}
           onClick={() => conciliarLote(movimientos.map((m) => m.id), true)}
         >
           ✓✓ Conciliar todo
-        </button>
+        </AccionEscritura>
         {movimientos.some((m) => m.conciliado) && (
           <button
             className="btn btn-sm btn-ghost"
@@ -459,12 +460,12 @@ export default function LibroBancos() {
                       )}
                       {m.comprobante && m.comprobante.estado !== 'ANULADO' && (
                         <>
-                          <button className="btn-icon ic-editar" title="Editar comprobante" onClick={() => editarComprobante(m.comprobante)}><IcEditar /></button>
-                          <button className="btn-icon ic-anular" title="Anular comprobante" onClick={() => anularComprobante(m.comprobante)}><IcAnular /></button>
+                          <AccionEscritura className="btn-icon ic-editar" title="Editar comprobante" onClick={() => editarComprobante(m.comprobante)}><IcEditar /></AccionEscritura>
+                          <AccionEscritura className="btn-icon ic-anular" title="Anular comprobante" onClick={() => anularComprobante(m.comprobante)}><IcAnular /></AccionEscritura>
                         </>
                       )}
                       {!m.comprobante && !m.asientoId && !m.chequeId && (
-                        <button className="btn-icon ic-eliminar" title="Eliminar movimiento" onClick={() => eliminarMovimiento(m)}><IcEliminar /></button>
+                        <AccionEscritura className="btn-icon ic-eliminar" title="Eliminar movimiento" onClick={() => eliminarMovimiento(m)}><IcEliminar /></AccionEscritura>
                       )}
                     </div>
                   </td>

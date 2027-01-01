@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 // ====================================
 // GESTIÓN DE CLIENTES — AELA
 // ====================================
@@ -40,6 +41,7 @@ export default function GestionClientes() {
 
   const [clientes, setClientes] = useState([]);
   const [total, setTotal] = useState(0);
+  const [resumen, setResumen] = useState(null);
   const [cargando, setCargando] = useState(true);
   const [busqueda, setBusqueda] = useState('');
   const [form, setForm] = useState(FORM_INICIAL);
@@ -118,6 +120,7 @@ export default function GestionClientes() {
       const res = await api.get('/clientes', { params: { q: busqueda, page, limit: LIMIT } });
       setClientes(res.data?.data || []);
       setTotal(res.data?.total || 0);
+      setResumen(res.data?.resumen || null);
     } catch {
       toast.error('No se pudo cargar la lista de clientes');
     } finally {
@@ -279,7 +282,7 @@ export default function GestionClientes() {
     }
   };
 
-  const camposCompletos = clientes.filter((c) => c.email || c.telefono).length;
+  const camposCompletos = resumen?.conContacto ?? '—';
 
   const abrirImport = () => { setImportResult(null); setModalImport(true); };
   const cerrarImport = () => { setModalImport(false); setImportResult(null); };
@@ -328,8 +331,8 @@ export default function GestionClientes() {
           <p>Gestione su base de clientes con consulta automática al catastro del SRI.</p>
         </div>
         <div style={{ display: 'flex', gap: '8px' }}>
-          {tienePermiso(usuario?.rol, 'clientes.importar', usuario?.permisosExtra) && <button className="btn-secondary" onClick={abrirImport}>Importar Excel</button>}
-          <button className="btn-primary" onClick={abrirNuevo}>Nuevo cliente</button>
+          {tienePermiso(usuario?.rol, 'clientes.importar', usuario?.permisosExtra) && <AccionEscritura className="btn-secondary" onClick={abrirImport}>Importar Excel</AccionEscritura>}
+          <AccionEscritura className="btn-primary" onClick={abrirNuevo}>Nuevo cliente</AccionEscritura>
         </div>
       </div>
 
@@ -337,11 +340,11 @@ export default function GestionClientes() {
       <div className="clientes-summary">
         <article className="clientes-summary-card">
           <span>Total clientes</span>
-          <strong>{total}</strong>
+          <strong>{resumen?.total ?? total}</strong>
         </article>
         <article className="clientes-summary-card">
           <span>Activos</span>
-          <strong>{clientes.filter((c) => c.activo).length}</strong>
+          <strong>{resumen?.activos ?? '—'}</strong>
         </article>
         <article className="clientes-summary-card">
           <span>Con contacto</span>
@@ -508,14 +511,14 @@ export default function GestionClientes() {
                     )}
                     <td className="acciones" onClick={(e) => e.stopPropagation()}>
                       <div className="tbl-acciones">
-                        <button className="btn-icon ic-editar" title="Editar cliente" onClick={() => abrirEditar(c)}><IcEditar/></button>
-                        <button
+                        <AccionEscritura className="btn-icon ic-editar" title="Editar cliente" onClick={() => abrirEditar(c)}><IcEditar/></AccionEscritura>
+                        <AccionEscritura
                           className={`btn-icon ${c.activo ? 'ic-desactivar' : 'ic-activar'}`}
                           title={c.activo ? 'Desactivar cliente' : 'Activar cliente'}
                           onClick={() => toggleActivo(c)}
                         >
                           {c.activo ? <IcDesactivar/> : <IcActivar/>}
-                        </button>
+                        </AccionEscritura>
                       </div>
                     </td>
                   </tr>
@@ -624,9 +627,9 @@ export default function GestionClientes() {
                       </tbody>
                     </table>
                   </div>
-                  <button className="btn-secondary" onClick={() => setImportResult(null)} style={{ marginTop: '10px' }}>
+                  <AccionEscritura className="btn-secondary" onClick={() => setImportResult(null)} style={{ marginTop: '10px' }}>
                     Importar otro archivo
-                  </button>
+                  </AccionEscritura>
                 </div>
               )}
             </div>
@@ -742,9 +745,9 @@ export default function GestionClientes() {
 
               <div className="modal-footer">
                 <button type="button" className="btn-secondary" onClick={cerrarModal}>Cancelar</button>
-                <button type="submit" className="btn-primary" disabled={guardando}>
+                <AccionEscritura type="submit" className="btn-primary" disabled={guardando}>
                   {guardando ? 'Guardando...' : form.id ? 'Guardar cambios' : 'Crear cliente'}
-                </button>
+                </AccionEscritura>
               </div>
             </form>
           </div>

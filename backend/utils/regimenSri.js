@@ -1,3 +1,4 @@
+const { estadoAcceso } = require('./accesoSuscripcion');
 // ====================================
 // Verificación automática del régimen tributario del EMISOR contra el SRI
 // backend/utils/regimenSri.js
@@ -135,7 +136,7 @@ const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // Revisa las configuraciones activas de una BD que no se verificaron en las
 // últimas HORAS_ENTRE_VERIFICACIONES horas.
-async function verificarRegimenEnDB(db, etiqueta, { forzar = false } = {}) {
+async function verificarRegimenEnDB(db, etiqueta, { forzar = false, tenant = null } = {}) {
   const limite = new Date(Date.now() - HORAS_ENTRE_VERIFICACIONES * 3600 * 1000);
   const configs = await db.configuracion_sri.findMany({
     where: {
@@ -144,6 +145,8 @@ async function verificarRegimenEnDB(db, etiqueta, { forzar = false } = {}) {
     },
   });
   for (const config of configs) {
+    const empresa = await db.empresas.findUnique({ where: { id: config.empresaId } });
+    if (estadoAcceso(tenant, empresa).modo !== 'normal') continue;
     try {
       const r = await sincronizarRegimenConfig({ db, config });
       if (r.estado === 'actualizado') {
@@ -166,9 +169,10 @@ async function ejecutarVerificacionRegimen(opciones = {}) {
     if (master) {
       const tenants = await master.tenants.findMany({ where: { estado: 'activo' } });
       for (const tenant of tenants) {
+        if (estadoAcceso(tenant).modo !== 'normal') continue;
         try {
           const db = await getTenantPrisma(tenant);
-          await prisma.runWithClient(db, () => verificarRegimenEnDB(db, tenant.slug, opciones));
+          await prisma.runWithClient(db, () => verificarRegimenEnDB(db, tenant.slug, { ...opciones, tenant }));
         } catch (err) {
           console.error(`[RegimenSRI] tenant "${tenant.slug}":`, err.message);
         }

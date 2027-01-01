@@ -1,3 +1,4 @@
+import AccionEscritura from '../../../components/AccionEscritura';
 /**
  * Detalle de una orden de servicio en el celular.
  *
@@ -328,9 +329,9 @@ export default function DetalleOrden() {
                 placeholderTextColor="#94a3b8"
                 keyboardType="decimal-pad"
               />
-              <TouchableOpacity style={[s.btn, ocupado && s.off]} onPress={guardarDiagnostico} disabled={ocupado}>
+              <AccionEscritura as={TouchableOpacity} style={[s.btn, ocupado && s.off]} onPress={guardarDiagnostico} disabled={ocupado}>
                 <Text style={s.btnTxt}>Guardar diagnóstico</Text>
-              </TouchableOpacity>
+              </AccionEscritura>
             </>
           ) : (
             <>
@@ -475,9 +476,9 @@ export default function DetalleOrden() {
               <TouchableOpacity style={s.btnSec} onPress={() => setCambio(null)}>
                 <Text style={s.btnSecTxt}>Cancelar</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={[s.btn, { flex: 1, marginTop: 0 }, ocupado && s.off]} onPress={confirmarCambio} disabled={ocupado}>
+              <AccionEscritura as={TouchableOpacity} style={[s.btn, { flex: 1, marginTop: 0 }, ocupado && s.off]} onPress={confirmarCambio} disabled={ocupado}>
                 <Text style={s.btnTxt}>Confirmar</Text>
-              </TouchableOpacity>
+              </AccionEscritura>
             </View>
           </View>
         </View>
@@ -499,9 +500,9 @@ export default function DetalleOrden() {
               <TouchableOpacity style={s.btnSec} onPress={() => setAprobacion(null)}>
                 <Text style={s.btnSecTxt}>Cancelar</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={[s.btn, { flex: 1, marginTop: 0 }, ocupado && s.off]} onPress={confirmarAprobacion} disabled={ocupado}>
+              <AccionEscritura as={TouchableOpacity} style={[s.btn, { flex: 1, marginTop: 0 }, ocupado && s.off]} onPress={confirmarAprobacion} disabled={ocupado}>
                 <Text style={s.btnTxt}>Registrar</Text>
-              </TouchableOpacity>
+              </AccionEscritura>
             </View>
           </View>
         </View>
@@ -536,9 +537,9 @@ export default function DetalleOrden() {
               <TouchableOpacity style={s.btnSec} onPress={() => setWa(false)}>
                 <Text style={s.btnSecTxt}>Cancelar</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={[s.btn, { flex: 1, marginTop: 0, backgroundColor: '#16a34a' }]} onPress={enviarWhatsApp}>
+              <AccionEscritura as={TouchableOpacity} style={[s.btn, { flex: 1, marginTop: 0, backgroundColor: '#16a34a' }]} onPress={enviarWhatsApp}>
                 <Text style={s.btnTxt}>Abrir WhatsApp</Text>
-              </TouchableOpacity>
+              </AccionEscritura>
             </View>
           </View>
         </View>
@@ -559,9 +560,9 @@ export default function DetalleOrden() {
           </Text>
           <View style={[s.botones, { marginTop: 12 }]}>
             {puedeEditar && !cerrada && (
-              <TouchableOpacity style={[s.btnSec, { borderColor: '#fca5a5' }]} onPress={() => borrarFoto(fotoGrande)}>
+              <AccionEscritura as={TouchableOpacity} style={[s.btnSec, { borderColor: '#fca5a5' }]} onPress={() => borrarFoto(fotoGrande)}>
                 <Text style={[s.btnSecTxt, { color: '#fca5a5' }]}>Eliminar</Text>
-              </TouchableOpacity>
+              </AccionEscritura>
             )}
             <TouchableOpacity style={[s.btnSec, { borderColor: '#fff' }]} onPress={() => setFotoGrande(null)}>
               <Text style={[s.btnSecTxt, { color: '#fff' }]}>Cerrar</Text>

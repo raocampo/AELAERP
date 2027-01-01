@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 // Tipos de equipo: qué identificadores se piden (IMEI, serie…), qué
 // características se registran y los meses de garantía. Se crean a partir de
 // plantillas (celulares, computadoras, electrodomésticos, genérico).
@@ -110,7 +111,7 @@ function EditorTipo({ tipo, onCerrar, onGuardado }) {
         </label>
         <div className="eqp-modal-pie">
           <button type="button" className="btn-secondary" onClick={onCerrar}>Cancelar</button>
-          <button type="button" className="btn-primary" disabled={guardando} onClick={guardar}>Guardar</button>
+          <AccionEscritura type="button" className="btn-primary" disabled={guardando} onClick={guardar}>Guardar</AccionEscritura>
         </div>
       </div>
     </div>
@@ -153,7 +154,7 @@ export default function TiposEquipo() {
           <select value={plantilla} onChange={(e) => setPlantilla(e.target.value)} style={{ padding: '8px 10px', border: '1px solid #cbd5e1', borderRadius: 8 }}>
             {plantillas.map((p) => <option key={p.clave} value={p.clave}>{p.nombre}</option>)}
           </select>
-          <button type="button" className="btn-primary" onClick={crear}>+ Crear desde plantilla</button>
+          <AccionEscritura type="button" className="btn-primary" onClick={crear}>+ Crear desde plantilla</AccionEscritura>
         </div>
       </div>
 
@@ -171,7 +172,7 @@ export default function TiposEquipo() {
                   <td className="eqp-ocultar-movil">{(t.atributos || []).map((a) => a.etiqueta).join(', ') || '—'}</td>
                   <td>{t.garantiaMesesNuevo} m nuevo · {t.garantiaMesesReacond} m usado</td>
                   <td>{t.activo ? <span className="eqp-badge verde">Activo</span> : <span className="eqp-badge gris">Inactivo</span>}</td>
-                  <td><button type="button" className="btn-secondary" onClick={() => setEditando(t)}>Editar</button></td>
+                  <td><AccionEscritura type="button" className="btn-secondary" onClick={() => setEditando(t)}>Editar</AccionEscritura></td>
                 </tr>
               ))}
             </tbody>

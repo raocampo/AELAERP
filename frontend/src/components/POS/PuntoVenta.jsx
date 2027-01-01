@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { errorConsumidorFinal } from '../../utils/consumidorFinal';
@@ -1025,9 +1026,9 @@ export default function PuntoVenta() {
                 <small style={{ color: mensajeSRI.startsWith('✓') ? '#2a7a2a' : '#b85a00', marginTop: 2, display: 'flex', alignItems: 'center', gap: 6 }}>
                   {mensajeSRI}
                   {mensajeSRI.includes('incompleto') || mensajeSRI.includes('completa') ? (
-                    <button type="button" onClick={() => setShowModalCliente(true)} style={{ fontSize: 11, padding: '1px 8px', borderRadius: 5, border: '1px solid #b85a00', background: '#fff7ed', color: '#b85a00', cursor: 'pointer', fontWeight: 600 }}>
+                    <AccionEscritura type="button" onClick={() => setShowModalCliente(true)} style={{ fontSize: 11, padding: '1px 8px', borderRadius: 5, border: '1px solid #b85a00', background: '#fff7ed', color: '#b85a00', cursor: 'pointer', fontWeight: 600 }}>
                       Editar
-                    </button>
+                    </AccionEscritura>
                   ) : null}
                 </small>
               )}
@@ -1302,9 +1303,9 @@ export default function PuntoVenta() {
             </div>
             <div className="pos-actions">
               <button type="button" className="btn-secondary" onClick={() => { setCarrito([]); setDescuentoGeneral(''); }}>Vaciar carrito</button>
-              <button type="button" className="btn-primary" onClick={emitirDocumento} disabled={guardando || !pagosCuadran}>
+              <AccionEscritura type="button" className="btn-primary" onClick={emitirDocumento} disabled={guardando || !pagosCuadran}>
                 {guardando ? 'Emitiendo...' : !pagosCuadran ? 'Formas de pago no cuadran' : 'Cobrar y emitir'}
-              </button>
+              </AccionEscritura>
             </div>
           </div>
         </section>
@@ -1366,9 +1367,9 @@ export default function PuntoVenta() {
             </label>
           </div>
           <div className="pos-recibo-acciones" style={{ marginTop: 16 }}>
-            <button className="btn-recibo-new" onClick={() => setShowModalCliente(false)}>
+            <AccionEscritura className="btn-recibo-new" onClick={() => setShowModalCliente(false)}>
               ✓ Guardar y continuar
-            </button>
+            </AccionEscritura>
             <button className="btn-recibo-detail" onClick={() => setShowModalCliente(false)} style={{ background: '#f1f5f9', color: '#64748b' }}>
               Cerrar
             </button>
@@ -1467,7 +1468,7 @@ export default function PuntoVenta() {
             >
               📄 Ver {docEmitido.tipo === 'nota_venta' ? 'nota de venta' : 'factura'}
             </button>
-            <button
+            <AccionEscritura
               className="btn-recibo-new"
               onClick={() => {
                 setDocEmitido(null);
@@ -1484,7 +1485,7 @@ export default function PuntoVenta() {
               }}
             >
               ➕ Nueva venta
-            </button>
+            </AccionEscritura>
           </div>
         </div>
       </div>

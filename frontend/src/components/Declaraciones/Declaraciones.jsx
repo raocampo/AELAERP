@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 // ====================================
 // MÓDULO DECLARACIONES TRIBUTARIAS
 // F104 — IVA mensual
@@ -543,9 +544,9 @@ function CreditoAnteriorSection({ anio, mes, resultado, onRecargar }) {
         </div>
       </div>
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-        <button className="btn-secondary" onClick={guardar} disabled={guardando}>
+        <AccionEscritura className="btn-secondary" onClick={guardar} disabled={guardando}>
           {guardando ? 'Guardando...' : 'Guardar'}
-        </button>
+        </AccionEscritura>
         {msg && <span style={{ fontSize: 12, color: msg === 'Guardado.' ? '#22c55e' : '#ef4444' }}>{msg}</span>}
         {!resultado.creditoTributarioGuardado && (
           <span style={{ fontSize: 12, color: '#94a3b8' }}>(sin guardar para este período — usando $0.00)</span>

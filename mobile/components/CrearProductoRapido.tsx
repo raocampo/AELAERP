@@ -1,3 +1,4 @@
+import AccionEscritura from './AccionEscritura';
 /**
  * CrearProductoRapido — ventana para crear un producto con el código leído
  * cuando no está en el catálogo (igual que la web: shared/CrearProductoRapido).
@@ -98,9 +99,9 @@ export default function CrearProductoRapido({ codigo, onCreado, onCerrar }: Prop
               <TouchableOpacity style={[s.boton, s.botonSec]} onPress={onCerrar} disabled={guardando}>
                 <Text style={s.botonSecTxt}>Cancelar</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={s.boton} onPress={guardar} disabled={guardando}>
+              <AccionEscritura as={TouchableOpacity} style={s.boton} onPress={guardar} disabled={guardando}>
                 {guardando ? <ActivityIndicator color="#fff" /> : <Text style={s.botonTxt}>Crear y agregar</Text>}
-              </TouchableOpacity>
+              </AccionEscritura>
             </View>
           </ScrollView>
         </View>

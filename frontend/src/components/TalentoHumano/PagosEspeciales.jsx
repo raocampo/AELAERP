@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 import { useCallback, useEffect, useState } from 'react';
 import api from '../../services/api';
 import toast from 'react-hot-toast';
@@ -155,8 +156,8 @@ const PagosEspeciales = () => {
                         <div className="actions">
                           {p.estado === 'BORRADOR' && (
                             <>
-                              <button className="btn-th-sm" onClick={() => pagar(p)}>💵 Pagar</button>
-                              <button className="btn-th-danger" onClick={() => eliminar(p)}>🗑</button>
+                              <AccionEscritura className="btn-th-sm" onClick={() => pagar(p)}>💵 Pagar</AccionEscritura>
+                              <AccionEscritura className="btn-th-danger" onClick={() => eliminar(p)}>🗑</AccionEscritura>
                             </>
                           )}
                         </div>

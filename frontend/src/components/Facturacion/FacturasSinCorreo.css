@@ -1,0 +1,8 @@
+.sin-correo { padding: 20px; color: #192d4b; background: white; border-radius: 12px; max-width: 1100px; margin: auto; }
+.sin-correo-filtros { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin: 16px 0; }
+.sin-correo label { display: flex; flex-direction: column; gap: 6px; }
+.sin-correo input, .sin-correo select { padding: 9px; border: 1px solid #bdc9d8; border-radius: 6px; max-width: 100%; min-width: 0; }
+.sin-correo-lista { display: grid; gap: 12px; }
+.sin-correo-lista article { display: grid; gap: 8px; padding: 14px; border: 1px solid #dce4ee; border-radius: 8px; min-width: 0; overflow-wrap: anywhere; }
+.sin-correo-lista article > label:first-child { flex-direction: row; }
+@media(max-width: 480px) { .sin-correo { padding: 12px; } .sin-correo-filtros > label { width: 100%; } }

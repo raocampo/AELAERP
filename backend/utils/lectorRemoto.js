@@ -58,7 +58,7 @@ function normalizarCodigo(valor) {
  * Crea una sesión para `dueno` (cadena "tenant:usuarioId"). Si el usuario ya
  * tiene el máximo, se descarta la más antigua.
  */
-function crearSesion(dueno, { etiqueta = '', empresaId = null, db = null } = {}) {
+function crearSesion(dueno, { etiqueta = '', empresaId = null, db = null, tenantSlug = null } = {}) {
   limpiarVencidas();
   const propias = [...sesiones.values()].filter((s) => s.dueno === dueno)
     .sort((a, b) => a.creada - b.creada);
@@ -74,7 +74,7 @@ function crearSesion(dueno, { etiqueta = '', empresaId = null, db = null } = {})
     expira: t + DURACION_MS,
     ultimoCelular: 0,
     ultimoComputador: t,
-    empresaId,
+    empresaId, tenantSlug,
     db,              // cliente Prisma del tenant (para mostrar el producto en el celular)
     secuencia: 0,
     codigos: [],

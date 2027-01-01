@@ -1,4 +1,6 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 import IvaTuristicoConfiguracion from './IvaTuristicoConfiguracion';
+import BancarizacionConfiguracion from './BancarizacionConfiguracion';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -373,6 +375,7 @@ export default function ConfiguracionSistema() {
         </div>
       </div>
 
+      {pestana === 'general' && sistema?.planBasico === false && <BancarizacionConfiguracion />}
       <MenuSecciones>
         <nav className="syscfg-tabs" role="tablist" aria-label="Secciones de la configuración">
           {PESTANAS.map((p) => (
@@ -952,9 +955,9 @@ export default function ConfiguracionSistema() {
             <div className="syscfg-aviso">
               <span aria-hidden="true">🍽️</span>
               <span>La impresora de cocina es parte del módulo <strong>Mesas y Comandas</strong>, que está desactivado.</span>
-              <button type="button" className="btn-secondary" onClick={() => setParams({ seccion: 'modulos', modulo: 'mesas' }, { replace: true })}>
+              <AccionEscritura type="button" className="btn-secondary" onClick={() => setParams({ seccion: 'modulos', modulo: 'mesas' }, { replace: true })}>
                 Activar Mesas y Comandas
-              </button>
+              </AccionEscritura>
             </div>
           ) : (
             <>
@@ -1242,14 +1245,14 @@ export default function ConfiguracionSistema() {
             Las facturas, proformas y avisos se envían desde el servidor de correo de AELA.
             Puede comprobar que llegan con un correo de prueba a su dirección registrada.
           </p>
-          <button
+          <AccionEscritura
             type="button"
             className="btn-secondary syscfg-boton-prueba"
             onClick={handleProbarSmtp}
             disabled={probandoSmtp}
           >
             {probandoSmtp ? '⏳ Enviando...' : '✉️ Enviar correo de prueba'}
-          </button>
+          </AccionEscritura>
           <details className="syscfg-detalles">
             <summary>Datos técnicos del servidor de correo</summary>
             <p className="syscfg-note" style={{ margin: '.5rem 0' }}>
@@ -1292,9 +1295,9 @@ export default function ConfiguracionSistema() {
 
         <div className="syscfg-actions">
           <span className="syscfg-actions-nota">Los cambios se aplican al guardar.</span>
-          <button type="submit" className="btn-primary" disabled={guardando}>
+          <AccionEscritura type="submit" className="btn-primary" disabled={guardando}>
             {guardando ? 'Guardando...' : '💾 Guardar configuración'}
-          </button>
+          </AccionEscritura>
         </div>
       </form>
       )}

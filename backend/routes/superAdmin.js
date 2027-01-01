@@ -1,5 +1,6 @@
 const { responderErrorPublico } = require('../utils/respuestasSeguras');
 const { claveIgual, limiteSuperAdmin } = require('../utils/intentosAcceso');
+const { fechaSuscripcion, finDiaEC, sumarMesesEC } = require('../utils/fechasSuscripcion');
 // ====================================
 // RUTAS: PANEL SUPER-ADMIN SaaS
 // backend/routes/superAdmin.js
@@ -61,7 +62,7 @@ router.post('/verificar', (req, res) => {
 // del servidor (utils/monitorErrores.js). También llegan por correo a soporte.
 router.get('/errores', verificarSuperAdmin, (req, res) => {
   const { resumen } = require('../utils/monitorErrores');
-  res.json({ success: true, data: resumen() });
+  res.json({ success: true, data: resumen(), navegador: require('../utils/erroresNavegador').resumen() });
 });
 
 // ─── Estadísticas globales ────────────────────────────────────────────────────
@@ -184,7 +185,7 @@ router.post('/tenants', verificarSuperAdmin, async (req, res) => {
     // cliente dado de alta a mano suele ser ya un acuerdo cerrado, no un
     // funnel de autoservicio.
     const esTrialFinal   = Boolean(esTrial);
-    const trialExpiresAt = esTrialFinal ? new Date(Date.now() + 15 * 24 * 60 * 60 * 1000) : null;
+    const trialExpiresAt = esTrialFinal ? finDiaEC(new Date(Date.now() + 15 * 24 * 60 * 60 * 1000)) : null;
 
     const tenant = await provisionarTenant({
       nombreEmpresa:    nombreEmpresa.trim(),
@@ -254,6 +255,8 @@ router.put('/tenants/:id', verificarSuperAdmin, async (req, res) => {
   const master = getMaster(res);
   if (!master) return;
   try {
+    const cuentaAnterior = await master.tenants.findUnique({ where: { id: parseInt(req.params.id, 10) } });
+    if (!cuentaAnterior) return res.status(404).json({ success: false, mensaje: 'Tenant no encontrado' });
     const campos = ['plan', 'estado', 'fechaVencimiento', 'fechaActivacion',
                     'nombreContacto', 'emailContacto', 'telefonoContacto',
                     'esTrial', 'trialExpiresAt', 'autoRenovar', 'periodoFacturacion',
@@ -262,7 +265,8 @@ router.put('/tenants/:id', verificarSuperAdmin, async (req, res) => {
     for (const c of campos) {
       if (req.body[c] === undefined) continue;
       if (['fechaVencimiento', 'fechaActivacion', 'trialExpiresAt'].includes(c)) {
-        data[c] = req.body[c] ? new Date(req.body[c]) : null;
+        try { data[c] = req.body[c] ? fechaSuscripcion(req.body[c], c !== 'fechaActivacion') : null; }
+        catch { return res.status(400).json({ success: false, mensaje: `Fecha inválida: ${c}. Use AAAA-MM-DD.` }); }
       } else {
         data[c] = req.body[c];
       }
@@ -304,7 +308,7 @@ router.put('/tenants/:id', verificarSuperAdmin, async (req, res) => {
     // explícitamente — eso sigue siendo una decisión manual del admin.
     if (data.fechaVencimiento instanceof Date && data.fechaVencimiento > new Date()) {
       data.esTrial = false;
-      if (data.estado === undefined || data.estado === 'vencido') {
+      if ((data.estado === undefined && cuentaAnterior.estado !== 'suspendido') || data.estado === 'vencido') {
         data.estado = 'activo';
       }
     }
@@ -326,6 +330,7 @@ router.put('/tenants/:id', verificarSuperAdmin, async (req, res) => {
       where: { id: parseInt(req.params.id, 10) },
       data,
     });
+    require('../middleware/tenant').invalidarCacheTenant(tenant.slug);
     res.json({ success: true, data: sinDbPass(tenant) });
   } catch (err) {
     if (err.code === 'P2025') return res.status(404).json({ success: false, mensaje: 'Tenant no encontrado' });
@@ -396,6 +401,12 @@ router.post('/tenants/:id/suscripciones', verificarSuperAdmin, async (req, res) 
     const tenantId = parseInt(req.params.id, 10);
     const { plan, periodo, monto, fechaFin, pagoReferencia, proveedor } = req.body;
 
+    let vencimiento;
+    try { vencimiento = fechaFin ? fechaSuscripcion(fechaFin) : null; }
+    catch { return res.status(400).json({ success: false, mensaje: 'Fecha de fin inválida.' }); }
+
+    const cuenta = await master.tenants.findUnique({ where: { id: tenantId } });
+    if (!cuenta) return res.status(404).json({ success: false, mensaje: 'Tenant no encontrado' });
     // Vencer suscripciones activas anteriores
     await master.suscripciones.updateMany({
       where: { tenantId, estado: 'activo' },
@@ -408,7 +419,7 @@ router.post('/tenants/:id/suscripciones', verificarSuperAdmin, async (req, res) 
         plan:           plan      || 'lite',
         periodo:        periodo   || 'mensual',
         monto:          monto     ? parseFloat(monto) : null,
-        fechaFin:       fechaFin  ? new Date(fechaFin) : null,
+        fechaFin:       vencimiento,
         pagoReferencia: pagoReferencia || null,
         proveedor:      proveedor || 'manual',
         estado: 'activo',
@@ -420,12 +431,14 @@ router.post('/tenants/:id/suscripciones', verificarSuperAdmin, async (req, res) 
       where: { id: tenantId },
       data: {
         plan:            plan     || 'lite',
-        fechaVencimiento: fechaFin ? new Date(fechaFin) : null,
-        estado: 'activo',
+        fechaVencimiento: vencimiento,
+        estado: cuenta.estado === 'suspendido' ? 'suspendido' : 'activo',
         esTrial: false,
       },
     });
 
+    const renovado = await master.tenants.findUnique({ where: { id: tenantId }, select: { slug: true } });
+    require('../middleware/tenant').invalidarCacheTenant(renovado.slug);
     res.status(201).json({ success: true, data: sus });
   } catch (err) {
     console.error('superAdmin crear suscripcion:', err);
@@ -466,8 +479,7 @@ router.post('/pagos/:id/aprobar', verificarSuperAdmin, async (req, res) => {
     await master.solicitudes_pago.update({ where: { id: solicitud.id }, data: { estado: 'pagado' } });
 
     const meses = solicitud.periodo === 'anual' ? 12 : 1;
-    const fechaFin = new Date();
-    fechaFin.setMonth(fechaFin.getMonth() + meses);
+    const fechaFin = sumarMesesEC(new Date(), meses);
 
     await master.suscripciones.updateMany({ where: { tenantId: solicitud.tenantId, estado: 'activo' }, data: { estado: 'vencido' } });
     await master.suscripciones.create({
@@ -475,7 +487,7 @@ router.post('/pagos/:id/aprobar', verificarSuperAdmin, async (req, res) => {
     });
     await master.tenants.update({
       where: { id: solicitud.tenantId },
-      data:  { plan: solicitud.plan, estado: 'activo', esTrial: false, fechaVencimiento: fechaFin, fechaActivacion: new Date() },
+      data:  { plan: solicitud.plan, estado: solicitud.tenant.estado === 'suspendido' ? 'suspendido' : 'activo', esTrial: false, fechaVencimiento: fechaFin, fechaActivacion: new Date() },
     });
     invalidarCacheTenant(solicitud.tenant.slug);
 

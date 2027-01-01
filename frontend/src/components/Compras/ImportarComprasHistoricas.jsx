@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 // ====================================
 // IMPORTAR FACTURAS DE COMPRA HISTÓRICAS
 // frontend/src/components/Compras/ImportarComprasHistoricas.jsx
@@ -370,7 +371,7 @@ export default function ImportarComprasHistoricas() {
           )}
 
           <div className="ifh-acciones">
-            <button className="btn-secondary" onClick={reiniciar}>Nueva importación</button>
+            <AccionEscritura className="btn-secondary" onClick={reiniciar}>Nueva importación</AccionEscritura>
             <a href="/compras" className="btn-primary">Ver facturas de compra →</a>
           </div>
         </div>

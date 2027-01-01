@@ -48,7 +48,7 @@ export function esErrorDeRed(error, online = typeof navigator !== 'undefined' ? 
  * reintenta al volver a iniciar sesión), 408 y 429. 5xx no: se reintenta.
  */
 export function errorDefinitivo(status) {
-  return status >= 400 && status < 500 && ![401, 408, 429].includes(status);
+  return status >= 400 && status < 500 && ![401, 402, 408, 429].includes(status);
 }
 
 /** Mensaje legible de una respuesta de error del servidor. */

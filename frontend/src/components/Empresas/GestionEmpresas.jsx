@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 // ====================================
 // GESTIÓN DE EMPRESAS — Solo modo multiempresa / admin
 // frontend/src/components/Empresas/GestionEmpresas.jsx
@@ -267,7 +268,7 @@ export default function GestionEmpresas() {
           <h1>🏢 Gestión de Empresas</h1>
           <p>Administra las empresas y subsidiarias del sistema</p>
         </div>
-        <button className="ge-btn-primary" onClick={abrirNueva}>+ Nueva Empresa</button>
+        <AccionEscritura className="ge-btn-primary" onClick={abrirNueva}>+ Nueva Empresa</AccionEscritura>
       </div>
 
       {/* Tabla */}
@@ -320,7 +321,7 @@ export default function GestionEmpresas() {
                       <div className="ge-acciones">
                         {tienePermiso(e.rolUsuario, 'usuarios.gestionar') && (
                           <>
-                            <button className="ge-btn-sm" onClick={() => abrirEditar(e)}>✏️ Editar</button>
+                            <AccionEscritura className="ge-btn-sm" onClick={() => abrirEditar(e)}>✏️ Editar</AccionEscritura>
                             <button
                               className={`ge-btn-sm ${empresaUsuarios === e.id ? 'active' : ''}`}
                               onClick={() => togglePanelUsuarios(e.id)}
@@ -328,12 +329,12 @@ export default function GestionEmpresas() {
                             >
                               👥 Usuarios
                             </button>
-                            <button
+                            <AccionEscritura
                               className={`ge-btn-sm ${e.activo ? 'danger' : ''}`}
                               onClick={() => toggleActivo(e)}
                             >
                               {e.activo ? '🔴 Desactivar' : '🟢 Activar'}
-                            </button>
+                            </AccionEscritura>
                           </>
                         )}
                       </div>
@@ -674,9 +675,9 @@ export default function GestionEmpresas() {
                 <button type="button" className="ge-btn-secondary" onClick={() => setMostrarForm(false)}>
                   Cancelar
                 </button>
-                <button type="submit" className="ge-btn-primary" disabled={guardando}>
+                <AccionEscritura type="submit" className="ge-btn-primary" disabled={guardando}>
                   {guardando ? 'Guardando...' : editando ? 'Guardar cambios' : 'Crear empresa'}
-                </button>
+                </AccionEscritura>
               </div>
             </form>
 

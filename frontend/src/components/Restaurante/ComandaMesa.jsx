@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -203,7 +204,7 @@ export default function ComandaMesa() {
         </div>
         <div className="rest-header-actions">
           <button className="btn-secondary" onClick={() => navigate('/restaurante/mesas')}>← Mesas</button>
-          <button className="btn-secondary" onClick={anular}>Anular mesa</button>
+          <AccionEscritura className="btn-secondary" onClick={anular}>Anular mesa</AccionEscritura>
         </div>
       </div>
 
@@ -295,7 +296,7 @@ export default function ComandaMesa() {
           </div>
           <div className="rest-comanda-acciones">
             {!seleccion && (
-              <button
+              <AccionEscritura
                 className="btn-secondary"
                 onClick={enviarCocina}
                 disabled={enviandoCocina || pendientesCocina === 0}
@@ -305,16 +306,16 @@ export default function ComandaMesa() {
                   : hayImpresoraCocina
                     ? `🔥 Enviar a cocina${pendientesCocina ? ` (${pendientesCocina})` : ''}`
                     : `✅ Marcar pedido completo${pendientesCocina ? ` (${pendientesCocina})` : ''}`}
-              </button>
+              </AccionEscritura>
             )}
             {filasEditables.length > 1 && (
               <button className="btn-secondary" onClick={toggleModoDividir}>
                 {seleccion ? 'Cancelar división' : '🔀 Dividir cuenta'}
               </button>
             )}
-            <button className="btn-primary" onClick={irACobrar} disabled={seleccion && seleccion.size === 0}>
+            <AccionEscritura className="btn-primary" onClick={irACobrar} disabled={seleccion && seleccion.size === 0}>
               {seleccion ? `💳 Cobrar seleccionados (${seleccion.size})` : '💳 Cobrar mesa'}
-            </button>
+            </AccionEscritura>
           </div>
           {guardando && <span className="rest-guardando">Guardando...</span>}
         </div>

@@ -24,5 +24,6 @@ app.listen(PORT, () => {
   if (!require('./utils/mantenimiento').enMantenimiento()) {
     iniciarWorkerColaSRI();
     iniciarVerificacionRegimen();
+    require('./utils/avisosOperacion').iniciarAvisosOperacion();
   }
 });

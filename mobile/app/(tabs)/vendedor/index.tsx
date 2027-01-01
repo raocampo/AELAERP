@@ -1,3 +1,4 @@
+import AccionEscritura from '../../../components/AccionEscritura';
 import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
@@ -65,13 +66,13 @@ export default function MisClientesScreen() {
           <Text style={s.resNum}>{clientes.length}</Text>
           <Text style={s.resLbl}>Clientes</Text>
         </View>
-        <TouchableOpacity
+        <AccionEscritura as={TouchableOpacity}
           style={[s.resCard, { flex: 1 }]}
           onPress={() => router.push('/(tabs)/vendedor/cobros')}
         >
           <Text style={s.resNum}>${totalPorCobrar.toFixed(2)}</Text>
           <Text style={s.resLbl}>Por cobrar</Text>
-        </TouchableOpacity>
+        </AccionEscritura>
       </View>
       <View style={[s.resumenRow, { marginTop: 0 }]}>
         <TouchableOpacity
@@ -122,7 +123,7 @@ export default function MisClientesScreen() {
           </View>
         }
         renderItem={({ item }) => (
-          <TouchableOpacity
+          <AccionEscritura as={TouchableOpacity}
             style={s.card}
             onPress={() => router.push({ pathname: '/(tabs)/vendedor/cliente', params: { id: item.id } })}
           >
@@ -140,7 +141,7 @@ export default function MisClientesScreen() {
                 <Text style={s.alDiaTxt}>Al día</Text>
               </View>
             )}
-          </TouchableOpacity>
+          </AccionEscritura>
         )}
       />
     </SafeAreaView>

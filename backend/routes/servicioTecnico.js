@@ -1041,7 +1041,7 @@ router.post('/ordenes/:id/fotos/celular', autorizarPermiso(P_VER), async (req, r
     const empresaId = req.empresa.id;
     const orden = await prisma.ordenes_servicio.findFirst({ where: { id, empresaId }, select: { id: true } });
     if (!orden) throw new eq.ErrorEquipos('Orden no encontrada', 404);
-    const { token, expira } = taller.crearEnlaceFotos({ db: req.prisma || prisma, empresaId, ordenId: id, usuarioId: req.usuario.id });
+    const { token, expira } = taller.crearEnlaceFotos({ db: req.prisma || prisma, empresaId, ordenId: id, usuarioId: req.usuario.id, tenantSlug: req.tenant?.slug || null });
     const url = `${origenFrontend(req.body?.origen)}/fotos-taller/${token}`;
     const qr = await QRCode.toDataURL(url, { margin: 1, width: 280, errorCorrectionLevel: 'M' });
     res.json({ success: true, data: { url, qr, expira: new Date(expira).toISOString() } });

@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 // Mantenimientos preventivos (fase 5): equipos de clientes con mantenimiento
 // vencido o próximo. Al entregar una orden de MANTENIMIENTO, AELA agenda el
 // siguiente (meses configurables); también se agenda desde la ficha del equipo.
@@ -91,7 +92,7 @@ export default function MantenimientosPreventivos() {
                     {editando?.id === e.id ? (
                       <span className="eqp-fila">
                         <input type="date" value={editando.fecha} onChange={(ev) => setEditando({ ...editando, fecha: ev.target.value })} />
-                        <button type="button" className="btn-secondary" onClick={() => guardarFecha(e.id, editando.fecha)}>Guardar</button>
+                        <AccionEscritura type="button" className="btn-secondary" onClick={() => guardarFecha(e.id, editando.fecha)}>Guardar</AccionEscritura>
                         <button type="button" className="btn-secondary" onClick={() => setEditando(null)}>✕</button>
                       </span>
                     ) : (
@@ -108,7 +109,7 @@ export default function MantenimientosPreventivos() {
                     <div className="eqp-acciones">
                       <button type="button" className="btn-secondary" disabled={!e.cliente?.telefono} onClick={() => avisar(e)}>💬 Recordar</button>
                       <button type="button" className="btn-secondary" onClick={() => setEditando({ id: e.id, fecha: String(e.proximoMantenimiento).slice(0, 10) })}>Cambiar fecha</button>
-                      <button type="button" className="btn-secondary" onClick={() => guardarFecha(e.id, null)}>Quitar</button>
+                      <AccionEscritura type="button" className="btn-secondary" onClick={() => guardarFecha(e.id, null)}>Quitar</AccionEscritura>
                     </div>
                   </td>
                 </tr>

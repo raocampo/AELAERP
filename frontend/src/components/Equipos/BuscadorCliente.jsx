@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 // Cliente de la orden: se busca en los clientes del sistema y en el catastro
 // del SRI (por nombre o por cédula/RUC) para relacionarlo, no para duplicarlo.
 // Solo si no existe en ninguna parte se abre el formulario (ventana) y se
@@ -92,7 +93,7 @@ function ModalCliente({ inicial, onCerrar, onCreado }) {
         </label>
         <div className="eqp-modal-pie">
           <button type="button" className="btn-secondary" onClick={onCerrar}>Cancelar</button>
-          <button type="button" className="btn-primary" disabled={guardando || consultando} onClick={crear}>{guardando ? 'Guardando…' : 'Registrar cliente'}</button>
+          <AccionEscritura type="button" className="btn-primary" disabled={guardando || consultando} onClick={crear}>{guardando ? 'Guardando…' : 'Registrar cliente'}</AccionEscritura>
         </div>
       </div>
     </div>
@@ -212,7 +213,7 @@ export default function BuscadorCliente({ cliente, onElegir }) {
               onChange={(e) => setTelefono(e.target.value)}
               placeholder="Agregue el celular del cliente para avisarle por WhatsApp"
             />
-            <button type="button" className="btn-secondary" disabled={!telefono.trim()} onClick={guardarTelefono}>Guardar teléfono</button>
+            <AccionEscritura type="button" className="btn-secondary" disabled={!telefono.trim()} onClick={guardarTelefono}>Guardar teléfono</AccionEscritura>
           </div>
         )}
       </div>

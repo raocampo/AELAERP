@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import api from '../../services/api';
 import { formatFechaCorta, hoyLocal } from '../../utils/fecha';
@@ -106,9 +107,9 @@ function ModalCobro({ factura, onClose, onSaved }) {
           {error && <p style={{ color: 'var(--color-danger)', fontSize: '0.85rem', marginTop: '0.75rem' }}>{error}</p>}
           <div className="modal-actions">
             <button type="button" className="btn btn-ghost" onClick={onClose}>Cancelar</button>
-            <button type="submit" className="btn btn-primary" disabled={guardando}>
+            <AccionEscritura type="submit" className="btn btn-primary" disabled={guardando}>
               {guardando ? 'Registrando...' : 'Registrar cobro'}
-            </button>
+            </AccionEscritura>
           </div>
         </form>
       </div>
@@ -179,7 +180,7 @@ function TabFacturas({ estado, onCobrar }) {
                   <td style={{ textAlign: 'right', fontWeight: 600 }}>${formatMoney(f.saldoPendiente)}</td>
                   {estado === 'vigentes' && (
                     <td>
-                      <button className="btn btn-primary btn-sm" onClick={() => onCobrar(f)}>Registrar cobro</button>
+                      <AccionEscritura className="btn btn-primary btn-sm" onClick={() => onCobrar(f)}>Registrar cobro</AccionEscritura>
                     </td>
                   )}
                 </tr>
@@ -256,7 +257,7 @@ function TabHistorial() {
                   <td>{c.anulado ? <span style={{ color: 'var(--color-danger)' }}>Anulado</span> : 'Activo'}</td>
                   <td>
                     <button className="btn btn-secondary btn-sm" onClick={() => abrirRecibo(c.id)} style={{ marginRight: 6 }}>🧾 Recibo</button>
-                    {!c.anulado && <button className="btn btn-danger btn-sm" onClick={() => anular(c.id)}>Anular</button>}
+                    {!c.anulado && <AccionEscritura className="btn btn-danger btn-sm" onClick={() => anular(c.id)}>Anular</AccionEscritura>}
                   </td>
                 </tr>
               ))}
@@ -362,13 +363,13 @@ function TabImportarCobros() {
           </div>
         )}
 
-        <button
+        <AccionEscritura
           className="btn btn-primary" style={{ width: '100%' }}
           disabled={!archivo || procesando}
           onClick={importar}
         >
           {procesando ? 'Procesando…' : '⬆ Importar cobros'}
-        </button>
+        </AccionEscritura>
 
         {resultado && (
           <div style={{ marginTop: '1.5rem' }}>
@@ -508,9 +509,9 @@ function ModalCheque({ onClose, onSaved }) {
           {error && <p style={{ color: 'var(--color-danger,#dc2626)', fontSize: '0.85rem', marginTop: '0.75rem' }}>{error}</p>}
           <div className="modal-actions">
             <button type="button" className="btn btn-ghost" onClick={onClose}>Cancelar</button>
-            <button type="submit" className="btn btn-primary" disabled={guardando}>
+            <AccionEscritura type="submit" className="btn btn-primary" disabled={guardando}>
               {guardando ? 'Registrando...' : 'Registrar cheque'}
-            </button>
+            </AccionEscritura>
           </div>
         </form>
       </div>
@@ -572,7 +573,7 @@ function TabChequesRecibidos() {
           <option value="">Todos los estados</option>
           {ESTADOS_CHEQUE.map((e) => <option key={e} value={e}>{e}</option>)}
         </select>
-        <button className="btn btn-primary" onClick={() => setModalNuevo(true)}>+ Registrar Cheque</button>
+        <AccionEscritura className="btn btn-primary" onClick={() => setModalNuevo(true)}>+ Registrar Cheque</AccionEscritura>
         {totalPendiente > 0 && (
           <span style={{ marginLeft: 'auto', fontSize: '0.88rem', color: '#2563eb', fontWeight: 600 }}>
             Pendiente total: ${totalPendiente.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
@@ -621,39 +622,39 @@ function TabChequesRecibidos() {
                   <td>
                     {c.estado === 'PENDIENTE' && (
                       <>
-                        <button
+                        <AccionEscritura
                           className="btn btn-primary btn-sm"
                           style={{ marginRight: 4 }}
                           disabled={actualizando === c.id}
                           onClick={() => cambiarEstado(c, 'DEPOSITADO')}
                         >
                           Depositar
-                        </button>
-                        <button
+                        </AccionEscritura>
+                        <AccionEscritura
                           className="btn btn-danger btn-sm"
                           style={{ marginRight: 4 }}
                           disabled={actualizando === c.id}
                           onClick={() => cambiarEstado(c, 'PROTESTADO')}
                         >
                           Protestar
-                        </button>
-                        <button
+                        </AccionEscritura>
+                        <AccionEscritura
                           className="btn btn-ghost btn-sm"
                           disabled={actualizando === c.id}
                           onClick={() => cambiarEstado(c, 'ANULADO')}
                         >
                           Anular
-                        </button>
+                        </AccionEscritura>
                       </>
                     )}
                     {c.estado === 'DEPOSITADO' && (
-                      <button
+                      <AccionEscritura
                         className="btn btn-danger btn-sm"
                         disabled={actualizando === c.id}
                         onClick={() => cambiarEstado(c, 'PROTESTADO')}
                       >
                         Marcar protestado
-                      </button>
+                      </AccionEscritura>
                     )}
                   </td>
                 </tr>
@@ -1102,9 +1103,9 @@ function ModalAnticipo({ onClose, onSaved }) {
           {error && <p style={{ margin: 0, color: '#dc2626', fontSize: '.85rem' }}>{error}</p>}
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '.5rem', marginTop: '.25rem' }}>
             <button type="button" onClick={onClose} className="btn btn-secondary">Cancelar</button>
-            <button type="submit" disabled={guardando} className="btn btn-primary">
+            <AccionEscritura type="submit" disabled={guardando} className="btn btn-primary">
               {guardando ? 'Registrando…' : 'Registrar anticipo'}
-            </button>
+            </AccionEscritura>
           </div>
         </form>
       </div>
@@ -1149,9 +1150,9 @@ function ModalAnularAnticipo({ anticipo, endpoint, onClose, onSaved }) {
           {error && <p style={{ margin: 0, color: '#dc2626', fontSize: '.85rem' }}>{error}</p>}
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '.5rem' }}>
             <button type="button" onClick={onClose} className="btn btn-secondary">Cancelar</button>
-            <button type="submit" disabled={guardando} style={{ background: '#dc2626', color: '#fff', border: 'none', borderRadius: '.4rem', padding: '.45rem 1rem', cursor: 'pointer', fontSize: '.9rem' }}>
+            <AccionEscritura type="submit" disabled={guardando} style={{ background: '#dc2626', color: '#fff', border: 'none', borderRadius: '.4rem', padding: '.45rem 1rem', cursor: 'pointer', fontSize: '.9rem' }}>
               {guardando ? 'Anulando…' : 'Anular anticipo'}
-            </button>
+            </AccionEscritura>
           </div>
         </form>
       </div>
@@ -1192,7 +1193,7 @@ function TabAnticiposCliente() {
           <button className="btn btn-secondary" style={{ fontSize: '.82rem' }} onClick={() => setVerTodos((v) => !v)}>
             {verTodos ? 'Solo pendientes' : 'Ver historial'}
           </button>
-          <button className="btn btn-primary" onClick={() => setModalRegistrar(true)}>+ Nuevo anticipo</button>
+          <AccionEscritura className="btn btn-primary" onClick={() => setModalRegistrar(true)}>+ Nuevo anticipo</AccionEscritura>
         </div>
       </div>
 
@@ -1240,10 +1241,10 @@ function TabAnticiposCliente() {
                   </td>
                   <td>
                     {!a.anulado && (
-                      <button onClick={() => setModalAnular(a)}
+                      <AccionEscritura onClick={() => setModalAnular(a)}
                         style={{ background: 'none', border: '1px solid #fca5a5', color: '#dc2626', borderRadius: '.35rem', padding: '.2rem .6rem', fontSize: '.78rem', cursor: 'pointer' }}>
                         Anular
-                      </button>
+                      </AccionEscritura>
                     )}
                   </td>
                 </tr>

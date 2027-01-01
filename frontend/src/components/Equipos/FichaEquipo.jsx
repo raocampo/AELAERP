@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 // Ficha de un equipo: datos, garantía, historial (trazabilidad) y órdenes
 // de servicio. Acciones según el permiso: editar, vender/devolver/dar de
 // baja (stock propio), notas y abrir una orden de servicio.
@@ -118,7 +119,7 @@ function ModalEstado({ equipo, onCerrar, onListo }) {
         </label>
         <div className="eqp-modal-pie">
           <button type="button" className="btn-secondary" onClick={onCerrar}>Cancelar</button>
-          <button type="button" className="btn-primary" disabled={guardando || (estado === 'VENDIDO' && !cliente)} onClick={guardar}>Guardar</button>
+          <AccionEscritura type="button" className="btn-primary" disabled={guardando || (estado === 'VENDIDO' && !cliente)} onClick={guardar}>Guardar</AccionEscritura>
         </div>
       </div>
     </div>
@@ -198,7 +199,7 @@ function ModalCostoReacond({ equipo, onCerrar, onListo }) {
         )}
         <div className="eqp-modal-pie">
           <button type="button" className="btn-secondary" onClick={onCerrar}>Cancelar</button>
-          <button type="button" className="btn-primary" disabled={guardando || (tipo === 'REPUESTO' && !repuesto)} onClick={guardar}>Agregar</button>
+          <AccionEscritura type="button" className="btn-primary" disabled={guardando || (tipo === 'REPUESTO' && !repuesto)} onClick={guardar}>Agregar</AccionEscritura>
         </div>
       </div>
     </div>
@@ -249,7 +250,7 @@ function ModalTerminarReacond({ equipo, onCerrar, onListo }) {
         </label>
         <div className="eqp-modal-pie">
           <button type="button" className="btn-secondary" onClick={onCerrar}>Cancelar</button>
-          <button type="button" className="btn-primary" disabled={guardando || (reacondicionado && !grado)} onClick={guardar}>Terminar</button>
+          <AccionEscritura type="button" className="btn-primary" disabled={guardando || (reacondicionado && !grado)} onClick={guardar}>Terminar</AccionEscritura>
         </div>
       </div>
     </div>
@@ -333,7 +334,7 @@ function ModalEditar({ equipo, onCerrar, onListo }) {
         </label>
         <div className="eqp-modal-pie">
           <button type="button" className="btn-secondary" onClick={onCerrar}>Cancelar</button>
-          <button type="button" className="btn-primary" disabled={guardando} onClick={guardar}>Guardar</button>
+          <AccionEscritura type="button" className="btn-primary" disabled={guardando} onClick={guardar}>Guardar</AccionEscritura>
         </div>
       </div>
     </div>
@@ -366,8 +367,8 @@ function MantenimientoEquipo({ equipo, puedeEditar, onListo }) {
       {puedeEditar && (
         <div className="eqp-fila">
           <input type="date" value={valor} onChange={(e) => setValor(e.target.value)} />
-          <button type="button" className="btn-secondary" disabled={guardando || !valor} onClick={() => guardar(valor)}>Agendar</button>
-          {equipo.proximoMantenimiento && <button type="button" className="btn-secondary" disabled={guardando} onClick={() => { setValor(''); guardar(null); }}>Quitar</button>}
+          <AccionEscritura type="button" className="btn-secondary" disabled={guardando || !valor} onClick={() => guardar(valor)}>Agendar</AccionEscritura>
+          {equipo.proximoMantenimiento && <AccionEscritura type="button" className="btn-secondary" disabled={guardando} onClick={() => { setValor(''); guardar(null); }}>Quitar</AccionEscritura>}
         </div>
       )}
     </div>
@@ -432,7 +433,7 @@ export default function FichaEquipo() {
           <p className="eqp-mono">{eq.identificadorPrincipal}</p>
         </div>
         <div className="eqp-acciones">
-          {puedeEditar && <button type="button" className="btn-secondary" onClick={() => setModal('editar')}>Editar</button>}
+          {puedeEditar && <AccionEscritura type="button" className="btn-secondary" onClick={() => setModal('editar')}>Editar</AccionEscritura>}
           <button
             type="button"
             className="btn-secondary"

@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import api from '../../services/api';
 import { formatFechaCorta, hoyLocal } from '../../utils/fecha';
@@ -269,7 +270,7 @@ function FormComprobante({ tipo, subtipo, comprobanteExistente, onCancelar, onGu
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
         <h2 style={{ margin: 0 }}>{editando ? 'Editar' : 'Nuevo'} {meta.titulo.replace('s', '').replace('Comprobantes de ', 'Comprobante de ')}</h2>
         <div style={{ display: 'flex', gap: '0.5rem' }}>
-          <button className="btn btn-primary" onClick={handleSubmit} disabled={guardando}>{guardando ? 'Guardando...' : editando ? 'Guardar corrección' : 'Guardar'}</button>
+          <AccionEscritura className="btn btn-primary" onClick={handleSubmit} disabled={guardando}>{guardando ? 'Guardando...' : editando ? 'Guardar corrección' : 'Guardar'}</AccionEscritura>
           <button className="btn btn-ghost" onClick={onCancelar}>Cancelar</button>
         </div>
       </div>
@@ -340,7 +341,7 @@ function FormComprobante({ tipo, subtipo, comprobanteExistente, onCancelar, onGu
         {/* ─ Cuentas ─ */}
         <fieldset style={{ border: '1px solid #e2e8f0', borderRadius: 8, padding: '1rem', marginBottom: '1rem' }}>
           <legend style={{ fontWeight: 600, color: '#0f766e', padding: '0 6px' }}>Cuentas</legend>
-          <button type="button" className="btn btn-primary btn-sm" style={{ marginBottom: '0.75rem' }} onClick={agregarCuenta}>+ Agregar nueva</button>
+          <AccionEscritura type="button" className="btn btn-primary btn-sm" style={{ marginBottom: '0.75rem' }} onClick={agregarCuenta}>+ Agregar nueva</AccionEscritura>
           <div style={{ overflowX: 'auto' }}>
             <table className="movimientos-tabla">
               <thead>
@@ -528,7 +529,7 @@ function ModalDetalleComprobante({ id, onClose, onEditar }) {
         <div className="modal-actions" style={{ marginTop: '1.25rem' }}>
           <button className="btn btn-ghost" onClick={onClose}>Cerrar</button>
           {data && data.estado !== 'ANULADO' && (
-            <button className="btn btn-primary" onClick={() => onEditar(data.id)}>✏️ Editar</button>
+            <AccionEscritura className="btn btn-primary" onClick={() => onEditar(data.id)}>✏️ Editar</AccionEscritura>
           )}
         </div>
       </div>
@@ -629,7 +630,7 @@ function ListaComprobantes({ tipo, onNuevo, onVer, onDescargar, onEditar, onVisu
           <button className="btn btn-ghost btn-sm" onClick={exportarExcel} disabled={items.length === 0} title="Exportar el listado a Excel">
             📊 Exportar Excel
           </button>
-          <button className="btn btn-primary btn-sm" onClick={onNuevo}>+ Nuevo</button>
+          <AccionEscritura className="btn btn-primary btn-sm" onClick={onNuevo}>+ Nuevo</AccionEscritura>
         </div>
       </div>
 
@@ -669,8 +670,8 @@ function ListaComprobantes({ tipo, onNuevo, onVer, onDescargar, onEditar, onVisu
                       <button className="btn-icon ic-descargar" title="Descargar PDF" onClick={() => onDescargar(item.id, item.numero)}><IcDescargar /></button>
                       {item.estado !== 'ANULADO' && (
                         <>
-                          <button className="btn-icon ic-editar" title="Editar" onClick={() => onEditar(item.id)}><IcEditar /></button>
-                          <button className="btn-icon ic-anular" title="Anular" onClick={() => anular(item.id)}><IcAnular /></button>
+                          <AccionEscritura className="btn-icon ic-editar" title="Editar" onClick={() => onEditar(item.id)}><IcEditar /></AccionEscritura>
+                          <AccionEscritura className="btn-icon ic-anular" title="Anular" onClick={() => anular(item.id)}><IcAnular /></AccionEscritura>
                         </>
                       )}
                     </div>

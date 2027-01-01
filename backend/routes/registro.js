@@ -1,4 +1,5 @@
 const { responderErrorPublico } = require('../utils/respuestasSeguras');
+const { finDiaEC } = require('../utils/fechasSuscripcion');
 // ====================================
 // RUTA — Registro Público de Tenants
 // POST /api/registro
@@ -133,7 +134,7 @@ router.post('/', async (req, res) => {
     // Medium / Pro: 15 días de prueba completa; pago posterior activa la suscripción real.
     const esTrial        = plan !== 'lite';
     const trialExpiresAt = esTrial
-      ? new Date(Date.now() + 15 * 24 * 60 * 60 * 1000)
+      ? finDiaEC(new Date(Date.now() + 15 * 24 * 60 * 60 * 1000))
       : null;
 
     // ── Verificar email único ──

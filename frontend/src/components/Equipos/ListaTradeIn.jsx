@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 // Trade-in: equipos usados recibidos como parte de pago, con su saldo a favor.
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -40,7 +41,7 @@ export default function ListaTradeIn() {
         </div>
         {puedeRecibir && (
           <div className="eqp-acciones">
-            <button type="button" className="btn-primary" onClick={() => navigate('/equipos/trade-in/nuevo')}>+ Recibir equipo usado</button>
+            <AccionEscritura type="button" className="btn-primary" onClick={() => navigate('/equipos/trade-in/nuevo')}>+ Recibir equipo usado</AccionEscritura>
           </div>
         )}
       </div>
