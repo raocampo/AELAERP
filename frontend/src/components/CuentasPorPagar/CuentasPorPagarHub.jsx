@@ -5,6 +5,7 @@ import { useBancos } from '../../hooks/useBancos';
 import { useAuth } from '../../context/useAuth';
 import { tienePermiso } from '../../utils/roles';
 import '../Bancos/Bancos.css';
+import MenuSecciones from '../Layout/MenuSecciones';
 
 const METODOS_PAGO = ['efectivo', 'transferencia', 'cheque', 'tarjeta', 'app', 'caja_chica'];
 const METODO_PAGO_LABEL = {
@@ -1275,13 +1276,15 @@ export default function CuentasPorPagarHub() {
         <h1>💳 Cuentas por Pagar</h1>
       </div>
 
-      <div className="bancos-tabs" style={{ flexWrap: 'wrap' }}>
-        {tabs.map((t) => (
-          <button key={t.id} className={`bancos-tab ${tabActivo === t.id ? 'active' : ''}`} onClick={() => setTabActivo(t.id)}>
-            {t.label}
-          </button>
-        ))}
-      </div>
+      <MenuSecciones>
+        <div className="bancos-tabs" style={{ flexWrap: 'wrap' }}>
+          {tabs.map((t) => (
+            <button key={t.id} className={`bancos-tab ${tabActivo === t.id ? 'active' : ''}`} onClick={() => setTabActivo(t.id)}>
+              {t.label}
+            </button>
+          ))}
+        </div>
+      </MenuSecciones>
 
       {tabActivo === 'vigentes'       && <TabCompras estado="vigentes"   onPagar={setModalPago} key={`vig-${refresco}`} />}
       {tabActivo === 'canceladas'     && <TabCompras estado="canceladas" key={`can-${refresco}`} />}

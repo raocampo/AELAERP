@@ -33,6 +33,7 @@ class ErrorBoundary extends Component {
   }
 }
 import './Declaraciones.css';
+import MenuSecciones from '../Layout/MenuSecciones';
 
 const MESES = [
   'Enero','Febrero','Marzo','Abril','Mayo','Junio',
@@ -82,24 +83,28 @@ export default function Declaraciones() {
 
   return (
     <div className="declaraciones-container">
-      <h2 className="declaraciones-title">Declaraciones Tributarias</h2>
-      <p className="declaraciones-subtitle">
-        Resumen de datos para el llenado de formularios SRI. No reemplaza el sistema oficial DIMM.
-      </p>
+      <div className="pagina-cabecera">
+        <h2 className="declaraciones-title">Declaraciones Tributarias</h2>
+        <p className="declaraciones-subtitle">
+          Resumen de datos para el llenado de formularios SRI. No reemplaza el sistema oficial DIMM.
+        </p>
+      </div>
 
       {/* Tabs */}
-      <div className="decl-tabs">
-        {[
-          { id: 'f104', label: 'F104 — IVA Mensual' },
-          { id: 'f103', label: 'F103 — Retenciones' },
-          { id: 'f101', label: 'F101 — Resumen IR Anual' },
-          { id: 'utilidades', label: 'Pago a cuenta utilidades' },
-        ].map((t) => (
-          <button key={t.id} className={`decl-tab ${tab === t.id ? 'active' : ''}`} onClick={() => cambiarTab(t.id)}>
-            {t.label}
-          </button>
-        ))}
-      </div>
+      <MenuSecciones>
+        <div className="decl-tabs">
+          {[
+            { id: 'f104', label: 'F104 — IVA Mensual' },
+            { id: 'f103', label: 'F103 — Retenciones' },
+            { id: 'f101', label: 'F101 — Resumen IR Anual' },
+            { id: 'utilidades', label: 'Pago a cuenta utilidades' },
+          ].map((t) => (
+            <button key={t.id} className={`decl-tab ${tab === t.id ? 'active' : ''}`} onClick={() => cambiarTab(t.id)}>
+              {t.label}
+            </button>
+          ))}
+        </div>
+      </MenuSecciones>
 
       {/* Período */}
       <div className="decl-periodo">

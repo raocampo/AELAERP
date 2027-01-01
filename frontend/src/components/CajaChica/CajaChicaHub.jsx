@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../services/api';
 import './CajaChica.css';
+import MenuSecciones from '../Layout/MenuSecciones';
 
 function formatMoney(v) {
   return parseFloat(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -938,14 +939,16 @@ export default function CajaChicaHub() {
         </div>
       </div>
 
-      <div className="cc-tabs">
-        <button className={`cc-tab ${tab === 'activos' ? 'active' : ''}`} onClick={() => setTab('activos')}>
-          Fondos activos <span className="cc-tab-count">{fondosActivos.length}</span>
-        </button>
-        <button className={`cc-tab ${tab === 'cerrados' ? 'active' : ''}`} onClick={() => setTab('cerrados')}>
-          Fondos cerrados <span className="cc-tab-count">{fondosCerrados.length}</span>
-        </button>
-      </div>
+      <MenuSecciones>
+        <div className="cc-tabs">
+          <button className={`cc-tab ${tab === 'activos' ? 'active' : ''}`} onClick={() => setTab('activos')}>
+            Fondos activos <span className="cc-tab-count">{fondosActivos.length}</span>
+          </button>
+          <button className={`cc-tab ${tab === 'cerrados' ? 'active' : ''}`} onClick={() => setTab('cerrados')}>
+            Fondos cerrados <span className="cc-tab-count">{fondosCerrados.length}</span>
+          </button>
+        </div>
+      </MenuSecciones>
 
       {cargando ? (
         <div className="cc-loading">Cargando fondos...</div>

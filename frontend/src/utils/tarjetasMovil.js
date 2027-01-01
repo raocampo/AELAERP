@@ -91,9 +91,14 @@ export function prepararTablas(raiz) {
         fila.tabIndex = 0;
         fila.setAttribute('aria-expanded', 'false');
       }
+      // En filas con celdas unidas (totales), cada celda toma el nombre de la
+      // columna donde empieza.
+      let columna = 0;
       [...fila.cells].forEach((celda, i) => {
-        poner(celda, 'data-rol', completa ? roles[i] : 'entera');
-        poner(celda, 'data-etiqueta', completa ? columnas[i].texto : '');
+        const titulo = celda.colSpan > 1;
+        poner(celda, 'data-rol', completa ? roles[i] : titulo ? 'entera' : 'visible');
+        poner(celda, 'data-etiqueta', titulo ? '' : columnas[completa ? i : columna]?.texto || '');
+        columna += celda.colSpan;
       });
     }
   }

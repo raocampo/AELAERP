@@ -47,6 +47,7 @@
   table[data-compacta] { width: 100% !important; min-width: 0 !important; table-layout: auto; }
   table[data-compacta] :is(th, td) { padding: .45rem .3rem !important; font-size: .8rem; min-width: 0 !important; white-space: normal !important; }
   table[data-compacta] th { font-size: .68rem; letter-spacing: 0; }
+  table[data-compacta] :is(th, td) { overflow-wrap: anywhere; }
 
   /* Sin filas: solo el mensaje. */
   table[data-vacia], table[data-vacia] > tbody, table[data-vacia] tr, table[data-vacia] td { display: block; width: 100% !important; min-width: 0 !important; }
@@ -63,13 +64,26 @@
   table[data-tarjetas="formulario"] td :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) { width: 100% !important; min-width: 0 !important; min-height: 40px; box-sizing: border-box; }
   table[data-tarjetas="formulario"] td input[type="checkbox"] { width: 22px; height: 22px; }
 
-  /* Pestañas: una sola fila que se desliza. */
-  .layout-main :is(.bancos-tabs, .conta-tabs, .syscfg-tabs, .ret-tabs, .rest-reportes-tabs, .prod-tabs, .ia-tabs, .fact-tabs, .decl-tabs, .cc-tabs, .cash-tabs, .ats-tabs-bar, .af-tabs, .buzon-tabs-bar) {
-    display: flex; flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none; max-width: 100%;
-  }
-  .layout-main :is(.bancos-tabs, .conta-tabs, .syscfg-tabs, .ret-tabs, .rest-reportes-tabs, .prod-tabs, .ia-tabs, .fact-tabs, .decl-tabs, .cc-tabs, .cash-tabs, .ats-tabs-bar, .af-tabs, .buzon-tabs-bar) > * {
-    flex: 0 0 auto; white-space: nowrap;
-  }
+  /* Menú de secciones: lista desplegable en lugar de pestañas. */
+  .layout-main .menu-secciones { display: flex; flex-direction: column; gap: .5rem; margin-bottom: .8rem; min-width: 0; }
+  .layout-main .menu-secciones > :not(select) { display: flex; flex-direction: column; gap: .5rem; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; overflow: visible; }
+  .layout-main .menu-secciones > :not(select):not(:has(> :not([data-seccion]))) { display: none; }
+  .layout-main .menu-secciones [data-seccion] { display: none !important; }
+  .layout-main .menu-secciones-lista { display: block; order: -1; width: 100%; min-height: 44px; padding: .55rem .8rem; border: 1px solid #cbd5e1; border-radius: .7rem; background: #ffffff; color: #1e293b; font: inherit; font-weight: 600; }
+
+  /* Páginas: mismo margen en todos los módulos y nada más ancho que la pantalla. */
+  .layout-main > div { padding-left: 0 !important; padding-right: 0 !important; min-width: 0; max-width: 100% !important; }
+  .layout-main :is(.conta-grid, .conta-tab-body, .conta-card, .prod-card, .rep-resumen-grid) { min-width: 0; max-width: 100%; }
+  .layout-main .conta-grid { grid-template-columns: minmax(0, 1fr) !important; }
+
+  /* Cifras de resumen: dos por fila. */
+  .layout-main :is(.conta-kpis) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: .5rem; }
+  .layout-main .conta-kpis > * { min-width: 0; padding: .6rem .7rem; }
+
+  /* Período (mes y año): etiqueta junto a su campo; botones a lo ancho. */
+  .layout-main :is(.ats-periodo-selector, .rep-periodo-selector) { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .5rem; align-items: center; }
+  .layout-main :is(.ats-periodo-selector, .rep-periodo-selector) > select { width: 100%; min-width: 0; }
+  .layout-main :is(.ats-periodo-selector, .rep-periodo-selector) > button { grid-column: 1 / -1; width: 100%; min-height: 42px; margin: 0; }
 
   .layout-main .conta-actions { display: flex; flex-wrap: wrap; gap: .5rem; max-width: 100%; }
   .layout-main .conta-actions > * { flex: 1 1 auto; min-width: 0; }
@@ -95,5 +109,18 @@
   }
 }
 
-/* Cabecera de las tablas: clara en todo el sistema, también en pantalla grande. */
-.layout-main table thead th { background: #f8fafc !important; color: #64748b !important; }
+
+/* Listado de registros con texto largo (.filas-compactas): descripción arriba y
+   los datos cortos debajo, en una sola línea. Columnas: número, fecha, tipo, descripción. */
+@media (max-width: 600px) {
+  .layout-main table.filas-compactas, .layout-main table.filas-compactas tbody { display: block; width: 100%; min-width: 0 !important; }
+  .layout-main table.filas-compactas thead { display: none; }
+  .layout-main table.filas-compactas tr { display: flex; flex-wrap: wrap; gap: 2px 8px; padding: 8px 0; border-bottom: 1px solid #e2e8f0; }
+  .layout-main table.filas-compactas td { display: block; padding: 0 !important; border: 0 !important; font-size: .74rem; color: #94a3b8; white-space: nowrap; }
+  .layout-main table.filas-compactas td:last-child { order: -1; flex: 1 1 100%; font-size: .86rem; color: #1e293b; white-space: normal; }
+
+  /* Cabecera de un formulario: título y botones en varias líneas, sin cortarse. */
+  .layout-main .decl-formulario-header { flex-wrap: wrap; gap: .5rem; }
+  .layout-main .decl-formulario-header > * { min-width: 0; max-width: 100%; }
+  .layout-main .decl-formulario-header > :last-child { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: .5rem; }
+}

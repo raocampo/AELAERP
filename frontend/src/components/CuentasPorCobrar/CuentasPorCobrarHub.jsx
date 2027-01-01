@@ -3,6 +3,7 @@ import api from '../../services/api';
 import { formatFechaCorta, hoyLocal } from '../../utils/fecha';
 import { abrirBlobEnNuevaPestana, descargarExcel } from '../../utils/exportCsv';
 import '../Bancos/Bancos.css';
+import MenuSecciones from '../Layout/MenuSecciones';
 
 const METODOS_PAGO = ['efectivo', 'transferencia', 'cheque', 'tarjeta', 'app'];
 const ETIQUETA_METODO = { efectivo: 'Efectivo', transferencia: 'Transferencia', cheque: 'Cheque', tarjeta: 'Tarjeta', app: 'App bancaria / billetera (DeUna, etc.)' };
@@ -1294,13 +1295,15 @@ export default function CuentasPorCobrarHub() {
         <h1>💰 Cuentas por Cobrar</h1>
       </div>
 
-      <div className="bancos-tabs" style={{ flexWrap: 'wrap' }}>
-        {tabs.map((t) => (
-          <button key={t.id} className={`bancos-tab ${tabActivo === t.id ? 'active' : ''}`} onClick={() => setTabActivo(t.id)}>
-            {t.label}
-          </button>
-        ))}
-      </div>
+      <MenuSecciones>
+        <div className="bancos-tabs" style={{ flexWrap: 'wrap' }}>
+          {tabs.map((t) => (
+            <button key={t.id} className={`bancos-tab ${tabActivo === t.id ? 'active' : ''}`} onClick={() => setTabActivo(t.id)}>
+              {t.label}
+            </button>
+          ))}
+        </div>
+      </MenuSecciones>
 
       {tabActivo === 'vigentes'   && <TabFacturas estado="vigentes"   onCobrar={setModalCobro} key={`vig-${refresco}`} />}
       {tabActivo === 'canceladas' && <TabFacturas estado="canceladas" key={`can-${refresco}`} />}

@@ -3,6 +3,7 @@ import toast from 'react-hot-toast';
 import api from '../../services/api';
 import { hoyLocal } from '../../utils/fecha';
 import './Restaurante.css';
+import MenuSecciones from '../Layout/MenuSecciones';
 
 function primerDiaMes() {
   const d = new Date();
@@ -51,10 +52,12 @@ export default function ReportesRestaurante() {
         </div>
       </div>
 
-      <div className="rest-reportes-tabs">
-        <button className={tab === 'ventas' ? 'active' : ''} onClick={() => setTab('ventas')}>Ventas</button>
-        <button className={tab === 'equilibrio' ? 'active' : ''} onClick={() => setTab('equilibrio')}>Punto de equilibrio</button>
-      </div>
+      <MenuSecciones>
+        <div className="rest-reportes-tabs">
+          <button className={tab === 'ventas' ? 'active' : ''} onClick={() => setTab('ventas')}>Ventas</button>
+          <button className={tab === 'equilibrio' ? 'active' : ''} onClick={() => setTab('equilibrio')}>Punto de equilibrio</button>
+        </div>
+      </MenuSecciones>
 
       <div className="rest-filters">
         <label>

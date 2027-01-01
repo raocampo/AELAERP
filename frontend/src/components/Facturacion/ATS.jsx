@@ -8,6 +8,7 @@ import api from '../../services/api';
 import { formatFechaCorta } from '../../utils/fecha';
 import { descargarPdf } from '../../utils/exportCsv';
 import './ATS.css';
+import MenuSecciones from '../Layout/MenuSecciones';
 
 const POR_PAGINA = 50;
 
@@ -788,17 +789,19 @@ export default function ATS() {
           </div>
 
           {/* Tabs */}
-          <div className="ats-tabs-bar">
-            {tabs.map(t => (
-              <button
-                key={t.key}
-                className={`ats-tab-btn ${tabActiva === t.key ? 'activo' : ''}`}
-                onClick={() => setTabActiva(t.key)}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
+          <MenuSecciones>
+            <div className="ats-tabs-bar">
+              {tabs.map(t => (
+                <button
+                  key={t.key}
+                  className={`ats-tab-btn ${tabActiva === t.key ? 'activo' : ''}`}
+                  onClick={() => setTabActiva(t.key)}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          </MenuSecciones>
 
           {tabActiva === 'ventas'      && <TabVentas data={data} />}
           {tabActiva === 'compras'     && <TabCompras data={data} />}

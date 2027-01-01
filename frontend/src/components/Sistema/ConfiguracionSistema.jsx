@@ -8,6 +8,7 @@ import { capacidadesModulos } from '../../utils/sistema';
 import { usbDisponible, conectarImpresoraUSB, reconectarImpresoraUSB, enviarBufferUSB } from '../../utils/impresoraUsb';
 import Utilitarios from './Utilitarios';
 import './ConfiguracionSistema.css';
+import MenuSecciones from '../Layout/MenuSecciones';
 
 const IMPRESORA_INICIAL = {
   impresoraModo: 'ninguna',
@@ -372,20 +373,22 @@ export default function ConfiguracionSistema() {
         </div>
       </div>
 
-      <nav className="syscfg-tabs" role="tablist" aria-label="Secciones de la configuración">
-        {PESTANAS.map((p) => (
-          <button
-            key={p.id}
-            type="button"
-            role="tab"
-            aria-selected={pestana === p.id}
-            className={`syscfg-tab ${pestana === p.id ? 'activa' : ''}`}
-            onClick={() => irA(p.id)}
-          >
-            <span aria-hidden="true">{p.icono}</span> {p.label}
-          </button>
-        ))}
-      </nav>
+      <MenuSecciones>
+        <nav className="syscfg-tabs" role="tablist" aria-label="Secciones de la configuración">
+          {PESTANAS.map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              role="tab"
+              aria-selected={pestana === p.id}
+              className={`syscfg-tab ${pestana === p.id ? 'activa' : ''}`}
+              onClick={() => irA(p.id)}
+            >
+              <span aria-hidden="true">{p.icono}</span> {p.label}
+            </button>
+          ))}
+        </nav>
+      </MenuSecciones>
 
       {pestana === 'utilitarios' && <Utilitarios impCfg={impCfg} />}
 

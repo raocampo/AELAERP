@@ -4,6 +4,10 @@ Este directorio concentra la documentacion funcional y tecnica principal del pro
 
 ## Indice
 
+- [Guía de diseño de la interfaz](guia-diseno-ui.md) — **obligatoria antes de cambiar el frontend**.
+
+- [Bitácora del 2027-01-01](bitacora-2027-01-01.md) — lo realizado y lo pendiente.
+
 - [Retorno PayPhone](retorno-payphone.md) — regreso del navegador, aviso POST y validación pendiente del circuito de pago.
 
 - [Despliegue de claves de certificado](despliegue-claves-certificado.md) — backfill automático al arrancar, respaldo previo y reversión.

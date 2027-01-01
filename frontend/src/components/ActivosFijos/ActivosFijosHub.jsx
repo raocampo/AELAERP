@@ -11,6 +11,7 @@ import {
   AvisoAlertas, TabMantenimiento, TabTomaFisica,
 } from './ActivosFijosOperacion';
 import './ActivosFijos.css';
+import MenuSecciones from '../Layout/MenuSecciones';
 
 // ─── Formulario de activo (nuevo / editar) ───────────────────────────────────
 function FormActivo({ activo, categorias, onClose, onSaved }) {
@@ -1611,15 +1612,17 @@ export default function ActivosFijosHub() {
 
       <AvisoAlertas alertas={alertas} onVer={() => setTab('mantenimiento')} />
 
-      <div className="af-tabs" role="tablist">
-        {[['activos', 'Activos'], ['depreciacion', 'Depreciación'], ['mantenimiento', 'Mantenimiento'], ['toma', 'Toma física'],
-          ['tributario', 'Reporte tributario'], ['categorias', 'Categorías']].map(([k, label]) => (
-          <button key={k} type="button" role="tab" aria-selected={tab === k} className={`af-tab ${tab === k ? 'active' : ''}`} onClick={() => setTab(k)}>
-            {label}
-            {k === 'categorias' && <span className="af-tab-count">{categorias.length}</span>}
-          </button>
-        ))}
-      </div>
+      <MenuSecciones>
+        <div className="af-tabs" role="tablist">
+          {[['activos', 'Activos'], ['depreciacion', 'Depreciación'], ['mantenimiento', 'Mantenimiento'], ['toma', 'Toma física'],
+            ['tributario', 'Reporte tributario'], ['categorias', 'Categorías']].map(([k, label]) => (
+            <button key={k} type="button" role="tab" aria-selected={tab === k} className={`af-tab ${tab === k ? 'active' : ''}`} onClick={() => setTab(k)}>
+              {label}
+              {k === 'categorias' && <span className="af-tab-count">{categorias.length}</span>}
+            </button>
+          ))}
+        </div>
+      </MenuSecciones>
 
       {tab === 'activos' && (
         <TabActivos categorias={categorias} puedeGestionar={puedeGestionar} recarga={recarga}

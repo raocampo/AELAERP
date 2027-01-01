@@ -29,6 +29,7 @@ import { procesarCola, resumenCola } from '../../utils/syncQueue';
 import { esErrorDeVersion, recargarLimpio, recuperarVersion } from '../../utils/recuperacion';
 import ColaSinConexion from './ColaSinConexion';
 import './Layout.css';
+import '../../styles/unificado.css';
 import '../../styles/movil.css';
 import { activarTarjetas } from '../../utils/tarjetasMovil';
 
@@ -226,19 +227,6 @@ const GRUPOS_MENU = [
     ],
   },
   {
-    id: 'configuracion',
-    icon: '⚙️',
-    label: 'Configuración',
-    items: [
-      { to: '/configuracion-sri',          icon: '⚙️', label: 'Config SRI',    permiso: 'sri.configurar' },
-      { to: '/configuracion-sistema',      icon: '🛠️', label: 'Config Sistema', permiso: 'sistema.configurar' },
-      { to: '/configuracion/utilidades',   icon: '📊', label: 'Utilidades',     permiso: 'sistema.configurar' },
-      { to: '/configuracion/sucursales',   icon: '🏬', label: 'Sucursales y Puntos de Venta', permiso: 'sucursales.gestionar', modulo: 'sucursalesHabilitado' },
-      { to: '/asistente-ia',              icon: '🤖', label: 'Asistente IA' },
-      { to: '/suscripcion',               icon: '💳', label: 'Mi Suscripción',  permiso: 'sistema.configurar' },
-    ],
-  },
-  {
     id: 'talento-humano',
     icon: '👔',
     label: 'Talento Humano',
@@ -251,6 +239,19 @@ const GRUPOS_MENU = [
       { to: '/talento-humano/empleados',     icon: '👤', label: 'Empleados',     planMin: 'medium', permiso: 'rrhh.ver',      modulo: 'talentoHumanoHabilitado' },
       { to: '/talento-humano/ausencias',     icon: '📅', label: 'Ausencias',     planMin: 'medium', permiso: 'rrhh.ver',      modulo: 'talentoHumanoHabilitado' },
       { to: '/talento-humano/nomina',        icon: '💰', label: 'Nómina / Rol de Pagos', planMin: 'medium', permiso: 'rrhh.nomina', modulo: 'talentoHumanoHabilitado' },
+    ],
+  },
+  {
+    id: 'configuracion',
+    icon: '⚙️',
+    label: 'Configuración',
+    items: [
+      { to: '/configuracion-sri',          icon: '⚙️', label: 'Config SRI',    permiso: 'sri.configurar' },
+      { to: '/configuracion-sistema',      icon: '🛠️', label: 'Config Sistema', permiso: 'sistema.configurar' },
+      { to: '/configuracion/utilidades',   icon: '📊', label: 'Utilidades',     permiso: 'sistema.configurar' },
+      { to: '/configuracion/sucursales',   icon: '🏬', label: 'Sucursales y Puntos de Venta', permiso: 'sucursales.gestionar', modulo: 'sucursalesHabilitado' },
+      { to: '/asistente-ia',              icon: '🤖', label: 'Asistente IA' },
+      { to: '/suscripcion',               icon: '💳', label: 'Mi Suscripción',  permiso: 'sistema.configurar' },
     ],
   },
   {

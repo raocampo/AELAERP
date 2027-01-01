@@ -18,6 +18,7 @@ import { nombreMovimiento, sentidoMovimiento } from '../../utils/movimientosInve
 import { normalizarDecimal } from '../../utils/formato';
 import { formatFechaHora } from '../../utils/fecha';
 import './GestionProductos.css';
+import MenuSecciones from '../Layout/MenuSecciones';
 
 const FORM_INICIAL = {
   id: null,
@@ -568,27 +569,29 @@ export default function GestionProductos({ initialTab = 'catalogo' }) {
         </div>
       </div>
 
-      <div className="prod-tabs">
-        <button className={`prod-tab ${tab === 'catalogo' ? 'active' : ''}`} onClick={() => setTab('catalogo')}>
-          Catálogo
-        </button>
-        <button className={`prod-tab ${tab === 'lista' ? 'active' : ''}`} onClick={() => setTab('lista')}>
-          Lista
-        </button>
-        <button className={`prod-tab ${tab === 'importacion' ? 'active' : ''}`} onClick={() => setTab('importacion')}>
-          Importación
-        </button>
-        {inventarioActivo && (
-          <button className={`prod-tab ${tab === 'inventario' ? 'active' : ''}`} onClick={() => setTab('inventario')}>
-            Inventario
+      <MenuSecciones>
+        <div className="prod-tabs">
+          <button className={`prod-tab ${tab === 'catalogo' ? 'active' : ''}`} onClick={() => setTab('catalogo')}>
+            Catálogo
           </button>
-        )}
-        {porSucursal && (
-          <button className={`prod-tab ${tab === 'sucursales' ? 'active' : ''}`} onClick={() => setTab('sucursales')}>
-            Por sucursal
+          <button className={`prod-tab ${tab === 'lista' ? 'active' : ''}`} onClick={() => setTab('lista')}>
+            Lista
           </button>
-        )}
-      </div>
+          <button className={`prod-tab ${tab === 'importacion' ? 'active' : ''}`} onClick={() => setTab('importacion')}>
+            Importación
+          </button>
+          {inventarioActivo && (
+            <button className={`prod-tab ${tab === 'inventario' ? 'active' : ''}`} onClick={() => setTab('inventario')}>
+              Inventario
+            </button>
+          )}
+          {porSucursal && (
+            <button className={`prod-tab ${tab === 'sucursales' ? 'active' : ''}`} onClick={() => setTab('sucursales')}>
+              Por sucursal
+            </button>
+          )}
+        </div>
+      </MenuSecciones>
 
       {tab === 'sucursales' && porSucursal && (
         <StockPorSucursal busqueda={busqueda} onCambio={() => cargar({ busquedaActual: busqueda })} />

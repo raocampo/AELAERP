@@ -7,6 +7,7 @@ import { formatFechaCorta, hoyLocal } from '../../utils/fecha';
 import { abrirComprobanteMovimiento } from '../../utils/comprobantesBancos';
 import { useAuth } from '../../context/useAuth';
 import './Bancos.css';
+import MenuSecciones from '../Layout/MenuSecciones';
 
 const TIPOS_CUENTA = ['CORRIENTE', 'AHORROS'];
 const TIPOS_MOV = ['DEPOSITO', 'RETIRO', 'TRANSFERENCIA_IN', 'TRANSFERENCIA_OUT', 'NOTA_DEBITO', 'NOTA_CREDITO', 'AJUSTE'];
@@ -897,14 +898,16 @@ export default function BancosHub() {
                 </p>
               </div>
 
-              <div className="bancos-tabs">
-                <button className={`bancos-tab ${tabActivo === 'movimientos' ? 'active' : ''}`} onClick={() => setTabActivo('movimientos')}>
-                  📊 Movimientos / Libro Mayor
-                </button>
-                <button className={`bancos-tab ${tabActivo === 'cheques' ? 'active' : ''}`} onClick={() => setTabActivo('cheques')}>
-                  🧾 Cheques
-                </button>
-              </div>
+              <MenuSecciones>
+                <div className="bancos-tabs">
+                  <button className={`bancos-tab ${tabActivo === 'movimientos' ? 'active' : ''}`} onClick={() => setTabActivo('movimientos')}>
+                    📊 Movimientos / Libro Mayor
+                  </button>
+                  <button className={`bancos-tab ${tabActivo === 'cheques' ? 'active' : ''}`} onClick={() => setTabActivo('cheques')}>
+                    🧾 Cheques
+                  </button>
+                </div>
+              </MenuSecciones>
 
               {tabActivo === 'movimientos' && <TabMovimientos cuenta={cuentaSeleccionada} key={`mov-${cuentaSeleccionada.id}-${urlTab}`} initialTipo={movTipoFiltro} />}
               {tabActivo === 'cheques'     && <TabCheques     cuenta={cuentaSeleccionada} key={`chq-${cuentaSeleccionada.id}`} />}

@@ -10,6 +10,7 @@ import { IcXML } from '../../utils/icons';
 import { descargarExcel, descargarPdf } from '../../utils/exportCsv';
 import ImportarRetencionesRecibidas from './ImportarRetencionesRecibidas';
 import './ListaRetenciones.css';
+import MenuSecciones from '../Layout/MenuSecciones';
 
 const TIPO_LABEL = { '1': 'Renta', '2': 'IVA', '4': 'IVA', '6': 'LRTI Art.97', '7': 'ISD' };
 
@@ -182,14 +183,16 @@ export default function ListaRetencionesRecibidas() {
       </div>
 
       {/* Pestañas */}
-      <div className="ret-tabs">
-        <button className={`ret-tab ${tab === 'listado' ? 'activa' : ''}`} onClick={() => setTab('listado')}>
-          📋 Listado
-        </button>
-        <button className={`ret-tab ${tab === 'importar' ? 'activa' : ''}`} onClick={() => setTab('importar')}>
-          ⬆ Importar desde Excel
-        </button>
-      </div>
+      <MenuSecciones>
+        <div className="ret-tabs">
+          <button className={`ret-tab ${tab === 'listado' ? 'activa' : ''}`} onClick={() => setTab('listado')}>
+            📋 Listado
+          </button>
+          <button className={`ret-tab ${tab === 'importar' ? 'activa' : ''}`} onClick={() => setTab('importar')}>
+            ⬆ Importar desde Excel
+          </button>
+        </div>
+      </MenuSecciones>
 
       {tab === 'importar' ? (
         <ImportarRetencionesRecibidas onImportado={() => { setTab('listado'); cargar(1); }} />

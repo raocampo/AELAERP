@@ -8,6 +8,7 @@ import { guardarParaSincronizar } from '../../utils/syncQueue';
 import { guardarEnCache, leerDeCache, listarOperaciones } from '../../utils/offlineDB';
 import { esErrorDeRed, claveCacheEmpresa } from '../../utils/offlineUtils';
 import './CajaDiaria.css';
+import MenuSecciones from '../Layout/MenuSecciones';
 
 const MOVIMIENTO_INICIAL = {
   tipo: 'INGRESO',
@@ -295,18 +296,20 @@ export default function CajaDiaria() {
           </div>
 
           <section className="cash-card">
-            <div className="cash-tabs">
-              {tabs.map((item) => (
-                <button
-                  key={item.key}
-                  type="button"
-                  className={tab === item.key ? 'active' : ''}
-                  onClick={() => setTab(item.key)}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
+            <MenuSecciones>
+              <div className="cash-tabs">
+                {tabs.map((item) => (
+                  <button
+                    key={item.key}
+                    type="button"
+                    className={tab === item.key ? 'active' : ''}
+                    onClick={() => setTab(item.key)}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            </MenuSecciones>
 
             {tab === 'apertura' && (
               <>

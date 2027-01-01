@@ -1,0 +1,28 @@
+/* Reglas comunes de toda la aplicación. Ver docs/guia-diseno-ui.md antes de
+   cambiar colores o crear un estilo de botón en un módulo. */
+
+/* Botón principal: morado. No hay botones principales verdes ni azules. */
+.layout-main :is(.btn-primary, .btn-success, .btn-generar-ats, .ats-periodo-selector .btn-descargar-ats, .btn-generar-rep, .btn-emitir-ret, .cc-btn-primary, .cc-btn-success, .btn-th-primary, .af-btn-primary, .ge-btn-primary, .btn-page.active) {
+  background: #7c3aed !important; border: 1px solid #7c3aed !important; color: #ffffff !important;
+}
+.layout-main :is(.btn-primary, .btn-success, .btn-generar-ats, .ats-periodo-selector .btn-descargar-ats, .btn-generar-rep, .btn-emitir-ret, .cc-btn-primary, .cc-btn-success, .btn-th-primary, .af-btn-primary, .ge-btn-primary, .btn-page.active):hover:not(:disabled) {
+  background: #6d28d9 !important; border-color: #6d28d9 !important;
+}
+
+/* Botón secundario: blanco con borde. */
+.layout-main :is(.btn-secondary, .btn-ghost, .btn-imprimir-ats, .btn-imprimir-rep, .cc-btn-secondary, .af-btn-secondary, .btn-th-secondary) {
+  background: #ffffff !important; border: 1px solid #cbd5e1 !important; color: #334155 !important;
+}
+.layout-main :is(.btn-secondary, .btn-ghost, .btn-imprimir-ats, .btn-imprimir-rep, .cc-btn-secondary, .af-btn-secondary, .btn-th-secondary):hover:not(:disabled) {
+  background: #f8fafc !important; border-color: #7c3aed !important; color: #5b21b6 !important;
+}
+.layout-main button:disabled { opacity: .5; cursor: not-allowed; }
+
+/* Pestaña activa en computadora: morada en todos los módulos. */
+.layout-main .menu-secciones [data-seccion]:is(.active, .activo, .activa) { color: #6d28d9 !important; border-color: #7c3aed !important; }
+
+/* Cabecera de las tablas: clara. */
+.layout-main table thead th { background: #f8fafc !important; color: #64748b !important; }
+
+.menu-secciones { display: contents; }
+.menu-secciones-lista { display: none; }

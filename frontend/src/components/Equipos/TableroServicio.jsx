@@ -12,6 +12,7 @@ import Badge from './Badge';
 import ConsultaGarantia from './ConsultaGarantia';
 import { COLUMNAS_TABLERO, ESTADOS_ORDEN, TIPOS_ORDEN, descripcionEquipo, fecha, dinero } from './equiposUtils';
 import './Equipos.css';
+import MenuSecciones from '../Layout/MenuSecciones';
 
 const PESTANA_KEY = 'aela_taller_pestana';
 const leerPestana = () => { try { return localStorage.getItem(PESTANA_KEY) || 'TODAS'; } catch { return 'TODAS'; } };
@@ -120,24 +121,26 @@ export default function TableroServicio() {
         </select>
       </div>
 
-      <div className="eqp-pestanas" role="tablist" aria-label="Estados de las órdenes" ref={barraPestanas}>
-        <button type="button" role="tab" aria-selected={pestana === 'TODAS'} className={pestana === 'TODAS' ? 'activa' : ''} onClick={() => setPestana('TODAS')}>
-          Todas abiertas <span className="eqp-pestana-n">{totalAbiertas}</span>
-        </button>
-        {COLUMNAS_TABLERO.map((estado) => {
-          const n = contar(estado);
-          return (
-            <button key={estado} type="button" role="tab" aria-selected={pestana === estado}
-              className={`${pestana === estado ? 'activa' : ''} ${n === 0 ? 'vacia' : ''} c-${ESTADOS_ORDEN[estado]?.color || 'gris'}`}
-              onClick={() => setPestana(estado)}>
-              {ESTADOS_ORDEN[estado]?.label || estado} <span className="eqp-pestana-n">{n}</span>
-            </button>
-          );
-        })}
-        <span className="eqp-pestanas-sep" aria-hidden="true" />
-        <button type="button" role="tab" aria-selected={pestana === 'ENTREGADO'} className={pestana === 'ENTREGADO' ? 'activa' : ''} onClick={() => setPestana('ENTREGADO')}>Entregadas</button>
-        <button type="button" role="tab" aria-selected={pestana === 'ANULADA'} className={pestana === 'ANULADA' ? 'activa' : ''} onClick={() => setPestana('ANULADA')}>Anuladas</button>
-      </div>
+      <MenuSecciones>
+        <div className="eqp-pestanas" role="tablist" aria-label="Estados de las órdenes" ref={barraPestanas}>
+          <button type="button" role="tab" aria-selected={pestana === 'TODAS'} className={pestana === 'TODAS' ? 'activa' : ''} onClick={() => setPestana('TODAS')}>
+            Todas abiertas <span className="eqp-pestana-n">{totalAbiertas}</span>
+          </button>
+          {COLUMNAS_TABLERO.map((estado) => {
+            const n = contar(estado);
+            return (
+              <button key={estado} type="button" role="tab" aria-selected={pestana === estado}
+                className={`${pestana === estado ? 'activa' : ''} ${n === 0 ? 'vacia' : ''} c-${ESTADOS_ORDEN[estado]?.color || 'gris'}`}
+                onClick={() => setPestana(estado)}>
+                {ESTADOS_ORDEN[estado]?.label || estado} <span className="eqp-pestana-n">{n}</span>
+              </button>
+            );
+          })}
+          <span className="eqp-pestanas-sep" aria-hidden="true" />
+          <button type="button" role="tab" aria-selected={pestana === 'ENTREGADO'} className={pestana === 'ENTREGADO' ? 'activa' : ''} onClick={() => setPestana('ENTREGADO')}>Entregadas</button>
+          <button type="button" role="tab" aria-selected={pestana === 'ANULADA'} className={pestana === 'ANULADA' ? 'activa' : ''} onClick={() => setPestana('ANULADA')}>Anuladas</button>
+        </div>
+      </MenuSecciones>
 
       {vista === 'abiertas' ? (
         cargando && !visibles.length ? <div className="eqp-vacio">Cargando…</div>

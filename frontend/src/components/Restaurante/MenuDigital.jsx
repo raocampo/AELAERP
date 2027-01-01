@@ -14,6 +14,7 @@ import ModalMenuQR from './ModalMenuQR';
 import { alternarLocal, localesMarcados, platoEnLocal } from './menuLocales';
 import './Restaurante.css';
 import './MenuDigital.css';
+import MenuSecciones from '../Layout/MenuSecciones';
 
 const precioConIva = (p) => Math.round(Number(p.precioUnitario || 0) * (1 + Number(p.tarifaIva || 0) / 100) * 100) / 100;
 
@@ -247,14 +248,16 @@ export default function MenuDigital() {
       </div>
 
       <div className="md-filtros">
-        <div className="md-pestanas" role="tablist">
-          <button type="button" role="tab" aria-selected={vista === 'menu'} className={vista === 'menu' ? 'activa' : ''} onClick={() => setVista('menu')}>
-            En el menú ({enMenu.length})
-          </button>
-          <button type="button" role="tab" aria-selected={vista === 'todos'} className={vista === 'todos' ? 'activa' : ''} onClick={() => setVista('todos')}>
-            Todos los productos ({platos.length})
-          </button>
-        </div>
+        <MenuSecciones>
+          <div className="md-pestanas" role="tablist">
+            <button type="button" role="tab" aria-selected={vista === 'menu'} className={vista === 'menu' ? 'activa' : ''} onClick={() => setVista('menu')}>
+              En el menú ({enMenu.length})
+            </button>
+            <button type="button" role="tab" aria-selected={vista === 'todos'} className={vista === 'todos' ? 'activa' : ''} onClick={() => setVista('todos')}>
+              Todos los productos ({platos.length})
+            </button>
+          </div>
+        </MenuSecciones>
         <input className="md-buscar" type="search" placeholder="Buscar plato…" value={buscar} onChange={(e) => setBuscar(e.target.value)} />
         {locales.length > 1 && (
           <select value={local} onChange={(e) => setLocal(e.target.value)} aria-label="Ver el menú de un local">

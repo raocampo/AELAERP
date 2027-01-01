@@ -12,6 +12,7 @@ import { formatFechaCorta, ventanaLibreAnulacionVencida, fechaLimiteAnulacionSri
 import { IcVer, IcPDF, IcDescargar, IcReenviar, IcAnular } from '../../utils/icons';
 import { descargarExcel, descargarPdf, descargarXml, abrirBlobEnNuevaPestana } from '../../utils/exportCsv';
 import './ListaFacturas.css';
+import MenuSecciones from '../Layout/MenuSecciones';
 
 const fmtMoneda = (v) => `$${(Number(v) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
@@ -735,20 +736,22 @@ const ListaFacturas = () => {
       </div>
 
       {/* Tabs */}
-      <div className="fact-tabs">
-        <button
-          className={`fact-tab ${tab === 'facturas' ? 'active' : ''}`}
-          onClick={() => setTab('facturas')}
-        >
-          Facturas
-        </button>
-        <button
-          className={`fact-tab ${tab === 'nc' ? 'active' : ''}`}
-          onClick={() => setTab('nc')}
-        >
-          Notas de Crédito
-        </button>
-      </div>
+      <MenuSecciones>
+        <div className="fact-tabs">
+          <button
+            className={`fact-tab ${tab === 'facturas' ? 'active' : ''}`}
+            onClick={() => setTab('facturas')}
+          >
+            Facturas
+          </button>
+          <button
+            className={`fact-tab ${tab === 'nc' ? 'active' : ''}`}
+            onClick={() => setTab('nc')}
+          >
+            Notas de Crédito
+          </button>
+        </div>
+      </MenuSecciones>
 
       {tab === 'facturas'
         ? <TabFacturas navigate={navigate} onIrNC={() => setTab('nc')} />

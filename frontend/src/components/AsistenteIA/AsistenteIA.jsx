@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import api from '../../services/api';
 import './AsistenteIA.css';
+import MenuSecciones from '../Layout/MenuSecciones';
 
 // Conecta AELA con asistentes de IA (Claude, ChatGPT, Cursor…) por MCP.
 // Cada usuario crea sus claves; el asistente solo puede CONSULTAR, con los
@@ -208,14 +209,16 @@ export default function AsistenteIA() {
           <code>{urlMcp}</code>
           <button type="button" className="btn-secondary" onClick={() => copiar(urlMcp, 'Dirección copiada')}>Copiar</button>
         </div>
-        <div className="ia-tabs" role="tablist">
-          {CLIENTES.map((c) => (
-            <button key={c.id} type="button" role="tab" aria-selected={cliente === c.id}
-              className={`ia-tab ${cliente === c.id ? 'activo' : ''}`} onClick={() => setCliente(c.id)}>
-              {c.label}
-            </button>
-          ))}
-        </div>
+        <MenuSecciones>
+          <div className="ia-tabs" role="tablist">
+            {CLIENTES.map((c) => (
+              <button key={c.id} type="button" role="tab" aria-selected={cliente === c.id}
+                className={`ia-tab ${cliente === c.id ? 'activo' : ''}`} onClick={() => setCliente(c.id)}>
+                {c.label}
+              </button>
+            ))}
+          </div>
+        </MenuSecciones>
         <p className="ia-ayuda">
           {cliente === 'claude-code' && 'Ejecuta este comando en la terminal (una sola vez).'}
           {cliente === 'claude-desktop' && 'En Claude Desktop: Configuración → Desarrollador → Editar configuración, y agrega esto a claude_desktop_config.json (requiere Node.js). Reinicie Claude.'}

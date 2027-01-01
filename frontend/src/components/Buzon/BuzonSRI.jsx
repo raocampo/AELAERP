@@ -9,6 +9,7 @@ import { tienePermiso } from '../../utils/roles';
 import ComprasPendientesImei from '../Equipos/ComprasPendientesImei';
 import { useImeiPendientesCompras } from '../Equipos/useImeiPendientes';
 import './BuzonSRI.css';
+import MenuSecciones from '../Layout/MenuSecciones';
 
 const TIPO_COLORES = {
   'Factura': 'factura',
@@ -727,14 +728,16 @@ export default function BuzonSRI() {
         </div>
       )}
 
-      <div className="buzon-tabs-bar">
-        <button className={`buzon-tab ${tab === 'descarga' ? 'active' : ''}`} onClick={() => handleTabChange('descarga')}>🔗 Descarga automática SRI</button>
-        <button className={`buzon-tab ${tab === 'txt' ? 'active' : ''}`} onClick={() => handleTabChange('txt')}>📄 Importar TXT del SRI</button>
-        <button className={`buzon-tab ${tab === 'claves' ? 'active' : ''}`} onClick={() => handleTabChange('claves')}>Por claves de acceso</button>
-        <button className={`buzon-tab ${tab === 'zip' ? 'active' : ''}`} onClick={() => handleTabChange('zip')}>Importar ZIP</button>
-        <button className={`buzon-tab ${tab === 'xml' ? 'active' : ''}`} onClick={() => handleTabChange('xml')}>Importar XML</button>
-        <button className={`buzon-tab ${tab === 'historial' ? 'active' : ''}`} onClick={() => handleTabChange('historial')}>Historial</button>
-      </div>
+      <MenuSecciones>
+        <div className="buzon-tabs-bar">
+          <button className={`buzon-tab ${tab === 'descarga' ? 'active' : ''}`} onClick={() => handleTabChange('descarga')}>🔗 Descarga automática SRI</button>
+          <button className={`buzon-tab ${tab === 'txt' ? 'active' : ''}`} onClick={() => handleTabChange('txt')}>📄 Importar TXT del SRI</button>
+          <button className={`buzon-tab ${tab === 'claves' ? 'active' : ''}`} onClick={() => handleTabChange('claves')}>Por claves de acceso</button>
+          <button className={`buzon-tab ${tab === 'zip' ? 'active' : ''}`} onClick={() => handleTabChange('zip')}>Importar ZIP</button>
+          <button className={`buzon-tab ${tab === 'xml' ? 'active' : ''}`} onClick={() => handleTabChange('xml')}>Importar XML</button>
+          <button className={`buzon-tab ${tab === 'historial' ? 'active' : ''}`} onClick={() => handleTabChange('historial')}>Historial</button>
+        </div>
+      </MenuSecciones>
 
       {/* ── TAB DESCARGA AUTOMÁTICA ──────────────────────── */}
       {tab === 'descarga' && (

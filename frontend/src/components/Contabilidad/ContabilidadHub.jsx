@@ -8,6 +8,7 @@ import { formatFechaCorta, hoyLocal } from '../../utils/fecha';
 import { IcVer, IcEditar, IcPDF, IcDuplicar, IcCandado, IcCandadoAbierto, IcActivar, IcAnular } from '../../utils/icons';
 import ConfiguracionCuentasReferencia from './ConfiguracionCuentasReferencia';
 import './ContabilidadHub.css';
+import MenuSecciones from '../Layout/MenuSecciones';
 
 const toMoney = (n) => Number(n || 0).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
 const crearDetalleVacio = () => ({ cuentaId: '', centroCostoId: '', descripcion: '', debe: '', haber: '' });
@@ -1331,15 +1332,17 @@ const ContabilidadHub = () => {
         </div>
       </div>
 
-      <div className="conta-tabs">
-        <button className={tab === 'resumen' ? 'active' : ''} onClick={() => setTab('resumen')}>Resumen</button>
-        <button className={tab === 'diario' ? 'active' : ''} onClick={() => setTab('diario')}>Libro Diario / Corrección</button>
-        <button className={tab === 'mayor' ? 'active' : ''} onClick={() => setTab('mayor')}>Libro Mayor</button>
-        <button className={tab === 'cierre' ? 'active' : ''} onClick={() => setTab('cierre')}>Cierre y Estados</button>
-        <button className={tab === 'periodos' ? 'active' : ''} onClick={() => setTab('periodos')}>Períodos Contables</button>
-        <button className={tab === 'plan' ? 'active' : ''} onClick={() => setTab('plan')}>Plan de Cuentas</button>
-        <button className={tab === 'centros-costo' ? 'active' : ''} onClick={() => setTab('centros-costo')}>Centros de Costo</button>
-      </div>
+      <MenuSecciones>
+        <div className="conta-tabs">
+          <button className={tab === 'resumen' ? 'active' : ''} onClick={() => setTab('resumen')}>Resumen</button>
+          <button className={tab === 'diario' ? 'active' : ''} onClick={() => setTab('diario')}>Libro Diario / Corrección</button>
+          <button className={tab === 'mayor' ? 'active' : ''} onClick={() => setTab('mayor')}>Libro Mayor</button>
+          <button className={tab === 'cierre' ? 'active' : ''} onClick={() => setTab('cierre')}>Cierre y Estados</button>
+          <button className={tab === 'periodos' ? 'active' : ''} onClick={() => setTab('periodos')}>Períodos Contables</button>
+          <button className={tab === 'plan' ? 'active' : ''} onClick={() => setTab('plan')}>Plan de Cuentas</button>
+          <button className={tab === 'centros-costo' ? 'active' : ''} onClick={() => setTab('centros-costo')}>Centros de Costo</button>
+        </div>
+      </MenuSecciones>
 
       {tab === 'resumen' && (loading ? (
         <div className="conta-loading">Cargando contabilidad...</div>
@@ -1358,7 +1361,7 @@ const ContabilidadHub = () => {
           <div className="conta-grid">
             <div className="conta-card">
               <h3>Asientos recientes</h3>
-              <div style={{ overflowX: 'auto' }}><table className="conta-table">
+              <div style={{ overflowX: 'auto' }}><table className="conta-table filas-compactas" data-sin-tarjetas>
                 <thead>
                   <tr>
                     <th>Número</th>
@@ -1372,7 +1375,7 @@ const ContabilidadHub = () => {
                     <tr key={a.id}>
                       <td>{a.numero}</td>
                       <td>{formatFechaCorta(a.fecha)}</td>
-                      <td>{a.tipo}</td>
+                      <td>{a.tipo.replace(/_/g, ' ')}</td>
                       <td>{a.descripcion}</td>
                     </tr>
                   ))}
@@ -1400,23 +1403,25 @@ const ContabilidadHub = () => {
       {tab === 'diario' && (
         <div className="conta-tab-body">
           {/* Sub-tab nav */}
-          <div className="conta-subtab-nav">
-            <button
-              className={`conta-subtab${diarioSubTab === 'libro' ? ' active' : ''}`}
-              onClick={() => setDiarioSubTab('libro')}
-            >
-              📒 Libro Diario
-            </button>
-            <button
-              className={`conta-subtab${diarioSubTab === 'correccion' ? ' active' : ''}`}
-              onClick={() => setDiarioSubTab('correccion')}
-            >
-              ✏️ Corrección
-            </button>
-            <button className="btn-primary conta-subtab-action" onClick={abrirNuevoAsiento}>
-              + Nuevo Asiento
-            </button>
-          </div>
+          <MenuSecciones>
+            <div className="conta-subtab-nav">
+              <button
+                className={`conta-subtab${diarioSubTab === 'libro' ? ' active' : ''}`}
+                onClick={() => setDiarioSubTab('libro')}
+              >
+                📒 Libro Diario
+              </button>
+              <button
+                className={`conta-subtab${diarioSubTab === 'correccion' ? ' active' : ''}`}
+                onClick={() => setDiarioSubTab('correccion')}
+              >
+                ✏️ Corrección
+              </button>
+              <button className="btn-primary conta-subtab-action" onClick={abrirNuevoAsiento}>
+                + Nuevo Asiento
+              </button>
+            </div>
+          </MenuSecciones>
 
           {/* Sub-tab: Libro Diario */}
           {diarioSubTab === 'libro' && (
@@ -2066,12 +2071,14 @@ const ContabilidadHub = () => {
 
       {tab === 'plan' && (
         <div className="conta-tab-body">
-          <div className="conta-tabs">
-            <button className={subTabPlan === 'nueva-cuenta' ? 'active' : ''} onClick={() => setSubTabPlan('nueva-cuenta')}>Nueva cuenta</button>
-            <button className={subTabPlan === 'config-asientos' ? 'active' : ''} onClick={() => setSubTabPlan('config-asientos')}>Config. asientos</button>
-            <button className={subTabPlan === 'config-cuentas' ? 'active' : ''} onClick={() => setSubTabPlan('config-cuentas')}>Config. cuentas</button>
-            <button className={subTabPlan === 'importar' ? 'active' : ''} onClick={() => setSubTabPlan('importar')}>Importar Excel</button>
-          </div>
+          <MenuSecciones>
+            <div className="conta-tabs">
+              <button className={subTabPlan === 'nueva-cuenta' ? 'active' : ''} onClick={() => setSubTabPlan('nueva-cuenta')}>Nueva cuenta</button>
+              <button className={subTabPlan === 'config-asientos' ? 'active' : ''} onClick={() => setSubTabPlan('config-asientos')}>Config. asientos</button>
+              <button className={subTabPlan === 'config-cuentas' ? 'active' : ''} onClick={() => setSubTabPlan('config-cuentas')}>Config. cuentas</button>
+              <button className={subTabPlan === 'importar' ? 'active' : ''} onClick={() => setSubTabPlan('importar')}>Importar Excel</button>
+            </div>
+          </MenuSecciones>
 
           {subTabPlan === 'nueva-cuenta' && (
           <div className="conta-card">
@@ -2182,14 +2189,16 @@ const ContabilidadHub = () => {
               Relaciona cada referencia (ventas, compras, retenciones SRI, nómina) con la cuenta
               de su Plan de Cuentas. Si deja una sin configurar, el sistema usa la cuenta por defecto.
             </p>
-            <div className="conta-tabs">
-              <button className={subTabRef === 'cuentas-ventas' ? 'active' : ''} onClick={() => setSubTabRef('cuentas-ventas')}>Ventas</button>
-              <button className={subTabRef === 'cuentas-compras' ? 'active' : ''} onClick={() => setSubTabRef('cuentas-compras')}>Compras</button>
-              <button className={subTabRef === 'ret-compras' ? 'active' : ''} onClick={() => setSubTabRef('ret-compras')}>Ret. Compras</button>
-              <button className={subTabRef === 'ret-ventas' ? 'active' : ''} onClick={() => setSubTabRef('ret-ventas')}>Ret. Ventas</button>
-              <button className={subTabRef === 'empleados' ? 'active' : ''} onClick={() => setSubTabRef('empleados')}>Empleados</button>
-              <button className={subTabRef === 'general' ? 'active' : ''} onClick={() => setSubTabRef('general')}>General</button>
-            </div>
+            <MenuSecciones>
+              <div className="conta-tabs">
+                <button className={subTabRef === 'cuentas-ventas' ? 'active' : ''} onClick={() => setSubTabRef('cuentas-ventas')}>Ventas</button>
+                <button className={subTabRef === 'cuentas-compras' ? 'active' : ''} onClick={() => setSubTabRef('cuentas-compras')}>Compras</button>
+                <button className={subTabRef === 'ret-compras' ? 'active' : ''} onClick={() => setSubTabRef('ret-compras')}>Ret. Compras</button>
+                <button className={subTabRef === 'ret-ventas' ? 'active' : ''} onClick={() => setSubTabRef('ret-ventas')}>Ret. Ventas</button>
+                <button className={subTabRef === 'empleados' ? 'active' : ''} onClick={() => setSubTabRef('empleados')}>Empleados</button>
+                <button className={subTabRef === 'general' ? 'active' : ''} onClick={() => setSubTabRef('general')}>General</button>
+              </div>
+            </MenuSecciones>
             {subTabRef === 'cuentas-ventas' && <ConfiguracionCuentasReferencia categoria="VENTAS" titulo="Cuentas de Ventas" plan={plan} />}
             {subTabRef === 'cuentas-compras' && <ConfiguracionCuentasReferencia categoria="COMPRAS" titulo="Cuentas de Compras" plan={plan} />}
             {subTabRef === 'ret-compras' && <ConfiguracionCuentasReferencia categoria="RETENCION_COMPRA" titulo="Retenciones Compras (por código SRI)" plan={plan} />}
@@ -2768,14 +2777,16 @@ const ContabilidadHub = () => {
             </div>
 
             {/* Sub-tabs de estados */}
-            <div className="conta-subtab-nav">
-              <button className={`conta-subtab${cierreSubTab === 'situacion'    ? ' active' : ''}`} onClick={() => setCierreSubTab('situacion')}>Estado de Situación Financiera</button>
-              <button className={`conta-subtab${cierreSubTab === 'resultados'   ? ' active' : ''}`} onClick={() => setCierreSubTab('resultados')}>Estado de Resultados</button>
-              <button className={`conta-subtab${cierreSubTab === 'comprobacion' ? ' active' : ''}`} onClick={() => setCierreSubTab('comprobacion')}>Balance de Comprobación</button>
-              <button className={`conta-subtab${cierreSubTab === 'flujo'        ? ' active' : ''}`} onClick={() => setCierreSubTab('flujo')}>Flujo de Efectivo</button>
-              <button className={`conta-subtab${cierreSubTab === 'patrimonio'   ? ' active' : ''}`} onClick={() => setCierreSubTab('patrimonio')}>Cambios en el Patrimonio</button>
-              <button className={`conta-subtab${cierreSubTab === 'notas'       ? ' active' : ''}`} onClick={() => setCierreSubTab('notas')}>Notas a los EEFF</button>
-            </div>
+            <MenuSecciones>
+              <div className="conta-subtab-nav">
+                <button className={`conta-subtab${cierreSubTab === 'situacion'    ? ' active' : ''}`} onClick={() => setCierreSubTab('situacion')}>Estado de Situación Financiera</button>
+                <button className={`conta-subtab${cierreSubTab === 'resultados'   ? ' active' : ''}`} onClick={() => setCierreSubTab('resultados')}>Estado de Resultados</button>
+                <button className={`conta-subtab${cierreSubTab === 'comprobacion' ? ' active' : ''}`} onClick={() => setCierreSubTab('comprobacion')}>Balance de Comprobación</button>
+                <button className={`conta-subtab${cierreSubTab === 'flujo'        ? ' active' : ''}`} onClick={() => setCierreSubTab('flujo')}>Flujo de Efectivo</button>
+                <button className={`conta-subtab${cierreSubTab === 'patrimonio'   ? ' active' : ''}`} onClick={() => setCierreSubTab('patrimonio')}>Cambios en el Patrimonio</button>
+                <button className={`conta-subtab${cierreSubTab === 'notas'       ? ' active' : ''}`} onClick={() => setCierreSubTab('notas')}>Notas a los EEFF</button>
+              </div>
+            </MenuSecciones>
 
             {cierreLoading ? (
               <div className="conta-loading">Procesando estados...</div>
