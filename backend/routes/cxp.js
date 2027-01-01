@@ -19,6 +19,9 @@ const { registrarChequeEmitido, liberarChequeDePago } = require('../utils/cheque
 const { parsearNotaCreditoRecibidaXml } = require('../utils/sri');
 const { calcularSaldoCajaChica } = require('../utils/cajaChicaSaldo');
 
+const { devolverEfectivo } = require('../utils/cajaEfectivo');
+const { registrarMovimientoCaja } = require('../utils/caja');
+
 const router = express.Router();
 
 router.use(proteger);
@@ -216,7 +219,7 @@ router.post('/pagos', autorizarPermiso('cxp.gestionar'), async (req, res) => {
   try {
     const db = req.prisma;
     const empresaId = obtenerEmpresaId(req);
-    const { compraId, monto, metodoPago, fecha, bancoId, chequeId, cajaChicaId, referencia, observaciones, fechaCobroCheque } = req.body || {};
+    const { compraId, monto, metodoPago, fecha, bancoId, chequeId, cajaChicaId, referencia, observaciones, fechaCobroCheque, saleDeCaja } = req.body || {};
 
     const compraIdNum = parseIntSafe(compraId);
     if (!compraIdNum) return res.status(400).json({ success: false, mensaje: 'Compra requerida' });
@@ -296,6 +299,16 @@ router.post('/pagos', autorizarPermiso('cxp.gestionar'), async (req, res) => {
       });
 
       await crearAsientoPagoProveedor({ pagoId: nuevo.id, usuarioId: req.usuario?.id, fecha: nuevo.fecha, db: tx });
+
+      // El efectivo puede salir de la caja del día o de otro lado (gerencia):
+      // lo indica quien paga. Si la compra ya registró su egreso, no se repite.
+      if (metodoPago === 'efectivo' && saleDeCaja === true && !compra.egresoCajaRegistrado) {
+        await registrarMovimientoCaja({
+          tx, empresaId, usuarioId: req.usuario?.id, fecha: nuevo.fecha, tipo: 'EGRESO', categoria: 'PAGO_PROVEEDOR',
+          monto: montoNum, descripcion: `Pago ${numero} — compra ${compra.numeroFactura}`,
+          referencia: numero, origenId: nuevo.id, metadata: { pagoId: nuevo.id, compraId: compraIdNum },
+        });
+      }
 
       if (fondo) {
         const numeroMov = await siguienteNumeroGenerico({ modelo: 'movimientos_caja_chica', prefijo: 'COM', empresaId, fecha: nuevo.fecha, tx });
@@ -599,6 +612,10 @@ router.patch('/pagos/:id/anular', autorizarPermiso('cxp.gestionar'), async (req,
     await db.$transaction(async (tx) => {
       await crearAsientoReversoPagoProveedor({ pagoId: id, usuarioId: req.usuario?.id, db: tx });
       await liberarChequeDePago(tx, pago);
+      await devolverEfectivo(tx, {
+        empresaId, usuarioId: req.usuario?.id, origenId: id, tipoOriginal: 'EGRESO',
+        categorias: ['PAGO_PROVEEDOR'], descripcion: `Anulación del pago ${pago.numero}`,
+      });
       await tx.pagos_proveedor.update({
         where: { id },
         data: {

@@ -16,6 +16,9 @@ const {
 
 const { crearAnticipoCliente, anularAnticipoCliente } = require('../utils/anticiposCliente');
 
+const { devolverEfectivo } = require('../utils/cajaEfectivo');
+const { registrarMovimientoCaja } = require('../utils/caja');
+
 const router = express.Router();
 
 router.use(proteger);
@@ -122,6 +125,7 @@ router.post('/clientes', autorizarPermiso('cxc.gestionar'), async (req, res) => 
       observaciones,
       usuarioId: usuarioId(req),
       bancoId,
+      registrarEnCaja: true, // solo actúa si el anticipo es en efectivo
     });
     const { numero } = anticipo;
 
@@ -156,7 +160,13 @@ router.patch('/clientes/:id/anular', autorizarPermiso('cxc.gestionar'), async (r
 
     // Bloquea si ya se aplicó una parte en una factura (el reverso es por el
     // monto completo).
-    await anularAnticipoCliente(db(req), { empresaId: empId, anticipoId: id, motivo, usuarioId: usuarioId(req) });
+    await db(req).$transaction(async (tx) => {
+      await anularAnticipoCliente(tx, { empresaId: empId, anticipoId: id, motivo, usuarioId: usuarioId(req) });
+      await devolverEfectivo(tx, {
+        empresaId: empId, usuarioId: usuarioId(req), origenId: id, tipoOriginal: 'INGRESO',
+        categorias: ['ANTICIPO'], descripcion: `Devolución del anticipo ${anticipo.numero}`,
+      });
+    });
 
     res.json({ success: true, mensaje: `Anticipo ${anticipo.numero} anulado` });
   } catch (err) {
@@ -212,7 +222,7 @@ router.get('/proveedores/historial', autorizarPermiso('cxp.ver'), async (req, re
 router.post('/proveedores', autorizarPermiso('cxp.gestionar'), async (req, res) => {
   try {
     const empId = empresaId(req);
-    const { proveedorId, nombreProveedor, monto, fecha, metodoPago, referencia, observaciones } = req.body;
+    const { proveedorId, nombreProveedor, monto, fecha, metodoPago, referencia, observaciones, saleDeCaja } = req.body;
 
     if (!nombreProveedor?.trim()) return res.status(400).json({ success: false, mensaje: 'El nombre del proveedor es requerido' });
     const montoNum = round2(parseFloat(monto));
@@ -246,6 +256,13 @@ router.post('/proveedores', autorizarPermiso('cxp.gestionar'), async (req, res) 
     });
 
     await crearAsientoAnticipoProveedor({ anticipoId: anticipo.id, usuarioId: usuarioId(req), fecha: fechaDate, db: db(req) });
+    if (metodoPago === 'efectivo' && saleDeCaja === true) {
+      await registrarMovimientoCaja({
+        tx: db(req), empresaId: empId, usuarioId: usuarioId(req), fecha: fechaDate, tipo: 'EGRESO', categoria: 'ANTICIPO_PROVEEDOR',
+        monto: montoNum, descripcion: `Anticipo ${numero} — ${anticipo.nombreProveedor}`,
+        referencia: numero, origenId: anticipo.id, metadata: { anticipoProveedorId: anticipo.id },
+      });
+    }
 
     res.status(201).json({ success: true, data: anticipo, mensaje: `Anticipo ${numero} registrado` });
   } catch (err) {
@@ -270,6 +287,10 @@ router.patch('/proveedores/:id/anular', autorizarPermiso('cxp.gestionar'), async
     await db(req).anticipos_proveedor.update({
       where: { id },
       data: { anulado: true, saldoPendiente: 0, motivoAnulacion: motivo?.trim() || null },
+    });
+    await devolverEfectivo(db(req), {
+      empresaId: empId, usuarioId: usuarioId(req), origenId: id, tipoOriginal: 'EGRESO',
+      categorias: ['ANTICIPO_PROVEEDOR'], descripcion: `Devolución del anticipo ${anticipo.numero}`,
     });
 
     res.json({ success: true, mensaje: `Anticipo ${anticipo.numero} anulado` });

@@ -143,6 +143,8 @@ function _generarReciboCobroPdf(cobro, saldoFactura, configSri, outputPath) {
   });
 }
 
+const { devolverEfectivo } = require('../utils/cajaEfectivo');
+
 const router = express.Router();
 
 router.use(proteger);
@@ -676,6 +678,10 @@ router.patch('/cobros/:id/anular', autorizarPermiso('cxc.gestionar'), async (req
 
     await db.$transaction(async (tx) => {
       await crearAsientoReversoCobroCliente({ cobroId: id, usuarioId: req.usuario?.id, db: tx });
+      await devolverEfectivo(tx, {
+        empresaId, usuarioId: req.usuario?.id, origenId: id, tipoOriginal: 'INGRESO',
+        categorias: ['COBRO_CLIENTE', 'cobro_vendedor'], descripcion: `Anulación del cobro ${cobro.numero}`,
+      });
       await tx.cobros_cliente.update({
         where: { id },
         data: {
