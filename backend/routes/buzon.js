@@ -88,7 +88,9 @@ router.post('/sri/sync/:tokenId/recibir', (req, res) => {
     SYNC_SESSIONS.set(req.params.tokenId, { ...s, status: 'procesando', claves: clavesLimpias });
     res.status(200).end();
 
-    (async () => {
+    // El envío llega sin sesión ni empresa: se consulta en la base de quien
+    // pidió el script.
+    prisma.runWithClient(s.db, async () => {
       try {
         const docsPortal = clavesLimpias.map((c) => ({ claveAcceso: c }));
         const respuesta  = await armarRespuestaConsultaRecibidos(s.empresaId, docsPortal);
@@ -98,7 +100,7 @@ router.post('/sri/sync/:tokenId/recibir', (req, res) => {
       } catch (err) {
         SYNC_SESSIONS.set(req.params.tokenId, { ...s, status: 'error', error: err.message });
       }
-    })();
+    });
   } catch {
     res.status(400).end();
   }
@@ -118,8 +120,8 @@ router.use(autorizarPermiso('compras.gestionar'));
 // ── Crear sesión de sync (AUTENTICADO) ────────────────────────
 router.post('/sri/sync/iniciar', (req, res) => {
   _limpiarSyncViejas();
-  const tokenId = Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
-  SYNC_SESSIONS.set(tokenId, { status: 'pending', createdAt: Date.now(), empresaId: req.empresa.id });
+  const tokenId = require('crypto').randomUUID();
+  SYNC_SESSIONS.set(tokenId, { status: 'pending', createdAt: Date.now(), empresaId: req.empresa.id, db: prisma.getActiveClient() });
   res.json({ tokenId, expiresIn: 1800 });
 });
 

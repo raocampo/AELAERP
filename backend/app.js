@@ -20,7 +20,8 @@ app.use(require('./utils/respuestasSeguras').respuestasSeguras);
 // públicas: herramientas, contacto, registro, comprobantes, lector remoto).
 app.set('trust proxy', 1);
 
-app.use(cors({
+const { esEnvioPortalSri } = require('./utils/envioPortalSri');
+const corsGeneral = cors({
   origin: (origin, callback) => {
     // Combina FRONTEND_URL y CORS_EXTRA_ORIGINS para facilitar dominios personalizados
     const base   = (process.env.FRONTEND_URL       || 'http://localhost:5174').split(',').map(s => s.trim());
@@ -40,7 +41,12 @@ app.use(cors({
   credentials: true,
   // X-Caja-Id: caja física del navegador (Sucursales fase 2, utils/contextoCaja.js)
   allowedHeaders: ['Content-Type', 'Authorization', 'X-Tenant-Slug', 'X-Caja-Id'],
-}));
+});
+// Única excepción: las claves de acceso que el usuario envía desde su propia
+// sesión en el portal del SRI (Buzón, «Conectar desde portal SRI»). La ruta
+// exige el identificador temporal que AELA entregó a ese usuario y no recibe
+// cabeceras CORS de respuesta.
+app.use((req, res, next) => (esEnvioPortalSri(req) ? next() : corsGeneral(req, res, next)));
 
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));

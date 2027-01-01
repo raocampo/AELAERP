@@ -864,7 +864,13 @@ export default function BuzonSRI() {
                         <div>
                           <strong>Abra el portal SRI</strong>
                           <a className="buzon-sync-link" href="https://srienlinea.sri.gob.ec/comprobantes-electronicos-internet/pages/consultas/recibidos/comprobantesRecibidos.jsf"
-                            target="_blank" rel="noopener noreferrer">
+                            target="_blank" rel="noopener noreferrer"
+                            onClick={(e) => {
+                              // Ventana emergente junto a AELA; si el navegador la
+                              // bloquea, sigue el enlace normal en otra pestaña.
+                              const ventana = window.open(e.currentTarget.href, 'portalSri', 'popup,width=1100,height=800');
+                              if (ventana) { ventana.opener = null; e.preventDefault(); }
+                            }}>
                             Abrir Comprobantes Recibidos ↗
                           </a>
                         </div>
