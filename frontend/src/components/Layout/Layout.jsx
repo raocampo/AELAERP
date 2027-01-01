@@ -305,8 +305,7 @@ export default function Layout() {
   // Al abrir el sistema sale compacto (solo íconos). Si el usuario lo expande,
   // se recuerda en sessionStorage: sigue expandido mientras navega o recarga
   // en esa pestaña, y vuelve a salir compacto la próxima vez que abra AELA.
-  const [sidebarColapsado, setSidebarColapsado] = useState(() => {
-    if (typeof window !== 'undefined' && window.innerWidth <= 768) return false;
+  const [prefiereColapsado, setSidebarColapsado] = useState(() => {
     return sessionStorage.getItem('aela_sidebar_colapsado') !== 'false';
   });
   const toggleSidebar = () => {
@@ -315,6 +314,11 @@ export default function Layout() {
       return !prev;
     });
   };
+
+  // En pantallas angostas el menú es un panel que se abre completo: nunca va
+  // compacto, sin perder la preferencia guardada para pantallas anchas.
+  const [esMovil, setEsMovil] = useState(() => window.matchMedia('(max-width: 768px)').matches);
+  const sidebarColapsado = prefiereColapsado && !esMovil;
 
   // ── Sidebar mobile (drawer overlay) ─────────────────────────────────────────
   const [sidebarMobileAbierto, setSidebarMobileAbierto] = useState(false);
@@ -325,16 +329,12 @@ export default function Layout() {
     cerrarSidebarMobile();
   }, [location.pathname]);
 
-  // Al redimensionar a mobile, forzar sidebar expandido y cerrar drawer
+  // Al cambiar entre pantalla angosta y ancha, cerrar el panel
   useEffect(() => {
-    const onResize = () => {
-      if (window.innerWidth <= 768) {
-        setSidebarColapsado(false);
-        setSidebarMobileAbierto(false);
-      }
-    };
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
+    const consulta = window.matchMedia('(max-width: 768px)');
+    const alCambiar = (e) => { setEsMovil(e.matches); setSidebarMobileAbierto(false); };
+    consulta.addEventListener('change', alCambiar);
+    return () => consulta.removeEventListener('change', alCambiar);
   }, []);
 
   // Estado de apertura por grupo; abre el grupo activo al cargar (null si es ítem suelto)
@@ -640,22 +640,28 @@ export default function Layout() {
       {/* ── CONTENIDO ── */}
       <main className={`layout-main${sidebarColapsado ? ' sidebar-main-colapsado' : ''}`}>
         <AvisoCupo />
-        {/* Hamburguesa — solo visible en mobile */}
-        <button
-          className="sidebar-hamburger"
-          onClick={() => setSidebarMobileAbierto(true)}
-          aria-label="Abrir menú"
-        >
-          <span /><span /><span />
-        </button>
         <TrialBanner empresa={empresa} />
         <div className="layout-topbar">
+          {/* Menú y nombre de la empresa — solo en pantallas angostas */}
+          <button
+            type="button"
+            className="sidebar-hamburger"
+            onClick={() => setSidebarMobileAbierto(true)}
+            aria-label="Abrir menú"
+          >
+            <span /><span /><span />
+          </button>
+          <span className="layout-topbar-empresa">
+            {empresa?.nombreComercial || empresa?.razonSocial || 'AELA'}
+          </span>
           <QuickBar />
-          <VincularCelular />
-          <NotificacionesCampana />
-          <NavLink to="/ayuda" className="layout-help-btn" title="Ayuda del sistema">
-            ❓ <span className="layout-help-txt">Ayuda</span>
-          </NavLink>
+          <div className="layout-topbar-acciones">
+            <VincularCelular />
+            <NotificacionesCampana />
+            <NavLink to="/ayuda" className="layout-help-btn" title="Ayuda del sistema">
+              ❓ <span className="layout-help-txt">Ayuda</span>
+            </NavLink>
+          </div>
         </div>
         <OutletErrorBoundary>
           {/* Entrar por la dirección tampoco abre lo que el plan no presenta.
