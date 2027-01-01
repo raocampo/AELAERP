@@ -264,6 +264,16 @@ export default function ListaCompras() {
   const [exportando, setExportando] = useState(false);
   const [imprimiendoPdf, setImprimiendoPdf] = useState(false);
   const [quickEdit, setQuickEdit] = useState(null);
+  // Celular: acciones y filtros secundarios quedan plegados.
+  const [masOpciones, setMasOpciones] = useState(false);
+  const [verFiltros, setVerFiltros] = useState(false);
+  // Celular: cada compra muestra solo proveedor, número y total; el resto se abre.
+  const [abiertas, setAbiertas] = useState(() => new Set());
+  const alternarAbierta = (id) => setAbiertas((prev) => {
+    const s = new Set(prev);
+    if (!s.delete(id)) s.add(id);
+    return s;
+  });
   const [guardandoGasto, setGuardandoGasto] = useState(false);
   const [autoClasificando, setAutoClasificando] = useState(false);
   const [marcandoReceptor, setMarcandoReceptor] = useState(false);
@@ -524,8 +534,8 @@ export default function ListaCompras() {
           <h1>Compras</h1>
           <p>Registro formal de facturas de compra con impacto opcional en productos, inventario y caja.</p>
         </div>
-        <div className="compras-header-actions">
-          <button className="btn-secondary" onClick={() => navigate('/dashboard')}>Volver</button>
+        <div className={`compras-header-actions${masOpciones ? ' abierto' : ''}`}>
+          <button className="btn-secondary compras-volver" onClick={() => navigate('/dashboard')}>Volver</button>
           <button className="btn-secondary" onClick={exportarExcel} disabled={exportando || items.length === 0}>
             {exportando ? 'Exportando…' : '⬇ Excel'}
           </button>
@@ -546,7 +556,10 @@ export default function ListaCompras() {
           <button className="btn-secondary" onClick={() => navigate('/compras/obsequios-pendientes')} title="Ítems de regalo/combo a $0.00 que no se pudieron emparejar automáticamente con un producto">
             🎁 Obsequios pendientes
           </button>
-          <button className="btn-primary" onClick={() => navigate('/compras/nueva')}>Nueva compra</button>
+          <button className="btn-primary compras-nueva" onClick={() => navigate('/compras/nueva')}>Nueva compra</button>
+          <button type="button" className="btn-secondary compras-mas" aria-expanded={masOpciones} onClick={() => setMasOpciones((v) => !v)}>
+            {masOpciones ? 'Menos ▴' : 'Más opciones ▾'}
+          </button>
         </div>
       </div>
 
@@ -599,8 +612,11 @@ export default function ListaCompras() {
       )}
 
       {/* ── Filtros ──────────────────────────────────────────────── */}
-      <section className="compras-filtros">
+      <section className={`compras-filtros${verFiltros ? ' abierto' : ''}`}>
         <input value={filtros.busqueda} onChange={(e) => actualizarFiltro('busqueda', e.target.value)} placeholder="Buscar por proveedor, RUC o número" />
+        <button type="button" className="btn-secondary compras-ver-filtros" aria-expanded={verFiltros} onClick={() => setVerFiltros((v) => !v)}>
+          {verFiltros ? 'Ocultar filtros ▴' : 'Filtros ▾'}
+        </button>
         <input type="date" value={filtros.fechaDesde} onChange={(e) => actualizarFiltro('fechaDesde', e.target.value)} />
         <input type="date" value={filtros.fechaHasta} onChange={(e) => actualizarFiltro('fechaHasta', e.target.value)} />
         <select value={filtros.tipoGasto} onChange={(e) => actualizarFiltro('tipoGasto', e.target.value)}>
@@ -733,13 +749,13 @@ export default function ListaCompras() {
                   const marcada = todasDelFiltro || seleccion.has(item.id);
                   const decl = ESTADO_DECLARACION[item.estadoDeclaracion] || null;
                   return (
-                  <tr key={item.id} className={`${item.anulada ? 'fila-anulada' : ''}${marcada ? ' fila-seleccionada' : ''}`}>
+                  <tr key={item.id} className={`${item.anulada ? 'fila-anulada' : ''}${marcada ? ' fila-seleccionada' : ''}${abiertas.has(item.id) ? ' abierta' : ''}`}>
                     <td className="compras-col-check" data-label="">
                       <input type="checkbox" checked={marcada} onChange={() => alternarFila(item.id)}
                         aria-label={`Seleccionar factura ${item.numeroFactura}`} />
                     </td>
                     <td data-label="Fecha">{fmtFecha(item.fechaEmision)}</td>
-                    <td data-label="Factura">
+                    <td data-label="Factura" className="compras-cel-numero">
                       <div>
                         <strong style={{ textDecoration: item.anulada ? 'line-through' : 'none', color: item.anulada ? '#94a3b8' : undefined }}>
                           {item.numeroFactura}
@@ -747,7 +763,7 @@ export default function ListaCompras() {
                         {item.anulada && <span className="compras-chip anulada" style={{ marginLeft: 6 }}>Anulada</span>}
                       </div>
                     </td>
-                    <td data-label="Proveedor">
+                    <td data-label="Proveedor" className="compras-cel-proveedor">
                       <div className="compras-provider">
                         <strong>{item.razonSocialProveedor}</strong>
                         <span>{item.identificacionProveedor}</span>
@@ -758,13 +774,13 @@ export default function ListaCompras() {
                         ? <span title={item.numeroAutorizacion}>{item.numeroAutorizacion}</span>
                         : <span className="compras-muted">—</span>}
                     </td>
-                    <td data-label="Total"><strong>{fmtMoneda(item.importeTotal)}</strong></td>
+                    <td data-label="Total" className="compras-cel-total"><strong>{fmtMoneda(item.importeTotal)}</strong></td>
                     <td data-label="Declaración">
                       {decl ? (
                         <span className={`compras-decl-badge ${decl.clase}`} title={decl.ayuda}>{decl.texto}</span>
                       ) : <span className="compras-muted">—</span>}
                     </td>
-                    <td data-label="Operación">
+                    <td data-label="Operación" className="compras-cel-operacion">
                       <div className="compras-op-wrap">
                         <div className="compras-op-row">
                           <span className={`compras-chip${item.tipoGasto ? ` tipo-gasto-${item.tipoGasto.toLowerCase()}` : ' sin-clasificar'}`}>
@@ -795,6 +811,11 @@ export default function ListaCompras() {
                           <InfoOps item={item} />
                         </div>
                       </div>
+                    </td>
+                    <td className="compras-cel-abrir">
+                      <button type="button" aria-expanded={abiertas.has(item.id)} onClick={() => alternarAbierta(item.id)}>
+                        {abiertas.has(item.id) ? 'Ocultar ▴' : 'Ver más y acciones ▾'}
+                      </button>
                     </td>
                   </tr>
                   );

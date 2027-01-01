@@ -102,6 +102,9 @@
   font-size: .9rem;
 }
 
+.compras-table td.compras-cel-abrir,
+.compras-header-actions .compras-mas,
+.compras-filtros .compras-ver-filtros { display: none; }
 .compras-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .compras-table {
   width: 100%;
@@ -314,7 +317,8 @@
   .compras-filtros { grid-template-columns: 1fr; }
 
   /* Tabla → tarjetas */
-  .compras-table      { min-width: unset; }
+  .compras-table      { min-width: unset; display: block; }
+  .compras-table tbody { display: block; }
   .compras-table thead { display: none; }
 
   .compras-table tbody tr {
@@ -344,6 +348,35 @@
     flex-shrink: 0;
     padding-top: .15rem;
   }
+
+  /* Compacta: proveedor, número y total; lo demás al abrir la compra. */
+  .compras-table tbody tr { display: flex; flex-wrap: wrap; align-items: center; column-gap: .6rem; }
+  .compras-table tbody td { width: 100%; order: 5; }
+  .compras-table tbody td.compras-col-check { order: 0; width: auto; border: 0; }
+  .compras-table tbody td.compras-cel-proveedor { order: 1; flex: 1; width: auto; min-width: 0; border: 0; }
+  .compras-table tbody td.compras-cel-numero { order: 2; border: 0; padding: 0; }
+  .compras-table tbody td.compras-cel-total { order: 3; border: 0; font-size: 1.05rem; }
+  .compras-table tbody td.compras-cel-total { width: auto; flex: 1; justify-content: flex-start; }
+  .compras-table tbody td.compras-cel-abrir { display: flex; order: 4; width: auto; border: 0; }
+  .compras-table tbody td.compras-cel-numero::before,
+  .compras-table tbody td.compras-cel-proveedor::before,
+  .compras-table tbody td.compras-cel-total::before,
+  .compras-table tbody td.compras-col-check::before,
+  .compras-table tbody td.compras-cel-abrir::before { display: none; }
+  .compras-table tbody tr:not(.abierta) td:not(.compras-col-check, .compras-cel-proveedor, .compras-cel-numero, .compras-cel-total, .compras-cel-abrir) { display: none; }
+  .compras-table tbody tr.abierta td.compras-cel-operacion { border-bottom: 0; }
+  .compras-cel-abrir button {
+    border: 1px solid #c7d2fe;
+    background: #eef2ff;
+    color: #4338ca;
+    border-radius: .6rem;
+    padding: .45rem .7rem;
+    font-size: .8rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .compras-resumen-tipo { overflow-x: auto; }
 
   .compras-summary { grid-template-columns: repeat(3, 1fr); }
   .compras-summary-card strong { font-size: 1.1rem; }
@@ -437,4 +470,28 @@
 
 @media (max-width: 768px) {
   .compras-col-check { width: auto; text-align: left; }
+}
+
+/* ── Celular: lo principal a la vista, el resto plegado ─────────── */
+@media (max-width: 768px) {
+  .compras-header p, .compras-header-actions .compras-volver { display: none; }
+  .compras-header-actions { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+  .compras-header-actions > button { width: 100%; }
+  .compras-header-actions .compras-nueva { order: -2; }
+  .compras-header-actions .compras-mas { display: block; order: -1; }
+  .compras-header-actions:not(.abierto) > button:not(.compras-nueva, .compras-mas) { display: none; }
+
+  .compras-summary { grid-template-columns: repeat(3, 1fr); gap: .4rem; padding: .6rem; }
+  .compras-summary-card { padding: .45rem .5rem; min-width: 0; }
+  .compras-summary-card span { font-size: .68rem; }
+  .compras-summary-card strong { font-size: .95rem; margin-top: .15rem; }
+
+  .compras-filtros .compras-ver-filtros { display: block; }
+  .compras-filtros:not(.abierto) > :not(input:first-child, .compras-ver-filtros) { display: none; }
+}
+
+@media (max-width: 480px) {
+  /* El resumen cabe sin desplazar: las bases quedan en el CSV y en escritorio. */
+  .compras-resumen-tabla th:nth-child(3), .compras-resumen-tabla td:nth-child(3),
+  .compras-resumen-tabla th:nth-child(4), .compras-resumen-tabla td:nth-child(4) { display: none; }
 }
