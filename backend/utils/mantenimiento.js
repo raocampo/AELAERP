@@ -3,6 +3,8 @@
 //   MANTENIMIENTO_PERMITIDOS=slug-de-pruebas   (separados por coma; "principal" = sin slug)
 //   MANTENIMIENTO_RUCS=ruc1,ruc2             solo esas empresas, aun dentro de un slug permitido
 //   MANTENIMIENTO_MENSAJE=texto para los usuarios (opcional)
+// Aviso previo, sin bloquear a nadie:
+//   AVISO_SISTEMA=texto que se muestra al ingresar (opcional)
 const { responderErrorPublico } = require('./respuestasSeguras');
 const MENSAJE = 'Estamos realizando tareas de mantenimiento. Por favor, intente más tarde.';
 // La API externa sigue recibiendo: quien envía puede no tener forma de reenviar.
@@ -37,7 +39,9 @@ function mantenimiento(req, res, next) {
     return responderMantenimiento(res);
   }
   // La web consulta esta ruta al abrir para mostrar el aviso.
-  if (req.path === '/api/estado') return res.json({ ok: true });
+  if (req.path === '/api/estado') {
+    return res.json({ ok: true, aviso: String(process.env.AVISO_SISTEMA || '').trim() || null });
+  }
   return next();
 }
 
