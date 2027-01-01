@@ -1006,6 +1006,7 @@ const FIXES = [
   // IVA turístico: habilitaciones, catálogo y base independiente del 8%.
   fs.readFileSync(path.join(__dirname, '../prisma/migrations/20270101000000_iva_turistico/migration.sql'), 'utf8'),
   fs.readFileSync(path.join(__dirname, '../prisma/migrations/20270102000000_credencial_certificado/migration.sql'), 'utf8'),
+  fs.readFileSync(path.join(__dirname, '../prisma/migrations/20270103000000_perfil_proveedor_bancarizacion/migration.sql'), 'utf8'),
 ];
 
 async function applyFixesToDb(connectionString, label) {

@@ -1,0 +1,3 @@
+.config-operativa { min-width: 0; max-width: 100%; box-sizing: border-box; overflow-wrap: anywhere; }
+.config-operativa > label { display: flex; flex-direction: column; gap: 6px; margin: 10px 0; }
+.config-operativa input, .config-operativa select { min-width: 0; max-width: 100%; width: 100%; box-sizing: border-box; padding: 8px; border: 1px solid #bdc9d8; border-radius: 6px; }

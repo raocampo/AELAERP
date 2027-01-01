@@ -270,6 +270,11 @@ Las escrituras de proformas requieren proformas.gestionar, excepto `POST /api/pr
 Véase el [retorno de PayPhone](retorno-payphone.md) para el comportamiento GET/POST del aviso y las validaciones de publicación pendientes.
 # Diagnóstico del navegador (2027)
 
+Ficha del proveedor y bancarización: `GET/PUT /api/perfil-proveedor/:id`,
+`GET/PUT /api/bancarizacion` y `POST /api/bancarizacion/consulta`.
+Alcance por empresa, permisos y campos en
+[proveedores y bancarización](entrega-2027-proveedores-bancarizacion.md).
+
 Consultas de operación avanzada: `GET /api/facturas/sin-correo`,
 `GET /api/operacion/stock-minimo`, `GET /api/operacion/primeros-pasos` y
 `GET /api/control-tributario`. Requieren sesión, empresa, plan, módulo y permiso

@@ -1,0 +1,31 @@
+const test = require('node:test'), assert = require('node:assert/strict'), jwt = require('jsonwebtoken');
+const prisma = require('../config/prisma'), app = require('../app');
+test('ficha y umbral se aíslan por empresa, nacen vacíos y no cambian compras', async t => {
+  assert.match(new URL(process.env.DATABASE_URL).pathname, /^\/aela_test_/);
+  const empresas = await Promise.all([0, 1].map(n => prisma.empresas.create({ data: { ruc: `179000000083${n}`, razonSocial: `PERFIL CI ${n}`, plan: 'pro' } })));
+  const usuarios = await Promise.all(empresas.map((e, n) => prisma.usuarios.create({ data: { empresaId: e.id, nombre: `Perfil CI ${n}`, username: `perfil_ci_${n}`, email: `perfil${n}@example.invalid`, password: 'sin-uso', rol: 'admin' } })));
+  for (const e of empresas) await prisma.configuracion_sistema.create({ data: { empresaId: e.id, tipoSistema: 'pro', comprasHabilitadas: true } });
+  const proveedor = await prisma.proveedores.create({ data: { empresaId: empresas[0].id, tipoIdentificacion: '04', identificacion: '1790000000001', razonSocial: 'Proveedor ficticio con identificación confirmada manualmente' } });
+  const server = app.listen(0); t.after(async () => { server.closeAllConnections(); await new Promise(r => server.close(r)); await prisma.$disconnect(); });
+  const pedir = async (ruta, method = 'GET', body, n = 0) => {
+    const token = jwt.sign({ id: usuarios[n].id, empresaId: empresas[n].id, tenantSlug: null }, process.env.JWT_SECRET);
+    const r = await fetch(`http://127.0.0.1:${server.address().port}/api${ruta}`, { method, headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+    return { status: r.status, data: await r.json() };
+  };
+  assert.equal((await pedir('/bancarizacion')).data.data.umbral, null);
+  assert.equal((await pedir('/bancarizacion/consulta', 'POST', { monto: 999999 })).data.data.advertencia, null);
+  assert.equal((await pedir(`/perfil-proveedor/${proveedor.id}`, 'GET', undefined, 1)).status, 404);
+  const ficha = await pedir(`/perfil-proveedor/${proveedor.id}`); assert.equal(ficha.data.data.perfilTributario, null); assert.ok(ficha.data.data.advertencia);
+  const perfil = { regimen: 'Dato ficticio confirmado', agenteRetencion: 'POR_CONFIRMAR', conceptoHabitual: 'Concepto de prueba, sin tarifa', creditoDias: 30 };
+  assert.equal((await pedir(`/perfil-proveedor/${proveedor.id}`, 'PUT', perfil)).status, 200);
+  assert.deepEqual((await pedir(`/perfil-proveedor/${proveedor.id}`)).data.data.perfilTributario, perfil);
+  assert.equal((await pedir('/bancarizacion', 'PUT', { umbral: 123.45 })).status, 200);
+  assert.equal((await pedir('/bancarizacion/consulta', 'POST', { monto: 123.45 })).data.data.superaUmbral, true);
+  assert.equal((await pedir('/bancarizacion', 'GET', undefined, 1)).data.data.umbral, null);
+  assert.equal((await pedir('/bancarizacion', 'PUT', { umbral: 1.234 })).status, 400);
+  assert.equal((await pedir('/bancarizacion', 'PUT', { umbral: null })).status, 200);
+  assert.equal((await pedir('/bancarizacion')).data.data.umbral, null);
+  assert.equal(await prisma.facturas_compra.count({ where: { empresaId: empresas[0].id } }), 0);
+  await prisma.empresas.update({ where: { id: empresas[0].id }, data: { plan: 'lite' } });
+  assert.equal((await pedir(`/perfil-proveedor/${proveedor.id}`)).status, 403);
+});

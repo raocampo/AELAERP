@@ -1,5 +1,6 @@
 import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 import IvaTuristicoConfiguracion from './IvaTuristicoConfiguracion';
+import BancarizacionConfiguracion from './BancarizacionConfiguracion';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -373,6 +374,7 @@ export default function ConfiguracionSistema() {
         </div>
       </div>
 
+      {pestana === 'general' && sistema?.planBasico === false && <BancarizacionConfiguracion />}
       <nav className="syscfg-tabs" role="tablist" aria-label="Secciones de la configuración">
         {PESTANAS.map((p) => (
           <button

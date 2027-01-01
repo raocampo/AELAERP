@@ -1330,6 +1330,12 @@ Cuando contacte a soporte, tenga a la mano:
 *Última actualización: Mayo 2026*
 # Diagnóstico de pantallas
 
+En operación avanzada puede completar la ficha tributaria al editar un
+proveedor. Se guarda por separado y no aplica retenciones. Configuración →
+General permite definir el umbral de bancarización de la empresa; empieza
+vacío y debe confirmarlo su contador. Nómina 2027 queda pendiente de valores
+confirmados. Ver [detalle](entrega-2027-proveedores-bancarizacion.md).
+
 En planes con operación avanzada, Facturación incorpora «Sin correo» con
 revisión de destinatarios y confirmación de cada lote. El panel ofrece acceso
 a stock mínimo y control tributario según sus permisos. La lista plegable de

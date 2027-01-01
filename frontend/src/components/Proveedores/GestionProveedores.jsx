@@ -1,4 +1,7 @@
 import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
+import PerfilTributarioProveedor from './PerfilTributarioProveedor';
+import { useAuth } from '../../context/useAuth';
+import { avisoIdentificacion } from '../../../../shared/identificacionAviso.mjs';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -33,6 +36,7 @@ const FORM_INICIAL = {
 };
 
 export default function GestionProveedores() {
+  const { sistema } = useAuth();
   const navigate = useNavigate();
   const [proveedores, setProveedores] = useState([]);
   const [total, setTotal] = useState(0);
@@ -724,6 +728,7 @@ export default function GestionProveedores() {
               </div>
 
               <div className="form-group">
+                {form.identificacion && avisoIdentificacion(form.tipoIdentificacion, form.identificacion) && <p role="status">{avisoIdentificacion(form.tipoIdentificacion, form.identificacion)}</p>}
                 <label>Razón social *</label>
                 <input
                   type="text"
@@ -823,6 +828,7 @@ export default function GestionProveedores() {
               </div>
 
               <div className="form-group">
+                {sistema?.planBasico === false && sistema?.comprasHabilitadas && form.id && <PerfilTributarioProveedor proveedorId={form.id} />}
                 <label>Observaciones</label>
                 <textarea
                   rows={3}

@@ -151,6 +151,8 @@ montarApi('/api/notificaciones', require('./routes/notificaciones')); // campana
 montarApi('/api/mcp', require('./routes/mcp')); // asistentes de IA (MCP, solo lectura)
 montarApi('/api/auth', authRoutes);
 montarApi('/api/operacion', require('./routes/operacionDiaria'));
+montarApi('/api/perfil-proveedor', require('./routes/perfilProveedor'));
+montarApi('/api/bancarizacion', require('./routes/bancarizacion'));
 montarApi('/api/control-tributario', require('./routes/controlTributario'));
 montarApi('/api/usuarios', usuariosRoutes);
 montarApi('/api/auditoria', require('./routes/auditoria')); // quién hizo qué y cuándo (auditoria.ver)
