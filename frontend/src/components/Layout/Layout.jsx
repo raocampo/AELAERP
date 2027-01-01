@@ -27,6 +27,7 @@ import api from '../../services/api';
 import toast from 'react-hot-toast';
 import { procesarCola, resumenCola } from '../../utils/syncQueue';
 import { esErrorDeVersion, recargarLimpio, recuperarVersion } from '../../utils/recuperacion';
+import { reportarError } from '../../utils/reporteErrores';
 import ColaSinConexion from './ColaSinConexion';
 import './Layout.css';
 
@@ -36,6 +37,7 @@ class OutletErrorBoundary extends Component {
   static getDerivedStateFromError(error) { return { error }; }
   componentDidCatch(err, info) {
     console.error('[AELA Outlet]', err, info?.componentStack);
+    reportarError('pantalla', err);
     if (esErrorDeVersion(err)) recuperarVersion();
   }
   render() {

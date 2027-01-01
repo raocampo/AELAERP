@@ -61,7 +61,7 @@ router.post('/verificar', (req, res) => {
 // del servidor (utils/monitorErrores.js). También llegan por correo a soporte.
 router.get('/errores', verificarSuperAdmin, (req, res) => {
   const { resumen } = require('../utils/monitorErrores');
-  res.json({ success: true, data: resumen() });
+  res.json({ success: true, data: resumen(), navegador: require('../utils/erroresNavegador').resumen() });
 });
 
 // ─── Estadísticas globales ────────────────────────────────────────────────────

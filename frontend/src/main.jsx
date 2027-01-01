@@ -7,6 +7,10 @@ import { registrarServiceWorker } from './utils/syncQueue'
 import api from './services/api'
 import { mostrarAviso } from './utils/mantenimiento'
 import { esErrorDeVersion, recuperarVersion } from './utils/recuperacion'
+import { vigilarErrores } from './utils/reporteErrores'
+
+// Registro central de errores del navegador: antes de dibujar la aplicación.
+vigilarErrores()
 
 // Auto-recuperación si falla la carga de un módulo fuera de las pantallas
 // (tras publicar una versión nueva).

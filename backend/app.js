@@ -50,6 +50,9 @@ const corsGeneral = cors({
 // cabeceras CORS de respuesta.
 app.use((req, res, next) => (esEnvioPortalSri(req) ? next() : corsGeneral(req, res, next)));
 
+// Errores del navegador: antes del límite de 10 MB y del tenant (utils/erroresNavegador.js).
+app.use('/api/errores-cliente', require('./routes/erroresNavegador'));
+
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
