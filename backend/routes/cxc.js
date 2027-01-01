@@ -45,7 +45,7 @@ function _resolverLogo(logoUrl) {
   return { logoData: existe ? logoPath : null, tienelogo: existe };
 }
 
-const METODO_LABEL = { efectivo: 'Efectivo', transferencia: 'Transferencia', cheque: 'Cheque', tarjeta: 'Tarjeta', compensacion: 'Compensación (equipo recibido)' };
+const METODO_LABEL = { efectivo: 'Efectivo', transferencia: 'Transferencia', cheque: 'Cheque', tarjeta: 'Tarjeta', app: 'App bancaria / billetera', compensacion: 'Compensación (equipo recibido)' };
 
 // ─── Genera el PDF del recibo de cobro (A4, una página) ───────────────────────
 function _generarReciboCobroPdf(cobro, saldoFactura, configSri, outputPath) {
@@ -105,7 +105,7 @@ function _generarReciboCobroPdf(cobro, saldoFactura, configSri, outputPath) {
     fila('Concepto:', saldoFactura.esTotal ? 'Cancelación total de factura' : 'Abono a factura');
 
     let formaPago = METODO_LABEL[cobro.metodoPago] || cobro.metodoPago;
-    if (cobro.metodoPago === 'transferencia' && cobro.banco?.nombre) formaPago += ` — ${cobro.banco.nombre}`;
+    if (['transferencia', 'app'].includes(cobro.metodoPago) && cobro.banco?.nombre) formaPago += ` — ${cobro.banco.nombre}`;
     if (cobro.metodoPago === 'cheque' && cobro.cheque?.numero) formaPago += ` Nº ${cobro.cheque.numero}`;
     fila('Forma de pago:', formaPago);
     if (cobro.referencia) fila('Referencia:', cobro.referencia);
@@ -163,7 +163,7 @@ function parseIntSafe(v) {
   return Number.isFinite(n) ? n : null;
 }
 
-const METODOS_VALIDOS = ['efectivo', 'transferencia', 'cheque', 'tarjeta'];
+const METODOS_VALIDOS = ['efectivo', 'transferencia', 'cheque', 'tarjeta', 'app'];
 
 // Suma de cobros no anulados por factura, en un solo query agrupado.
 async function obtenerCobradoPorFactura(db, empresaId, facturaIds) {

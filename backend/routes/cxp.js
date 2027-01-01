@@ -40,7 +40,7 @@ function parseIntSafe(v) {
   return Number.isFinite(n) ? n : null;
 }
 
-const METODOS_VALIDOS = ['efectivo', 'transferencia', 'cheque', 'tarjeta', 'caja_chica'];
+const METODOS_VALIDOS = ['efectivo', 'transferencia', 'cheque', 'tarjeta', 'app', 'caja_chica'];
 
 async function obtenerPagadoPorCompra(db, empresaId, compraIds) {
   if (compraIds.length === 0) return new Map();

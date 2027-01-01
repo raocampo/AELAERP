@@ -11,7 +11,7 @@
 const contab = require('./contabilidad');
 const { registrarMovimientoCaja } = require('./caja');
 
-const METODOS_ANTICIPO = ['efectivo', 'transferencia', 'cheque', 'tarjeta'];
+const METODOS_ANTICIPO = ['efectivo', 'transferencia', 'cheque', 'tarjeta', 'app'];
 
 class ErrorAnticipo extends Error {
   constructor(mensaje, status = 400) {

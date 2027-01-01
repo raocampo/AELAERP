@@ -4,7 +4,8 @@ import { formatFechaCorta, hoyLocal } from '../../utils/fecha';
 import { abrirBlobEnNuevaPestana, descargarExcel } from '../../utils/exportCsv';
 import '../Bancos/Bancos.css';
 
-const METODOS_PAGO = ['efectivo', 'transferencia', 'cheque', 'tarjeta'];
+const METODOS_PAGO = ['efectivo', 'transferencia', 'cheque', 'tarjeta', 'app'];
+const ETIQUETA_METODO = { efectivo: 'Efectivo', transferencia: 'Transferencia', cheque: 'Cheque', tarjeta: 'Tarjeta', app: 'App bancaria / billetera (DeUna, etc.)' };
 
 function formatMoney(v) {
   return parseFloat(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -80,7 +81,7 @@ function ModalCobro({ factura, onClose, onSaved }) {
             <div className="form-group">
               <label>Método de pago *</label>
               <select name="metodoPago" value={form.metodoPago} onChange={handleChange}>
-                {METODOS_PAGO.map((m) => <option key={m} value={m}>{m}</option>)}
+                {METODOS_PAGO.map((m) => <option key={m} value={m}>{ETIQUETA_METODO[m]}</option>)}
               </select>
             </div>
             {form.metodoPago !== 'efectivo' && (
@@ -1072,7 +1073,7 @@ function ModalAnticipo({ onClose, onSaved }) {
             <label style={{ display: 'block', fontSize: '.82rem', marginBottom: '.2rem', fontWeight: 600 }}>Método de pago *</label>
             <select name="metodoPago" value={form.metodoPago} onChange={handleChange} required
               style={{ width: '100%', padding: '.45rem .6rem', border: '1px solid #cbd5e1', borderRadius: '.4rem', fontSize: '.9rem', boxSizing: 'border-box' }}>
-              {METODOS_PAGO.map((m) => <option key={m} value={m}>{m.charAt(0).toUpperCase() + m.slice(1)}</option>)}
+              {METODOS_PAGO.map((m) => <option key={m} value={m}>{ETIQUETA_METODO[m]}</option>)}
             </select>
           </div>
           {form.metodoPago !== 'efectivo' && bancos.length > 0 && (

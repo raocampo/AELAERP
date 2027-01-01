@@ -1173,11 +1173,12 @@ export default function FormCompra() {
                       <option value="efectivo">Efectivo (no sale de la caja)</option>
                       <option value="transferencia">Transferencia</option>
                       <option value="tarjeta">Tarjeta</option>
+                      <option value="app">App bancaria / billetera (DeUna, etc.)</option>
                       <option value="cheque">Cheque</option>
                       {fondos.length > 0 && <option value="caja_chica">Caja chica</option>}
                     </select>
                   </label>
-                  {['transferencia', 'tarjeta', 'cheque'].includes(pago.metodoPago) && (
+                  {['transferencia', 'tarjeta', 'app', 'cheque'].includes(pago.metodoPago) && (
                     <>
                       <label>
                         <span>Banco</span>

@@ -24,10 +24,10 @@ test('una compra registrada como ya pagada no queda por pagar y, si el pago fall
     detalles: [{ descripcion: 'Servicio CI', cantidad: 1, precioUnitario: 40, porcentajeIva: 0 }],
   });
 
-  const pagada = await pedir('POST', '/compras', compra('098-001-000000001', { metodoPago: 'transferencia', referencia: 'TRF-CI' }));
+  const pagada = await pedir('POST', '/compras', compra('098-001-000000001', { metodoPago: 'app', referencia: 'APP-CI' }));
   assert.equal(pagada.estado, 201, JSON.stringify(pagada));
   const pagos = await prisma.pagos_proveedor.findMany({ where: { empresaId: empresa.id } });
-  assert.deepEqual(pagos.map((p) => [p.compraId, Number(p.monto), p.metodoPago]), [[pagada.data.id, 40, 'transferencia']]);
+  assert.deepEqual(pagos.map((p) => [p.compraId, Number(p.monto), p.metodoPago]), [[pagada.data.id, 40, 'app']]);
   assert.deepEqual((await pedir('GET', '/cxp/vigentes')).data, []);
 
   // Sin saldo en el fondo: no queda ni el pago ni la compra.
@@ -58,6 +58,7 @@ test('varias compras por pagar se pagan juntas, o ninguna', async (t) => {
   assert.equal((await pagos()).length, 0);
   assert.equal(await pagar({ compraIds: ids, metodoPago: 'transferencia' }), 201);
   assert.deepEqual((await pagos()).map((p) => [Number(p.monto), p.fecha.toISOString().slice(0, 10)]), [[10, '2026-12-15'], [20, '2026-12-15']]);
+  assert.equal((await prisma.pagos_proveedor.count({ where: { empresaId: empresa.id, metodoPago: 'app' } })), 0);
   // Ya no tienen saldo: repetir no duplica pagos.
   assert.equal(await pagar({ compraIds: ids, metodoPago: 'transferencia' }), 409);
   assert.equal((await pagos()).length, 2);

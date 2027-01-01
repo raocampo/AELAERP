@@ -30,7 +30,7 @@ function db(req) { return req.prisma || prisma; }
 function empresaId(req) { return req.empresa?.id ?? req.usuario?.empresaId ?? 1; }
 function usuarioId(req) { return req.usuario?.id; }
 
-const METODOS_VALIDOS = ['efectivo', 'transferencia', 'cheque', 'tarjeta'];
+const METODOS_VALIDOS = ['efectivo', 'transferencia', 'cheque', 'tarjeta', 'app'];
 
 // ════════════════════════════════════════════════════════════════════
 // ANTICIPOS DE CLIENTES

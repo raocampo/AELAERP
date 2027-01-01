@@ -6,10 +6,10 @@ import { useAuth } from '../../context/useAuth';
 import { tienePermiso } from '../../utils/roles';
 import '../Bancos/Bancos.css';
 
-const METODOS_PAGO = ['efectivo', 'transferencia', 'cheque', 'tarjeta', 'caja_chica'];
+const METODOS_PAGO = ['efectivo', 'transferencia', 'cheque', 'tarjeta', 'app', 'caja_chica'];
 const METODO_PAGO_LABEL = {
   efectivo: 'Efectivo', transferencia: 'Transferencia', cheque: 'Cheque',
-  tarjeta: 'Tarjeta', caja_chica: 'Caja Chica',
+  tarjeta: 'Tarjeta', app: 'App bancaria / billetera (DeUna, etc.)', caja_chica: 'Caja Chica',
 };
 
 function formatMoney(v) {
@@ -173,6 +173,7 @@ function ModalPagoVarias({ compras, onClose, onSaved }) {
                 <option value="transferencia">Transferencia</option>
                 <option value="efectivo">Efectivo</option>
                 <option value="tarjeta">Tarjeta</option>
+                <option value="app">App bancaria / billetera (DeUna, etc.)</option>
                 <option value="cheque">Cheque</option>
                 {fondos.length > 0 && <option value="caja_chica">Caja chica</option>}
               </select>
@@ -182,7 +183,7 @@ function ModalPagoVarias({ compras, onClose, onSaved }) {
               <input type="date" name="fecha" value={deCaja ? hoyLocal() : form.fecha} disabled={deCaja} onChange={cambiar} />
               <small>{deCaja ? 'Lo que sale de la caja sale hoy.' : 'Vacía: la fecha de cada compra.'}</small>
             </div>
-            {['transferencia', 'tarjeta', 'cheque'].includes(form.metodoPago) && (
+            {['transferencia', 'tarjeta', 'app', 'cheque'].includes(form.metodoPago) && (
               <>
                 <div className="form-group">
                   <label>Banco</label>
@@ -1058,7 +1059,7 @@ function ModalAnticipoProveedor({ onClose, onSaved }) {
             <label style={{ display: 'block', fontSize: '.82rem', marginBottom: '.2rem', fontWeight: 600 }}>Método de pago *</label>
             <select name="metodoPago" value={form.metodoPago} onChange={handleChange} required
               style={{ width: '100%', padding: '.45rem .6rem', border: '1px solid #cbd5e1', borderRadius: '.4rem', fontSize: '.9rem', boxSizing: 'border-box' }}>
-              {METODOS_PAGO.map((m) => <option key={m} value={m}>{m.charAt(0).toUpperCase() + m.slice(1)}</option>)}
+              {METODOS_PAGO.map((m) => <option key={m} value={m}>{METODO_PAGO_LABEL[m]}</option>)}
             </select>
           </div>
           {form.metodoPago === 'efectivo' && (

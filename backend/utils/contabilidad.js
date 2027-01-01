@@ -1090,6 +1090,7 @@ async function crearAsientoCobroFactura({ facturaId, metodoPago = 'efectivo', us
 const TIPO_MOVBANCO_POR_METODO_COBRO = {
   transferencia: 'TRANSFERENCIA_IN',
   tarjeta: 'TRANSFERENCIA_IN',
+  app: 'TRANSFERENCIA_IN',
   cheque: 'DEPOSITO',
 };
 
@@ -1186,6 +1187,7 @@ const TIPO_MOVBANCO_POR_METODO_PAGO = {
   transferencia: 'TRANSFERENCIA_OUT',
   cheque: 'CHEQUE',
   tarjeta: 'TRANSFERENCIA_OUT',
+  app: 'TRANSFERENCIA_OUT',
 };
 
 async function crearAsientoPagoProveedor({ pagoId, usuarioId, fecha = new Date(), db = prisma }) {

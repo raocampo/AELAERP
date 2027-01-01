@@ -9,7 +9,7 @@ const { motivoSinCobro } = require('./cuentasPorCobrar');
 const { devengarComisionCobro } = require('./comisiones');
 const { registrarMovimientoCaja } = require('./caja');
 
-const METODOS_COBRO = ['efectivo', 'transferencia', 'cheque', 'tarjeta'];
+const METODOS_COBRO = ['efectivo', 'transferencia', 'cheque', 'tarjeta', 'app'];
 
 const errorConEstado = (mensaje, status) => Object.assign(new Error(mensaje), { status });
 
@@ -27,7 +27,7 @@ async function validarDatosCobro(db, { empresaId, facturaId, monto, metodoPago, 
   // no hay dónde registrar el ingreso en Libro de Bancos (mismo criterio
   // que POS/Factura, ver utils/pagosVenta.js). El cheque puede quedar en
   // cartera sin banco hasta depositarse.
-  if (['transferencia', 'tarjeta'].includes(String(metodoPago)) && !bancoId) {
+  if (['transferencia', 'tarjeta', 'app'].includes(String(metodoPago)) && !bancoId) {
     throw errorConEstado('Seleccione la cuenta bancaria donde ingresó el cobro', 400);
   }
   if (bancoId && !(await db.bancos.findFirst({ where: { id: bancoId, empresaId }, select: { id: true } }))) {
