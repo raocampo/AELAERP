@@ -4,6 +4,7 @@ import api from '../../services/api';
 import { useAuth } from '../../context/useAuth';
 import { tienePermiso, normalizarRol } from '../../utils/roles';
 import './Dashboard.css';
+import PrimerosPasos from './PrimerosPasos';
 
 const fmt = (n) =>
   n == null ? '–' : Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -83,6 +84,7 @@ export default function Dashboard() {
 
   return (
     <div className="dash-root">
+      {sistema?.planBasico === false && puedeConfigurar && <PrimerosPasos />}
       {/* HERO */}
       <div className="dash-hero">
         <div>

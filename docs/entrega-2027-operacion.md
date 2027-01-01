@@ -39,3 +39,12 @@ combinación de productos y cantidades. Se omiten licencias vencidas.
 
 Pruebas PostgreSQL: mínimos, negativos, inactivos, servicios, otra empresa,
 lectura del Excel y deduplicación de avisos. Ningún correo real.
+
+## Primeros pasos
+
+El panel muestra una lista plegable al administrador con permiso de
+configuración. Se calcula desde emisor, productos y documentos existentes;
+desaparece al completarse. Firma y ambiente de pruebas se omiten para Negocio
+Popular. No devuelve archivos de certificado ni claves.
+`GET /api/operacion/primeros-pasos` requiere `sistema.configurar` y operación
+avanzada. No crea datos iniciales ni cambia el ambiente del SRI.

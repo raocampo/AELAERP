@@ -27,6 +27,7 @@ test('stock por empresa, exportación, avisos idempotentes y primeros pasos', as
   await prisma.productos_servicios.update({ where: { id: bajo.id }, data: { stockActual: 1 } });
   assert.equal(await avisarStock(prisma, empresas[0].id), 1);
   assert.equal(await prisma.notificaciones.count({ where: { empresaId: empresas[0].id, tipo: 'STOCK_MINIMO' } }), 2);
+  const pasos = await (await get('primeros-pasos')).json(); assert.ok(pasos.data.some(p => p.codigo === 'firma')); assert.doesNotMatch(JSON.stringify(pasos), /certificadoP12Data|claveCertificado/);
   await prisma.empresas.update({ where: { id: empresas[0].id }, data: { plan: 'lite' } });
   assert.equal((await get('stock-minimo')).status, 403);
 });

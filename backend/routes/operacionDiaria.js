@@ -19,4 +19,8 @@ router.get('/stock-minimo', autorizarPermiso('inventario.ver'), requiereModulo('
     res.json({ success: true, data: resultado });
   } catch (error) { console.error('Stock mínimo:', error); res.status(500).json({ success: false, mensaje: 'No se pudo consultar el stock mínimo.' }); }
 });
+router.get('/primeros-pasos', autorizarPermiso('sistema.configurar'), async (req, res) => {
+  try { res.json({ success: true, data: await require('../utils/primerosPasos').consultarPrimerosPasos(req.prisma || prisma, req.empresa) }); }
+  catch (error) { console.error('Primeros pasos:', error); res.status(500).json({ success: false, mensaje: 'No se pudo consultar la configuración inicial.' }); }
+});
 module.exports = router;
