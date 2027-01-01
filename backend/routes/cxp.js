@@ -44,12 +44,24 @@ const METODOS_VALIDOS = ['efectivo', 'transferencia', 'cheque', 'tarjeta', 'caja
 
 async function obtenerPagadoPorCompra(db, empresaId, compraIds) {
   if (compraIds.length === 0) return new Map();
-  const agrupado = await db.pagos_proveedor.groupBy({
-    by: ['compraId'],
-    where: { empresaId, compraId: { in: compraIds }, anulado: false },
-    _sum: { monto: true },
-  });
-  return new Map(agrupado.map((g) => [g.compraId, round2(g._sum.monto || 0)]));
+  const [agrupado, deContado] = await Promise.all([
+    db.pagos_proveedor.groupBy({
+      by: ['compraId'],
+      where: { empresaId, compraId: { in: compraIds }, anulado: false },
+      _sum: { monto: true },
+    }),
+    // Pagadas desde la caja al registrarlas: no tienen pago en esta pantalla,
+    // pero tampoco se deben.
+    db.facturas_compra.findMany({
+      where: { empresaId, id: { in: compraIds }, egresoCajaRegistrado: true },
+      select: { id: true, importeTotal: true },
+    }),
+  ]);
+  const pagado = new Map(agrupado.map((g) => [g.compraId, round2(g._sum.monto || 0)]));
+  for (const compra of deContado) {
+    pagado.set(compra.id, Math.max(pagado.get(compra.id) || 0, round2(compra.importeTotal)));
+  }
+  return pagado;
 }
 
 // Notas de crédito RECIBIDAS de proveedores (docs_recibidos_otros tipo 04) que
@@ -242,6 +254,9 @@ router.post('/pagos', autorizarPermiso('cxp.gestionar'), async (req, res) => {
       const compra = await tx.facturas_compra.findFirst({ where: { id: compraIdNum, empresaId } });
       if (!compra) throw Object.assign(new Error('Compra no encontrada'), { status: 404 });
       if (compra.anulada) throw Object.assign(new Error('La compra está anulada'), { status: 400 });
+      if (compra.egresoCajaRegistrado) {
+        throw Object.assign(new Error('Esta compra ya se pagó desde la caja al registrarla'), { status: 409 });
+      }
 
       const [agregados, notaCredito] = await Promise.all([
         tx.pagos_proveedor.aggregate({
@@ -301,8 +316,8 @@ router.post('/pagos', autorizarPermiso('cxp.gestionar'), async (req, res) => {
       await crearAsientoPagoProveedor({ pagoId: nuevo.id, usuarioId: req.usuario?.id, fecha: nuevo.fecha, db: tx });
 
       // El efectivo puede salir de la caja del día o de otro lado (gerencia):
-      // lo indica quien paga. Si la compra ya registró su egreso, no se repite.
-      if (metodoPago === 'efectivo' && saleDeCaja === true && !compra.egresoCajaRegistrado) {
+      // lo indica quien paga.
+      if (metodoPago === 'efectivo' && saleDeCaja === true) {
         await registrarMovimientoCaja({
           tx, empresaId, usuarioId: req.usuario?.id, fecha: nuevo.fecha, tipo: 'EGRESO', categoria: 'PAGO_PROVEEDOR',
           monto: montoNum, descripcion: `Pago ${numero} — compra ${compra.numeroFactura}`,

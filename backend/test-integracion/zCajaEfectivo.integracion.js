@@ -15,11 +15,16 @@ test('el efectivo de cobros, pagos y anticipos pasa por la caja y vuelve al anul
     importeTotal: 100, subtotal0: 100, pagos: [], detalles: [],
   } });
 
+  const deContado = await prisma.facturas_compra.create({ data: {
+    empresaId: empresa.id, tipoIdentificacionProveedor: '04', identificacionProveedor: '1790000000971',
+    razonSocialProveedor: 'PROVEEDOR CAJA CI', numeroFactura: '097-001-000000003', fechaEmision: new Date(),
+    importeTotal: 50, subtotal0: 50, pagos: [], detalles: [], egresoCajaRegistrado: true,
+  } });
   const token = jwt.sign({ id: usuario.id, empresaId: empresa.id, rol: 'admin', tenantSlug: null }, process.env.JWT_SECRET);
   const server = app.listen(0);
   t.after(async () => { server.closeAllConnections(); await new Promise(r => server.close(r)); await prisma.$disconnect(); });
   const pedir = async (metodo, ruta, cuerpo) => {
-    const r = await fetch(`http://127.0.0.1:${server.address().port}/api${ruta}`, { method: metodo, headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo || {}), signal: AbortSignal.timeout(10000) });
+    const r = await fetch(`http://127.0.0.1:${server.address().port}/api${ruta}`, { method: metodo, headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: metodo === 'GET' ? undefined : JSON.stringify(cuerpo || {}), signal: AbortSignal.timeout(10000) });
     const body = await r.json();
     assert.ok(r.status < 300, `${metodo} ${ruta}: ${r.status} ${JSON.stringify(body)}`);
     return body.data;
@@ -27,6 +32,13 @@ test('el efectivo de cobros, pagos y anticipos pasa por la caja y vuelve al anul
   // Efectivo neto en caja según sus movimientos.
   const enCaja = async () => (await prisma.caja_movimientos.findMany({ where: { empresaId: empresa.id } }))
     .reduce((s, m) => s + (m.tipo === 'INGRESO' ? 1 : -1) * Number(m.monto), 0);
+
+  // La compra pagada con caja no queda como deuda ni se puede pagar otra vez.
+  const vigentes = await pedir('GET', '/cxp/vigentes');
+  assert.deepEqual(vigentes.map((c) => c.id), [compra.id]);
+  assert.ok((await pedir('GET', '/cxp/canceladas')).some((c) => c.id === deContado.id && c.saldoPendiente === 0));
+  const repetido = await fetch(`http://127.0.0.1:${server.address().port}/api/cxp/pagos`, { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ compraId: deContado.id, monto: 50, metodoPago: 'efectivo' }) });
+  assert.equal(repetido.status, 409);
 
   await pedir('POST', '/cxp/pagos', { compraId: compra.id, monto: 10, metodoPago: 'efectivo' });
   assert.equal(await enCaja(), 0, 'sin marcar la casilla el dinero no sale de la caja');
