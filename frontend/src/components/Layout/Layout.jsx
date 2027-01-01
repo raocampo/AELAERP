@@ -5,7 +5,7 @@
 // y al hacer click abren el UpgradeModal con comparativo de planes.
 // ====================================
 
-import { useState, useEffect, Component } from 'react';
+import { useState, useEffect, Component, useRef } from 'react';
 import { Outlet, NavLink, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import AvisoCupo from './AvisoCupo';
 import { useAuth } from '../../context/useAuth';
@@ -29,6 +29,8 @@ import { procesarCola, resumenCola } from '../../utils/syncQueue';
 import { esErrorDeVersion, recargarLimpio, recuperarVersion } from '../../utils/recuperacion';
 import ColaSinConexion from './ColaSinConexion';
 import './Layout.css';
+import '../../styles/movil.css';
+import { activarTarjetas } from '../../utils/tarjetasMovil';
 
 /** ErrorBoundary local para el Outlet — captura errores de módulos sin romper el layout */
 class OutletErrorBoundary extends Component {
@@ -291,6 +293,8 @@ export default function Layout() {
   const [planVencido, setPlanVencido]     = useState(null);
   const [clienteLogo, setClienteLogo] = useState(null);
   const pendientesSRI = usePendientesSRI();
+  const contenidoRef = useRef(null);
+  useEffect(() => (contenidoRef.current ? activarTarjetas(contenidoRef.current) : undefined), []);
 
   // Logo de la EMPRESA ACTIVA desde su configuración SRI. En multiempresa el
   // endpoint resuelve la empresa por el JWT, así que al cambiar de empresa hay
@@ -638,7 +642,7 @@ export default function Layout() {
       </aside>
 
       {/* ── CONTENIDO ── */}
-      <main className={`layout-main${sidebarColapsado ? ' sidebar-main-colapsado' : ''}`}>
+      <main ref={contenidoRef} className={`layout-main${sidebarColapsado ? ' sidebar-main-colapsado' : ''}`}>
         <AvisoCupo />
         <TrialBanner empresa={empresa} />
         <div className="layout-topbar">
