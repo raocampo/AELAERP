@@ -841,6 +841,13 @@ function _conTimeout(promise, ms, etiqueta) {
   ]);
 }
 
+// @sparticuz/chromium es un módulo ES desde la versión 147: con require(), la
+// API queda en `.default`.
+function _cargarSparticuz() {
+  const modulo = require('@sparticuz/chromium');
+  return modulo.default || modulo;
+}
+
 // ─── Lanzar navegador ─────────────────────────────────────────
 //
 //  Estrategia de 3 niveles para Railway/serverless:
@@ -890,12 +897,12 @@ async function _lanzarNavegador() {
 
   // Nivel 1: @sparticuz/chromium (optimizado para Railway/Lambda/serverless)
   try {
-    const chromium = require('@sparticuz/chromium');
+    const chromium = _cargarSparticuz();
     const sparticuzExec = await chromium.executablePath();
     console.log('[SRI-Browser] Nivel 1 — @sparticuz/chromium:', sparticuzExec);
     return await _conTimeout(
       puppeteer.launch({
-        headless: chromium.headless,
+        headless: 'shell',
         args: [...chromium.args, ...BASE_ARGS],
         executablePath: sparticuzExec,
         timeout: 30_000,
@@ -1520,6 +1527,7 @@ async function obtenerRecibidosScraper({
 }
 
 module.exports = {
+  _cargarSparticuz,
   // Fetch-based (Keycloak, sin Puppeteer) — preferido
   sriLoginKeycloak,
   sriGetComprobantesRecibidos,
