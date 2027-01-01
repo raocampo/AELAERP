@@ -1,9 +1,10 @@
 // ====================================
 // Qué facturas quedan realmente por cobrar. Una venta pagada al emitirse
-// (efectivo, tarjeta, transferencia...) ya movió caja o bancos y no genera un
+// (efectivo, tarjeta, transferencia con cuenta...) ya movió caja o bancos y no genera un
 // cobro aparte, así que no es deuda del cliente.
 //
-// Siguen por cobrar: las de crédito o con plazo, las que no nacieron en AELA
+// Siguen por cobrar: las de crédito o con plazo, las de forma 20 o transferencia
+// sin cuenta bancaria, las que no nacieron en AELA
 // (API externa, importadas, buzón), las del agente vendedor (cobra en ruta),
 // las que no guardan forma de pago y las que ya tienen abonos registrados.
 // ====================================
@@ -15,7 +16,17 @@ function cobradaAlEmitir({ pagos, origenRegistro, vendedorId } = {}) {
   if (origenRegistro && origenRegistro !== 'MANUAL') return false;
   if (vendedorId) return false;
   if (!Array.isArray(pagos) || pagos.length === 0) return false;
-  return pagos.every((p) => categoriaFormaPago(p) !== 'CREDITO' && !(Number(p.plazo) > 0));
+  return pagos.every(pagoRecibido);
+}
+
+// La forma 20 ("otros con sistema financiero") y la transferencia solo prueban
+// el pago si dicen en qué cuenta entró el dinero: sin ella suelen ser ventas
+// que se cobran después, y es preferible mostrarlas a perder una deuda.
+function pagoRecibido(pago) {
+  const categoria = categoriaFormaPago(pago);
+  if (categoria === 'CREDITO' || Number(pago.plazo) > 0) return false;
+  if (categoria === 'OTRO_FINANCIERO' || categoria === 'TRANSFERENCIA') return Boolean(pago.bancoId);
+  return true;
 }
 
 // La compensación (anticipo o trade-in) crea su cobro sola: no cuenta como abono.
