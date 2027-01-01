@@ -78,6 +78,6 @@ async function run() {
 
 run().catch(err => {
   console.error('[migrateMaster] Error:', err.message);
-  // No salir con error — permite que el servidor arranque aunque master falle
-  process.exit(0);
+  // Salir con error: scripts/arranque.js decide si el servidor puede arrancar.
+  process.exit(1);
 });
