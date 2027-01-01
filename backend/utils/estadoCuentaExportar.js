@@ -1,5 +1,5 @@
 const { Prisma } = require('@prisma/client');
-const { fechaHoyEC, formatFechaHora, finDiaEC } = require('./fechas');
+const { fechaHoyEC, formatFechaHora, finDiaEC, diaCalendarioEC } = require('./fechas');
 const { fechaCivil } = require('./operacionDiaria');
 const { tablaPdf } = require('./exportarTabla');
 const columnas = [['fecha','Fecha',16],['numero','Documento',29],['total','Total USD',17],['abonado','Abonado USD',17],['notaCredito','NC USD',14],['saldo','Saldo USD',17]].map(([campo,titulo,ancho]) => ({ campo,titulo,ancho }));
@@ -14,7 +14,8 @@ function normalizarEstadoCuenta({ tipo, datos, corte = fechaHoyEC(), soloConSald
   };
   const fecha = valor => {
     if (!valor || !Number.isFinite(new Date(valor).getTime()) || new Date(valor) >= limite) throw new Error('La consulta contiene movimientos posteriores al corte; revise el filtro en el servidor.');
-    return new Date(valor).toISOString().slice(0,10);
+    const iso = new Date(valor).toISOString();
+    return iso.endsWith('T00:00:00.000Z') ? iso.slice(0,10) : diaCalendarioEC(new Date(valor));
   };
   const filas = documentos.map(d => ({ numero: d.numeroFactura, fecha: fecha(d.fechaEmision), total: moneda(d.importeTotal), abonado: moneda(tipo === 'cliente' ? d.cobrado : d.pagado), notaCredito: moneda(d.notaCredito), saldo: moneda(d.saldoPendiente) })).filter(d => !soloConSaldo || !new Prisma.Decimal(d.saldo).isZero());
   const abonos = movimientos.map(m => ({ numero: m.numero, fecha: fecha(m.fecha), monto: moneda(m.monto), metodo: m.metodoPago || '' }));

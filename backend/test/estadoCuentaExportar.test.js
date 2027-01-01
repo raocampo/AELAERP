@@ -18,3 +18,7 @@ test('correo solo se prepara tras confirmar y para un cliente; nunca se envía a
   await assert.rejects(prepararCorreoEstadoCuenta({ ...opciones,tipo:'proveedor',confirmado:true,destinatario:'ficticio@example.invalid' }));
   const mensaje=await prepararCorreoEstadoCuenta({ ...opciones,confirmado:true,destinatario:'ficticio@example.invalid' }); assert.equal(mensaje.attachments.length,1);
 });
+test('la hora de un abono conserva su día de Ecuador sin desplazar fechas civiles', () => {
+  const reporte = normalizarEstadoCuenta({ ...opciones, datos: { ...opciones.datos, cobros: [{ numero: 'CI', fecha: '2027-01-02T03:00:00Z', monto: 20 }] } });
+  assert.equal(reporte.abonos[0].fecha, '2027-01-01'); assert.equal(reporte.filas[0].fecha, '2026-12-01');
+});
