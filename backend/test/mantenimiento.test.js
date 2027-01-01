@@ -19,6 +19,10 @@ test('en mantenimiento solo pasan las rutas libres y las empresas permitidas', a
 
   delete process.env.MANTENIMIENTO;
   assert.equal((await pedir('/api/facturas')).status, 200);
+  delete process.env.AVISO_SISTEMA;
+  assert.equal((await pedir('/api/estado')).cuerpo.aviso, null);
+  process.env.AVISO_SISTEMA = '  Corte a las 13:00  ';
+  assert.equal((await pedir('/api/estado')).cuerpo.aviso, 'Corte a las 13:00');
 
   process.env.MANTENIMIENTO = '1';
   process.env.MANTENIMIENTO_PERMITIDOS = 'empresa-pruebas';
