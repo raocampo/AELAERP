@@ -28,6 +28,16 @@ Integración necesaria:
 
 ## Estados de cuenta
 
+Pieza preparada en `utils/estadoCuentaExportar.js`: genera PDF A4, Excel y un
+mensaje de correo sin enviarlo. Recibe exclusivamente el resultado validado de
+la consulta del servidor. No acepta datos del cliente como fuente de saldos ni
+recalcula cifras; conserva saldoPendiente y evita descontar abonos dos veces.
+El envío preparado exige cliente, destinatario válido y confirmación explícita.
+
+Hay pruebas de saldo total/solo con saldo, lectura real del Excel, PDF y
+rechazo de envío sin confirmar. Falta conectar estas piezas a las rutas y
+pantallas reservadas, con pruebas PostgreSQL del saldo frente al reporte real.
+
 Antes de crear PDF, Excel y envío, reutilizar el resultado exacto de los
 reportes actuales: facturas/cobros para CxC y compras/pagos para CxP, incluyendo
 notaCredito y saldoPendiente. La consulta de CxC toma solamente AUTORIZADO;
