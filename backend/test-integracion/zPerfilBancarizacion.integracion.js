@@ -15,6 +15,7 @@ test('ficha y umbral se aíslan por empresa, nacen vacíos y no cambian compras'
   assert.equal((await pedir('/bancarizacion')).data.data.umbral, null);
   assert.equal((await pedir('/bancarizacion/consulta', 'POST', { monto: 999999 })).data.data.advertencia, null);
   assert.equal((await pedir(`/perfil-proveedor/${proveedor.id}`, 'GET', undefined, 1)).status, 404);
+  assert.equal((await pedir('/perfil-proveedor/2147483648')).status, 400);
   const ficha = await pedir(`/perfil-proveedor/${proveedor.id}`); assert.equal(ficha.data.data.perfilTributario, null); assert.ok(ficha.data.data.advertencia);
   const perfil = { regimen: 'Dato ficticio confirmado', agenteRetencion: 'POR_CONFIRMAR', conceptoHabitual: 'Concepto de prueba, sin tarifa', creditoDias: 30 };
   assert.equal((await pedir(`/perfil-proveedor/${proveedor.id}`, 'PUT', perfil)).status, 200);

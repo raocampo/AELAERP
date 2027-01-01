@@ -6,7 +6,7 @@ const { consultarKardex, periodoKardex } = require('../utils/kardexValorizado');
 const router = express.Router();
 router.get('/:id', proteger, exigirOperacionDiaria, autorizarPermiso('inventario.ver'), requiereModulo('inventarioHabilitado'), async (req, res) => {
   const id = Number(req.params.id);
-  if (!Number.isSafeInteger(id) || id < 1) return res.status(400).json({ success: false, mensaje: 'Producto no válido.' });
+  if (!Number.isSafeInteger(id) || id < 1 || id > 2147483647) return res.status(400).json({ success: false, mensaje: 'Producto no válido.' });
   try { periodoKardex(req.query); } catch (error) { return res.status(400).json({ success: false, mensaje: error.message }); }
   try {
     const resultado = await consultarKardex(req.prisma || prisma, req.empresa.id, id, req.query);

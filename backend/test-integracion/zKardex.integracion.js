@@ -14,5 +14,6 @@ test('Kardex XLSX/PDF conserva cantidades y costos registrados sin mezclar empre
   const xlsx = await get(productos[0].id, '?formato=xlsx'); const ExcelJS = require('exceljs'), libro = new ExcelJS.Workbook(); await libro.xlsx.load(await xlsx.arrayBuffer()); assert.equal(libro.worksheets[0].rowCount, 6); assert.equal(libro.worksheets[0].getCell('J6').value, '18.00');
   const pdf = await get(productos[0].id, '?formato=pdf'); assert.equal(pdf.status, 200); assert.ok(Buffer.from(await pdf.arrayBuffer()).subarray(0,5).equals(Buffer.from('%PDF-')));
   assert.equal((await get(productos[1].id)).status, 404); assert.equal((await get(productos[0].id, '?desde=2027-02-30')).status, 400);
+  assert.equal((await get(2147483648)).status, 400);
   assert.equal(Number((await prisma.productos_servicios.findUnique({ where: { id: productos[0].id } })).stockActual), 9);
 });
