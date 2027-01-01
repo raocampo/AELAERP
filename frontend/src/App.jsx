@@ -117,6 +117,7 @@ const ReportesTributarios = lazy(() => import('./components/Facturacion/Reportes
 const ContabilidadHub = lazy(() => import('./components/Contabilidad/ContabilidadHub'));
 const ActivosFijosHub = lazy(() => import('./components/ActivosFijos/ActivosFijosHub'));
 const BajasInventario = lazy(() => import('./components/Inventario/BajasInventario'));
+const StockMinimo = lazy(() => import('./components/Inventario/StockMinimo'));
 const ListaNotasDebito = lazy(() => import('./components/Facturacion/ListaNotasDebito'));
 const FormNotaDebito = lazy(() => import('./components/Facturacion/FormNotaDebito'));
 const Declaraciones = lazy(() => import('./components/Declaraciones/Declaraciones'));
@@ -307,6 +308,7 @@ function App() {
 
                 {/* Inventario — disponible desde Lite (máx 200 productos) */}
                 <Route path="inventario" element={<ModuleRoute moduleKey="inventario"><PermissionRoute permission="inventario.ver"><GestionProductos initialTab="inventario" /></PermissionRoute></ModuleRoute>} />
+                <Route path="inventario/stock-minimo" element={<ModuleRoute moduleKey="inventario"><PermissionRoute permission="inventario.ver"><StockMinimo /></PermissionRoute></ModuleRoute>} />
                 <Route path="inventario/bajas" element={<ModuleRoute moduleKey="inventario"><PermissionRoute permission="inventario.ver"><BajasInventario /></PermissionRoute></ModuleRoute>} />
 
                 {/* Notas de Venta — todos los planes */}

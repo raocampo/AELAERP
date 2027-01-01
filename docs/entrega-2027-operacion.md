@@ -21,3 +21,21 @@ ERROR, SIN_DESTINATARIO y SIN_REGISTRO. La consulta no envía correos.
 Pruebas: PostgreSQL desechable, separación entre empresas, estados, fechas,
 paginación, Lite y combo. Chrome local a 375 y 1280 px: sin selección inicial;
 cancelar no envía; confirmar usa un envío simulado. Ningún correo real.
+
+## Stock mínimo
+
+Desde el panel se abre el listado completo y su Excel. Incluye productos
+inventariables activos con mínimo mayor que cero y existencia menor o igual a
+ese mínimo; los negativos se presentan aparte, aunque no tengan mínimo.
+`GET /api/operacion/stock-minimo` devuelve `data.filas`, `total`, `negativos` y
+una firma de las cantidades. `formato=xlsx` descarga el listado completo.
+
+El servidor revisa las bases principal y de tenants activos cada hora. Stock se
+evalúa una vez al día, a partir de las 07:00 de Ecuador. No corre durante
+mantenimiento ni en pruebas. `DESACTIVAR_AVISOS_OPERACION=1` lo desactiva;
+`AVISOS_STOCK_CORREO=on` habilita correo (apagado por defecto). Solo destinatarios
+con permiso de inventario; la clave de la notificación evita repetir una misma
+combinación de productos y cantidades. Se omiten licencias vencidas.
+
+Pruebas PostgreSQL: mínimos, negativos, inactivos, servicios, otra empresa,
+lectura del Excel y deduplicación de avisos. Ningún correo real.

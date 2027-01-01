@@ -146,6 +146,7 @@ app.use('/api/consulta-orden', require('./routes/consultaOrden')); // estado pú
 app.use('/api/notificaciones', require('./routes/notificaciones')); // campana de avisos del usuario (2026-12-20)
 app.use('/api/mcp', require('./routes/mcp')); // asistentes de IA (MCP, solo lectura)
 app.use('/api/auth', authRoutes);
+app.use('/api/operacion', require('./routes/operacionDiaria'));
 app.use('/api/usuarios', usuariosRoutes);
 app.use('/api/auditoria', require('./routes/auditoria')); // quién hizo qué y cuándo (auditoria.ver)
 app.use('/api/empresas', empresasRoutes);
