@@ -324,6 +324,20 @@
   }
 }
 
-.compra-pago { display: grid; gap: .6rem; margin-top: .6rem; }
-.compra-pago label { display: grid; gap: .25rem; font-size: .85rem; font-weight: 600; }
-.compra-pago select, .compra-pago input { width: 100%; min-width: 0; }
+.compra-pago { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid #e2e8f0; display: grid; gap: .75rem; }
+.compra-pago h3 { margin: 0; font-size: 1rem; color: #1e293b; }
+.compra-pago-opciones { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+.compra-pago-opciones button {
+  display: grid; gap: .15rem; align-content: center; justify-items: start; text-align: left;
+  min-height: 64px; padding: .7rem .8rem; cursor: pointer; font: inherit;
+  background: #ffffff; color: #1e293b; border: 2px solid #e2e8f0; border-radius: .9rem;
+}
+.compra-pago-opciones button small { color: #64748b; font-size: .78rem; line-height: 1.25; }
+.compra-pago-opciones button:hover { border-color: #c4b5fd; }
+.compra-pago-opciones button:focus-visible { outline: 3px solid #a78bfa; outline-offset: 2px; }
+.compra-pago-opciones button.activa { border-color: #7c3aed; background: #f5f3ff; }
+.compra-pago-opciones button.activa strong { color: #5b21b6; }
+.compra-pago-detalle select, .compra-pago-detalle input { min-width: 0; }
+.compra-pago-resumen { padding: .6rem .8rem; border-radius: .75rem; background: #f8fafc; font-size: .87rem; }
+.compra-pago-resumen strong { color: #1e293b; }
+@media (max-width: 600px) { .compra-pago-detalle { grid-template-columns: minmax(0, 1fr); } }

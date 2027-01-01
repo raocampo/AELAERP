@@ -527,6 +527,13 @@ export default function FormCompra() {
   });
 
   const totalGeneral = coincideXml ? resumen.importeTotal : resumen.total;
+  // 'caja' usa el egreso de caja de la compra; los demás, un pago a proveedor.
+  const medioPago = form.registrarEgresoCaja ? 'caja' : pago.metodoPago;
+  const pagada = medioPago !== '';
+  const elegirPago = (valor) => {
+    actualizarForm('registrarEgresoCaja', valor === 'caja');
+    setPago((p) => ({ ...p, metodoPago: valor === 'caja' ? '' : valor }));
+  };
 
   const guardar = async (event) => {
     event.preventDefault();
@@ -1145,49 +1152,62 @@ export default function FormCompra() {
             </label>
           ) : (
             <div className="compra-pago">
-              <label>
-                <span>Pago de esta compra</span>
-                <select
-                  value={form.registrarEgresoCaja ? 'caja' : pago.metodoPago}
-                  onChange={(e) => {
-                    const valor = e.target.value;
-                    actualizarForm('registrarEgresoCaja', valor === 'caja');
-                    setPago((p) => ({ ...p, metodoPago: valor === 'caja' ? '' : valor }));
-                  }}
-                >
-                  <option value="">Queda por pagar</option>
-                  {sistema?.cajaDiariaHabilitada && <option value="caja">Ya está pagada: efectivo de la caja del día</option>}
-                  <option value="efectivo">Ya está pagada: efectivo (no sale de la caja)</option>
-                  <option value="transferencia">Ya está pagada: transferencia</option>
-                  <option value="tarjeta">Ya está pagada: tarjeta</option>
-                  <option value="cheque">Ya está pagada: cheque</option>
-                  {fondos.length > 0 && <option value="caja_chica">Ya está pagada: caja chica</option>}
-                </select>
-              </label>
-              {['transferencia', 'tarjeta', 'cheque'].includes(pago.metodoPago) && (
-                <>
-                  <label>
-                    <span>Banco</span>
-                    <select value={pago.bancoId} onChange={(e) => setPago((p) => ({ ...p, bancoId: e.target.value }))}>
-                      <option value="">— Sin especificar —</option>
-                      {bancos.map((b) => <option key={b.id} value={b.id}>{b.nombre}</option>)}
+              <h3 id="compra-pago-titulo">Pago de esta compra</h3>
+              <div className="compra-pago-opciones" role="radiogroup" aria-labelledby="compra-pago-titulo">
+                <button type="button" role="radio" aria-checked={!pagada} className={pagada ? '' : 'activa'} onClick={() => elegirPago('')}>
+                  <strong>Queda por pagar</strong>
+                  <small>Va a Cuentas por Pagar</small>
+                </button>
+                <button type="button" role="radio" aria-checked={pagada} className={pagada ? 'activa' : ''}
+                  onClick={() => { if (!pagada) elegirPago(sistema?.cajaDiariaHabilitada ? 'caja' : 'efectivo'); }}>
+                  <strong>Ya está pagada</strong>
+                  <small>No genera deuda</small>
+                </button>
+              </div>
+              {pagada && (
+                <div className="compra-fields compra-pago-detalle">
+                  <label className="wide">
+                    <span>¿Cómo se pagó?</span>
+                    <select value={medioPago} onChange={(e) => elegirPago(e.target.value)}>
+                      {sistema?.cajaDiariaHabilitada && <option value="caja">Efectivo de la caja del día</option>}
+                      <option value="efectivo">Efectivo (no sale de la caja)</option>
+                      <option value="transferencia">Transferencia</option>
+                      <option value="tarjeta">Tarjeta</option>
+                      <option value="cheque">Cheque</option>
+                      {fondos.length > 0 && <option value="caja_chica">Caja chica</option>}
                     </select>
                   </label>
-                  <label>
-                    <span>{pago.metodoPago === 'cheque' ? 'N° de cheque' : 'Referencia'}</span>
-                    <input value={pago.referencia} onChange={(e) => setPago((p) => ({ ...p, referencia: e.target.value }))} />
-                  </label>
-                </>
+                  {['transferencia', 'tarjeta', 'cheque'].includes(pago.metodoPago) && (
+                    <>
+                      <label>
+                        <span>Banco</span>
+                        <select value={pago.bancoId} onChange={(e) => setPago((p) => ({ ...p, bancoId: e.target.value }))}>
+                          <option value="">Sin especificar</option>
+                          {bancos.map((b) => <option key={b.id} value={b.id}>{b.nombre}</option>)}
+                        </select>
+                      </label>
+                      <label>
+                        <span>{pago.metodoPago === 'cheque' ? 'N° de cheque' : 'Referencia'}</span>
+                        <input value={pago.referencia} placeholder="Opcional" onChange={(e) => setPago((p) => ({ ...p, referencia: e.target.value }))} />
+                      </label>
+                    </>
+                  )}
+                  {pago.metodoPago === 'caja_chica' && (
+                    <label className="wide">
+                      <span>Fondo de caja chica</span>
+                      <select value={pago.cajaChicaId} onChange={(e) => setPago((p) => ({ ...p, cajaChicaId: e.target.value }))}>
+                        <option value="">Seleccione el fondo</option>
+                        {fondos.map((x) => <option key={x.id} value={x.id}>{x.codigo} — {x.nombre}</option>)}
+                      </select>
+                    </label>
+                  )}
+                </div>
               )}
-              {pago.metodoPago === 'caja_chica' && (
-                <label>
-                  <span>Fondo de caja chica</span>
-                  <select value={pago.cajaChicaId} onChange={(e) => setPago((p) => ({ ...p, cajaChicaId: e.target.value }))}>
-                    <option value="">— Seleccione —</option>
-                    {fondos.map((x) => <option key={x.id} value={x.id}>{x.codigo} — {x.nombre}</option>)}
-                  </select>
-                </label>
-              )}
+              <p className="compra-pago-resumen" aria-live="polite">
+                {pagada
+                  ? <>Al guardar se registra el pago de <strong>${(Number(totalGeneral) || 0).toFixed(2)}</strong>.</>
+                  : <>Quedan <strong>${(Number(totalGeneral) || 0).toFixed(2)}</strong> por pagar al proveedor.</>}
+              </p>
             </div>
           )}
 
