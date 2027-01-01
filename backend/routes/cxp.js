@@ -112,7 +112,7 @@ router.get('/vigentes', autorizarPermiso('cxp.ver'), async (req, res) => {
       where: { empresaId, anulada: false },
       select: {
         id: true, numeroFactura: true, fechaEmision: true, importeTotal: true,
-        razonSocialProveedor: true, identificacionProveedor: true, proveedorId: true,
+        razonSocialProveedor: true, identificacionProveedor: true, proveedorId: true, origenRegistro: true,
       },
       orderBy: { fechaEmision: 'desc' },
     });
@@ -363,6 +363,60 @@ router.post('/pagos', autorizarPermiso('cxp.gestionar'), async (req, res) => {
   } catch (error) {
     console.error('POST /cxp/pagos:', error);
     res.status(error.status || 500).json({ success: false, mensaje: error.message || 'No se pudo registrar el pago' });
+  }
+});
+
+// POST /api/cxp/pagos/varios — paga el saldo completo de varias compras a la vez
+// (p. ej. las que entran por el Buzón SRI y ya estaban pagadas). O todas o ninguna.
+const MAX_PAGOS_JUNTOS = 100;
+router.post('/pagos/varios', autorizarPermiso('cxp.gestionar'), async (req, res) => {
+  try {
+    const db = req.prisma;
+    const empresaId = obtenerEmpresaId(req);
+    const { compraIds, metodoPago, fecha, bancoId, cajaChicaId, referencia, saleDeCaja } = req.body || {};
+
+    const ids = [...new Set((Array.isArray(compraIds) ? compraIds : []).map(parseIntSafe).filter(Boolean))].sort((a, b) => a - b);
+    if (!ids.length) return res.status(400).json({ success: false, mensaje: 'Seleccione al menos una compra' });
+    if (ids.length > MAX_PAGOS_JUNTOS) {
+      return res.status(400).json({ success: false, mensaje: `Puede pagar hasta ${MAX_PAGOS_JUNTOS} compras a la vez` });
+    }
+    if (!METODOS_VALIDOS.includes(String(metodoPago))) {
+      return res.status(400).json({ success: false, mensaje: 'Forma de pago no válida' });
+    }
+    const cajaChicaIdNum = metodoPago === 'caja_chica' ? parseIntSafe(cajaChicaId) : null;
+    if (metodoPago === 'caja_chica' && !cajaChicaIdNum) {
+      return res.status(400).json({ success: false, mensaje: 'Seleccione el fondo de caja chica' });
+    }
+    // Lo que sale de la caja del día sale hoy: no se reescriben cajas anteriores.
+    const deCaja = metodoPago === 'efectivo' && saleDeCaja === true;
+
+    const pagos = await db.$transaction(async (tx) => {
+      const compras = await tx.facturas_compra.findMany({
+        where: { empresaId, id: { in: ids } }, select: { id: true, numeroFactura: true, fechaEmision: true },
+      });
+      if (compras.length !== ids.length) throw Object.assign(new Error('Alguna compra ya no existe'), { status: 404 });
+      const porId = new Map(compras.map((c) => [c.id, c]));
+      const hechos = [];
+      for (const id of ids) {
+        const compra = porId.get(id);
+        try {
+          hechos.push(await registrarPagoProveedor(tx, {
+            empresaId, usuarioId: req.usuario?.id, compraId: id, metodoPago,
+            fecha: deCaja ? new Date() : (fecha || compra.fechaEmision),
+            bancoId, cajaChicaId: cajaChicaIdNum, referencia, saleDeCaja: deCaja,
+          }));
+        } catch (error) {
+          if (error.status) error.message = `Compra ${compra.numeroFactura}: ${error.message}`;
+          throw error;
+        }
+      }
+      return hechos;
+    }, { maxWait: 10000, timeout: 60000 });
+
+    res.status(201).json({ success: true, data: { cantidad: pagos.length, total: round2(pagos.reduce((s, p) => s + Number(p.monto), 0)) } });
+  } catch (error) {
+    console.error('POST /cxp/pagos/varios:', error);
+    res.status(error.status || 500).json({ success: false, mensaje: error.message || 'No se pudieron registrar los pagos' });
   }
 });
 

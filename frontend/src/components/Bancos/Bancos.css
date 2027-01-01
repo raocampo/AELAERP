@@ -409,3 +409,26 @@
 .estado-ENTREGADO  { background: #dbeafe; color: #1d4ed8; }
 .estado-POSFECHADO { background: #ede9fe; color: #6d28d9; }
 .estado-PAGADO     { background: #d1fae5; color: #15803d; }
+
+/* Buscar y pagar varias compras (Cuentas por Pagar) */
+.cxp-barra { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; margin-bottom: .75rem; }
+.cxp-barra input[type="search"] { flex: 1 1 220px; min-width: 0; padding: .6rem .8rem; border: 1px solid #e2e8f0; border-radius: .6rem; font: inherit; }
+.cxp-barra label { display: flex; gap: .4rem; align-items: center; font-size: .9rem; color: #475569; }
+.cxp-barra .btn { margin-left: auto; }
+@media (max-width: 600px) { .cxp-barra .btn { width: 100%; margin-left: 0; } }
+.cxp-barra .cxp-todas { display: none; }
+@media (max-width: 600px) {
+  .cxp-barra .cxp-todas { display: flex; }
+  /* Una tarjeta por compra: proveedor, número, saldo y su botón. */
+  .cxp-tabla, .cxp-tabla tbody { display: block; width: 100%; }
+  .cxp-tabla thead { display: none; }
+  .cxp-tabla tr { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .15rem .7rem; align-items: center; padding: .8rem; margin-bottom: .6rem; border: 1px solid #e2e8f0; border-radius: .9rem; background: #fff; }
+  .cxp-tabla td { display: none; padding: 0; border: 0; }
+  .cxp-tabla td.cxp-marca { display: block; grid-column: 1; grid-row: 1 / span 2; }
+  .cxp-tabla td.cxp-marca input { width: 20px; height: 20px; }
+  .cxp-tabla td.cxp-proveedor { display: block; grid-column: 2 / -1; grid-row: 1; font-weight: 700; }
+  .cxp-tabla td.cxp-numero { display: block; grid-column: 2; grid-row: 2; color: #64748b; font-size: .82rem; }
+  .cxp-tabla td.cxp-saldo { display: block; grid-column: 3; grid-row: 2; font-size: 1.05rem; }
+  .cxp-tabla td.cxp-accion { display: block; grid-column: 1 / -1; grid-row: 3; margin-top: .5rem; }
+  .cxp-tabla td.cxp-accion .btn { width: 100%; }
+}

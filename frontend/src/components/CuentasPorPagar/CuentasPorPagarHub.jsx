@@ -2,6 +2,8 @@ import { useState, useEffect, useCallback } from 'react';
 import api from '../../services/api';
 import { formatFechaCorta, hoyLocal } from '../../utils/fecha';
 import { useBancos } from '../../hooks/useBancos';
+import { useAuth } from '../../context/useAuth';
+import { tienePermiso } from '../../utils/roles';
 import '../Bancos/Bancos.css';
 
 const METODOS_PAGO = ['efectivo', 'transferencia', 'cheque', 'tarjeta', 'caja_chica'];
@@ -131,10 +133,118 @@ function ModalPago({ compra, onClose, onSaved }) {
   );
 }
 
+// ─── Modal: pagar varias compras ───────────────────────────────
+function ModalPagoVarias({ compras, onClose, onSaved }) {
+  const [form, setForm] = useState({ metodoPago: 'transferencia', bancoId: '', cajaChicaId: '', referencia: '', fecha: '', saleDeCaja: false });
+  const bancos = useBancos();
+  const fondos = useFondosCajaChica();
+  const [guardando, setGuardando] = useState(false);
+  const [error, setError] = useState('');
+  const cambiar = (e) => setForm((f) => ({ ...f, [e.target.name]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }));
+  const total = compras.reduce((s, c) => s + Number(c.saldoPendiente), 0);
+  const deCaja = form.metodoPago === 'efectivo' && form.saleDeCaja;
+
+  const guardar = async (e) => {
+    e.preventDefault();
+    setError('');
+    setGuardando(true);
+    try {
+      await api.post('/cxp/pagos/varios', { ...form, compraIds: compras.map((c) => c.id) });
+      onSaved();
+    } catch (err) {
+      setError(err.response?.data?.mensaje || 'No se pudieron registrar los pagos');
+    } finally {
+      setGuardando(false);
+    }
+  };
+
+  return (
+    <div className="bancos-modal-overlay">
+      <div className="bancos-modal">
+        <h2>Marcar como pagadas</h2>
+        <p style={{ margin: '0 0 1rem', fontSize: '0.9rem', color: 'var(--color-text-muted, #64748b)' }}>
+          {compras.length} {compras.length === 1 ? 'compra' : 'compras'} por <strong>${formatMoney(total)}</strong>. Se registra un pago por el saldo de cada una.
+        </p>
+        <form onSubmit={guardar}>
+          <div className="bancos-form-grid">
+            <div className="form-group">
+              <label>¿Cómo se pagaron?</label>
+              <select name="metodoPago" value={form.metodoPago} onChange={cambiar}>
+                <option value="transferencia">Transferencia</option>
+                <option value="efectivo">Efectivo</option>
+                <option value="tarjeta">Tarjeta</option>
+                <option value="cheque">Cheque</option>
+                {fondos.length > 0 && <option value="caja_chica">Caja chica</option>}
+              </select>
+            </div>
+            <div className="form-group">
+              <label>Fecha del pago</label>
+              <input type="date" name="fecha" value={deCaja ? hoyLocal() : form.fecha} disabled={deCaja} onChange={cambiar} />
+              <small>{deCaja ? 'Lo que sale de la caja sale hoy.' : 'Vacía: la fecha de cada compra.'}</small>
+            </div>
+            {['transferencia', 'tarjeta', 'cheque'].includes(form.metodoPago) && (
+              <>
+                <div className="form-group">
+                  <label>Banco</label>
+                  <select name="bancoId" value={form.bancoId} onChange={cambiar}>
+                    <option value="">Sin especificar</option>
+                    {bancos.map((b) => <option key={b.id} value={b.id}>{b.nombre}</option>)}
+                  </select>
+                </div>
+                <div className="form-group">
+                  <label>{form.metodoPago === 'cheque' ? 'N° de cheque' : 'Referencia'}</label>
+                  <input name="referencia" value={form.referencia} onChange={cambiar} placeholder="Opcional" />
+                </div>
+              </>
+            )}
+            {form.metodoPago === 'caja_chica' && (
+              <div className="form-group full-col">
+                <label>Fondo de caja chica</label>
+                <select name="cajaChicaId" value={form.cajaChicaId} onChange={cambiar} required>
+                  <option value="">Seleccione el fondo</option>
+                  {fondos.map((f) => <option key={f.id} value={f.id}>{f.codigo} — {f.nombre}</option>)}
+                </select>
+              </div>
+            )}
+            {form.metodoPago === 'efectivo' && (
+              <div className="form-group full-col">
+                <label style={{ display: 'flex', gap: '.5rem', alignItems: 'center' }}>
+                  <input type="checkbox" name="saleDeCaja" style={{ width: 'auto' }} checked={form.saleDeCaja} onChange={cambiar} />
+                  El dinero sale de la caja de hoy
+                </label>
+              </div>
+            )}
+          </div>
+          {error && <p style={{ color: '#dc2626', fontSize: '0.85rem' }}>{error}</p>}
+          <div className="modal-actions">
+            <button type="button" className="btn btn-ghost" onClick={onClose}>Cancelar</button>
+            <button type="submit" className="btn btn-primary" disabled={guardando}>{guardando ? 'Registrando...' : 'Registrar pagos'}</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
 // ─── Tab Vigentes / Canceladas ─────────────────────────────────
 function TabCompras({ estado, onPagar }) {
   const [compras, setCompras] = useState([]);
   const [cargando, setCargando] = useState(false);
+  const { usuario } = useAuth();
+  const puedePagar = estado === 'vigentes' && tienePermiso(usuario?.rol, 'cxp.gestionar', usuario?.permisosExtra);
+  const [buscar, setBuscar] = useState('');
+  const [soloBuzon, setSoloBuzon] = useState(false);
+  const [marcadas, setMarcadas] = useState(() => new Set());
+  const [pagandoVarias, setPagandoVarias] = useState(false);
+
+  const texto = buscar.trim().toLowerCase();
+  const visibles = compras.filter((c) => (!soloBuzon || c.origenRegistro === 'BUZON_SRI')
+    && (!texto || `${c.razonSocialProveedor} ${c.identificacionProveedor} ${c.numeroFactura}`.toLowerCase().includes(texto)));
+  // Solo se paga lo que está a la vista, y de a 100.
+  const elegidas = visibles.filter((c) => marcadas.has(c.id));
+  const primeras = visibles.slice(0, 100);
+  const todas = primeras.length > 0 && primeras.every((c) => marcadas.has(c.id));
+  const marcar = (id) => setMarcadas((m) => { const n = new Set(m); if (!n.delete(id)) n.add(id); return n; });
 
   const cargar = useCallback(async () => {
     setCargando(true);
@@ -160,10 +270,28 @@ function TabCompras({ estado, onPagar }) {
           <p>{estado === 'vigentes' ? 'No hay compras con saldo pendiente' : 'No hay compras canceladas'}</p>
         </div>
       ) : (
+        <>
+        <div className="cxp-barra">
+          <input type="search" value={buscar} onChange={(e) => setBuscar(e.target.value)} placeholder="Buscar proveedor, RUC o número" />
+          {puedePagar && (
+            <label className="cxp-todas"><input type="checkbox" checked={todas}
+              onChange={() => setMarcadas(todas ? new Set() : new Set(primeras.map((c) => c.id)))} /> Seleccionar todas</label>
+          )}
+          <label><input type="checkbox" checked={soloBuzon} onChange={(e) => setSoloBuzon(e.target.checked)} /> Solo Buzón SRI</label>
+          {puedePagar && (
+            <button className="btn btn-primary" disabled={!elegidas.length || elegidas.length > 100} onClick={() => setPagandoVarias(true)}>
+              {elegidas.length ? `Marcar ${elegidas.length} como pagadas` : 'Marcar como pagadas'}
+            </button>
+          )}
+        </div>
         <div style={{ overflowX: 'auto' }}>
-          <table className="movimientos-tabla">
+          <table className="movimientos-tabla cxp-tabla">
             <thead>
               <tr>
+                {puedePagar && (
+                  <th><input type="checkbox" aria-label="Seleccionar todas" checked={todas}
+                    onChange={() => setMarcadas(todas ? new Set() : new Set(primeras.map((c) => c.id)))} /></th>
+                )}
                 <th>Compra</th>
                 <th>Proveedor</th>
                 <th>Fecha</th>
@@ -175,19 +303,22 @@ function TabCompras({ estado, onPagar }) {
               </tr>
             </thead>
             <tbody>
-              {compras.map((c) => (
+              {visibles.map((c) => (
                 <tr key={c.id}>
-                  <td style={{ fontWeight: 600 }}>{c.numeroFactura}</td>
-                  <td>{c.razonSocialProveedor}</td>
+                  {puedePagar && (
+                    <td className="cxp-marca"><input type="checkbox" aria-label={`Seleccionar ${c.numeroFactura}`} checked={marcadas.has(c.id)} onChange={() => marcar(c.id)} /></td>
+                  )}
+                  <td className="cxp-numero" style={{ fontWeight: 600 }}>{c.numeroFactura}</td>
+                  <td className="cxp-proveedor">{c.razonSocialProveedor}</td>
                   <td>{formatFechaCorta(c.fechaEmision)}</td>
                   <td style={{ textAlign: 'right' }}>${formatMoney(c.importeTotal)}</td>
                   <td style={{ textAlign: 'right' }}>${formatMoney(c.pagado)}</td>
                   <td style={{ textAlign: 'right', color: parseFloat(c.notaCredito || 0) > 0 ? '#dc2626' : undefined }}>
                     {parseFloat(c.notaCredito || 0) > 0 ? `-$${formatMoney(c.notaCredito)}` : '—'}
                   </td>
-                  <td style={{ textAlign: 'right', fontWeight: 600 }}>${formatMoney(c.saldoPendiente)}</td>
+                  <td className="cxp-saldo" style={{ textAlign: 'right', fontWeight: 600 }}>${formatMoney(c.saldoPendiente)}</td>
                   {estado === 'vigentes' && (
-                    <td>
+                    <td className="cxp-accion">
                       <button className="btn btn-primary btn-sm" onClick={() => onPagar(c)}>Registrar pago</button>
                     </td>
                   )}
@@ -196,6 +327,11 @@ function TabCompras({ estado, onPagar }) {
             </tbody>
           </table>
         </div>
+        </>
+      )}
+      {pagandoVarias && (
+        <ModalPagoVarias compras={elegidas} onClose={() => setPagandoVarias(false)}
+          onSaved={() => { setPagandoVarias(false); setMarcadas(new Set()); cargar(); }} />
       )}
     </div>
   );
