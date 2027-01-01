@@ -510,3 +510,34 @@
 @media (max-width: 720px) {
   .prod-menu-digital { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Inventario: en el celular, cifras en una fila y acciones plegadas. */
+.prod-inv-mas { display: none; }
+@media (max-width: 600px) {
+  .prod-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px; }
+  .prod-kpi { padding: 8px 6px; border-radius: 10px; text-align: center; box-shadow: none; }
+  .prod-kpi span { font-size: .68rem; line-height: 1.2; }
+  .prod-kpi strong { margin-top: 2px; font-size: 1.05rem; }
+  .prod-card { padding: 12px; }
+  .prod-inv-mas { display: block; width: 100%; }
+  .prod-inv-acciones:not(.abiertas) > :not(.btn-primary) { display: none !important; }
+  .prod-inv-acciones > * { flex: 1 1 100%; }
+}
+
+/* Listado en el celular: una fila por producto (nombre, precio, stock, botones). */
+@media (max-width: 600px) {
+  .prod-lista-compacta, .prod-lista-compacta tbody { display: block; width: 100%; min-width: 0 !important; }
+  .prod-lista-compacta thead { display: none; }
+  .prod-lista-compacta tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; align-items: center; padding: 8px 2px; border-bottom: 1px solid #e2e8f0; }
+  .prod-lista-compacta td { display: none; padding: 0 !important; border: 0 !important; min-width: 0; text-align: left; }
+  .prod-lista-compacta td:nth-child(2) { display: block; grid-column: 1; grid-row: 1; font-size: .86rem; overflow-wrap: anywhere; }
+  .prod-lista-compacta td:nth-child(3) { display: block; grid-column: 2; grid-row: 1; font-weight: 700; text-align: right; }
+  .prod-lista-compacta td:nth-child(1) { display: block; grid-column: 1; grid-row: 2; color: #94a3b8; font-size: .74rem; }
+  .prod-lista-compacta td.prod-table-actions { display: block; grid-column: 2; grid-row: 2; }
+  .prod-lista-compacta .tbl-acciones { justify-content: flex-end; flex-wrap: nowrap; }
+}
+/* Con inventario, el stock acompaña al código. */
+@media (max-width: 600px) {
+  .prod-lista-compacta td.text-right { display: block; grid-column: 1; grid-row: 3; font-size: .74rem; text-align: left !important; }
+  .prod-lista-compacta td.text-right::before { content: "Stock "; color: #94a3b8; }
+}

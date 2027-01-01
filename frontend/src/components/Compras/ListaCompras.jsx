@@ -580,7 +580,7 @@ export default function ListaCompras() {
             <h3>Resumen por clasificación de gasto</h3>
             <button className="btn-secondary" onClick={exportarResumenCsv}>📊 Descargar resumen CSV</button>
           </div>
-          <table className="compras-resumen-tabla">
+          <table data-sin-tarjetas className="compras-resumen-tabla">
             <thead>
               <tr>
                 <th>Clasificación</th><th className="num">Facturas</th>

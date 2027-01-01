@@ -85,7 +85,7 @@ export default function ListaNotasVenta() {
   return (
     <div style={{ maxWidth: 1000, margin: '0 auto' }}>
       {/* Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 20 }}>
+      <div className="pagina-cabecera" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 20 }}>
         <div>
           <h1 style={{ margin: 0 }}>🗒️ Notas de Venta</h1>
           <p style={{ color: '#666', margin: '4px 0 0', fontSize: 13 }}>

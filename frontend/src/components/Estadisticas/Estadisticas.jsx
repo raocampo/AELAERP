@@ -37,6 +37,8 @@ export default function Estadisticas() {
   const [data, setData] = useState(null);
   const [productos, setProductos] = useState(null);
   const [cargando, setCargando] = useState(true);
+  // En el celular se ve un mes a la vez.
+  const [mesElegido, setMesElegido] = useState(null);
   const [error, setError] = useState('');
 
   const cargar = useCallback(async () => {
@@ -145,8 +147,36 @@ export default function Estadisticas() {
 
           <div className="est-card">
             <h2>Detalle mensual</h2>
-            <div className="est-table-wrap">
-              <table className="est-table">
+            {(() => {
+              const conVentas = data.meses.filter((x) => Number(x.comprobantes) > 0);
+              const m = data.meses.find((x) => x.mes === mesElegido) || conVentas[conVentas.length - 1] || data.meses[0];
+              if (!m) return null;
+              return (
+                <div className="est-meses">
+                  <div className="est-meses-tabs" role="tablist" aria-label="Mes">
+                    {data.meses.map((x) => (
+                      <button type="button" role="tab" key={x.mes} aria-selected={x.mes === m.mes}
+                        className={x.mes === m.mes ? 'activo' : ''} onClick={() => setMesElegido(x.mes)}>
+                        {x.nombre}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="est-mes" role="tabpanel">
+                    <div className="est-mes-total"><span>Total de {m.nombre}</span><strong>{fmt(m.ventasTotal)}</strong></div>
+                    <dl>
+                      <div><dt>Facturas</dt><dd>{fmt(m.ventasFacturas)}</dd></div>
+                      <div><dt>Notas de venta</dt><dd>{fmt(m.ventasNotas)}</dd></div>
+                      <div><dt>Efectivo</dt><dd>{fmt(m.efectivo)}</dd></div>
+                      <div><dt>Bancos</dt><dd>{fmt(m.banco)}</dd></div>
+                      <div><dt>Comprobantes</dt><dd>{m.comprobantes}</dd></div>
+                      <div><dt>Ticket promedio</dt><dd>{fmt(m.ticketPromedio)}</dd></div>
+                    </dl>
+                  </div>
+                </div>
+              );
+            })()}
+            <div className="est-table-wrap est-tabla-meses">
+              <table className="est-table" data-sin-tarjetas>
                 <thead>
                   <tr>
                     <th>Mes</th>

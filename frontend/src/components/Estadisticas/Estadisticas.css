@@ -218,3 +218,19 @@
 .est-suc-barra span { position: relative; font-size: .75rem; padding-left: 8px; line-height: 18px; color: #1e293b; }
 .est-suc-nota { display: block; color: #64748b; margin-top: 8px; }
 .est-suc-sub { font-size: 1rem; margin: 18px 0 8px; }
+
+/* Un mes por pestaña en el celular; la tabla completa en pantalla grande. */
+.est-meses { display: none; }
+@media (max-width: 600px) {
+  .est-tabla-meses { display: none; }
+  .est-meses { display: grid; gap: .7rem; }
+  .est-meses-tabs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .35rem; }
+  .est-meses-tabs button { min-height: 38px; padding: 0; font: inherit; font-size: .82rem; font-weight: 600; cursor: pointer; background: #ffffff; color: #475569; border: 1px solid #e2e8f0; border-radius: .6rem; }
+  .est-meses-tabs button.activo { background: #7c3aed; border-color: #7c3aed; color: #ffffff; }
+  .est-mes-total { display: flex; justify-content: space-between; align-items: baseline; gap: .75rem; padding-bottom: .5rem; border-bottom: 1px solid #e2e8f0; }
+  .est-mes-total span { color: #64748b; font-size: .85rem; }
+  .est-mes-total strong { font-size: 1.35rem; color: #1e293b; }
+  .est-mes dl { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem .9rem; padding-top: .6rem; }
+  .est-mes dt { font-size: .74rem; color: #94a3b8; }
+  .est-mes dd { margin: 0; font-weight: 600; color: #1e293b; }
+}

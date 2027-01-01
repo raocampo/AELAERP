@@ -59,6 +59,7 @@ const MOVIMIENTO_INICIAL = {
 export default function GestionProductos({ initialTab = 'catalogo' }) {
   const { sistema, recargarSistema } = useAuth();
   const [tab, setTab] = useState(initialTab);
+  const [masInventario, setMasInventario] = useState(false);
   const [productos, setProductos] = useState([]);
   const [resumen, setResumen] = useState(null);
   const [movimientos, setMovimientos] = useState([]);
@@ -645,7 +646,7 @@ export default function GestionProductos({ initialTab = 'catalogo' }) {
           ) : (
             <>
               <div className="prod-table-wrap">
-                <table className="prod-table">
+                <table className="prod-table prod-lista-compacta" data-sin-tarjetas>
                   <thead>
                     <tr>
                       <th>Código</th>
@@ -732,7 +733,11 @@ export default function GestionProductos({ initialTab = 'catalogo' }) {
                 </span>
               )}
             </div>
-            <div style={{ display: 'flex', gap: '.5rem', flexWrap: 'wrap' }}>
+            <button type="button" className="btn-secondary prod-inv-mas" aria-expanded={masInventario}
+              onClick={() => setMasInventario((v) => !v)}>
+              {masInventario ? 'Menos ▴' : 'Más opciones ▾'}
+            </button>
+            <div className={`prod-inv-acciones${masInventario ? ' abiertas' : ''}`} style={{ display: 'flex', gap: '.5rem', flexWrap: 'wrap' }}>
               <button className="btn-secondary" onClick={exportarMovimientosCsv}
                 disabled={exportandoInv || movimientos.length === 0}>
                 {exportandoInv ? 'Exportando…' : '⬇ CSV movimientos'}

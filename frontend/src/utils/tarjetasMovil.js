@@ -1,6 +1,8 @@
-// En el celular, las tablas anchas se muestran como tarjetas: título, dato de
-// referencia, importe y botones; el resto se abre con «Ver más». Aquí solo se
-// marca cada celda con su papel; la apariencia está en styles/movil.css.
+// En el celular, cada tabla toma una de tres formas:
+//   tarjetas  — listas con botones o con muchas columnas;
+//   compacta  — resúmenes cortos: siguen siendo tabla, para no desplazarse;
+//   formulario — tablas donde se escribe: cada fila es una ficha de campos.
+// Aquí solo se marca; la apariencia está en styles/movil.css.
 
 // Tablas que ya tienen su propio diseño o que no se leen como una lista.
 const PROPIAS = '.compras-table, .cxp-tabla, .aud-tabla, .det-tabla, .ia-tabla, .ayuda-tabla, .conta-table-estados, .decl-tabla-formvista, [data-sin-tarjetas]';
@@ -53,17 +55,35 @@ function leerColumnas(tabla) {
   });
 }
 
+export function formaDeTabla({ columnas, conCampos, conTotales }) {
+  if (columnas.length < 2) return null;
+  if (conCampos) return columnas.length >= 4 ? 'formulario' : 'compacta';
+  const conAcciones = columnas.some((c) => c.conBotones && (/acci|opci|operaci/i.test(c.texto) || !c.texto));
+  // Con fila de totales y sin botones es un resumen: se compara mejor en tabla.
+  if (!conAcciones && conTotales && columnas.length <= 6) return 'compacta';
+  return (conAcciones && columnas.length >= 4) || columnas.length >= 6 ? 'tarjetas' : 'compacta';
+}
+
+const poner = (nodo, nombre, valor) => { if (nodo.getAttribute(nombre) !== valor) nodo.setAttribute(nombre, valor); };
+
 // Marca las tablas bajo `raiz`. Se puede llamar las veces que haga falta.
 export function prepararTablas(raiz) {
   for (const tabla of raiz.querySelectorAll('table')) {
     if (tabla.matches(PROPIAS) || tabla.querySelector('td[data-label]')) continue;
-    // Las grillas donde se escribe (punto de venta, detalle de compra) quedan igual.
-    if (tabla.querySelector('tbody :is(input:not([type="checkbox"]), select, textarea)')) continue;
     const columnas = leerColumnas(tabla);
-    if (!columnas || columnas.length < 4) continue;
+    if (!columnas) {
+      // Sin filas todavía: en tarjetas no tiene sentido mostrar la cabecera.
+      if (tabla.tHead?.rows[0]?.cells.length >= 6) poner(tabla, 'data-vacia', '');
+      continue;
+    }
+    tabla.removeAttribute('data-vacia');
+    const conCampos = Boolean(tabla.querySelector('tbody :is(input:not([type="checkbox"]), select, textarea)'));
+    const forma = formaDeTabla({ columnas, conCampos, conTotales: Boolean(tabla.tFoot) });
+    if (!forma) continue;
+    if (forma === 'compacta') { poner(tabla, 'data-compacta', ''); continue; }
     const roles = clasificarColumnas(columnas);
-    const hayDetalle = roles.includes('detalle');
-    tabla.setAttribute('data-tarjetas', '');
+    const hayDetalle = forma === 'tarjetas' && roles.includes('detalle');
+    poner(tabla, 'data-tarjetas', forma);
     for (const fila of tabla.querySelectorAll('tbody tr, tfoot tr')) {
       const completa = fila.cells.length === columnas.length;
       if (completa && hayDetalle && fila.parentElement.tagName === 'TBODY' && !fila.hasAttribute('data-plegable')) {
@@ -72,10 +92,8 @@ export function prepararTablas(raiz) {
         fila.setAttribute('aria-expanded', 'false');
       }
       [...fila.cells].forEach((celda, i) => {
-        const rol = completa ? roles[i] : 'entera';
-        if (celda.getAttribute('data-rol') !== rol) celda.setAttribute('data-rol', rol);
-        const etiqueta = completa ? columnas[i].texto : '';
-        if (celda.getAttribute('data-etiqueta') !== etiqueta) celda.setAttribute('data-etiqueta', etiqueta);
+        poner(celda, 'data-rol', completa ? roles[i] : 'entera');
+        poner(celda, 'data-etiqueta', completa ? columnas[i].texto : '');
       });
     }
   }
