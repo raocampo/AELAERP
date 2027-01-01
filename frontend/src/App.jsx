@@ -101,6 +101,7 @@ const TablaUtilidades      = lazy(() => import('./components/Configuracion/Tabla
 const AsistenteIA          = lazy(() => import('./components/AsistenteIA/AsistenteIA'));
 const Sucursales           = lazy(() => import('./components/Configuracion/Sucursales'));
 const ListaFacturas = lazy(() => import('./components/Facturacion/ListaFacturas'));
+const FacturasSinCorreo = lazy(() => import('./components/Facturacion/FacturasSinCorreo'));
 const FormFactura = lazy(() => import('./components/Facturacion/FormFactura'));
 const DetalleFactura = lazy(() => import('./components/Facturacion/DetalleFactura'));
 const ImportarFacturasHistoricas = lazy(() => import('./components/Facturacion/ImportarFacturasHistoricas'));
@@ -255,6 +256,7 @@ function App() {
 
                 {/* Facturas — requieren Medium o superior */}
                 <Route path="facturas"                   element={<ModuleRoute moduleKey="facturacion"><PermissionRoute permission="facturacion.ver"><ListaFacturas /></PermissionRoute></ModuleRoute>} />
+                <Route path="facturas/sin-correo"         element={<ModuleRoute moduleKey="facturacion"><PermissionRoute permission="facturacion.ver"><FacturasSinCorreo /></PermissionRoute></ModuleRoute>} />
                 <Route path="facturas/nueva"             element={<ModuleRoute moduleKey="facturacion"><PermissionRoute permission="facturacion.emitir"><FormFactura /></PermissionRoute></ModuleRoute>} />
                 <Route path="facturas/importar-historicas" element={<MediumRoute><ModuleRoute moduleKey="facturacion"><PermissionRoute permission="facturacion.importar"><ImportarFacturasHistoricas /></PermissionRoute></ModuleRoute></MediumRoute>} />
                 <Route path="facturas/:id"               element={<ModuleRoute moduleKey="facturacion"><PermissionRoute permission="facturacion.ver"><DetalleFactura /></PermissionRoute></ModuleRoute>} />

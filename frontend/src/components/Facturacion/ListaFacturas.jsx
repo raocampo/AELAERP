@@ -12,6 +12,7 @@ import { formatFechaCorta, ventanaLibreAnulacionVencida, fechaLimiteAnulacionSri
 import { IcVer, IcPDF, IcDescargar, IcReenviar, IcAnular } from '../../utils/icons';
 import { descargarExcel, descargarPdf, descargarXml, abrirBlobEnNuevaPestana } from '../../utils/exportCsv';
 import './ListaFacturas.css';
+import AccesoSinCorreo from './AccesoSinCorreo';
 
 const fmtMoneda = (v) => `$${(Number(v) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
@@ -720,6 +721,7 @@ const ListaFacturas = () => {
           <p className="fact-subtitle">Comprobantes electrónicos autorizados por el SRI Ecuador</p>
         </div>
         <div className="fact-header-actions">
+          {sistema?.planBasico === false && <AccesoSinCorreo />}
           <button className="btn-secondary" onClick={() => navigate('/productos')}>
             📦 Productos
           </button>

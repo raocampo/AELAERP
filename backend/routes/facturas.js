@@ -679,6 +679,18 @@ router.delete('/configuracion/certificado', permitirConfigurarSri, async (req, r
 // ────────────────────────────────────────────────────────────────────────────
 router.use(requiereModulo('facturacionHabilitada'));
 
+router.get('/sin-correo', permitirVerFacturacion, require('../utils/operacionDiaria').exigirOperacionDiaria, async (req, res) => {
+  try {
+    try { require('../utils/facturasSinCorreo').filtroSinCorreo(req.empresa.id, req.query); }
+    catch (error) { return res.status(400).json({ success: false, mensaje: error.message }); }
+    const resultado = await require('../utils/facturasSinCorreo').listarSinCorreo(req.prisma || prisma, req.empresa.id, req.query);
+    res.json({ success: true, ...resultado });
+  } catch (error) {
+    console.error('GET /facturas/sin-correo:', error);
+    res.status(500).json({ success: false, mensaje: 'No se pudo consultar las facturas sin correo.' });
+  }
+});
+
 // GET /api/facturas  — lista con filtros opcionales
 // GET /api/facturas/exportar/pdf — PDF de ventas con PDFKit
 router.get('/exportar/pdf', permitirVerFacturacion, async (req, res) => {
