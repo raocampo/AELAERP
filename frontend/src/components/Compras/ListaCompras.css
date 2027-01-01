@@ -495,3 +495,12 @@
   .compras-resumen-tabla th:nth-child(3), .compras-resumen-tabla td:nth-child(3),
   .compras-resumen-tabla th:nth-child(4), .compras-resumen-tabla td:nth-child(4) { display: none; }
 }
+
+@media (max-width: 768px) {
+  /* Dos columnas iguales aunque el texto del botón sea largo. */
+  .compras-header > * { min-width: 0; width: 100%; }
+  .compras-header-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .compras-header-actions > button { min-width: 0; white-space: normal; justify-content: center; }
+  .compras-table tbody td.compras-auth-cell { max-width: none; }
+  .compras-table tbody td.compras-auth-cell span { max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: right; }
+}
