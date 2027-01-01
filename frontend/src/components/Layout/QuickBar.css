@@ -57,8 +57,6 @@
   .quickbar {
     padding: 6px 0 10px;
     margin-bottom: 14px;
-    /* desplazar para no quedar bajo el botón hamburguesa */
-    padding-left: 44px;
   }
   .quickbar-label { display: none; }
   /* En celular, una sola fila que se desliza con el dedo (no ocupa media pantalla) */

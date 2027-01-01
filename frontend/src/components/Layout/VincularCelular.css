@@ -131,7 +131,10 @@
 }
 
 @media (max-width: 640px) {
-  /* En el celular se usa directamente el botón 📷 Cámara de cada pantalla. */
-  .vc-boton { display: none; }
   .vc-cuerpo { grid-template-columns: 1fr; justify-items: center; }
+}
+
+/* Mismo corte que la barra superior de celular y tableta (Layout.css) */
+@media (max-width: 768px) {
+  .vc-boton-txt { display: none; }
 }
