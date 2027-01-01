@@ -6,6 +6,7 @@
 const helmet = require('helmet');
 
 const cabeceras = () => helmet({
+  contentSecurityPolicy: { reportOnly: true },
   crossOriginResourcePolicy: { policy: 'cross-origin' },
   crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' },
   // Sin includeSubDomains: no se obliga a subdominios que AELA no administra.

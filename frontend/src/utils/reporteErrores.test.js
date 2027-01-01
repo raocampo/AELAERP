@@ -19,6 +19,15 @@ describe('reporte de errores del navegador', () => {
     expect(prepararReporte('promesa', new TypeError('Failed to fetch dynamically imported module: /assets/a.js'))).toBeNull();
     expect(prepararReporte('error', 'Script error.')).toBeNull();
   });
+
+  it('descarta nombres, direcciones y valores de formulario antes de enviar', () => {
+    const error = new TypeError('No se pudo guardar Juan Pérez en Av Siempre Viva');
+    error.stack = 'TypeError: Juan Pérez\n at JuanPerez (https://x.ec/assets/index-a1.js:10:5)';
+    const r = prepararReporte('pantalla', error, { pathname: '/clientes/Juan-Perez' });
+    expect(r.mensaje).toBe('TypeError');
+    expect(r.ruta).toBe('/clientes');
+    expect(JSON.stringify(r)).not.toMatch(/Juan|Pérez|Siempre|Viva/);
+  });
 });
 
 describe('cabeceras de la web', () => {

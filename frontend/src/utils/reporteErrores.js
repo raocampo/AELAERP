@@ -10,6 +10,8 @@ const enviados = new Set();
 
 // Ruido que no es de AELA: extensiones del navegador y avisos sin detalle.
 const RUIDO = /(chrome|moz|safari-web)-extension:|^Script error\.?$|ResizeObserver loop/i;
+const CLASES = new Set(['Error', 'TypeError', 'ReferenceError', 'SyntaxError', 'RangeError', 'URIError', 'EvalError', 'ChunkLoadError']);
+const MODULOS = new Set(['login', 'dashboard', 'facturas', 'clientes', 'proveedores', 'productos', 'pos', 'inventario', 'compras', 'caja', 'contabilidad', 'configuracion', 'estado-orden', 'notas-venta', 'notas-credito', 'cxc', 'cxp']);
 
 const sinConsulta = (texto) => String(texto || '').replace(/[?#][^\s:)'"]*/g, '');
 
@@ -22,9 +24,12 @@ export function prepararReporte(tipo, error, { pathname = '' } = {}) {
   if (error?.isAxiosError || (tipo !== 'csp' && esErrorDeVersion(error))) return null;
   return {
     tipo,
-    mensaje: sinConsulta(mensaje).slice(0, 300),
-    pila: sinConsulta(pila).slice(0, 2000),
-    ruta: pathname.slice(0, 200),
+    mensaje: tipo === 'csp' && /^CSP [a-z-]{1,30}$/.test(mensaje) ? mensaje : (CLASES.has(error?.name) ? error.name : 'Error'),
+    pila: sinConsulta(pila).split('\n').flatMap(linea => {
+      const frame = linea.match(/\/assets\/([a-zA-Z_-][a-zA-Z0-9_-]{0,70}\.js):(\d{1,7}):(\d{1,7})\)?$/);
+      return frame ? [`/${frame[1]}:${frame[2]}:${frame[3]}`] : [];
+    }).slice(0, 8).join('\n'),
+    ruta: MODULOS.has(pathname.split('/')[1]) ? `/${pathname.split('/')[1]}` : '/otro',
   };
 }
 
@@ -32,13 +37,12 @@ export function reportarError(tipo, error) {
   try {
     const reporte = prepararReporte(tipo, error, window.location);
     if (!reporte || enviados.size >= MAX_POR_CARGA) return;
-    const firma = `${reporte.tipo} ${reporte.mensaje}`;
+    const firma = `${reporte.tipo} ${reporte.mensaje} ${reporte.ruta} ${reporte.pila}`;
     if (enviados.has(firma)) return;
     enviados.add(firma);
-    const slug = window.localStorage.getItem('aela_tenant_slug');
     fetch(`${API_URL}/errores-cliente`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...(slug ? { 'X-Tenant-Slug': slug } : {}) },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(reporte),
       keepalive: true,
     }).catch(() => {});
@@ -54,8 +58,6 @@ export function vigilarErrores() {
   window.addEventListener('unhandledrejection', (e) => reportarError('promesa', e.reason || 'Promesa rechazada'));
   // La CSP está en modo "solo informe": así se ve qué habría bloqueado.
   document.addEventListener('securitypolicyviolation', (e) => {
-    let origen = e.blockedURI || 'en línea';
-    try { origen = new URL(origen).origin; } catch { /* 'inline', 'eval', 'data'… */ }
-    reportarError('csp', `CSP ${e.effectiveDirective}: ${origen}`);
+    reportarError('csp', `CSP ${e.effectiveDirective}`);
   });
 }

@@ -9,13 +9,14 @@ test('enmascara correos, identificaciones, claves y tokens', () => {
 });
 
 test('la ruta no conserva identificadores ni códigos de enlaces', () => {
-  assert.equal(errores.limpiarRuta('/facturas/123?x=1'), '/facturas/:id');
-  assert.equal(errores.limpiarRuta('/estado-orden/AB12CD34'), '/estado-orden/:id');
+  assert.equal(errores.limpiarRuta('/facturas/123?x=1'), '/facturas');
+  assert.equal(errores.limpiarRuta('/estado-orden/AB12CD34'), '/estado-orden');
+  assert.equal(errores.limpiarRuta('/Juan-Perez/direccion'), '/otro');
 });
 
 test('de la pila quedan solo archivo, línea y columna', () => {
   const pila = errores.limpiarPila('TypeError: dato de Juan\n    at guardar (https://x.ec/assets/index-a1.js?v=2:10:5)\nf@https://x.ec/assets/b.js:3:4');
-  assert.equal(pila, 'guardar index-a1.js:10:5\nf b.js:3:4');
+  assert.equal(pila, 'index-a1.js:10:5\nb.js:3:4');
 });
 
 test('agrupa repetidos, limita el tamaño y descarta lo vacío', () => {
@@ -24,8 +25,8 @@ test('agrupa repetidos, limita el tamaño y descarta lo vacío', () => {
   errores.registrar({ mensaje: 'x', tipo: 'inventado', ruta: '/a' });
   assert.equal(errores.registrar({ mensaje: 42 }), null);
   assert.equal(errores.resumen().length, 1);
-  assert.deepEqual([errores.resumen()[0].veces, errores.resumen()[0].tipo, errores.resumen()[0].tenant], [2, 'error', 'demo']);
-  for (let i = 0; i < 260; i++) errores.registrar({ mensaje: `m ${'x'.repeat(i)}` });
+  assert.deepEqual([errores.resumen()[0].veces, errores.resumen()[0].tipo, errores.resumen()[0].tenant], [2, 'error', null]);
+  for (let i = 0; i < 260; i++) errores.registrar({ mensaje: 'Error', pila: `/index-bundle.js:${i}:1` });
   assert.equal(errores.resumen().length, 200);
 });
 
@@ -44,8 +45,14 @@ test('la ruta pública registra sin sesión, limita por IP y no acepta cuerpos g
   assert.equal(ok.headers.get('cross-origin-resource-policy'), 'cross-origin');
   assert.match(ok.headers.get('strict-transport-security'), /max-age=31536000$/);
   assert.equal(ok.headers.get('x-powered-by'), null);
-  assert.equal(errores.resumen()[0].mensaje, 'Error provocado');
+  assert.equal(errores.resumen()[0].mensaje, 'Error');
   assert.equal((await enviar({ mensaje: 'x'.repeat(20000) })).status, 413);
   for (let i = 0; i < 30; i++) await enviar({ mensaje: 'repetido' });
   assert.equal((await enviar({ mensaje: 'repetido' })).status, 429);
+});
+
+test('descarta mensajes con nombres y direcciones aun sin etiquetas sensibles', () => {
+  errores._reiniciar();
+  errores.registrar({ mensaje: 'Juan Pérez vive en Av Siempre Viva', ruta: '/Juan-Perez', pila: 'Error: Juan Pérez\n at JuanPerez (/index-a1.js:3:4)' });
+  assert.doesNotMatch(JSON.stringify(errores.resumen()), /Juan|Pérez|Siempre|Viva/);
 });

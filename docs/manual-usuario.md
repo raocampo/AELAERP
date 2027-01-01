@@ -1328,3 +1328,8 @@ Cuando contacte a soporte, tenga a la mano:
 
 *Manual de Usuario AELA ERP v1.0 — CorpSimtelec Ecuador*
 *Última actualización: Mayo 2026*
+# Diagnóstico de pantallas
+
+Si una pantalla falla, la aplicación registra un código técnico para soporte.
+No es necesario copiar datos de clientes o facturas para ese registro. Puede
+recargar la pantalla; la recuperación de versiones continúa funcionando.

@@ -10,24 +10,32 @@ const path = require('path');
 const { decidirArranque, resumirFallos } = require('../utils/arranque');
 
 const cwd = path.join(__dirname, '..');
-const paso = (titulo, comando) => {
+const paso = (titulo, args) => {
   console.log(`\n--- ${titulo} ---`);
-  return spawnSync(comando, { cwd, shell: true, stdio: 'inherit' }).status === 0;
+  return spawnSync(process.execPath, args, { cwd, windowsHide: true, stdio: 'inherit' }).status === 0;
 };
 
 async function main() {
+  if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL no está definida.');
   const fallos = { migracion: [], ajustes: [] };
 
-  paso('Historial de migraciones', 'node scripts/baselineMigrations.js');
-  if (!paso('Migraciones (prisma migrate deploy)', 'npx prisma migrate deploy')) {
+  if (process.argv.includes('--railway') && !paso('Historial de migraciones', ['scripts/baselineMigrations.js'])) {
+    fallos.migracion.push('historial de migraciones');
+  }
+  if (!paso('Migraciones (prisma migrate deploy)', ['node_modules/prisma/build/index.js', 'migrate', 'deploy'])) {
     fallos.migracion.push('base principal (prisma migrate deploy)');
   }
-  if (!paso('Base master (migrateMaster)', 'node scripts/migrateMaster.js')) {
+  if (!paso('Base master (migrateMaster)', ['scripts/migrateMaster.js'])) {
     fallos.migracion.push('base master (migrateMaster)');
   }
   // Sin base master el script termina con error a propósito: no cuenta como fallo.
-  if (process.env.DATABASE_MASTER_URL) {
-    paso('Credenciales de empresas', 'node scripts/fixTenantCredentials.js');
+  if (!decidirArranque(fallos, process.env).arrancar) {
+    throw new Error(`No se pudo preparar la base de datos. ${resumirFallos(fallos)}`);
+  }
+  if (process.argv.includes('--railway') && process.env.DATABASE_MASTER_URL) {
+    if (!paso('Credenciales de empresas', ['scripts/fixTenantCredentials.js'])) {
+      throw new Error('No se completó la preparación de credenciales de empresas.');
+    }
   }
 
   console.log('\n--- Ajustes de esquema (applySchemaFixes) ---');

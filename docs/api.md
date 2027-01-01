@@ -268,3 +268,12 @@ Los fallos operativos esperados usan responderErrorPublico(res, estado, cuerpo):
 Las escrituras de proformas requieren proformas.gestionar, excepto `POST /api/proformas/:id/anular` (proformas.anular) y `POST /api/proformas/:id/marcar-convertida` (proformas.convertir). Se admiten permisos adicionales. Emitir la factura sigue requiriendo facturacion.emitir; la pantalla ofrece la conversión cuando el usuario tiene ambos permisos.
 
 Véase el [retorno de PayPhone](retorno-payphone.md) para el comportamiento GET/POST del aviso y las validaciones de publicación pendientes.
+# Diagnóstico del navegador (2027)
+
+`POST /api/errores-cliente`: sin sesión, máximo 8 KB y 30 solicitudes por IP
+en diez minutos. Devuelve 204. Solo acepta códigos técnicos de error, módulo y
+ubicaciones de recursos; descarta texto libre. No asociar su contenido público
+a una empresa autenticada.
+
+`GET /api/super-admin/errores`: conserva `data` y agrega `navegador`, con registros
+agrupados desde el último reinicio. Requiere la clave administrativa existente.

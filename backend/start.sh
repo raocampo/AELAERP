@@ -21,4 +21,4 @@ if [ -z "$DATABASE_URL" ]; then
 fi
 
 # Migraciones, ajustes de esquema y servidor. Se detiene si falla una migración.
-exec node scripts/arranque.js
+exec node scripts/arranque.js --railway

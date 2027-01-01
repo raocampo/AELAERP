@@ -5,6 +5,9 @@
 // pueda agotar los avisos de errores del servidor.
 const MAX_REGISTROS = 200;
 const TIPOS = new Set(['error', 'promesa', 'pantalla', 'csp']);
+const CLASES = new Set(['Error', 'TypeError', 'ReferenceError', 'SyntaxError', 'RangeError', 'URIError', 'EvalError', 'ChunkLoadError']);
+const MODULOS = new Set(['login', 'dashboard', 'facturas', 'clientes', 'proveedores', 'productos', 'pos', 'inventario', 'compras', 'caja', 'contabilidad', 'configuracion', 'estado-orden', 'notas-venta', 'notas-credito', 'cxc', 'cxp']);
+const DIRECTIVAS = new Set(['default-src', 'script-src', 'script-src-elem', 'script-src-attr', 'style-src', 'style-src-elem', 'style-src-attr', 'img-src', 'font-src', 'connect-src', 'frame-src', 'frame-ancestors', 'worker-src', 'object-src', 'base-uri', 'form-action', 'manifest-src', 'media-src']);
 const registros = new Map(); // firma → registro agrupado
 
 function limpiarTexto(valor, max = 300) {
@@ -25,16 +28,20 @@ function limpiarTexto(valor, max = 300) {
     .trim();
 }
 
+// Los mensajes de excepciones pueden contener nombres, direcciones o contenido
+// de facturas sin etiquetas reconocibles. No basta con enmascarar patrones.
+function codigoSeguro(valor) {
+  if (typeof valor !== 'string') return '';
+  if (CLASES.has(valor)) return valor;
+  const directiva = valor.startsWith('CSP ') ? valor.slice(4) : '';
+  return DIRECTIVAS.has(directiva) ? `CSP ${directiva}` : 'Error';
+}
+
 // /facturas/123 → /facturas/:id ; los códigos de enlaces públicos no se guardan.
 function limpiarRuta(ruta) {
   if (typeof ruta !== 'string') return '';
-  return ruta
-    .split(/[?#]/)[0]
-    .split('/')
-    .map((s) => (/\d/.test(s) || s.length > 30 ? ':id' : s))
-    .join('/')
-    .replace(/[^\w:/.-]/g, '')
-    .slice(0, 120);
+  const modulo = ruta.split(/[?#]/)[0].split('/')[1];
+  return MODULOS.has(modulo) ? `/${modulo}` : '/otro';
 }
 
 // De la pila solo las líneas con ubicación de archivo (función, archivo:línea:columna).
@@ -44,20 +51,21 @@ function limpiarPila(pila) {
   for (const cruda of pila.slice(0, 8000).split('\n')) {
     const m = cruda.trim().match(/^(.*?)((?:https?:\/\/|\/)[^\s()@]+?):(\d+):(\d+)\)?$/);
     if (!m) continue;
-    const funcion = m[1].replace(/^at\s+/, '').replace(/[^\w$.<> ]/g, '').trim().slice(0, 60);
     const archivo = m[2].split(/[?#]/)[0].split('/').pop().slice(-80);
-    lineas.push(`${funcion} ${archivo}:${m[3]}:${m[4]}`.trim());
+    if (!/^[a-zA-Z_-][a-zA-Z0-9_-]{0,70}\.js$/.test(archivo)) continue;
+    lineas.push(`${archivo}:${m[3].slice(0, 7)}:${m[4].slice(0, 7)}`);
     if (lineas.length === 8) break;
   }
   return lineas.join('\n');
 }
 
 function registrar(datos = {}, { tenant = null } = {}) {
-  const mensaje = limpiarTexto(datos.mensaje);
+  const mensaje = codigoSeguro(datos.mensaje);
   if (!mensaje) return null;
   const tipo = TIPOS.has(datos.tipo) ? datos.tipo : 'error';
   const ruta = limpiarRuta(datos.ruta);
-  const firma = `${tipo} ${ruta} ${mensaje}`;
+  const pila = limpiarPila(datos.pila);
+  const firma = `${tipo} ${ruta} ${mensaje} ${pila}`;
   const fecha = new Date().toISOString();
   const previo = registros.get(firma);
   if (previo) {
@@ -68,8 +76,9 @@ function registrar(datos = {}, { tenant = null } = {}) {
   }
   const registro = {
     tipo, ruta, mensaje,
-    pila: limpiarPila(datos.pila),
-    tenant: typeof tenant === 'string' && /^[a-z0-9_-]{1,50}$/i.test(tenant) ? tenant : null,
+    pila,
+    // La ruta pública no tiene identidad verificada de empresa.
+    tenant: null,
     veces: 1, primera: fecha, ultima: fecha,
   };
   registros.set(firma, registro);
@@ -81,4 +90,4 @@ function registrar(datos = {}, { tenant = null } = {}) {
 
 const resumen = () => [...registros.values()].reverse();
 
-module.exports = { registrar, resumen, limpiarTexto, limpiarRuta, limpiarPila, _reiniciar: () => registros.clear() };
+module.exports = { registrar, resumen, limpiarTexto, limpiarRuta, limpiarPila, codigoSeguro, _reiniciar: () => registros.clear() };
