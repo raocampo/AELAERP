@@ -604,6 +604,13 @@ export default function BuzonSRI() {
   // texto solo se toman las claves de acceso (49 dígitos seguidos).
   const clavesPegadas = [...new Set(textoPortal.match(/(?<!\d)\d{49}(?!\d)/g) || [])];
 
+  // La página copiada empieza con muchas líneas vacías y el cuadro parecería en
+  // blanco: se dejan a la vista solo las claves reconocidas, una por línea.
+  const alPegarPortal = (texto) => {
+    const claves = [...new Set(texto.match(/(?<!\d)\d{49}(?!\d)/g) || [])];
+    setTextoPortal(claves.length ? `${claves.join("\n")}\n` : texto.trimStart());
+  };
+
   const dmBuscarPegadas = async () => {
     setDmConsultando(true);
     const LOTE = 50;
@@ -841,7 +848,7 @@ export default function BuzonSRI() {
                         Vuelva aquí, haga clic en el cuadro y presione <kbd>Ctrl</kbd>+<kbd>V</kbd>. Si la lista tiene varias páginas, pegue una debajo de otra.
                         <textarea className="buzon-textarea" rows={5} style={{ marginTop: '.5rem' }}
                           placeholder="Pegue aquí la página del SRI"
-                          value={textoPortal} onChange={(e) => setTextoPortal(e.target.value)} />
+                          value={textoPortal} onChange={(e) => alPegarPortal(e.target.value)} />
                         <p className="buzon-sync-nota">
                           {textoPortal && !clavesPegadas.length
                             ? 'No se reconoce ningún comprobante en lo pegado. Revise que la lista del SRI esté visible antes de copiar.'
