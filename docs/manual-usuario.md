@@ -1330,6 +1330,12 @@ Cuando contacte a soporte, tenga a la mano:
 *Última actualización: Mayo 2026*
 # Diagnóstico de pantallas
 
+En planes con operación avanzada, Facturación incorpora «Sin correo» con
+revisión de destinatarios y confirmación de cada lote. El panel ofrece acceso
+a stock mínimo y control tributario según sus permisos. La lista plegable de
+primeros pasos desaparece al completar los datos. Ver
+[operación diaria](entrega-2027-operacion.md) para uso y criterios de los avisos.
+
 Si una pantalla falla, la aplicación registra un código técnico para soporte.
 No es necesario copiar datos de clientes o facturas para ese registro. Puede
 recargar la pantalla; la recuperación de versiones continúa funcionando.

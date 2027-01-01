@@ -6,6 +6,7 @@ const { diaCalendarioEC } = require('./fechas');
 const { permiteOperacionDiaria } = require('./operacionDiaria');
 const { capacidadesModulos } = require('./configuracionSistema');
 const { avisarStock } = require('./stockMinimo');
+const { avisarControl } = require('./controlTributario');
 const dias = new WeakMap();
 let activo = false, intervalo;
 async function revisarBase(db, ahora = new Date()) {
@@ -17,6 +18,7 @@ async function revisarBase(db, ahora = new Date()) {
     if (!permiteOperacionDiaria(empresa) || !licenciaOperable(empresa, ahora)) continue;
     const config = await db.configuracion_sistema.findUnique({ where: { empresaId: empresa.id } });
     const capacidades = capacidadesModulos(empresa);
+    if (capacidades.tributarioHabilitado && config?.tributarioHabilitado) await avisarControl(db, empresa.id);
     if (revisarStockHoy && capacidades.inventarioHabilitado && config?.inventarioHabilitado) await avisarStock(db, empresa.id, { correo: process.env.AVISOS_STOCK_CORREO === 'on' });
   }
   if (revisarStockHoy) dias.set(db, dia);

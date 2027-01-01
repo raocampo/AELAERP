@@ -48,3 +48,36 @@ desaparece al completarse. Firma y ambiente de pruebas se omiten para Negocio
 Popular. No devuelve archivos de certificado ni claves.
 `GET /api/operacion/primeros-pasos` requiere `sistema.configurar` y operación
 avanzada. No crea datos iniciales ni cambia el ambiente del SRI.
+
+## Control tributario
+
+`GET /api/control-tributario?desde=AAAA-MM-DD&hasta=AAAA-MM-DD`, por defecto el
+mes actual de Ecuador. Requiere `tributario.reportes`, módulo tributario y
+operación avanzada. `formato=xlsx` exporta los hallazgos. Desde el panel se
+accede a la pantalla con filtros de revisión técnica o para el contador.
+
+Incluye facturas, notas de crédito/débito, retenciones y liquidaciones; las
+guías participan solamente en numeración. Conserva anulados al revisar series,
+excluye importaciones de secuencias y no infiere huecos antes del primer número
+observado. Los pendientes anteriores al período se muestran sin incorporarlos
+a los huecos del período consultado.
+
+Reutiliza los generadores de emisión para comparar totales, IVA, descuentos,
+propina y pagos; tolerancia de dos centavos. Las importaciones históricas no se
+reinterpretan con las reglas actuales. Una tarifa sin respaldo en el calendario
+configurado se remite al contador, sin modificarla. Los rechazados requieren
+confirmar si hubo reemplazo; no se infiere una sustitución sin vínculo explícito.
+
+Los pendientes aparecen de inmediato; a las doce horas se marcan atascados.
+El ciclo horario avisa solo por nuevos atascados o rechazados, con claves de
+notificación por comprobante. No firma, envía, anula ni actualiza documentos.
+Pruebas: cálculo turístico con fecha de un decreto del catálogo, numeración,
+anulados, pendientes, tolerancia y PostgreSQL con comprobación de inmutabilidad.
+
+## Integración reservada
+
+Arqueo y estados de cuenta necesitan coordinación con la sesión que conserva
+las rutas de caja, CxC y CxP. No se han modificado esas rutas. Se confirmó que
+el estado de cuenta de clientes filtra únicamente AUTORIZADO: no se ampliará
+a históricos ni se cambiarán sus cifras sin revisión. Las notas de venta a
+crédito siguen excluidas, como indica el encargo.

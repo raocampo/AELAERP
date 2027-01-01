@@ -85,6 +85,7 @@ export default function Dashboard() {
   return (
     <div className="dash-root">
       {sistema?.planBasico === false && puedeConfigurar && <PrimerosPasos />}
+      {sistema?.planBasico === false && sistema?.tributarioHabilitado && tienePermiso(usuario?.rol, 'tributario.reportes', usuario?.permisosExtra) && <p><Link to="/control-tributario">Revisar control tributario</Link></p>}
       {/* HERO */}
       <div className="dash-hero">
         <div>
