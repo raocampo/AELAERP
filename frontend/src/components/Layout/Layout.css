@@ -1,4 +1,5 @@
-.layout-root { display: flex; min-height: 100vh; overflow-x: hidden; }
+/* "clip" y no "hidden": con hidden la barra superior no puede quedar fija. */
+.layout-root { display: flex; min-height: 100vh; overflow-x: clip; }
 
 .sidebar {
   width: 240px;
@@ -187,7 +188,18 @@
 .layout-topbar .quickbar {
   margin-bottom: 0;
   flex: 1;
+  min-width: 0;
 }
+
+.layout-topbar-acciones {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.layout-topbar-empresa { display: none; }
 
 .layout-help-btn {
   display: inline-flex;
@@ -382,21 +394,58 @@
     left: -240px;
     width: 240px !important;
     z-index: 500;
-    box-shadow: 4px 0 24px rgba(0,0,0,0.5);
   }
   /* Drawer visible al abrirse */
   .sidebar.mobile-abierto {
     left: 0;
+    box-shadow: 4px 0 24px rgba(0,0,0,0.5);
   }
 
-  .layout-main { margin-left: 0 !important; padding: 12px; padding-top: 8px; }
-  /* La barra superior va en la misma fila que el botón de menú (antes
-     quedaba una franja vacía de ~50px arriba en el celular). */
-  .layout-topbar { padding-left: 48px; min-height: 40px; gap: 6px; }
-  .layout-topbar .quickbar { padding-left: 0; padding-bottom: 6px; border-bottom: none; }
-  .layout-main > .banner-trial { margin-left: 48px; }
-  .layout-main > .aviso-cupo { margin-left: 48px; }
-  .layout-help-btn { padding: 6px 10px; }
+  .layout-main { margin-left: 0 !important; padding: 12px; padding-top: 0; }
+  /* Barra superior fija: menú, empresa y acciones en la primera fila; los
+     accesos rápidos en la segunda, a todo el ancho. Así no tapan el contenido. */
+  .layout-topbar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    flex-wrap: wrap;
+    gap: 0 8px;
+    margin: 0 -12px 12px;
+    padding: 8px 12px;
+    background: #fff;
+    border-bottom: 1px solid #e2e8f0;
+  }
+  .layout-topbar-empresa {
+    display: block;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-weight: 700;
+    font-size: 14px;
+    color: #0f172a;
+  }
+  .layout-topbar-acciones { gap: 6px; }
+  /* El panel de avisos se alinea con la barra, no con la campana */
+  .layout-topbar .ncamp { position: static; }
+  .layout-topbar .ncamp-panel { right: 12px; }
+  .layout-topbar .quickbar {
+    order: 1;
+    flex: 0 0 100%;
+    padding: 8px 0 0;
+    border-bottom: none;
+  }
+  .layout-help-btn,
+  .layout-topbar .ncamp-boton,
+  .layout-topbar .vc-boton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 36px;
+    padding: 0;
+  }
   .layout-help-btn .layout-help-txt { display: none; }
   .layout-main.sidebar-main-colapsado { margin-left: 0 !important; }
 
@@ -404,6 +453,9 @@
   .sidebar-hamburger {
     display: flex !important;
   }
+
+  /* El botón de ayuda y los accesos no se enciman con el panel abierto */
+  .sidebar { overflow-y: auto; }
 }
 
 /* ── Ítems sueltos (Dashboard, POS) ── */
@@ -631,18 +683,15 @@
 /* ── Hamburguesa (oculta en desktop) ── */
 .sidebar-hamburger {
   display: none;
-  position: fixed;
-  top: 10px;
-  left: 10px;
-  z-index: 600;
+  flex-shrink: 0;
   flex-direction: column;
   justify-content: space-between;
-  width: 38px;
-  height: 30px;
+  width: 40px;
+  height: 36px;
   background: #0F0A1E;
   border: 1px solid rgba(124,58,237,0.5);
   border-radius: 7px;
-  padding: 7px 8px;
+  padding: 10px 9px;
   cursor: pointer;
   box-shadow: 0 2px 8px rgba(0,0,0,0.4);
 }

@@ -26,7 +26,7 @@ export default function VincularCelular() {
         onClick={abrir}
         title="Usar su celular como lector de código de barras"
       >
-        📱 Lector celular
+        📱 <span className="vc-boton-txt">Lector celular</span>
         {sesion && <span className="vc-punto" aria-label={estadoTexto} />}
       </button>
 
