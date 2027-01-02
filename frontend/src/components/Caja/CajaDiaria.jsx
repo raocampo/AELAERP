@@ -8,12 +8,10 @@ import { guardarParaSincronizar } from '../../utils/syncQueue';
 import { guardarEnCache, leerDeCache, listarOperaciones } from '../../utils/offlineDB';
 import { esErrorDeRed, claveCacheEmpresa } from '../../utils/offlineUtils';
 import './CajaDiaria.css';
-import denominaciones from '../../../../shared/denominacionesCaja.json';
 import MenuSecciones from '../Layout/MenuSecciones';
 import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 import ArqueoDenominaciones from './ArqueoDenominaciones';
-import DiferenciasCaja from './DiferenciasCaja';
-import { imprimirCierre } from '../../utils/imprimirCierre';
+import FaltantesCaja from './FaltantesCaja';
 
 const MOVIMIENTO_INICIAL = {
   tipo: 'INGRESO',
@@ -22,8 +20,6 @@ const MOVIMIENTO_INICIAL = {
   descripcion: '',
   referencia: '',
 };
-
-const CENTAVOS = Object.fromEntries(denominaciones.map((d) => [d.clave, d.centavos]));
 
 const ESTADOS_TABLERO = { ABIERTA: 'Abierta', CERRADA: 'Cerrada', SIN_MOVIMIENTOS: 'Sin movimientos' };
 
@@ -35,10 +31,8 @@ export default function CajaDiaria() {
   // Sucursales fase 2: con el módulo activo, cada caja física tiene su caja
   // diaria. La de este navegador se elige con el selector (se envía en la
   // cabecera X-Caja-Id); «Todas las cajas» muestra el tablero del día.
-  const { sistema, empresa } = useAuth();
+  const { sistema } = useAuth();
   const porCaja = Boolean(sistema?.sucursalesHabilitado);
-  // Conteo por billetes y monedas: Lite sigue cerrando con un solo total.
-  const conArqueo = sistema?.planBasico === false;
   const [detalle, setDetalle] = useState({});
   // Otra caja elegida en el tablero para cerrarla con conteo.
   const [otraCaja, setOtraCaja] = useState(null);
@@ -55,7 +49,7 @@ export default function CajaDiaria() {
   const [historial, setHistorial] = useState([]);
   const [movimientoForm, setMovimientoForm] = useState(MOVIMIENTO_INICIAL);
   const [apertura, setApertura] = useState({ montoApertura: '', observacionesApertura: '' });
-  const [cierre, setCierre] = useState({ montoCierreReal: '', observacionesCierre: '' });
+  const [observacionCierre, setObservacionCierre] = useState('');
   const [cargando, setCargando] = useState(true);
   const [guardando, setGuardando] = useState(false);
   // Sin conexión: datos guardados (o null) y lo registrado que falta enviar.
@@ -71,12 +65,6 @@ export default function CajaDiaria() {
   const aplicarDatos = (data, hist) => {
     setResumen(data);
     setHistorial(hist);
-    if (data?.resumen?.totalEsperado !== undefined) {
-      setCierre((prev) => ({
-        ...prev,
-        montoCierreReal: prev.montoCierreReal || String(data.resumen.totalEsperado ?? ''),
-      }));
-    }
   };
 
   const cargar = useCallback(async () => {
@@ -143,34 +131,10 @@ export default function CajaDiaria() {
     if (tab === 'tablero') cargarTablero();
   }, [tab, cargarTablero]);
 
-  const cerrarDesdeTablero = async (item) => {
-    if (conArqueo) {
-      setOtraCaja(item);
-      setDetalle({});
-      setTab('cierre');
-      return;
-    }
-    const texto = window.prompt(
-      `Cerrar «${item.nombre}». Efectivo contado en la caja (esperado $${Number(item.resumen.totalEsperado).toFixed(2)}):`,
-      String(item.resumen.totalEsperado ?? ''),
-    );
-    if (texto === null) return;
-    const monto = Number(String(texto).replace(',', '.'));
-    if (!Number.isFinite(monto) || monto < 0) { toast.error('Monto inválido'); return; }
-    setGuardando(true);
-    try {
-      await api.post('/caja/cierre', {
-        fecha,
-        montoCierreReal: monto,
-        ...(item.id ? { cajaDiariaId: item.id } : { cajaFisicaId: item.cajaFisicaId }),
-      });
-      toast.success(`«${item.nombre}» cerrada`);
-      await Promise.all([cargarTablero(), cargar()]);
-    } catch (error) {
-      toast.error(error.response?.data?.mensaje || 'No se pudo cerrar la caja');
-    } finally {
-      setGuardando(false);
-    }
+  const cerrarDesdeTablero = (item) => {
+    setOtraCaja(item);
+    setDetalle({});
+    setTab('cierre');
   };
 
   const registrarApertura = async (e) => {
@@ -229,18 +193,19 @@ export default function CajaDiaria() {
 
   const registrarCierre = async (e) => {
     e.preventDefault();
+    if (!window.confirm('El conteo se guarda una sola vez y no podrá cambiarse. ¿Cerrar la caja?')) return;
     setGuardando(true);
     try {
       await api.post('/caja/cierre', {
         fecha,
-        ...(conArqueo ? { arqueo: detalle } : { montoCierreReal: Number(cierre.montoCierreReal || 0) }),
+        arqueo: detalle,
         ...(otraCaja ? (otraCaja.id ? { cajaDiariaId: otraCaja.id } : { cajaFisicaId: otraCaja.cajaFisicaId }) : {}),
-        observacionesCierre: cierre.observacionesCierre || undefined,
+        observacionesCierre: observacionCierre || undefined,
       });
       toast.success('Caja cerrada correctamente');
       setOtraCaja(null);
       setDetalle({});
-      setCierre({ montoCierreReal: '', observacionesCierre: '' });
+      setObservacionCierre('');
       setVersionDif((v) => v + 1);
       await cargar();
     } catch (error) {
@@ -256,11 +221,18 @@ export default function CajaDiaria() {
   const datos = resumen?.resumen;
   const movimientos = resumen?.movimientos || [];
   const cerrada = !otraCaja && caja?.estado === 'CERRADA';
-  const esperadoCierre = Number((otraCaja ? otraCaja.resumen : datos)?.totalEsperado || 0);
-  const contado = Object.entries(detalle).reduce((s, [clave, n]) => s + (CENTAVOS[clave] || 0) * (n || 0), 0);
-  const hayDiferencia = conArqueo && contado !== Math.round(esperadoCierre * 100);
-  const imprimir = (item) => {
-    if (!imprimirCierre(item, empresa?.razonSocial)) toast.error('Permita las ventanas emergentes para imprimir.');
+  const descargarActa = async (item) => {
+    try {
+      const { data } = await api.get(`/caja/${item.id}/acta.pdf`, { responseType: 'blob' });
+      const url = URL.createObjectURL(data);
+      const enlace = document.createElement('a');
+      enlace.href = url;
+      enlace.download = `acta-caja-${item.id}.pdf`;
+      enlace.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+    } catch {
+      toast.error('No se pudo generar el acta.');
+    }
   };
   const tabs = [
     { key: 'apertura', label: 'Apertura' },
@@ -302,7 +274,7 @@ export default function CajaDiaria() {
         </div>
       )}
 
-      {conArqueo && <DiferenciasCaja version={versionDif} onCambio={cargar} />}
+      <FaltantesCaja version={versionDif} onCambio={cargar} />
 
       {cargando ? (
         <div className="cash-empty">Cargando caja...</div>
@@ -313,7 +285,7 @@ export default function CajaDiaria() {
             <div className="cash-kpi"><span>Ventas</span><strong>${Number(datos?.totalVentas || 0).toFixed(2)}</strong></div>
             <div className="cash-kpi"><span>Ingresos</span><strong>${Number(datos?.ingresosManuales || 0).toFixed(2)}</strong></div>
             <div className="cash-kpi"><span>Egresos</span><strong>${Number(datos?.egresosManuales || 0).toFixed(2)}</strong></div>
-            <div className="cash-kpi"><span>Esperado</span><strong>${Number(datos?.totalEsperado || 0).toFixed(2)}</strong></div>
+            <div className="cash-kpi"><span>Esperado</span><strong>{datos && datos.totalEsperado === null ? 'Al cerrar' : `$${Number(datos?.totalEsperado || 0).toFixed(2)}`}</strong></div>
             <div className="cash-kpi"><span>Estado</span><strong>{caja?.estado || 'ABIERTA'}</strong></div>
             {datos?.diferenciaCierre !== null && datos?.diferenciaCierre !== undefined && (() => {
               const diff = Number(datos.diferenciaCierre);
@@ -410,19 +382,15 @@ export default function CajaDiaria() {
                   <button type="button" className="btn-secondary" onClick={() => { setOtraCaja(null); setDetalle({}); }}>Volver a mi caja</button>
                 )}
                 <form className="cash-form" onSubmit={registrarCierre}>
-                  {!conArqueo ? (
-                    <label>
-                      <span>Monto real de cierre</span>
-                      <input type="number" min="0" step="0.01" value={cierre.montoCierreReal} onChange={(e) => setCierre((prev) => ({ ...prev, montoCierreReal: e.target.value }))} required />
-                    </label>
-                  ) : !cerrada && (
-                    <ArqueoDenominaciones detalle={detalle} esperado={esperadoCierre} onChange={setDetalle} />
-                  )}
-                  {!(conArqueo && cerrada) && (
-                    <label>
-                      <span>{hayDiferencia ? 'Observación (obligatoria: hay diferencia)' : 'Observación'}</span>
-                      <textarea rows="3" required={hayDiferencia} value={cierre.observacionesCierre} onChange={(e) => setCierre((prev) => ({ ...prev, observacionesCierre: e.target.value }))} />
-                    </label>
+                  {!cerrada && (
+                    <>
+                      <p className="cash-note">Cuente el efectivo y registre cuántos billetes y monedas hay. El total esperado se muestra al cerrar.</p>
+                      <ArqueoDenominaciones detalle={detalle} onChange={setDetalle} />
+                      <label>
+                        <span>Observación</span>
+                        <textarea rows="3" value={observacionCierre} onChange={(e) => setObservacionCierre(e.target.value)} />
+                      </label>
+                    </>
                   )}
                   {!otraCaja && datos?.diferenciaCierre !== null && datos?.diferenciaCierre !== undefined && (() => {
                     const diff = Number(datos.diferenciaCierre);
@@ -437,8 +405,8 @@ export default function CajaDiaria() {
                   <AccionEscritura type="submit" className="btn-primary" disabled={guardando || cerrada}>
                     {cerrada ? 'Caja cerrada' : 'Cerrar caja'}
                   </AccionEscritura>
-                  {cerrada && caja?.arqueoCierre && (
-                    <button type="button" className="btn-secondary" onClick={() => imprimir(caja)}>Imprimir cierre</button>
+                  {cerrada && (
+                    <button type="button" className="btn-secondary" onClick={() => descargarActa(caja)}>Acta en PDF</button>
                   )}
                 </form>
               </>
@@ -487,7 +455,7 @@ export default function CajaDiaria() {
                         <th>Estado</th>
                         <th>Apertura</th>
                         <th>Cierre</th>
-                        {conArqueo && <th>Conteo</th>}
+                        <th>Acta</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -498,13 +466,11 @@ export default function CajaDiaria() {
                           <td>{item.estado}</td>
                           <td>${Number(item.montoApertura || 0).toFixed(2)}</td>
                           <td>{item.montoCierreReal === null || item.montoCierreReal === undefined ? 'Pendiente' : `$${Number(item.montoCierreReal).toFixed(2)}`}</td>
-                          {conArqueo && (
-                            <td>{item.arqueoCierre ? <button type="button" className="btn-secondary" onClick={() => imprimir(item)}>Imprimir</button> : '—'}</td>
-                          )}
+                          <td>{item.estado === 'CERRADA' ? <button type="button" className="btn-secondary" onClick={() => descargarActa(item)}>PDF</button> : '—'}</td>
                         </tr>
                       ))}
                       {historial.length === 0 && (
-                        <tr><td colSpan={(porCaja ? 5 : 4) + (conArqueo ? 1 : 0)} className="cash-empty">Sin historial disponible.</td></tr>
+                        <tr><td colSpan={porCaja ? 6 : 5} className="cash-empty">Sin historial disponible.</td></tr>
                       )}
                     </tbody>
                   </table>
@@ -521,7 +487,7 @@ export default function CajaDiaria() {
                   <>
                     <div className="cash-kpis">
                       <div className="cash-kpi"><span>Ventas (todas)</span><strong>${tablero.totales.totalVentas.toFixed(2)}</strong></div>
-                      <div className="cash-kpi"><span>Efectivo esperado</span><strong>${tablero.totales.totalEsperado.toFixed(2)}</strong></div>
+                      <div className="cash-kpi"><span>Efectivo esperado</span><strong>{tablero.totales.totalEsperado === null ? 'Al cerrar' : `$${tablero.totales.totalEsperado.toFixed(2)}`}</strong></div>
                       <div className="cash-kpi"><span>Abiertas</span><strong>{tablero.totales.abiertas}</strong></div>
                       <div className="cash-kpi"><span>Cerradas</span><strong>{tablero.totales.cerradas}</strong></div>
                     </div>
@@ -547,7 +513,7 @@ export default function CajaDiaria() {
                                 <td>{ESTADOS_TABLERO[item.estado] || item.estado}</td>
                                 <td>{item.usuarioApertura?.nombre || '—'}</td>
                                 <td>${Number(item.resumen.totalVentas || 0).toFixed(2)}</td>
-                                <td>${Number(item.resumen.totalEsperado || 0).toFixed(2)}</td>
+                                <td>{item.resumen.totalEsperado === null ? 'Al cerrar' : `$${Number(item.resumen.totalEsperado || 0).toFixed(2)}`}</td>
                                 <td style={{ color: dif > 0 ? '#16a34a' : dif < 0 ? '#dc2626' : undefined }}>
                                   {dif === null || dif === undefined ? '—' : `${dif > 0 ? '+' : ''}${Number(dif).toFixed(2)}`}
                                 </td>

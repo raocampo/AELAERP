@@ -279,13 +279,13 @@ test('sucursales fase 2: una caja diaria por caja física (cabecera X-Caja-Id), 
 
     const r2 = await call(T, 'GET', '/caja/resumen', null, en(caja2));
     assert.equal(r2.j.data.caja.cajaFisicaId, caja2.id);
-    assert.equal(r2.j.data.resumen.totalEsperado, 25);
+    assert.equal(r2.j.data.resumen.totalEsperado, null); // conteo a ciegas
 
     const t = await call(T, 'GET', '/caja/tablero');
     assert.equal(t.s, 200);
     const porId = Object.fromEntries(t.j.data.cajas.map((c) => [c.cajaFisicaId, c]));
-    assert.equal(porId[caja1.id].resumen.totalEsperado, 10);
-    assert.equal(porId[caja2.id].resumen.totalEsperado, 25);
+    assert.equal(porId[caja1.id].resumen.totalEsperado, null);
+    assert.equal(porId[caja2.id].resumen.ingresosManuales, 5);
     assert.equal(porId[caja1.id].estado, 'ABIERTA');
     assert.equal(porId[caja2.id].estado, 'ABIERTA');
     // La caja general de la mañana (ventas antes de activar el módulo) también sale.
@@ -294,13 +294,16 @@ test('sucursales fase 2: una caja diaria por caja física (cabecera X-Caja-Id), 
     assert.equal(t.j.data.totales.abiertas, 3);
 
     // Desde el navegador de la caja 2 se cierra la caja 1 (tablero).
-    const cierre = await call(T, 'POST', '/caja/cierre', { cajaFisicaId: caja1.id, montoCierreReal: 10 }, en(caja2));
+    const cierre = await call(T, 'POST', '/caja/cierre', { cajaFisicaId: caja1.id, arqueo: { billete10: 1 } }, en(caja2));
     assert.equal(cierre.s, 200, JSON.stringify(cierre.j));
     const t2 = await call(T, 'GET', '/caja/tablero');
     const est = Object.fromEntries(t2.j.data.cajas.map((c) => [c.cajaFisicaId, c.estado]));
     assert.deepEqual([est[caja1.id], est[caja2.id]], ['CERRADA', 'ABIERTA']);
     // Y la caja general se cierra por su id, aunque el módulo ya esté activo.
-    const cg = await call(T, 'POST', '/caja/cierre', { cajaDiariaId: general.id, montoCierreReal: general.resumen.totalEsperado });
+    const movs = await prisma.caja_movimientos.findMany({ where: { cajaId: general.id } });
+    const filaGeneral = await prisma.cajas_diarias.findUnique({ where: { id: general.id } });
+    const { totalEsperado } = require('../utils/caja').calcularResumenDesdeMovimientos(filaGeneral, movs);
+    const cg = await call(T, 'POST', '/caja/cierre', { cajaDiariaId: general.id, arqueo: { moneda1centavo: Math.round(totalEsperado * 100) } });
     assert.equal(cg.s, 200, JSON.stringify(cg.j));
     assert.equal(cg.j.data.caja.cajaFisicaId, null);
     assert.equal(cg.j.data.caja.estado, 'CERRADA');

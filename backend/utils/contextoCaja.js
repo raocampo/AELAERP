@@ -21,10 +21,26 @@ function leerCajaId(valor) {
   return Number.isInteger(n) && n > 0 && n < 2 ** 31 ? n : null;
 }
 
-function middlewareCaja(req, _res, next) {
+function middlewareCaja(req, res, next) {
   const cajaFisicaId = leerCajaId(req.headers['x-caja-id']);
   req.cajaFisicaId = cajaFisicaId;
-  almacen.run({ cajaFisicaId }, next);
+  const contexto = { cajaFisicaId, cajaCerrada: null };
+  // Muchas rutas responden 500 ante cualquier error: el rechazo por caja
+  // cerrada debe llegar al usuario con su motivo.
+  if (res?.json) {
+    const json = res.json;
+    res.json = function (cuerpo) {
+      if (!contexto.cajaCerrada || this.statusCode < 500) return json.call(this, cuerpo);
+      this.status(400);
+      return json.call(this, { ...cuerpo, error: contexto.cajaCerrada, mensaje: contexto.cajaCerrada });
+    };
+  }
+  almacen.run(contexto, next);
+}
+
+function avisarCajaCerrada(mensaje) {
+  const contexto = almacen.getStore();
+  if (contexto) contexto.cajaCerrada = mensaje;
 }
 
 /** Caja física enviada por el navegador en este request (o null). */
@@ -37,4 +53,4 @@ function conCajaFisica(cajaFisicaId, fn) {
   return almacen.run({ cajaFisicaId: leerCajaId(cajaFisicaId) }, fn);
 }
 
-module.exports = { middlewareCaja, cajaFisicaDelRequest, conCajaFisica, leerCajaId };
+module.exports = { middlewareCaja, avisarCajaCerrada, cajaFisicaDelRequest, conCajaFisica, leerCajaId };

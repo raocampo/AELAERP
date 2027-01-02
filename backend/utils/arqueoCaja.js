@@ -18,13 +18,7 @@ function prepararArqueo({ detalle, esperado, observacion, usuarioId, ahora = new
   const conteo = contarArqueo(detalle);
   const diferencia = conteo.centavos - Math.round(Number(esperado) * 100);
   const motivo = String(observacion || '').trim();
-  if (diferencia && !motivo) throw new Error('Debe explicar cualquier diferencia de caja.');
   return { ...conteo, esperado: Math.round(Number(esperado) * 100) / 100, diferencia: diferencia / 100, observacion: motivo.slice(0, 2000), usuarioId, fecha: new Date(ahora).toISOString(), estado: diferencia ? 'CERRADA_DIFERENCIA' : 'CERRADA' };
 }
 function iniciarArqueo(datos) { return { version: 1, original: prepararArqueo(datos), revisiones: [] }; }
-function registrarRecuento(arqueo, datos) {
-  if (arqueo?.version !== 1 || !arqueo.original || !Array.isArray(arqueo.revisiones)) throw new Error('Arqueo original no válido.');
-  if (!String(datos.observacion || '').trim()) throw new Error('El recuento necesita un motivo, aun si cuadra.');
-  return { version: 1, original: structuredClone(arqueo.original), revisiones: [...structuredClone(arqueo.revisiones), prepararArqueo(datos)] };
-}
-module.exports = { denominaciones, contarArqueo, prepararArqueo, iniciarArqueo, registrarRecuento };
+module.exports = { denominaciones, contarArqueo, prepararArqueo, iniciarArqueo };

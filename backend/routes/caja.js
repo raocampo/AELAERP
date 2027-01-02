@@ -11,8 +11,8 @@ const {
   tableroCajasDelDia,
 } = require('../utils/caja');
 const { leerCajaId } = require('../utils/contextoCaja');
-const { exigirOperacionDiaria, permiteOperacionDiaria } = require('../utils/operacionDiaria');
-const cierreArqueo = require('../utils/cierreArqueo');
+const cierre = require('../utils/cierreCaja');
+const { generarActaCaja } = require('../utils/actaCajaPdf');
 
 // Caja física sobre la que se actúa (Sucursales fase 2): la indicada en el
 // body o la query (el tablero puede cerrar otra caja); si no viene,
@@ -55,7 +55,7 @@ router.get('/resumen', permitirVerCaja, validarCajaHabilitada, async (req, res) 
     // horaria Ecuador más abajo, puede mover el día al anterior.
     const fecha = req.query.fecha || new Date();
     const data = await obtenerCajaConResumen({ empresaId: req.empresa.id, fecha, cajaFisicaId: cajaPedida(req) });
-    res.json({ success: true, data });
+    res.json({ success: true, data: cierre.ocultarEsperado(data) });
   } catch (error) {
     console.error('GET /caja/resumen:', error);
     res.status(500).json({ success: false, mensaje: 'No se pudo cargar el resumen de caja' });
@@ -67,7 +67,7 @@ router.get('/resumen', permitirVerCaja, validarCajaHabilitada, async (req, res) 
 router.get('/tablero', permitirVerCaja, validarCajaHabilitada, async (req, res) => {
   try {
     const data = await tableroCajasDelDia({ empresaId: req.empresa.id, fecha: req.query.fecha || new Date() });
-    res.json({ success: true, data });
+    res.json({ success: true, data: cierre.ocultarEsperadoTablero(data) });
   } catch (error) {
     console.error('GET /caja/tablero:', error);
     res.status(500).json({ success: false, mensaje: 'No se pudo cargar el tablero de cajas' });
@@ -150,7 +150,7 @@ router.post('/apertura', permitirGestionarCaja, validarCajaHabilitada, async (re
     }
 
     const data = await obtenerCajaConResumen({ empresaId: req.empresa.id, fecha, cajaFisicaId });
-    res.status(201).json({ success: true, data, mensaje: 'Apertura de caja registrada' });
+    res.status(201).json({ success: true, data: cierre.ocultarEsperado(data), mensaje: 'Apertura de caja registrada' });
   } catch (error) {
     console.error('POST /caja/apertura:', error);
     res.status(500).json({ success: false, mensaje: 'No se pudo registrar la apertura de caja' });
@@ -201,7 +201,7 @@ router.post('/movimientos', permitirGestionarCaja, validarCajaHabilitada, async 
     });
 
     const data = await obtenerCajaConResumen({ empresaId: req.empresa.id, fecha: fecha || new Date(), cajaFisicaId });
-    res.status(201).json({ success: true, data: { movimiento, caja: data }, mensaje: 'Movimiento registrado' });
+    res.status(201).json({ success: true, data: { movimiento, caja: cierre.ocultarEsperado(data) }, mensaje: 'Movimiento registrado' });
   } catch (error) {
     console.error('POST /caja/movimientos:', error);
     res.status(500).json({ success: false, mensaje: 'No se pudo registrar el movimiento de caja' });
@@ -223,49 +223,15 @@ router.post('/cierre', permitirGestionarCaja, validarCajaHabilitada, async (req,
       return res.status(404).json({ success: false, mensaje: 'No existe caja para la fecha indicada' });
     }
 
-    if (dataCaja.caja.estado === 'CERRADA') {
-      return res.status(400).json({ success: false, mensaje: 'La caja del día ya fue cerrada' });
-    }
-
-    let montoCierreReal = Number(req.body?.montoCierreReal || 0);
-    let diferenciaCierre = Number((montoCierreReal - Number(dataCaja.resumen.totalEsperado || 0)).toFixed(2));
-    // Con conteo por denominación suma el servidor; sin él se conserva el cierre
-    // con un solo total (plan Lite, móvil y versiones anteriores).
-    let arqueoCierre;
-    if (req.body?.arqueo !== undefined) {
-      if (!permiteOperacionDiaria(req.empresa)) {
-        return res.status(403).json({ success: false, mensaje: 'El conteo por denominación requiere un plan con operación avanzada.' });
-      }
-      const conteo = cierreArqueo.datosDeCierre({
-        detalle: req.body.arqueo,
-        esperado: dataCaja.resumen.totalEsperado,
-        observacion: req.body.observacionesCierre,
-        usuario: req.usuario,
-      });
-      arqueoCierre = conteo.arqueo;
-      montoCierreReal = conteo.montoCierreReal;
-      diferenciaCierre = conteo.diferencia;
-    }
-
-    const actualizada = await prisma.cajas_diarias.update({
-      where: { id: dataCaja.caja.id },
-      data: {
-        estado: 'CERRADA',
-        montoCierreReal,
-        diferenciaCierre,
-        arqueoCierre,
-        observacionesCierre: req.body?.observacionesCierre || null,
-        usuarioCierreId: req.usuario.id,
-        closedAt: new Date(),
-      },
+    const actualizada = await cierre.cerrarCaja(prisma, {
+      empresaId: req.empresa.id, id: dataCaja.caja.id, usuario: req.usuario,
+      detalle: req.body?.arqueo, observacion: req.body?.observacionesCierre,
     });
 
-    const data = cajaDiariaId
-      ? await obtenerCajaDiariaPorId({ empresaId: req.empresa.id, id: cajaDiariaId })
-      : await obtenerCajaConResumen({ empresaId: req.empresa.id, fecha, cajaFisicaId });
+    const data = await obtenerCajaDiariaPorId({ empresaId: req.empresa.id, id: actualizada.id });
     res.json({ success: true, data: { ...data, caja: actualizada }, mensaje: 'Caja cerrada correctamente' });
   } catch (error) {
-    if (error instanceof cierreArqueo.ErrorArqueo) {
+    if (error instanceof cierre.ErrorCaja) {
       return res.status(error.status).json({ success: false, mensaje: error.message });
     }
     console.error('POST /caja/cierre:', error);
@@ -273,35 +239,56 @@ router.post('/cierre', permitirGestionarCaja, validarCajaHabilitada, async (req,
   }
 });
 
-const responderArqueo = (accion) => async (req, res) => {
+const responder = (accion) => async (req, res) => {
   try {
-    res.json({ success: true, data: await accion(req) });
+    await accion(req, res);
   } catch (error) {
-    if (error instanceof cierreArqueo.ErrorArqueo) {
+    if (error instanceof cierre.ErrorCaja) {
       return res.status(error.status).json({ success: false, mensaje: error.message });
     }
+    // Caja de hoy cerrada: el rechazo viene de utils/caja.js.
+    if (error.status === 400) return res.status(400).json({ success: false, mensaje: error.message });
     console.error(`${req.method} /caja${req.path}:`, error);
     res.status(500).json({ success: false, mensaje: 'No se pudo completar la operación de caja' });
   }
 };
 
-// Diferencias de efectivo: se muestran hasta que se cuadren; no se descartan.
-router.get('/diferencias', permitirVerCaja, exigirOperacionDiaria, validarCajaHabilitada, responderArqueo(
-  (req) => cierreArqueo.listarDiferencias(prisma, req.empresa.id),
-));
+router.get('/faltantes', permitirVerCaja, validarCajaHabilitada, responder(async (req, res) => {
+  res.json({ success: true, data: await cierre.listarPendientes(prisma, req.empresa.id) });
+}));
 
-router.post('/:id/recuento', permitirGestionarCaja, exigirOperacionDiaria, validarCajaHabilitada, responderArqueo(
-  (req) => cierreArqueo.recontar(prisma, {
+// El pago lo registra quien lleva las cuentas, no el cajero.
+router.post('/faltantes/:id/pagos', autorizarPermiso('contabilidad.gestionar'), validarCajaHabilitada, responder(async (req, res) => {
+  const faltante = await cierre.pagarFaltante(prisma, {
     empresaId: req.empresa.id, id: leerCajaId(req.params.id) || 0, usuario: req.usuario,
-    detalle: req.body?.arqueo, observacion: req.body?.observacion,
-  }),
-));
+    forma: req.body?.forma, monto: req.body?.monto, respaldo: req.body?.respaldo,
+  });
+  res.json({ success: true, data: { id: faltante.id, saldo: Number(faltante.saldo) } });
+}));
 
-router.post('/:id/movimiento-faltante', permitirGestionarCaja, exigirOperacionDiaria, validarCajaHabilitada, responderArqueo(
-  (req) => cierreArqueo.registrarFaltante(prisma, {
-    empresaId: req.empresa.id, id: leerCajaId(req.params.id) || 0, usuario: req.usuario,
-    tipo: req.body?.tipo, monto: req.body?.monto, motivo: req.body?.motivo,
-  }),
-));
+router.get('/:id/acta.pdf', permitirVerCaja, validarCajaHabilitada, responder(async (req, res) => {
+  const empresaId = req.empresa.id;
+  const caja = await prisma.cajas_diarias.findFirst({
+    where: { empresaId, id: leerCajaId(req.params.id) || 0, estado: 'CERRADA' },
+    include: {
+      usuarioApertura: { select: { nombre: true, username: true } },
+      usuarioCierre: { select: { nombre: true, username: true } },
+    },
+  });
+  if (!caja) throw new cierre.ErrorCaja('Cierre no encontrado.', 404);
+  const [config, faltante] = await Promise.all([
+    prisma.configuracion_sri.findFirst({ where: { empresaId } }),
+    prisma.faltantes_caja.findFirst({ where: { empresaId, cajaId: caja.id } }),
+  ]);
+  const nombre = (u) => u?.nombre || u?.username;
+  const pdf = await generarActaCaja({
+    config: config || req.empresa, caja, faltante,
+    responsable: nombre(caja.usuarioApertura) || nombre(caja.usuarioCierre),
+    cierra: nombre(caja.usuarioCierre),
+  });
+  res.setHeader('Content-Type', 'application/pdf');
+  res.setHeader('Content-Disposition', `inline; filename="acta-caja-${caja.id}.pdf"`);
+  res.send(pdf);
+}));
 
 module.exports = router;

@@ -248,7 +248,8 @@ router.post('/proveedores', autorizarPermiso('cxp.gestionar'), async (req, res) 
     });
     if (proveedorId && !proveedor) return res.status(404).json({ success: false, mensaje: 'Proveedor no encontrado' });
 
-    const anticipo = await db(req).anticipos_proveedor.create({
+    const anticipo = await db(req).$transaction(async (tx) => {
+    const anticipo = await tx.anticipos_proveedor.create({
       data: {
         empresaId: empId,
         proveedorId: proveedor?.id || null,
@@ -264,14 +265,16 @@ router.post('/proveedores', autorizarPermiso('cxp.gestionar'), async (req, res) 
       },
     });
 
-    await crearAsientoAnticipoProveedor({ anticipoId: anticipo.id, usuarioId: usuarioId(req), fecha: fechaDate, db: db(req) });
+    await crearAsientoAnticipoProveedor({ anticipoId: anticipo.id, usuarioId: usuarioId(req), fecha: fechaDate, db: tx });
     if (metodoPago === 'efectivo' && saleDeCaja === true) {
       await registrarMovimientoCaja({
-        tx: db(req), empresaId: empId, usuarioId: usuarioId(req), fecha: fechaDate, tipo: 'EGRESO', categoria: 'ANTICIPO_PROVEEDOR',
+        tx, empresaId: empId, usuarioId: usuarioId(req), fecha: fechaDate, tipo: 'EGRESO', categoria: 'ANTICIPO_PROVEEDOR',
         monto: montoNum, descripcion: `Anticipo ${numero} — ${anticipo.nombreProveedor}`,
         referencia: numero, origenId: anticipo.id, metadata: { anticipoProveedorId: anticipo.id },
       });
     }
+    return anticipo;
+    });
 
     res.status(201).json({ success: true, data: anticipo, mensaje: `Anticipo ${numero} registrado` });
   } catch (err) {
@@ -294,15 +297,18 @@ router.patch('/proveedores/:id/anular', autorizarPermiso('cxp.gestionar'), async
       return res.status(409).json({ success: false, mensaje: `El anticipo ${anticipo.numero} ya se aplicó en compras. Anule primero esos pagos.` });
     }
 
-    await crearAsientoReversoAnticipoProveedor({ anticipoId: id, usuarioId: usuarioId(req), db: db(req) });
-
-    await db(req).anticipos_proveedor.update({
-      where: { id },
-      data: { anulado: true, saldoPendiente: 0, motivoAnulacion: motivo?.trim() || null },
-    });
-    await devolverEfectivo(db(req), {
-      empresaId: empId, usuarioId: usuarioId(req), origenId: id, tipoOriginal: 'EGRESO',
-      categorias: ['ANTICIPO_PROVEEDOR'], descripcion: `Devolución del anticipo ${anticipo.numero}`,
+    await db(req).$transaction(async (tx) => {
+      // Solo una anulación gana: la condición va en la propia escritura.
+      const { count } = await tx.anticipos_proveedor.updateMany({
+        where: { id, empresaId: empId, anulado: false, saldoPendiente: anticipo.saldoPendiente },
+        data: { anulado: true, saldoPendiente: 0, motivoAnulacion: motivo?.trim() || null },
+      });
+      if (!count) throw Object.assign(new Error('El anticipo cambió mientras se anulaba. Recargue la lista.'), { status: 409 });
+      await crearAsientoReversoAnticipoProveedor({ anticipoId: id, usuarioId: usuarioId(req), db: tx });
+      await devolverEfectivo(tx, {
+        empresaId: empId, usuarioId: usuarioId(req), origenId: id, tipoOriginal: 'EGRESO',
+        categorias: ['ANTICIPO_PROVEEDOR'], descripcion: `Devolución del anticipo ${anticipo.numero}`,
+      });
     });
 
     res.json({ success: true, mensaje: `Anticipo ${anticipo.numero} anulado` });

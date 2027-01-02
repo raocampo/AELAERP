@@ -143,12 +143,10 @@ async function eliminarAsientosNotaVenta({ notaVentaId, empresaId, db }) {
     err.esValidacion = true;
     throw err;
   }
-  await db.$transaction(async (tx) => {
-    for (const a of asientos) {
-      await tx.asientos_contables_detalle.deleteMany({ where: { asientoId: a.id } });
-      await tx.asientos_contables.delete({ where: { id: a.id } });
-    }
-  });
+  for (const a of asientos) {
+    await db.asientos_contables_detalle.deleteMany({ where: { asientoId: a.id } });
+    await db.asientos_contables.delete({ where: { id: a.id } });
+  }
 }
 
 // Descripción + IMEI/serie, garantía y condición de los equipos vendidos
@@ -812,19 +810,6 @@ router.put('/:id', async (req, res) => {
       total: Number(nota.total), detalles: nota.detalles,
     };
 
-    // Si el asiento contable ya está en un período cerrado/bloqueado, no se
-    // puede editar (misma regla que regenerar-asiento en facturas.js) —
-    // se valida ANTES de tocar inventario/caja para no dejar la corrección
-    // a medias.
-    try {
-      await eliminarAsientosNotaVenta({ notaVentaId: nota.id, empresaId: req.empresa.id, db: prisma });
-    } catch (errAsiento) {
-      if (errAsiento.esValidacion) {
-        return res.status(400).json({ success: false, mensaje: errAsiento.message });
-      }
-      throw errAsiento;
-    }
-
     let detallesNota = detalles;
     let infoAdicionalNota = null;
     const actualizada = await prisma.$transaction(async (tx) => {
@@ -832,6 +817,9 @@ router.put('/:id', async (req, res) => {
       await tx.$queryRaw`SELECT id FROM notas_venta WHERE id = ${nota.id} FOR UPDATE`;
       const vigente = await tx.notas_venta.findFirst({ where: { id: nota.id, anulada: false }, select: { pagos: true } });
       if (!vigente) throw new ErrorAnticipoNota('La nota de venta cambió. Vuelva a abrirla.');
+      // Dentro de la transacción: si la edición falla, los asientos se conservan.
+      // Un período cerrado o bloqueado la rechaza entera.
+      await eliminarAsientosNotaVenta({ notaVentaId: nota.id, empresaId: req.empresa.id, db: tx });
       await devolverAnticiposNota(tx, { empresaId: req.empresa.id, pagos: vigente.pagos });
       await usarAnticiposNota(tx, { empresaId: req.empresa.id, pagos: pagosFinales, identificacion });
 
@@ -941,6 +929,7 @@ router.put('/:id', async (req, res) => {
     res.json({ success: true, data: actualizada, mensaje: 'Nota de venta actualizada correctamente' });
   } catch (err) {
     console.error('Error editar nota de venta:', err);
+    if (err.esValidacion) return res.status(400).json({ success: false, mensaje: err.message });
     if (err instanceof ErrorEquipos || err instanceof ErrorAnticipoNota) {
       return res.status(err.status || 400).json({ success: false, mensaje: err.message });
     }

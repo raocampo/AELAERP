@@ -99,3 +99,11 @@
   .arqueo-conteo label.arqueo-linea { grid-template-columns: 3em minmax(0, 1fr); }
   .arqueo-conteo label.arqueo-linea output { grid-column: 2; text-align: left; }
 }
+
+.arqueo-sobrantes {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 10px 16px;
+  margin-bottom: 16px;
+}

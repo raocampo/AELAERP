@@ -897,6 +897,38 @@ model caja_movimientos {
   @@map("caja_movimientos")
 }
 
+// Faltante de un cierre de caja: por cobrar al responsable hasta que se pague.
+model faltantes_caja {
+  id        Int      @id @default(autoincrement())
+  empresaId Int
+  cajaId    Int      @unique
+  usuarioId Int
+  monto     Decimal  @db.Decimal(14, 2)
+  saldo     Decimal  @db.Decimal(14, 2)
+  createdAt DateTime @default(now())
+
+  pagos faltantes_caja_pagos[]
+
+  @@index([empresaId])
+  @@map("faltantes_caja")
+}
+
+model faltantes_caja_pagos {
+  id         Int      @id @default(autoincrement())
+  faltanteId Int
+  empresaId  Int
+  forma      String   @db.VarChar(20)
+  monto      Decimal  @db.Decimal(14, 2)
+  respaldo   String
+  usuarioId  Int?
+  createdAt  DateTime @default(now())
+
+  faltante faltantes_caja @relation(fields: [faltanteId], references: [id], onDelete: Cascade)
+
+  @@index([faltanteId])
+  @@map("faltantes_caja_pagos")
+}
+
 // ====================================
 // INVENTARIO
 // ====================================

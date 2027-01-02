@@ -2807,7 +2807,65 @@ async function crearAsientoCierreCajaChica(db = prisma, {
   });
 }
 
+// Faltante de caja: sale de Caja y queda por cobrar al empleado responsable.
+async function cuentaPorCobrarEmpleados(empresaId, db) {
+  const nombre = 'Cuentas por Cobrar Empleados';
+  const existente = await db.plan_cuentas.findFirst({ where: { empresaId, nombre, codigo: { startsWith: '1.1.03.' } } });
+  if (existente) return existente;
+  // Primer código libre: no se renombra una cuenta que la empresa ya use.
+  let n = 3;
+  while (await db.plan_cuentas.findFirst({ where: { empresaId, codigo: `1.1.03.${String(n).padStart(3, '0')}` } })) n += 1;
+  return ensureCuentaMovimiento({ empresaId, tx: db, codigo: `1.1.03.${String(n).padStart(3, '0')}`, nombre, tipo: 'ACTIVO', naturaleza: 'DEBITO' });
+}
+
+const cuentaDeCaja = (empresaId, db) => ensureCuentaMovimiento({
+  empresaId, tx: db, codigo: '1.1.01.001', nombre: 'Caja', tipo: 'ACTIVO', naturaleza: 'DEBITO',
+});
+
+async function crearAsientoFaltanteCaja({ faltante, caja, usuarioId, db }) {
+  const porCobrar = await cuentaPorCobrarEmpleados(faltante.empresaId, db);
+  const efectivo = await cuentaDeCaja(faltante.empresaId, db);
+  const monto = round2(faltante.monto);
+  const descripcion = `Faltante de caja ${caja.nombreCaja}`;
+  return crearAsientoContable({
+    empresaId: faltante.empresaId, fecha: caja.fechaOperacion, descripcion, tipo: 'FALTANTE_CAJA',
+    referencia: `FALTANTE-${faltante.id}`, cajaId: caja.id, usuarioId, tx: db,
+    detalles: [
+      { cuentaId: porCobrar.id, descripcion, debe: monto, haber: 0 },
+      { cuentaId: efectivo.id, descripcion, debe: 0, haber: monto },
+    ],
+  });
+}
+
+async function crearAsientoPagoFaltanteCaja({ pago, usuarioId, db }) {
+  const porCobrar = await cuentaPorCobrarEmpleados(pago.empresaId, db);
+  let destino;
+  if (pago.forma === 'ROL') {
+    const concepto = CONCEPTOS_NOMINA.find((x) => x.codigoReferencia === 'SUELDOS_POR_PAGAR');
+    const config = await db.configuracion_contable.findMany({ where: { empresaId: pago.empresaId } });
+    destino = await _resolverCuentaPorCodigo({
+      empresaId: pago.empresaId, mapaConfig: new Map(config.map((c) => [c.codigoReferencia, c])),
+      codigoReferencia: 'SUELDOS_POR_PAGAR', codigoDefault: concepto.codigoDefault, nombreDefault: concepto.nombreDefault,
+      tipoDefault: concepto.tipoDefault, naturalezaDefault: concepto.naturalezaDefault, tx: db,
+    });
+  } else {
+    destino = await cuentaDeCaja(pago.empresaId, db);
+  }
+  const monto = round2(pago.monto);
+  const descripcion = `Pago de faltante de caja (${pago.forma === 'ROL' ? 'rol' : 'efectivo'})`;
+  return crearAsientoContable({
+    empresaId: pago.empresaId, fecha: diaCalendarioEC(), descripcion, tipo: 'COBRO_FALTANTE',
+    referencia: `PAGO-FALTANTE-${pago.id}`, usuarioId, tx: db,
+    detalles: [
+      { cuentaId: destino.id, descripcion, debe: monto, haber: 0 },
+      { cuentaId: porCobrar.id, descripcion, debe: 0, haber: monto },
+    ],
+  });
+}
+
 module.exports = {
+  crearAsientoFaltanteCaja,
+  crearAsientoPagoFaltanteCaja,
   round2,
   obtenerConfiguracionContable,
   crearAsientoContable,

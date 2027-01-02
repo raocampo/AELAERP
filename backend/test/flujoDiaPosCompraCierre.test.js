@@ -81,6 +81,14 @@ function nuevaDb() {
     cajas_diarias: tabla(),
     caja_movimientos: tabla(),
     movimientos_bancarios: tabla(),
+    faltantes_caja: tabla(),
+  };
+  db.$transaction = async (fn) => fn(db);
+  db.$queryRaw = async (_sql, id) => db.cajas_diarias.filas.filter((f) => f.id === id);
+  const buscarCaja = db.cajas_diarias.findFirst;
+  db.cajas_diarias.findFirst = async (args) => {
+    const caja = await buscarCaja(args);
+    return caja && args.include?.movimientos ? { ...caja, movimientos: db.caja_movimientos.filas.filter((m) => m.cajaId === caja.id) } : caja;
   };
   return db;
 }
@@ -105,6 +113,8 @@ const { registrarMovimientoCaja, obtenerCajaConResumen } = require('../utils/caj
 const { esEfectivo } = require('../utils/formasPago');
 const { validarPagosConBanco, registrarMovimientosBancariosDeVenta } = require('../utils/pagosVenta');
 const rutaCaja = require('../routes/caja');
+// El asiento del faltante se comprueba contra PostgreSQL en test-integracion.
+require('../utils/contabilidad').crearAsientoFaltanteCaja = async () => {};
 
 // ── Ayudas ───────────────────────────────────────────────────────────────
 const HOY = new Date('2026-12-21T15:00:00.000Z'); // 10:00 en Ecuador
@@ -171,7 +181,7 @@ test('día completo: apertura, ventas, compra, manuales, cierre con faltante', a
   // 1. Apertura con $50 de sencillo.
   const ap = await api('POST', '/apertura', { montoApertura: 50 });
   assert.equal(ap.status, 201);
-  assert.equal(ap.body.data.resumen.totalEsperado, 50);
+  assert.equal(ap.body.data.resumen.totalEsperado, null, 'el conteo es a ciegas');
 
   // 2. Venta 1 en efectivo: 2 colas y 1 paquete de 6 aguas, más un servicio (no inventariable).
   await ventaPos({
@@ -228,15 +238,16 @@ test('día completo: apertura, ventas, compra, manuales, cierre con faltante', a
   assert.equal(r.totalEsperado, 59.06, '61.20 + 5 - 3 - 4.14');
 
   // 6. Cierre: la cajera cuenta $58.50 → faltan $0.56.
-  const cierre = await api('POST', '/cierre', { montoCierreReal: 58.5, observacionesCierre: 'Faltante en monedas' });
+  const cierre = await api('POST', '/cierre', { arqueo: { billete50: 1, billete5: 1, moneda1: 3, moneda50: 1 }, observacionesCierre: 'Faltante en monedas' });
   assert.equal(cierre.status, 200);
   assert.equal(cierre.body.data.caja.estado, 'CERRADA');
   assert.equal(cierre.body.data.caja.diferenciaCierre, -0.56);
   assert.equal(cierre.body.data.caja.usuarioCierreId, 7);
   assert.equal(cierre.body.data.resumen.totalEsperado, 59.06);
+  assert.deepEqual(db.faltantes_caja.filas.map((f) => [f.usuarioId, Number(f.saldo)]), [[7, 0.56]]);
 
   // 7. Con la caja cerrada no se puede volver a abrir, cerrar ni mover.
-  assert.equal((await api('POST', '/cierre', { montoCierreReal: 1 })).status, 400);
+  assert.equal((await api('POST', '/cierre', { arqueo: { moneda1: 1 } })).status, 400);
   assert.equal((await api('POST', '/apertura', { montoApertura: 10 })).status, 400);
   const tarde = await api('POST', '/movimientos', { tipo: 'INGRESO', monto: 1 });
   assert.equal(tarde.status, 400);
@@ -295,7 +306,8 @@ test('la primera venta del día crea la caja aunque no se haya registrado apertu
   // Registrar la apertura después sigue funcionando (y suma a lo esperado).
   const ap = await api('POST', '/apertura', { montoApertura: 30 });
   assert.equal(ap.status, 201);
-  assert.equal(ap.body.data.resumen.totalEsperado, 31.5);
+  assert.equal(ap.body.data.resumen.totalEsperado, null);
+  assert.equal((await obtenerCajaConResumen({ tx: db, empresaId: 1, fecha: HOY })).resumen.totalEsperado, 31.5);
   assert.equal((await api('POST', '/apertura', { montoApertura: 30 })).status, 409, 'la apertura repetida responde 409');
 });
 
@@ -318,7 +330,7 @@ test('apertura, movimientos y cierre exigen el permiso caja.gestionar', async ()
   permisosPedidos.clear();
   await api('POST', '/apertura', { montoApertura: 1 });
   await api('POST', '/movimientos', { tipo: 'INGRESO', monto: 1 });
-  await api('POST', '/cierre', { montoCierreReal: 2 });
+  await api('POST', '/cierre', { arqueo: { moneda1: 2 } });
   assert.ok(permisosPedidos.has('POST /apertura caja.gestionar'));
   assert.ok(permisosPedidos.has('POST /movimientos caja.gestionar'));
   assert.ok(permisosPedidos.has('POST /cierre caja.gestionar'));

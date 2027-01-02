@@ -292,19 +292,21 @@ a una empresa autenticada.
 `GET /api/super-admin/errores`: conserva `data` y agrega `navegador`, con registros
 agrupados desde el último reinicio. Requiere la clave administrativa existente.
 
-## Arqueo por denominación
+## Cierre de caja
 
-Disponible en Medium, Pro y combos, con caja diaria habilitada. Permisos
-`caja.ver` (consultar) y `caja.gestionar` (escribir).
+En todos los planes, con caja diaria habilitada.
 
-- `POST /api/caja/cierre` acepta `arqueo` (`{ billete10: 1, moneda50: 1 }`); el
-  servidor suma y usa ese total. Con diferencia exige `observacionesCierre`.
-  Sin `arqueo` el cierre funciona como antes, con `montoCierreReal`.
-- `GET /api/caja/diferencias`: cierres con conteo que no cuadran.
-- `POST /api/caja/:id/recuento` (`arqueo`, `observacion`).
-- `POST /api/caja/:id/movimiento-faltante` (`tipo`, `monto`, `motivo`).
-
-El conteo original se conserva; cada recuento guarda usuario, fecha y motivo.
+- `POST /api/caja/cierre` exige `arqueo` (`{ billete10: 1, moneda50: 1 }`); el
+  servidor suma y usa ese total. Se envía una sola vez: no hay recuento ni ajuste.
+- Con la caja abierta, `resumen.totalEsperado` llega en `null`.
+- Una caja cerrada no admite movimientos en efectivo (responde 400, también en
+  ventas, cobros, pagos y anulaciones de ese día). Los pagos no monetarios se
+  registran en el documento y no se anotan en la caja cerrada.
+- Un faltante queda por cobrar a quien abrió la caja, con su asiento.
+- `GET /api/caja/faltantes`: faltantes con saldo y sobrantes.
+- `POST /api/caja/faltantes/:id/pagos` (`forma` `EFECTIVO` o `ROL`, `monto`,
+  `respaldo`). Permiso `contabilidad.gestionar`.
+- `GET /api/caja/:id/acta.pdf`: acta del arqueo.
 
 ## Estado de cuenta: archivo y correo
 

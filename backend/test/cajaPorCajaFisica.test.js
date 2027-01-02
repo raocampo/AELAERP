@@ -41,6 +41,7 @@ function crearDb() {
     return fila[k] === v;
   });
   db.tx = {
+    $queryRaw: async () => [{ estado: 'ABIERTA' }],
     cajas: {
       findFirst: async ({ where }) => conPunto(db.fisicas.filter((c) => coincide(c, where)).sort((a, b) => a.puntoEmisionId - b.puntoEmisionId || a.id - b.id)[0]),
       findMany: async ({ where }) => db.fisicas.filter((c) => coincide(c, where)).map(conPunto),

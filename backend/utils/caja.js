@@ -1,7 +1,7 @@
 const prisma = require('../config/prisma');
 const { asegurarConfiguracionSistemaEmpresa } = require('./configuracionSistema');
 const { diaCalendarioEC } = require('./fechas');
-const { cajaFisicaDelRequest, leerCajaId } = require('./contextoCaja');
+const { cajaFisicaDelRequest, leerCajaId, avisarCajaCerrada } = require('./contextoCaja');
 
 const TIPOS_INGRESO = new Set(['APERTURA', 'INGRESO', 'VENTA_FACTURA', 'VENTA_NOTA']);
 const TIPOS_EGRESO = new Set(['EGRESO', 'ANULACION_FACTURA', 'ANULACION_NOTA']);
@@ -120,6 +120,17 @@ async function registrarMovimientoCaja({
 
   const caja = await obtenerOCrearCajaDelDia({ tx, empresaId, fecha, nombreCaja: config.cajaNombre, cajaFisicaId });
   if (!caja) return null;
+
+  // Una caja cerrada no admite movimientos. El bloqueo compartido espera a un
+  // cierre que esté en curso. Lo que no es efectivo no entra al arqueo: la
+  // operación sigue y no se anota en la caja cerrada.
+  const [fila] = await tx.$queryRaw`SELECT estado FROM cajas_diarias WHERE id = ${caja.id} FOR SHARE`;
+  if (fila?.estado === 'CERRADA') {
+    if (esEfectivo === false) return null;
+    const mensaje = `La caja del ${caja.fechaOperacion.toISOString().slice(0, 10).split('-').reverse().join('/')} ya está cerrada: no admite más movimientos en efectivo.`;
+    avisarCajaCerrada(mensaje);
+    throw Object.assign(new Error(mensaje), { status: 400 });
+  }
 
   return tx.caja_movimientos.create({
     data: {

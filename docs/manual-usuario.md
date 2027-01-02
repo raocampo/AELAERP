@@ -460,10 +460,11 @@ El movimiento se agrega de inmediato al listado de la jornada.
 **Pasos:**
 
 1. Al finalizar la jornada, vaya a la pestaña **Cierre**.
-2. El sistema muestra el **Total esperado** (apertura + ingresos – egresos, incluyendo ventas del POS).
-3. En el campo **Efectivo real en caja** cuente el dinero físico e ingrese el total.
-4. Opcionalmente, ingrese una observación.
-5. Haga clic en **Cerrar caja**.
+2. Cuente el efectivo y escriba cuántos billetes y monedas hay de cada valor. El total esperado no se muestra antes de cerrar.
+3. Opcionalmente, ingrese una observación.
+4. Haga clic en **Cerrar caja** y confirme. El conteo se guarda una sola vez: revíselo antes.
+
+Con la caja cerrada no se puede cobrar, pagar ni anular en efectivo con fecha de ese día.
 
 ### 6.4 Lectura de diferencias
 
@@ -1353,11 +1354,12 @@ recargar la pantalla; la recuperación de versiones continúa funcionando.
 
 ## Arqueo de caja
 
-En Caja Diaria › Cierre, escriba cuántos billetes y monedas hay de cada valor.
-El sistema suma y muestra lo esperado, lo contado y la diferencia. Si no cuadra,
-explique el motivo: la caja queda cerrada con diferencia y el aviso se mantiene
-en el panel y en Caja Diaria hasta cuadrarla, volviendo a contar o registrando
-el ingreso o egreso que faltaba. «Imprimir cierre» entrega el detalle para firma.
+Si al cerrar falta dinero, la diferencia queda como cuenta por cobrar a quien
+abrió la caja y se muestra en el panel y en Caja Diaria hasta que se pague. El
+pago lo registra un usuario con permiso de contabilidad, en efectivo o por
+descuento en rol, indicando el respaldo. El sistema no descuenta nada del rol
+automáticamente. Los sobrantes se listan aparte y no compensan faltantes. El
+acta del arqueo se descarga en PDF para las firmas.
 
 ## Estado de cuenta en archivo
 

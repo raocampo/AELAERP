@@ -3,9 +3,9 @@ import './Arqueo.css';
 
 const dinero = (centavos) => `$${(centavos / 100).toFixed(2)}`;
 
-export default function ArqueoDenominaciones({ detalle = {}, esperado = 0, onChange, disabled = false }) {
+// Conteo a ciegas: aquí no se muestra cuánto debería haber.
+export default function ArqueoDenominaciones({ detalle = {}, onChange, disabled = false }) {
   const centavos = denominaciones.reduce((s, d) => s + (Number.isSafeInteger(detalle[d.clave]) && detalle[d.clave] >= 0 ? detalle[d.clave] * d.centavos : 0), 0);
-  const diferencia = centavos - Math.round(Number(esperado) * 100);
   return (
     <fieldset disabled={disabled} className="arqueo-conteo">
       <legend>Conteo de efectivo</legend>
@@ -25,13 +25,7 @@ export default function ArqueoDenominaciones({ detalle = {}, esperado = 0, onCha
           </div>
         ))}
       </div>
-      <p className="arqueo-totales">
-        <span>Esperado: <strong>{dinero(Math.round(Number(esperado) * 100))}</strong></span>
-        <span>Contado: <strong>{dinero(centavos)}</strong></span>
-        <span style={{ color: diferencia ? '#b91c1c' : '#15803d' }}>
-          {diferencia > 0 ? 'Sobrante' : diferencia < 0 ? 'Faltante' : 'Cuadrado'}: <strong>{dinero(Math.abs(diferencia))}</strong>
-        </span>
-      </p>
+      <p className="arqueo-totales"><span>Contado: <strong>{dinero(centavos)}</strong></span></p>
     </fieldset>
   );
 }
