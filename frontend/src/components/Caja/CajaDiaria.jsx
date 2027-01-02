@@ -8,7 +8,12 @@ import { guardarParaSincronizar } from '../../utils/syncQueue';
 import { guardarEnCache, leerDeCache, listarOperaciones } from '../../utils/offlineDB';
 import { esErrorDeRed, claveCacheEmpresa } from '../../utils/offlineUtils';
 import './CajaDiaria.css';
+import denominaciones from '../../../../shared/denominacionesCaja.json';
 import MenuSecciones from '../Layout/MenuSecciones';
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
+import ArqueoDenominaciones from './ArqueoDenominaciones';
+import DiferenciasCaja from './DiferenciasCaja';
+import { imprimirCierre } from '../../utils/imprimirCierre';
 
 const MOVIMIENTO_INICIAL = {
   tipo: 'INGRESO',
@@ -17,6 +22,8 @@ const MOVIMIENTO_INICIAL = {
   descripcion: '',
   referencia: '',
 };
+
+const CENTAVOS = Object.fromEntries(denominaciones.map((d) => [d.clave, d.centavos]));
 
 const ESTADOS_TABLERO = { ABIERTA: 'Abierta', CERRADA: 'Cerrada', SIN_MOVIMIENTOS: 'Sin movimientos' };
 
@@ -28,8 +35,14 @@ export default function CajaDiaria() {
   // Sucursales fase 2: con el módulo activo, cada caja física tiene su caja
   // diaria. La de este navegador se elige con el selector (se envía en la
   // cabecera X-Caja-Id); «Todas las cajas» muestra el tablero del día.
-  const { sistema } = useAuth();
+  const { sistema, empresa } = useAuth();
   const porCaja = Boolean(sistema?.sucursalesHabilitado);
+  // Conteo por billetes y monedas: Lite sigue cerrando con un solo total.
+  const conArqueo = sistema?.planBasico === false;
+  const [detalle, setDetalle] = useState({});
+  // Otra caja elegida en el tablero para cerrarla con conteo.
+  const [otraCaja, setOtraCaja] = useState(null);
+  const [versionDif, setVersionDif] = useState(0);
   const [cajaFisicaId, setCajaFisicaId] = useState(null);
   const [tablero, setTablero] = useState(null);
   // new Date().toISOString() siempre serializa en UTC, sin importar la zona
@@ -131,6 +144,12 @@ export default function CajaDiaria() {
   }, [tab, cargarTablero]);
 
   const cerrarDesdeTablero = async (item) => {
+    if (conArqueo) {
+      setOtraCaja(item);
+      setDetalle({});
+      setTab('cierre');
+      return;
+    }
     const texto = window.prompt(
       `Cerrar «${item.nombre}». Efectivo contado en la caja (esperado $${Number(item.resumen.totalEsperado).toFixed(2)}):`,
       String(item.resumen.totalEsperado ?? ''),
@@ -214,10 +233,15 @@ export default function CajaDiaria() {
     try {
       await api.post('/caja/cierre', {
         fecha,
-        montoCierreReal: Number(cierre.montoCierreReal || 0),
+        ...(conArqueo ? { arqueo: detalle } : { montoCierreReal: Number(cierre.montoCierreReal || 0) }),
+        ...(otraCaja ? (otraCaja.id ? { cajaDiariaId: otraCaja.id } : { cajaFisicaId: otraCaja.cajaFisicaId }) : {}),
         observacionesCierre: cierre.observacionesCierre || undefined,
       });
       toast.success('Caja cerrada correctamente');
+      setOtraCaja(null);
+      setDetalle({});
+      setCierre({ montoCierreReal: '', observacionesCierre: '' });
+      setVersionDif((v) => v + 1);
       await cargar();
     } catch (error) {
       toast.error(esErrorDeRed(error)
@@ -231,6 +255,13 @@ export default function CajaDiaria() {
   const caja = resumen?.caja;
   const datos = resumen?.resumen;
   const movimientos = resumen?.movimientos || [];
+  const cerrada = !otraCaja && caja?.estado === 'CERRADA';
+  const esperadoCierre = Number((otraCaja ? otraCaja.resumen : datos)?.totalEsperado || 0);
+  const contado = Object.entries(detalle).reduce((s, [clave, n]) => s + (CENTAVOS[clave] || 0) * (n || 0), 0);
+  const hayDiferencia = conArqueo && contado !== Math.round(esperadoCierre * 100);
+  const imprimir = (item) => {
+    if (!imprimirCierre(item, empresa?.razonSocial)) toast.error('Permita las ventanas emergentes para imprimir.');
+  };
   const tabs = [
     { key: 'apertura', label: 'Apertura' },
     { key: 'movimiento', label: 'Movimiento manual' },
@@ -249,7 +280,7 @@ export default function CajaDiaria() {
         </div>
         <div className="cash-header-acciones">
           <SelectorPuntoVenta onChange={(p) => setCajaFisicaId(p?.id ?? null)} />
-          <input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
+          <input type="date" value={fecha} onChange={(e) => { setFecha(e.target.value); setOtraCaja(null); setDetalle({}); }} />
         </div>
       </div>
 
@@ -270,6 +301,8 @@ export default function CajaDiaria() {
           </ul>
         </div>
       )}
+
+      {conArqueo && <DiferenciasCaja version={versionDif} onCambio={cargar} />}
 
       {cargando ? (
         <div className="cash-empty">Cargando caja...</div>
@@ -324,7 +357,7 @@ export default function CajaDiaria() {
                       <span>Observación</span>
                       <textarea rows="3" value={apertura.observacionesApertura} onChange={(e) => setApertura((prev) => ({ ...prev, observacionesApertura: e.target.value }))} />
                     </label>
-                    <button type="submit" className="btn-primary" disabled={guardando}>Registrar apertura</button>
+                    <AccionEscritura type="submit" className="btn-primary" disabled={guardando}>Registrar apertura</AccionEscritura>
                   </form>
                 ) : (
                   <div className="cash-status">
@@ -363,26 +396,35 @@ export default function CajaDiaria() {
                     <span>Descripción</span>
                     <textarea rows="3" value={movimientoForm.descripcion} onChange={(e) => setMovimientoForm((prev) => ({ ...prev, descripcion: e.target.value }))} required />
                   </label>
-                  <button type="submit" className="btn-secondary" disabled={guardando || caja?.estado === 'CERRADA'}>
+                  <AccionEscritura type="submit" className="btn-secondary" disabled={guardando || caja?.estado === 'CERRADA'}>
                     Registrar movimiento
-                  </button>
+                  </AccionEscritura>
                 </form>
               </>
             )}
 
             {tab === 'cierre' && (
               <>
-                <h2>Cierre</h2>
+                <h2>Cierre{otraCaja ? ` — ${otraCaja.nombre}` : ''}</h2>
+                {otraCaja && (
+                  <button type="button" className="btn-secondary" onClick={() => { setOtraCaja(null); setDetalle({}); }}>Volver a mi caja</button>
+                )}
                 <form className="cash-form" onSubmit={registrarCierre}>
-                  <label>
-                    <span>Monto real de cierre</span>
-                    <input type="number" min="0" step="0.01" value={cierre.montoCierreReal} onChange={(e) => setCierre((prev) => ({ ...prev, montoCierreReal: e.target.value }))} required />
-                  </label>
-                  <label>
-                    <span>Observación</span>
-                    <textarea rows="3" value={cierre.observacionesCierre} onChange={(e) => setCierre((prev) => ({ ...prev, observacionesCierre: e.target.value }))} />
-                  </label>
-                  {datos?.diferenciaCierre !== null && datos?.diferenciaCierre !== undefined && (() => {
+                  {!conArqueo ? (
+                    <label>
+                      <span>Monto real de cierre</span>
+                      <input type="number" min="0" step="0.01" value={cierre.montoCierreReal} onChange={(e) => setCierre((prev) => ({ ...prev, montoCierreReal: e.target.value }))} required />
+                    </label>
+                  ) : !cerrada && (
+                    <ArqueoDenominaciones detalle={detalle} esperado={esperadoCierre} onChange={setDetalle} />
+                  )}
+                  {!(conArqueo && cerrada) && (
+                    <label>
+                      <span>{hayDiferencia ? 'Observación (obligatoria: hay diferencia)' : 'Observación'}</span>
+                      <textarea rows="3" required={hayDiferencia} value={cierre.observacionesCierre} onChange={(e) => setCierre((prev) => ({ ...prev, observacionesCierre: e.target.value }))} />
+                    </label>
+                  )}
+                  {!otraCaja && datos?.diferenciaCierre !== null && datos?.diferenciaCierre !== undefined && (() => {
                     const diff = Number(datos.diferenciaCierre);
                     const label = diff > 0 ? 'Sobrante' : diff < 0 ? 'Faltante' : 'Cuadrado';
                     const color = diff > 0 ? '#16a34a' : diff < 0 ? '#dc2626' : '#2563eb';
@@ -392,9 +434,12 @@ export default function CajaDiaria() {
                       </p>
                     );
                   })()}
-                  <button type="submit" className="btn-primary" disabled={guardando || caja?.estado === 'CERRADA'}>
-                    {caja?.estado === 'CERRADA' ? 'Caja cerrada' : 'Cerrar caja'}
-                  </button>
+                  <AccionEscritura type="submit" className="btn-primary" disabled={guardando || cerrada}>
+                    {cerrada ? 'Caja cerrada' : 'Cerrar caja'}
+                  </AccionEscritura>
+                  {cerrada && caja?.arqueoCierre && (
+                    <button type="button" className="btn-secondary" onClick={() => imprimir(caja)}>Imprimir cierre</button>
+                  )}
                 </form>
               </>
             )}
@@ -442,6 +487,7 @@ export default function CajaDiaria() {
                         <th>Estado</th>
                         <th>Apertura</th>
                         <th>Cierre</th>
+                        {conArqueo && <th>Conteo</th>}
                       </tr>
                     </thead>
                     <tbody>
@@ -452,10 +498,13 @@ export default function CajaDiaria() {
                           <td>{item.estado}</td>
                           <td>${Number(item.montoApertura || 0).toFixed(2)}</td>
                           <td>{item.montoCierreReal === null || item.montoCierreReal === undefined ? 'Pendiente' : `$${Number(item.montoCierreReal).toFixed(2)}`}</td>
+                          {conArqueo && (
+                            <td>{item.arqueoCierre ? <button type="button" className="btn-secondary" onClick={() => imprimir(item)}>Imprimir</button> : '—'}</td>
+                          )}
                         </tr>
                       ))}
                       {historial.length === 0 && (
-                        <tr><td colSpan={porCaja ? 5 : 4} className="cash-empty">Sin historial disponible.</td></tr>
+                        <tr><td colSpan={(porCaja ? 5 : 4) + (conArqueo ? 1 : 0)} className="cash-empty">Sin historial disponible.</td></tr>
                       )}
                     </tbody>
                   </table>
@@ -504,9 +553,9 @@ export default function CajaDiaria() {
                                 </td>
                                 <td>
                                   {item.estado === 'ABIERTA' && (
-                                    <button type="button" className="btn-secondary" disabled={guardando} onClick={() => cerrarDesdeTablero(item)}>
+                                    <AccionEscritura type="button" className="btn-secondary" disabled={guardando} onClick={() => cerrarDesdeTablero(item)}>
                                       Cerrar
-                                    </button>
+                                    </AccionEscritura>
                                   )}
                                 </td>
                               </tr>

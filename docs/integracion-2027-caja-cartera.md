@@ -1,6 +1,6 @@
 # Piezas preparadas para integración coordinada
 
-Estado: no conectado a los flujos, no publicado. Las rutas de caja, CxC y CxP
+Estado: arqueo y estados de cuenta conectados (1-ene, noche); no publicado. Las rutas de caja, CxC y CxP
 están reservadas a la sesión principal por el encargo del 1 de enero.
 
 ## Arqueo

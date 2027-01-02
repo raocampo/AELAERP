@@ -5,6 +5,7 @@ import { useAuth } from '../../context/useAuth';
 import { tienePermiso, normalizarRol } from '../../utils/roles';
 import './Dashboard.css';
 import PrimerosPasos from './PrimerosPasos';
+import DiferenciasCaja from '../Caja/DiferenciasCaja';
 
 const fmt = (n) =>
   n == null ? '–' : Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -84,6 +85,7 @@ export default function Dashboard() {
 
   return (
     <div className="dash-root">
+      {sistema?.planBasico === false && sistema?.cajaDiariaHabilitada && tienePermiso(usuario?.rol, 'caja.ver', usuario?.permisosExtra) && <DiferenciasCaja soloAviso />}
       {sistema?.planBasico === false && puedeConfigurar && <PrimerosPasos />}
       {sistema?.planBasico === false && sistema?.tributarioHabilitado && tienePermiso(usuario?.rol, 'tributario.reportes', usuario?.permisosExtra) && <p><Link to="/control-tributario">Revisar control tributario</Link></p>}
       {/* HERO */}

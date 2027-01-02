@@ -10,6 +10,8 @@ const fs = require('fs');
 const path = require('path');
 
 const FIXES = [
+  // Caja: conteo por billetes y monedas al cerrar
+  `ALTER TABLE "cajas_diarias" ADD COLUMN IF NOT EXISTS "arqueoCierre" JSONB`,
   // Impresora térmica POS
   `ALTER TABLE "configuracion_sistema" ADD COLUMN IF NOT EXISTS "impresoraIp"          VARCHAR(50)`,
   `ALTER TABLE "configuracion_sistema" ADD COLUMN IF NOT EXISTS "impresoraPuerto"      INTEGER DEFAULT 9100`,

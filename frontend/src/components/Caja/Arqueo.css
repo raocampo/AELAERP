@@ -1,0 +1,101 @@
+.arqueo-aviso {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: #fffbeb;
+  border: 1px solid #fcd34d;
+  border-radius: 12px;
+  padding: 12px 16px;
+  margin-bottom: 16px;
+}
+
+.arqueo-pendiente-fila {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.arqueo-pendiente form {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.arqueo-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  max-width: 420px;
+  margin-top: 8px;
+}
+
+.arqueo-campo input,
+.arqueo-campo select,
+.arqueo-campo textarea {
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 8px 10px;
+  min-height: 40px;
+  background: #fff;
+}
+
+.arqueo-conteo {
+  width: 100%;
+  max-width: 520px;
+  min-width: 0;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 12px;
+}
+
+.arqueo-columnas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.arqueo-columnas h3 {
+  margin: 0 0 6px;
+  font-size: 0.95rem;
+}
+
+.arqueo-conteo label.arqueo-linea {
+  display: grid;
+  grid-template-columns: 3.4em minmax(0, 1fr) 4.4em;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+  font-size: 0.9rem;
+}
+
+.arqueo-conteo label.arqueo-linea input {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 4px 8px;
+}
+
+.arqueo-conteo label.arqueo-linea output {
+  text-align: right;
+}
+
+.arqueo-totales {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 10px 0 0;
+}
+
+@media (max-width: 480px) {
+  .arqueo-columnas { gap: 8px; }
+  .arqueo-conteo label.arqueo-linea { grid-template-columns: 3em minmax(0, 1fr); }
+  .arqueo-conteo label.arqueo-linea output { grid-column: 2; text-align: left; }
+}

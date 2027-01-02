@@ -843,6 +843,8 @@ model cajas_diarias {
   aperturaRegistrada    Boolean   @default(false)
   montoCierreReal       Decimal?  @db.Decimal(14, 2)
   diferenciaCierre      Decimal?  @db.Decimal(14, 2)
+  // Conteo por denominación: { version, original, revisiones[] } (utils/arqueoCaja.js)
+  arqueoCierre          Json?
   observacionesApertura String?
   observacionesCierre   String?
   usuarioAperturaId     Int?

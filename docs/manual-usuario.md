@@ -1350,3 +1350,11 @@ primeros pasos desaparece al completar los datos. Ver
 Si una pantalla falla, la aplicación registra un código técnico para soporte.
 No es necesario copiar datos de clientes o facturas para ese registro. Puede
 recargar la pantalla; la recuperación de versiones continúa funcionando.
+
+## Arqueo de caja
+
+En Caja Diaria › Cierre, escriba cuántos billetes y monedas hay de cada valor.
+El sistema suma y muestra lo esperado, lo contado y la diferencia. Si no cuadra,
+explique el motivo: la caja queda cerrada con diferencia y el aviso se mantiene
+en el panel y en Caja Diaria hasta cuadrarla, volviendo a contar o registrando
+el ingreso o egreso que faltaba. «Imprimir cierre» entrega el detalle para firma.

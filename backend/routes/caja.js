@@ -11,6 +11,8 @@ const {
   tableroCajasDelDia,
 } = require('../utils/caja');
 const { leerCajaId } = require('../utils/contextoCaja');
+const { exigirOperacionDiaria, permiteOperacionDiaria } = require('../utils/operacionDiaria');
+const cierreArqueo = require('../utils/cierreArqueo');
 
 // Caja física sobre la que se actúa (Sucursales fase 2): la indicada en el
 // body o la query (el tablero puede cerrar otra caja); si no viene,
@@ -225,8 +227,25 @@ router.post('/cierre', permitirGestionarCaja, validarCajaHabilitada, async (req,
       return res.status(400).json({ success: false, mensaje: 'La caja del día ya fue cerrada' });
     }
 
-    const montoCierreReal = Number(req.body?.montoCierreReal || 0);
-    const diferenciaCierre = Number((montoCierreReal - Number(dataCaja.resumen.totalEsperado || 0)).toFixed(2));
+    let montoCierreReal = Number(req.body?.montoCierreReal || 0);
+    let diferenciaCierre = Number((montoCierreReal - Number(dataCaja.resumen.totalEsperado || 0)).toFixed(2));
+    // Con conteo por denominación suma el servidor; sin él se conserva el cierre
+    // con un solo total (plan Lite, móvil y versiones anteriores).
+    let arqueoCierre;
+    if (req.body?.arqueo !== undefined) {
+      if (!permiteOperacionDiaria(req.empresa)) {
+        return res.status(403).json({ success: false, mensaje: 'El conteo por denominación requiere un plan con operación avanzada.' });
+      }
+      const conteo = cierreArqueo.datosDeCierre({
+        detalle: req.body.arqueo,
+        esperado: dataCaja.resumen.totalEsperado,
+        observacion: req.body.observacionesCierre,
+        usuario: req.usuario,
+      });
+      arqueoCierre = conteo.arqueo;
+      montoCierreReal = conteo.montoCierreReal;
+      diferenciaCierre = conteo.diferencia;
+    }
 
     const actualizada = await prisma.cajas_diarias.update({
       where: { id: dataCaja.caja.id },
@@ -234,6 +253,7 @@ router.post('/cierre', permitirGestionarCaja, validarCajaHabilitada, async (req,
         estado: 'CERRADA',
         montoCierreReal,
         diferenciaCierre,
+        arqueoCierre,
         observacionesCierre: req.body?.observacionesCierre || null,
         usuarioCierreId: req.usuario.id,
         closedAt: new Date(),
@@ -245,9 +265,43 @@ router.post('/cierre', permitirGestionarCaja, validarCajaHabilitada, async (req,
       : await obtenerCajaConResumen({ empresaId: req.empresa.id, fecha, cajaFisicaId });
     res.json({ success: true, data: { ...data, caja: actualizada }, mensaje: 'Caja cerrada correctamente' });
   } catch (error) {
+    if (error instanceof cierreArqueo.ErrorArqueo) {
+      return res.status(error.status).json({ success: false, mensaje: error.message });
+    }
     console.error('POST /caja/cierre:', error);
     res.status(500).json({ success: false, mensaje: 'No se pudo cerrar la caja' });
   }
 });
+
+const responderArqueo = (accion) => async (req, res) => {
+  try {
+    res.json({ success: true, data: await accion(req) });
+  } catch (error) {
+    if (error instanceof cierreArqueo.ErrorArqueo) {
+      return res.status(error.status).json({ success: false, mensaje: error.message });
+    }
+    console.error(`${req.method} /caja${req.path}:`, error);
+    res.status(500).json({ success: false, mensaje: 'No se pudo completar la operación de caja' });
+  }
+};
+
+// Diferencias de efectivo: se muestran hasta que se cuadren; no se descartan.
+router.get('/diferencias', permitirVerCaja, exigirOperacionDiaria, validarCajaHabilitada, responderArqueo(
+  (req) => cierreArqueo.listarDiferencias(prisma, req.empresa.id),
+));
+
+router.post('/:id/recuento', permitirGestionarCaja, exigirOperacionDiaria, validarCajaHabilitada, responderArqueo(
+  (req) => cierreArqueo.recontar(prisma, {
+    empresaId: req.empresa.id, id: leerCajaId(req.params.id) || 0, usuario: req.usuario,
+    detalle: req.body?.arqueo, observacion: req.body?.observacion,
+  }),
+));
+
+router.post('/:id/movimiento-faltante', permitirGestionarCaja, exigirOperacionDiaria, validarCajaHabilitada, responderArqueo(
+  (req) => cierreArqueo.registrarFaltante(prisma, {
+    empresaId: req.empresa.id, id: leerCajaId(req.params.id) || 0, usuario: req.usuario,
+    tipo: req.body?.tipo, monto: req.body?.monto, motivo: req.body?.motivo,
+  }),
+));
 
 module.exports = router;

@@ -291,3 +291,17 @@ a una empresa autenticada.
 
 `GET /api/super-admin/errores`: conserva `data` y agrega `navegador`, con registros
 agrupados desde el último reinicio. Requiere la clave administrativa existente.
+
+## Arqueo por denominación
+
+Disponible en Medium, Pro y combos, con caja diaria habilitada. Permisos
+`caja.ver` (consultar) y `caja.gestionar` (escribir).
+
+- `POST /api/caja/cierre` acepta `arqueo` (`{ billete10: 1, moneda50: 1 }`); el
+  servidor suma y usa ese total. Con diferencia exige `observacionesCierre`.
+  Sin `arqueo` el cierre funciona como antes, con `montoCierreReal`.
+- `GET /api/caja/diferencias`: cierres con conteo que no cuadran.
+- `POST /api/caja/:id/recuento` (`arqueo`, `observacion`).
+- `POST /api/caja/:id/movimiento-faltante` (`tipo`, `monto`, `motivo`).
+
+El conteo original se conserva; cada recuento guarda usuario, fecha y motivo.
