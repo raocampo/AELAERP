@@ -4,6 +4,7 @@ const { proteger, autorizarPermiso } = require('../middleware/auth');
 const { requiereModulo } = require('../middleware/modulos');
 const { exigirOperacionDiaria } = require('../utils/operacionDiaria');
 const { cuentasSugeridas } = require('../utils/bajasInventario');
+const { obtenerConfiguracionSistemaOperativa } = require('../utils/configuracionSistema');
 const tf = require('../utils/tomaFisica');
 
 const router = express.Router();
@@ -28,7 +29,12 @@ router.get('/', ver, manejar(async (req, res) => {
     where: { empresaId }, orderBy: { id: 'desc' }, take: 100,
     include: { sucursal: { select: { nombre: true } }, _count: { select: { items: true } } },
   });
-  res.json({ success: true, data });
+  // Las sucursales van aquí porque quien cuenta no siempre puede administrarlas.
+  const config = await obtenerConfiguracionSistemaOperativa(empresaId, db);
+  const sucursales = config?.sucursalesHabilitado
+    ? await db.sucursales.findMany({ where: { empresaId, activo: true }, select: { id: true, nombre: true }, orderBy: { nombre: 'asc' } })
+    : [];
+  res.json({ success: true, data, sucursales });
 }));
 
 router.post('/', gestionar, manejar(async (req, res) => {
