@@ -167,6 +167,7 @@ montarApi('/api/productos', productosRoutes);
 montarApi('/api/listas-precios', require('./routes/listasPrecios'));
 montarApi('/api/compras', comprasRoutes);
 montarApi('/api/inventario/bajas', bajasInventarioRoutes);
+montarApi('/api/inventario/tomas', require('./routes/tomasInventario'));
 montarApi('/api/inventario', inventarioRoutes);
 montarApi('/api/impresora', impresoraRoutes);
 montarApi('/api/agente-impresion', require('./routes/agenteImpresion')); // impresoras de la red local

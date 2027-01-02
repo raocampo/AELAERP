@@ -121,6 +121,7 @@ model empresas {
   codigosCompraAlternos            codigos_compra_alternos[]
 
   listasPrecios listas_precios[]
+  tomasInventario tomas_inventario[]
   @@map("empresas")
 }
 
@@ -2108,6 +2109,7 @@ model sucursales {
   movimientosInventario movimientos_inventario[]
   mesas                 restaurante_mesas[]
 
+  tomas tomas_inventario[]
   @@unique([empresaId, establecimiento])
   @@index([empresaId])
   @@map("sucursales")
@@ -3315,4 +3317,46 @@ model precios_lista {
   producto productos_servicios @relation(fields: [productoId], references: [id], onDelete: Cascade)
 
   @@unique([listaId, productoId])
+}
+
+model tomas_inventario {
+  id            Int       @id @default(autoincrement())
+  empresaId     Int
+  numero        String    @db.VarChar(20)
+  estado        String    @default("ABIERTA") @db.VarChar(10)
+  sucursalId    Int?
+  observacion   String?   @db.VarChar(300)
+  usuarioId     Int?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @default(now())
+  aplicadaPorId Int?
+  aplicadaEn    DateTime?
+  asientoId     Int?
+  totalSobrante Decimal   @default(0) @db.Decimal(14, 2)
+  totalFaltante Decimal   @default(0) @db.Decimal(14, 2)
+
+  empresa  empresas                 @relation(fields: [empresaId], references: [id])
+  sucursal sucursales?              @relation(fields: [sucursalId], references: [id])
+  items    tomas_inventario_items[]
+
+  @@unique([empresaId, numero])
+}
+
+model tomas_inventario_items {
+  id             Int       @id @default(autoincrement())
+  tomaId         Int
+  productoId     Int
+  codigo         String    @db.VarChar(50)
+  codigoAuxiliar String?   @db.VarChar(50)
+  nombre         String    @db.VarChar(300)
+  stockFoto      Decimal   @db.Decimal(14, 3)
+  esperado       Decimal?  @db.Decimal(14, 3)
+  contado        Decimal?  @db.Decimal(14, 3)
+  costoUnitario  Decimal   @default(0) @db.Decimal(14, 4)
+  contadoPorId   Int?
+  contadoEn      DateTime?
+
+  toma tomas_inventario @relation(fields: [tomaId], references: [id], onDelete: Cascade)
+
+  @@index([tomaId, codigo])
 }
