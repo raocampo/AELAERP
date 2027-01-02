@@ -120,6 +120,7 @@ model empresas {
   metasVendedor                    meta_vendedor[]
   codigosCompraAlternos            codigos_compra_alternos[]
 
+  listasPrecios listas_precios[]
   @@map("empresas")
 }
 
@@ -210,6 +211,7 @@ model clientes {
   // Agente vendedor asignado (módulo Agente Vendedor). El vendedor solo ve
   // los clientes con su propio id acá. NULL = sin asignar.
   vendedorId         Int?
+  listaPrecioId      Int?
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt
 
@@ -221,6 +223,7 @@ model clientes {
   anticipos   anticipos_cliente[]
   equipos         equipos[]
   ordenesServicio ordenes_servicio[]
+  listaPrecio     listas_precios? @relation(fields: [listaPrecioId], references: [id], onDelete: SetNull)
 
   @@unique([empresaId, identificacion])
   @@index([empresaId])
@@ -315,6 +318,7 @@ model productos_servicios {
   itemsCompraSugeridos  items_compra_pendientes[] @relation("ItemPendienteSugerido")
   codigosCompraAlternos codigos_compra_alternos[]
 
+  preciosLista precios_lista[]
   @@unique([empresaId, codigoPrincipal])
   @@index([empresaId])
   @@map("productos_servicios")
@@ -3285,4 +3289,30 @@ model claves_push {
   createdAt DateTime @default(now())
 
   @@map("claves_push")
+}
+
+model listas_precios {
+  id           Int     @id @default(autoincrement())
+  empresaId    Int
+  nombre       String  @db.VarChar(80)
+  descuentoPct Decimal @default(0) @db.Decimal(5, 2)
+  activo       Boolean @default(true)
+
+  empresa  empresas        @relation(fields: [empresaId], references: [id])
+  precios  precios_lista[]
+  clientes clientes[]
+
+  @@unique([empresaId, nombre])
+}
+
+model precios_lista {
+  id         Int     @id @default(autoincrement())
+  listaId    Int
+  productoId Int
+  precio     Decimal @db.Decimal(14, 4)
+
+  lista    listas_precios      @relation(fields: [listaId], references: [id], onDelete: Cascade)
+  producto productos_servicios @relation(fields: [productoId], references: [id], onDelete: Cascade)
+
+  @@unique([listaId, productoId])
 }

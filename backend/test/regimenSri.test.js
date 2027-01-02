@@ -68,6 +68,7 @@ test('Negocio Popular -> GENERAL convierte el catálogo a base sin IVA', async (
   const config = { id: 1, empresaId: 1, ruc: GENERAL.numeroRuc, contribuyenteRimpe: true, negocioPopular: true, obligadoContabilidad: false };
   const r = await sincronizarRegimenConfig({ db, config, consultar: async () => GENERAL });
   assert.deepEqual(r.cambios.sort(), ['contribuyenteRimpe', 'negocioPopular']);
-  assert.equal(db.st.raws.length, 1);
+  assert.equal(db.st.raws.length, 2, 'catálogo y precios de las listas');
   assert.match(db.st.raws[0], /"precioUnitario" \//);
+  assert.match(db.st.raws[1], /UPDATE precios_lista[\s\S]*"precio" \//);
 });
