@@ -8,6 +8,7 @@ const {
   construirPayloadConfiguracionSistema,
   limitesPlan,
 } = require('../utils/configuracionSistema');
+const { normalizarPlan, planEditablePorEmpresa } = require('../utils/planes');
 const { enviarAlertaSoporte } = require('../utils/email');
 
 router.use(proteger);
@@ -44,10 +45,14 @@ router.put('/', permitirConfigurarSistema, async (req, res) => {
   try {
     const actual = await asegurarConfiguracionSistemaEmpresa(req.empresa.id);
     req.auditoria = { antes: actual, tabla: 'configuracion_sistema', registroId: actual.id };
+    const editable = planEditablePorEmpresa();
+    const pedido = { ...(req.body || {}) };
+    // Manda el plan de la empresa; guardar la configuración no lo cambia.
+    if (!editable) pedido.tipoSistema = normalizarPlan(req.empresa.plan) || undefined;
     const payload = construirPayloadConfiguracionSistema({
       ...req.empresa,
       ...actual,
-    }, req.body || {});
+    }, pedido);
 
     const actualizado = await prisma.$transaction(async (tx) => {
       if (payload.modoOperacion !== actual.modoOperacion) {
@@ -56,15 +61,17 @@ router.put('/', permitirConfigurarSistema, async (req, res) => {
         });
       }
 
-      const limites = limitesPlan(payload.tipoSistema);
-      await tx.empresas.update({
-        where: { id: req.empresa.id },
-        data: {
-          plan: payload.tipoSistema,
-          factAnualesMax: limites.factAnualesMax,
-          maxUsuarios:    limites.maxUsuarios,
-        },
-      });
+      if (editable) {
+        const limites = limitesPlan(payload.tipoSistema);
+        await tx.empresas.update({
+          where: { id: req.empresa.id },
+          data: {
+            plan: payload.tipoSistema,
+            factAnualesMax: limites.factAnualesMax,
+            maxUsuarios:    limites.maxUsuarios,
+          },
+        });
+      }
 
       await tx.configuracion_sistema.update({
         where: { empresaId: req.empresa.id },

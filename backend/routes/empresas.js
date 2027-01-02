@@ -23,6 +23,11 @@ const {
   MODULOS_TODOS,
 } = require('../utils/configuracionSistema');
 const { sembrarPlanCuentasBase } = require('../utils/planCuentasBase');
+const { normalizarPlan, planEditablePorEmpresa } = require('../utils/planes');
+const { limitesPlan } = require('../utils/configuracionSistema');
+
+// Desde las pantallas de la empresa no se elige el plan (ni dentro de los módulos).
+const sinPlan = (modulos) => (planEditablePorEmpresa() ? modulos : { ...modulos, tipoSistema: undefined });
 const { normalizarRol, tienePermiso } = require('../utils/roles');
 const { rangoDiaSoloFecha, rangoMesSoloFecha, rangoAnioSoloFecha, diaCalendarioEC } = require('../utils/fechas');
 
@@ -504,7 +509,10 @@ router.post('/', proteger, soloAdmin, async (req, res) => {
       }
     }
 
-    const planFinal = plan === 'lite' ? 'lite' : 'full';
+    // La empresa nueva hereda el plan contratado.
+    const planFinal = planEditablePorEmpresa()
+      ? (plan === 'lite' ? 'lite' : 'full')
+      : normalizarPlan(req.tenant?.plan) || normalizarPlan(req.empresa?.plan) || 'lite';
     const empresaSri = await obtenerEmpresaSri(rucLimpio);
 
     const db = req.prisma;
@@ -519,7 +527,7 @@ router.post('/', proteger, soloAdmin, async (req, res) => {
           email: email?.trim().toLowerCase() || null,
           telefono: telefono?.trim() || empresaSri?.telefono || null,
           plan: planFinal,
-          factAnualesMax: planFinal === 'lite' ? 100 : null,
+          ...limitesPlan(planFinal),
           esMatriz: esMatriz === true || esMatriz === 'true',
           parentEmpresaId: parentEmpresaId ? parseInt(parentEmpresaId, 10) : null,
           tipoContribuyente: tipoContribuyente || 'JURIDICA',
@@ -551,7 +559,7 @@ router.post('/', proteger, soloAdmin, async (req, res) => {
       // aparte. Sin esto, toda empresa nueva arranca con el techo completo
       // del plan activado.
       if (modulosHabilitados && typeof modulosHabilitados === 'object') {
-        const payload = construirPayloadConfiguracionSistema({ ...creada, ...configBase }, modulosHabilitados);
+        const payload = construirPayloadConfiguracionSistema({ ...creada, ...configBase }, sinPlan(modulosHabilitados));
         await tx.configuracion_sistema.update({ where: { empresaId: creada.id }, data: payload });
       }
 
@@ -593,14 +601,15 @@ router.put('/:id', proteger, soloAdmin, administraLaEmpresa, async (req, res) =>
     if (contadoraCedula   !== undefined) data.contadoraCedula   = contadoraCedula?.trim()   || null;
     if (contadoraEmail    !== undefined) data.contadoraEmail    = contadoraEmail?.trim().toLowerCase() || null;
     if (contadoraTelefono !== undefined) data.contadoraTelefono = contadoraTelefono?.trim() || null;
-    if (plan !== undefined) {
+    const cambiaPlan = plan !== undefined && planEditablePorEmpresa();
+    if (cambiaPlan) {
       data.plan = plan === 'lite' ? 'lite' : 'full';
       data.factAnualesMax = data.plan === 'lite' ? 100 : null;
     }
 
     const empresa = await req.prisma.$transaction(async (tx) => {
       const actualizada = await tx.empresas.update({ where: { id: parseInt(req.params.id, 10) }, data });
-      if (plan !== undefined) {
+      if (cambiaPlan) {
         const dataConfig = { tipoSistema: actualizada.plan };
         if (actualizada.plan === 'lite') {
           dataConfig.comprasHabilitadas = false;
@@ -622,7 +631,7 @@ router.put('/:id', proteger, soloAdmin, administraLaEmpresa, async (req, res) =>
       // recorte automático que hace el cambio de plan.
       if (modulosHabilitados && typeof modulosHabilitados === 'object') {
         const actualConfig = await tx.configuracion_sistema.findUnique({ where: { empresaId: actualizada.id } });
-        const payload = construirPayloadConfiguracionSistema({ ...actualizada, ...actualConfig }, modulosHabilitados);
+        const payload = construirPayloadConfiguracionSistema({ ...actualizada, ...actualConfig }, sinPlan(modulosHabilitados));
         await tx.configuracion_sistema.update({ where: { empresaId: actualizada.id }, data: payload });
       }
 

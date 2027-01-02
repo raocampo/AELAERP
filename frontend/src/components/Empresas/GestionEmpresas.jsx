@@ -213,6 +213,7 @@ export default function GestionEmpresas() {
     try {
       const payload = {
         ...form,
+        plan: undefined,
         parentEmpresaId: form.parentEmpresaId ? parseInt(form.parentEmpresaId, 10) : null,
         modulosHabilitados,
       };
@@ -522,10 +523,9 @@ export default function GestionEmpresas() {
                   {/* Plan */}
                   <div className="ge-field">
                     <label>Plan</label>
-                    <select className="ge-input" name="plan" value={form.plan} onChange={handleChange}>
-                      <option value="full">Full (ilimitado)</option>
-                      <option value="lite">Lite (máx 100 comprobantes/año)</option>
-                    </select>
+                    <input className="ge-input" readOnly
+                      value={editando ? ({ lite: 'Lite', medium: 'Medium' }[form.plan] || 'Pro') : 'El contratado'} />
+                    <small>El plan se cambia al registrar el pago en Suscripción.</small>
                   </div>
 
                   {/* Tipo de empresa */}

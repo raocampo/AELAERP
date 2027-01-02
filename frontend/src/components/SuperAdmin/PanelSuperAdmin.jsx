@@ -74,6 +74,7 @@ function useSaApi(clave) {
     });
     const json = await res.json();
     if (!json.success) throw new Error(json.mensaje || 'Error');
+    if (json.advertencia) window.alert(json.advertencia);
     return json.data;
   }, [clave]);
 
@@ -701,6 +702,7 @@ export default function PanelSuperAdmin() {
   const [filtroPlan, setFiltroPlan]     = useState('');
   const [pagosPendientes, setPagosPendientes] = useState([]);
   const [errores, setErrores] = useState([]);
+  const [principales, setPrincipales] = useState([]);
 
   const [modalEditar, setModalEditar]   = useState(null);
   const [modalSus, setModalSus]         = useState(null);
@@ -751,12 +753,14 @@ export default function PanelSuperAdmin() {
     setCargando(true);
     setError('');
     try {
-      const [s, t, pp, errs] = await Promise.all([
+      const [s, t, pp, errs, ep] = await Promise.all([
         api.get('/stats'),
         api.get('/tenants'),
         api.get('/pagos-pendientes').catch(() => []),
         api.get('/errores').catch(() => []),
+        api.get('/empresas-principal').catch(() => []),
       ]);
+      setPrincipales(Array.isArray(ep) ? ep : []);
       setStats(s);
       setTenants(t);
       setPagosPendientes(Array.isArray(pp) ? pp : []);
@@ -834,6 +838,27 @@ export default function PanelSuperAdmin() {
       await api.post(`/pagos/${pago.id}/aprobar`);
       flash('Suscripción activada');
       cargarDatos();
+    } catch (err) {
+      alert(err.message);
+    }
+  };
+
+  const cambiarPlanPrincipal = async (empresa, plan) => {
+    if (!window.confirm(`¿Cambiar el plan de ${empresa.razonSocial} a ${plan.toUpperCase()}?`)) return;
+    try {
+      await api.put(`/empresas-principal/${empresa.id}/plan`, { plan });
+      flash('Plan actualizado');
+      cargarDatos();
+    } catch (err) {
+      alert(err.message);
+    }
+  };
+
+  const aplicarPlan = async (t) => {
+    if (!window.confirm(`¿Poner TODAS las empresas de ${t.slug} en el plan ${String(t.plan).toUpperCase()}? Las que tengan un plan mayor bajarán.`)) return;
+    try {
+      await api.post(`/tenants/${t.id}/aplicar-plan`);
+      flash('Plan aplicado a las empresas');
     } catch (err) {
       alert(err.message);
     }
@@ -1002,7 +1027,7 @@ export default function PanelSuperAdmin() {
                     </td>
                     <td>{p.plan} / {p.periodo}</td>
                     <td>${p.monto}</td>
-                    <td>{p.proveedor}</td>
+                    <td>{p.metadatos?.medio || p.proveedor}</td>
                     <td>{p.referencia || <span className="sa-empty-val">—</span>}</td>
                     <td>{new Date(p.createdAt).toLocaleDateString('es-EC')}</td>
                     <td>
@@ -1015,6 +1040,36 @@ export default function PanelSuperAdmin() {
               </tbody>
             </table>
           </div>
+        )}
+
+        {principales.length > 0 && (
+          <details className="sa-errores">
+            <summary>
+              <h3 style={{ display: 'inline' }}>🏢 Empresas de la instalación principal ({principales.length})</h3>
+              <span className="sa-hint"> · no tienen tenant; su plan se cambia aquí</span>
+            </summary>
+            <div className="sa-table-wrapper">
+            <table className="sa-table">
+              <thead><tr><th>Empresa</th><th>RUC</th><th>Plan</th></tr></thead>
+              <tbody>
+                {principales.map((e) => (
+                  <tr key={e.id}>
+                    <td>{e.razonSocial}</td>
+                    <td>{e.ruc}</td>
+                    <td>
+                      <select aria-label={`Plan de ${e.razonSocial}`} value={e.plan === 'full' ? 'pro' : e.plan}
+                        onChange={(ev) => cambiarPlanPrincipal(e, ev.target.value)}>
+                        <option value="lite">Lite</option>
+                        <option value="medium">Medium</option>
+                        <option value="pro">Pro</option>
+                      </select>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            </div>
+          </details>
         )}
 
         {/* Errores 500 del servidor (2026-12-20, utils/monitorErrores.js) */}
@@ -1152,6 +1207,11 @@ export default function PanelSuperAdmin() {
                           onClick={() => setModalSus(t)}
                           title="Nueva suscripción"
                         >💳 Suscripción</button>
+                        <button
+                          className="btn-secondary sa-btn-xs"
+                          onClick={() => aplicarPlan(t)}
+                          title="Poner sus empresas en el plan del tenant"
+                        >Aplicar plan</button>
                         <button
                           className={`sa-btn-xs ${t.estado === 'suspendido' ? 'btn-primary' : 'btn-danger'}`}
                           onClick={() => toggleEstado(t)}

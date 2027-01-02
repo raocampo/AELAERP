@@ -1,6 +1,10 @@
 const { responderErrorPublico } = require('../utils/respuestasSeguras');
 const { claveIgual, limiteSuperAdmin } = require('../utils/intentosAcceso');
-const { fechaSuscripcion, finDiaEC, sumarMesesEC } = require('../utils/fechasSuscripcion');
+const { fechaSuscripcion, finDiaEC } = require('../utils/fechasSuscripcion');
+const { aplicarPlanEnEmpresas, registrarSuscripcion, tomarTenant, propagarATenant, aprobarSolicitud } = require('../utils/activacionPlan');
+const { avisarPlanActivado } = require('../utils/avisosPlan');
+const { normalizarPlan } = require('../utils/planes');
+const prisma = require('../config/prisma');
 // ====================================
 // RUTAS: PANEL SUPER-ADMIN SaaS
 // backend/routes/superAdmin.js
@@ -331,7 +335,13 @@ router.put('/tenants/:id', verificarSuperAdmin, async (req, res) => {
       data,
     });
     require('../middleware/tenant').invalidarCacheTenant(tenant.slug);
-    res.json({ success: true, data: sinDbPass(tenant) });
+    // Solo cuando el plan cambia: guardar otros datos no toca las empresas.
+    let advertencia;
+    if (data.plan !== undefined && normalizarPlan(data.plan) !== normalizarPlan(cuentaAnterior.plan)) {
+      const aplicado = await propagarATenant(tenant, tenant.plan, { planAnterior: cuentaAnterior.plan });
+      if (!aplicado) advertencia = 'El plan se guardó, pero no llegó a las empresas. Use "Aplicar plan".';
+    }
+    res.json({ success: true, data: sinDbPass(tenant), ...(advertencia && { advertencia }) });
   } catch (err) {
     if (err.code === 'P2025') return res.status(404).json({ success: false, mensaje: 'Tenant no encontrado' });
     res.status(500).json({ success: false, mensaje: 'Error al actualizar tenant' });
@@ -407,39 +417,17 @@ router.post('/tenants/:id/suscripciones', verificarSuperAdmin, async (req, res) 
 
     const cuenta = await master.tenants.findUnique({ where: { id: tenantId } });
     if (!cuenta) return res.status(404).json({ success: false, mensaje: 'Tenant no encontrado' });
-    // Vencer suscripciones activas anteriores
-    await master.suscripciones.updateMany({
-      where: { tenantId, estado: 'activo' },
-      data:  { estado: 'vencido' },
+    const planNuevo = plan || 'lite';
+    const { anterior, sus } = await master.$transaction(async (tx) => {
+      const actual = await tomarTenant(tx, tenantId);
+      return { anterior: actual, sus: await registrarSuscripcion(tx, actual, {
+        plan: planNuevo, periodo: periodo || 'mensual', monto: monto ? parseFloat(monto) : null,
+        proveedor: proveedor || 'manual', referencia: pagoReferencia, fechaFin: vencimiento,
+      }) };
     });
 
-    const sus = await master.suscripciones.create({
-      data: {
-        tenantId,
-        plan:           plan      || 'lite',
-        periodo:        periodo   || 'mensual',
-        monto:          monto     ? parseFloat(monto) : null,
-        fechaFin:       vencimiento,
-        pagoReferencia: pagoReferencia || null,
-        proveedor:      proveedor || 'manual',
-        estado: 'activo',
-      },
-    });
-
-    // Sincronizar plan + vencimiento en el tenant
-    await master.tenants.update({
-      where: { id: tenantId },
-      data: {
-        plan:            plan     || 'lite',
-        fechaVencimiento: vencimiento,
-        estado: cuenta.estado === 'suspendido' ? 'suspendido' : 'activo',
-        esTrial: false,
-      },
-    });
-
-    const renovado = await master.tenants.findUnique({ where: { id: tenantId }, select: { slug: true } });
-    require('../middleware/tenant').invalidarCacheTenant(renovado.slug);
-    res.status(201).json({ success: true, data: sus });
+    const aplicado = await propagarATenant(anterior, planNuevo, { planAnterior: anterior.plan, suscripcion: sus });
+    res.status(201).json({ success: true, data: sus, ...(!aplicado && { advertencia: 'La suscripción se guardó, pero el plan no llegó a las empresas. Use "Aplicar plan".' }) });
   } catch (err) {
     console.error('superAdmin crear suscripcion:', err);
     res.status(500).json({ success: false, mensaje: 'Error al crear suscripción' });
@@ -469,31 +457,62 @@ router.post('/pagos/:id/aprobar', verificarSuperAdmin, async (req, res) => {
   const master = getMaster(res);
   if (!master) return;
   try {
-    const { invalidarCacheTenant } = require('../middleware/tenant');
-    const solicitud = await master.solicitudes_pago.findUnique({
-      where:   { id: parseInt(req.params.id, 10) },
-      include: { tenant: true },
-    });
-    if (!solicitud) return res.status(404).json({ success: false, mensaje: 'Solicitud no encontrada' });
-
-    await master.solicitudes_pago.update({ where: { id: solicitud.id }, data: { estado: 'pagado' } });
-
-    const meses = solicitud.periodo === 'anual' ? 12 : 1;
-    const fechaFin = sumarMesesEC(new Date(), meses);
-
-    await master.suscripciones.updateMany({ where: { tenantId: solicitud.tenantId, estado: 'activo' }, data: { estado: 'vencido' } });
-    await master.suscripciones.create({
-      data: { tenantId: solicitud.tenantId, plan: solicitud.plan, periodo: solicitud.periodo, monto: solicitud.monto, fechaFin, proveedor: solicitud.proveedor, pagoReferencia: solicitud.referencia || null, estado: 'activo', fechaInicio: new Date() },
-    });
-    await master.tenants.update({
-      where: { id: solicitud.tenantId },
-      data:  { plan: solicitud.plan, estado: solicitud.tenant.estado === 'suspendido' ? 'suspendido' : 'activo', esTrial: false, fechaVencimiento: fechaFin, fechaActivacion: new Date() },
-    });
-    invalidarCacheTenant(solicitud.tenant.slug);
-
-    res.json({ success: true, mensaje: 'Suscripción activada' });
+    const r = await aprobarSolicitud(master, parseInt(req.params.id, 10) || 0);
+    if (r.activada) {
+      return res.json({ success: true, mensaje: 'Suscripción activada', ...(!r.aplicado && { advertencia: 'El pago se aprobó, pero el plan no llegó a las empresas. Use "Aplicar plan".' }) });
+    }
+    if (r.estado === 'pagado') return res.json({ success: true, mensaje: 'Ya estaba aprobada' });
+    if (!r.estado) return res.status(404).json({ success: false, mensaje: 'Solicitud no encontrada' });
+    return res.status(409).json({ success: false, mensaje: `La solicitud está en estado '${r.estado}' y no se puede aprobar` });
   } catch (err) {
     res.status(500).json({ success: false, mensaje: err.message });
+  }
+});
+
+// ─── Aplicar el plan del tenant a todas sus empresas (a pedido) ──────────────
+// POST /api/super-admin/tenants/:id/aplicar-plan
+router.post('/tenants/:id/aplicar-plan', verificarSuperAdmin, async (req, res) => {
+  const master = getMaster(res);
+  if (!master) return;
+  try {
+    const tenant = await master.tenants.findUnique({ where: { id: parseInt(req.params.id, 10) || 0 } });
+    if (!tenant) return res.status(404).json({ success: false, mensaje: 'Tenant no encontrado' });
+    const db = await getTenantPrisma(tenant);
+    const cambiadas = await aplicarPlanEnEmpresas(db, tenant.plan);
+    res.json({ success: true, data: { empresas: cambiadas.length }, mensaje: `Plan aplicado a ${cambiadas.length} empresa(s)` });
+  } catch (err) {
+    console.error('superAdmin aplicar plan:', err);
+    res.status(500).json({ success: false, mensaje: 'No se pudo aplicar el plan' });
+  }
+});
+
+// ─── Empresas de la instalación principal (no tienen tenant) ─────────────────
+router.get('/empresas-principal', verificarSuperAdmin, async (_req, res) => {
+  try {
+    const data = await prisma._globalClient.empresas.findMany({
+      select: { id: true, ruc: true, razonSocial: true, plan: true, activo: true },
+      orderBy: { razonSocial: 'asc' },
+    });
+    res.json({ success: true, data });
+  } catch (err) {
+    console.error('superAdmin empresas principal:', err);
+    res.status(500).json({ success: false, mensaje: 'Error al listar empresas' });
+  }
+});
+
+router.put('/empresas-principal/:id/plan', verificarSuperAdmin, async (req, res) => {
+  try {
+    const plan = normalizarPlan(req.body?.plan);
+    if (!plan) return res.status(400).json({ success: false, mensaje: 'Plan inválido' });
+    const db = prisma._globalClient;
+    const empresa = await db.empresas.findUnique({ where: { id: parseInt(req.params.id, 10) || 0 }, select: { id: true, email: true } });
+    if (!empresa) return res.status(404).json({ success: false, mensaje: 'Empresa no encontrada' });
+    const cambiadas = await aplicarPlanEnEmpresas(db, plan, { ids: [empresa.id] });
+    if (cambiadas.length) await avisarPlanActivado({ db, empresaIds: cambiadas, correo: empresa.email, plan });
+    res.json({ success: true, mensaje: cambiadas.length ? 'Plan actualizado' : 'La empresa ya tenía ese plan' });
+  } catch (err) {
+    console.error('superAdmin plan empresa principal:', err);
+    res.status(500).json({ success: false, mensaje: 'No se pudo cambiar el plan' });
   }
 });
 

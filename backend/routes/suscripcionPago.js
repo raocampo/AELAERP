@@ -1,6 +1,8 @@
 const { responderErrorPublico } = require('../utils/respuestasSeguras');
 const { claveIgual, limiteSuperAdmin } = require('../utils/intentosAcceso');
-const { sumarMesesEC } = require('../utils/fechasSuscripcion');
+const { PRECIOS, precioDe } = require('../utils/preciosPlanes');
+const { aprobarSolicitud } = require('../utils/activacionPlan');
+const { avisarPropietario } = require('../utils/avisosPlan');
 // ====================================
 // RUTAS: Pagos de Suscripción — AELA ERP
 // /api/suscripcion-pago/*
@@ -18,15 +20,9 @@ const express = require('express');
 const router  = express.Router();
 const { getPrismaMaster } = require('../config/prismaMaster');
 const { proteger }        = require('../middleware/auth');
-const { invalidarCacheTenant } = require('../middleware/tenant');
 const { urlAvisoPago, registrarAvisoPago, urlRegresoPago } = require('../utils/avisosPago');
 
-// Precios de referencia (USD) — ajustables por env o por suscripción manual
-const PRECIOS = {
-  lite:   { mensual: 0,   anual: 0   },
-  medium: { mensual: 29,  anual: 290 },
-  pro:    { mensual: 59,  anual: 590 },
-};
+const MEDIOS = ['transferencia', 'app', 'cheque', 'efectivo'];
 
 function getMaster(res) {
   const m = getPrismaMaster();
@@ -74,12 +70,12 @@ router.get('/info', proteger, async (req, res) => {
 
 // ─── POST /api/suscripcion-pago/transferencia ─────────────────────────────────
 // Registrar intención de pago por transferencia bancaria
-// Body: { plan, periodo, referencia (nro comprobante), monto? }
+// Body: { plan, periodo, referencia (nro comprobante), medio? }
 router.post('/transferencia', proteger, async (req, res) => {
   const master = getMaster(res);
   if (!master) return;
   try {
-    const { plan, periodo, referencia, monto } = req.body;
+    const { plan, periodo, referencia } = req.body;
     if (!plan || !periodo || !referencia) {
       return res.status(400).json({ success: false, mensaje: 'plan, periodo y referencia son requeridos' });
     }
@@ -88,7 +84,9 @@ router.post('/transferencia', proteger, async (req, res) => {
     const tenant = await master.tenants.findUnique({ where: { slug: tenantSlug } });
     if (!tenant) return res.status(404).json({ success: false, mensaje: 'Tenant no encontrado' });
 
-    const montoFinal = parseFloat(monto) || PRECIOS[plan]?.[periodo] || 0;
+    const montoFinal = precioDe(plan, periodo);
+    if (!montoFinal) return res.status(400).json({ success: false, mensaje: `El plan ${plan}/${periodo} no tiene precio configurado` });
+    const medio = MEDIOS.includes(req.body.medio) ? req.body.medio : 'transferencia';
 
     const solicitud = await master.solicitudes_pago.create({
       data: {
@@ -99,19 +97,22 @@ router.post('/transferencia', proteger, async (req, res) => {
         proveedor: 'transferencia',
         estado:    'revision',
         referencia: String(referencia).trim(),
+        metadatos: { medio },
       },
     });
 
-    // Notificar al equipo de soporte (si hay email configurado)
-    _notificarSoporte({
-      asunto:  `Pago transferencia: ${tenantSlug} — ${plan}/${periodo} $${montoFinal}`,
-      mensaje: `Tenant: ${tenantSlug}\nPlan: ${plan}/${periodo}\nMonto: $${montoFinal}\nReferencia: ${referencia}\nID solicitud: ${solicitud.id}`,
+    void avisarPropietario({
+      asunto:  `Solicitud de pago: ${tenantSlug} — ${plan}/${periodo} $${montoFinal}`,
+      mensaje: `Empresa: ${tenantSlug}\nPlan: ${plan}/${periodo}\nMonto: $${montoFinal}\nForma: ${medio}\nReferencia: ${referencia}\nSolicitud: ${solicitud.id}\n\nRevise y apruebe en el panel de administración.`,
     });
 
     res.status(201).json({
       success: true,
       mensaje: 'Su solicitud de pago fue registrada. El equipo la verificará en 24 horas hábiles y activará su plan.',
-      data:    { id: solicitud.id, estado: solicitud.estado },
+      data:    {
+        id: solicitud.id, estado: solicitud.estado, plan, periodo, monto: montoFinal,
+        referencia: solicitud.referencia, empresa: tenant.nombreContacto || tenant.slug,
+      },
     });
   } catch (err) {
     res.status(500).json({ success: false, mensaje: err.message });
@@ -138,7 +139,7 @@ router.post('/payphone', proteger, async (req, res) => {
     const tenant = await master.tenants.findUnique({ where: { slug: tenantSlug } });
     if (!tenant) return res.status(404).json({ success: false, mensaje: 'Tenant no encontrado' });
 
-    const monto = PRECIOS[plan]?.[periodo];
+    const monto = precioDe(plan, periodo);
     if (!monto) return res.status(400).json({ success: false, mensaje: `El plan ${plan}/${periodo} no tiene precio configurado` });
 
     // Crear solicitud pendiente primero (para tener el ID del clientTransactionId)
@@ -213,7 +214,7 @@ async function recibirAvisoPayphone(req, res) {
   }
   try {
     const resultado = await registrarAvisoPago(master, req.method === 'GET' ? req.query : req.body || {});
-    if (resultado.notificacion) await _notificarSoporte(resultado.notificacion);
+    if (resultado.notificacion) void avisarPropietario(resultado.notificacion);
     if (req.method === 'GET') return res.redirect(303, urlRegresoPago(resultado.tenantSlug, resultado.status === 200));
     return res.status(resultado.status).json(resultado.body);
   } catch (err) {
@@ -260,66 +261,17 @@ router.post('/admin/aprobar/:id', limiteSuperAdmin, async (req, res) => {
   if (!master) return;
 
   try {
-    const solicitud = await master.solicitudes_pago.findUnique({
-      where:   { id: parseInt(req.params.id, 10) },
-      include: { tenant: true },
-    });
-    if (!solicitud) return res.status(404).json({ success: false, mensaje: 'Solicitud no encontrada' });
-    if (solicitud.estado === 'pagado') return res.json({ success: true, mensaje: 'Ya estaba aprobada' });
-
-    await master.solicitudes_pago.update({
-      where: { id: solicitud.id },
-      data:  { estado: 'pagado' },
-    });
-
-    await _activarSuscripcion(master, solicitud.tenant, solicitud, 'manual');
-    res.json({ success: true, mensaje: 'Suscripción activada correctamente' });
+    const r = await aprobarSolicitud(master, parseInt(req.params.id, 10) || 0);
+    if (r.activada) return res.json({ success: true, mensaje: 'Suscripción activada correctamente' });
+    if (r.estado === 'pagado') return res.json({ success: true, mensaje: 'Ya estaba aprobada' });
+    if (!r.estado) return res.status(404).json({ success: false, mensaje: 'Solicitud no encontrada' });
+    return res.status(409).json({ success: false, mensaje: `La solicitud está en estado '${r.estado}' y no se puede aprobar` });
   } catch (err) {
     res.status(500).json({ success: false, mensaje: err.message });
   }
 });
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
-
-async function _activarSuscripcion(master, tenant, solicitud, proveedor) {
-  const meses     = solicitud.periodo === 'anual' ? 12 : 1;
-  const fechaFin = sumarMesesEC(new Date(), meses);
-
-  // Vencer suscripciones activas anteriores
-  await master.suscripciones.updateMany({
-    where: { tenantId: tenant.id, estado: 'activo' },
-    data:  { estado: 'vencido' },
-  });
-
-  // Crear nueva suscripción
-  await master.suscripciones.create({
-    data: {
-      tenantId:      tenant.id,
-      plan:          solicitud.plan,
-      periodo:       solicitud.periodo,
-      monto:         solicitud.monto,
-      fechaFin,
-      proveedor,
-      pagoReferencia: solicitud.referencia || solicitud.transactionId || null,
-      estado:        'activo',
-      fechaInicio:   new Date(),
-    },
-  });
-
-  // Actualizar tenant
-  await master.tenants.update({
-    where: { id: tenant.id },
-    data:  {
-      plan:             solicitud.plan,
-      estado:           tenant.estado === 'suspendido' ? 'suspendido' : 'activo',
-      esTrial:          false,
-      fechaVencimiento: fechaFin,
-      fechaActivacion:  new Date(),
-    },
-  });
-
-  invalidarCacheTenant(tenant.slug);
-}
 
 function _cuentasBancarias() {
   return [
@@ -331,14 +283,6 @@ function _cuentasBancarias() {
       ruc:     process.env.BANCO_RUC          || '',
     },
   ];
-}
-
-async function _notificarSoporte({ asunto, mensaje }) {
-  if (require('../utils/accesoSuscripcion').soloLecturaActual()) return;
-  try {
-    const { enviarAlertaSoporte } = require('../utils/email');
-    if (enviarAlertaSoporte) await enviarAlertaSoporte({ asunto, mensaje });
-  } catch (_) {}
 }
 
 module.exports = router;

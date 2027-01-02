@@ -9,6 +9,11 @@ import api from '../../services/api';
 import './PagarSuscripcion.css';
 
 const PLAN_LABELS = { lite: 'Lite', medium: 'Medium', pro: 'Pro' };
+const WHATSAPP_VENTAS = '593978893520';
+
+const enlaceWhatsapp = (s) => `https://wa.me/${WHATSAPP_VENTAS}?text=${encodeURIComponent(
+  `Hola, registré un pago en AELA.\nEmpresa: ${s.empresa}\nPlan: ${PLAN_LABELS[s.plan] || s.plan} (${s.periodo})\nMonto: $${s.monto}\nReferencia: ${s.referencia}`,
+)}`;
 
 export default function PagarSuscripcion() {
   const [parametros] = useSearchParams();
@@ -30,6 +35,7 @@ export default function PagarSuscripcion() {
 
   // Formulario transferencia
   const [refTransf, setRefTransf] = useState('');
+  const [medio, setMedio] = useState('transferencia');
 
   useEffect(() => {
     api.get('/suscripcion-pago/info')
@@ -49,8 +55,8 @@ export default function PagarSuscripcion() {
     try {
       if (formaSel === 'transferencia') {
         if (!refTransf.trim()) { alert('Ingrese el número de comprobante de la transferencia'); setEnviando(false); return; }
-        const r = await api.post('/suscripcion-pago/transferencia', { plan: planSel, periodo: periodoSel, referencia: refTransf, monto: precioActual });
-        setResultado({ tipo: 'transferencia', mensaje: r.data.mensaje });
+        const r = await api.post('/suscripcion-pago/transferencia', { plan: planSel, periodo: periodoSel, referencia: refTransf, medio });
+        setResultado({ tipo: 'transferencia', mensaje: r.data.mensaje, solicitud: r.data.data });
         setPaso('confirmado');
       } else if (formaSel === 'payphone') {
         const r = await api.post('/suscripcion-pago/payphone', { plan: planSel, periodo: periodoSel });
@@ -110,6 +116,13 @@ export default function PagarSuscripcion() {
           <div className="suscr-ok-icon">✅</div>
           <h2>¡Solicitud registrada!</h2>
           <p>{resultado?.mensaje}</p>
+          {resultado?.solicitud && (
+            <p>
+              <a className="btn-secondary" href={enlaceWhatsapp(resultado.solicitud)} target="_blank" rel="noreferrer">
+                Avisar por WhatsApp
+              </a>
+            </p>
+          )}
           <button className="btn-primary" onClick={() => { setPaso('seleccionar'); setRefTransf(''); setResultado(null); }}>
             Volver
           </button>
@@ -213,8 +226,15 @@ export default function PagarSuscripcion() {
                   {cb.ruc && <div><span>RUC:</span> {cb.ruc}</div>}
                 </div>
               ))}
+              <label className="suscr-instr" htmlFor="suscr-medio">Forma en que pagó</label>
+              <select id="suscr-medio" className="suscr-input" value={medio} onChange={e => setMedio(e.target.value)}>
+                <option value="transferencia">Transferencia o depósito</option>
+                <option value="app">Aplicación de pagos</option>
+                <option value="cheque">Cheque</option>
+                <option value="efectivo">Efectivo</option>
+              </select>
               <p className="suscr-instr">
-                Realice la transferencia por <strong>${precioActual} USD</strong> e ingrese el número de comprobante:
+                Pague <strong>${precioActual} USD</strong> e ingrese el número de comprobante o recibo:
               </p>
               <input
                 type="text"
