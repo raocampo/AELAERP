@@ -1,0 +1,4 @@
+-- Órdenes de compra.
+CREATE TABLE IF NOT EXISTS "ordenes_compra" ( "id" SERIAL PRIMARY KEY, "empresaId" INTEGER NOT NULL REFERENCES "empresas"("id"), "numero" VARCHAR(20) NOT NULL, "proveedorId" INTEGER NOT NULL REFERENCES "proveedores"("id"), "fecha" TIMESTAMP(3) NOT NULL, "fechaEntrega" TIMESTAMP(3), "estado" VARCHAR(10) NOT NULL DEFAULT 'BORRADOR', "observaciones" VARCHAR(500), "items" JSONB NOT NULL, "total" DECIMAL(14,2) NOT NULL DEFAULT 0, "usuarioId" INTEGER, "aprobadaPorId" INTEGER, "aprobadaEn" TIMESTAMP(3), "compraId" INTEGER REFERENCES "facturas_compra"("id") ON DELETE SET NULL, "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP, "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP );
+CREATE UNIQUE INDEX IF NOT EXISTS "ordenes_compra_empresaId_numero_key" ON "ordenes_compra"("empresaId", "numero");
+CREATE UNIQUE INDEX IF NOT EXISTS "ordenes_compra_compraId_key" ON "ordenes_compra"("compraId");

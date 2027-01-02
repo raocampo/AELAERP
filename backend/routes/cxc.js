@@ -30,6 +30,8 @@ const {
 const { registrarCobroFactura } = require('../utils/cobrosCliente');
 const { datosCredito } = require('../utils/credito');
 const { CAMPOS_COBRO, soloPorCobrar, motivoSinCobro } = require('../utils/cuentasPorCobrar');
+const { resumirCartera } = require('../utils/tableroCartera');
+const { diaCalendarioEC } = require('../utils/fechas');
 
 // ─── Helper: resolver logo (mismo patrón que sri.js / proformas.js) ──────────
 function _resolverLogo(logoUrl) {
@@ -439,6 +441,39 @@ router.post('/cobros/:id/verificar', autorizarPermiso('cxc.gestionar'), async (r
   } catch (error) {
     console.error('POST /cxc/cobros/:id/verificar:', error);
     res.status(500).json({ success: false, mensaje: error.message || 'No se pudo generar el asiento' });
+  }
+});
+
+// GET /api/cxc/reporte/tablero — total, vencido, por vencer y cobrado del mes
+router.get('/reporte/tablero', autorizarPermiso('cxc.ver'), async (req, res) => {
+  try {
+    const db = req.prisma;
+    const empresaId = obtenerEmpresaId(req);
+    const hoy = diaCalendarioEC();
+    const facturas = await soloPorCobrar(db, empresaId, await db.facturas.findMany({
+      where: { empresaId, anulada: false, estadoSri: 'AUTORIZADO' },
+      select: { id: true, fechaEmision: true, importeTotal: true, razonSocialComprador: true, identificacionComprador: true, ...CAMPOS_COBRO },
+    }));
+    const ids = facturas.map((f) => f.id);
+    const [cobrado, notaCredito, cobradoMes] = await Promise.all([
+      obtenerCobradoPorFactura(db, empresaId, ids),
+      obtenerNotasCreditoPorFactura(db, empresaId, ids),
+      // Los anticipos y canjes no son dinero cobrado en el mes.
+      db.cobros_cliente.aggregate({
+        where: { empresaId, anulado: false, metodoPago: { not: 'compensacion' }, fecha: { gte: new Date(`${hoy.slice(0, 7)}-01T00:00:00-05:00`) } },
+        _sum: { monto: true },
+      }),
+    ]);
+    const resumen = resumirCartera(facturas.map((f) => ({
+      saldo: calcularSaldoConNC(f.importeTotal, cobrado.get(f.id), notaCredito.get(f.id)),
+      vence: datosCredito(f)?.vence || null,
+      cliente: f.razonSocialComprador,
+      identificacion: f.identificacionComprador,
+    })), hoy);
+    res.json({ success: true, data: { ...resumen, cobradoMes: round2(cobradoMes._sum.monto || 0), hoy } });
+  } catch (error) {
+    console.error('GET /cxc/reporte/tablero:', error);
+    res.status(500).json({ success: false, mensaje: 'No se pudo generar el tablero de cartera' });
   }
 });
 

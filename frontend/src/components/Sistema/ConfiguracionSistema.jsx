@@ -9,6 +9,7 @@ import { useAuth } from '../../context/useAuth';
 import { capacidadesModulos } from '../../utils/sistema';
 import { usbDisponible, conectarImpresoraUSB, reconectarImpresoraUSB, enviarBufferUSB } from '../../utils/impresoraUsb';
 import Utilitarios from './Utilitarios';
+import RespaldoEmpresa from './RespaldoEmpresa';
 import './ConfiguracionSistema.css';
 import MenuSecciones from '../Layout/MenuSecciones';
 
@@ -164,7 +165,7 @@ const MODULOS_PLAN = [
 ];
 
 export default function ConfiguracionSistema() {
-  const { sistema, setSistema, recargarSistema, empresa } = useAuth();
+  const { sistema, setSistema, recargarSistema, empresa, usuario } = useAuth();
   const [form, setForm] = useState(FORM_INICIAL);
   const [guardando, setGuardando] = useState(false);
   const [cargando, setCargando] = useState(true);
@@ -393,6 +394,7 @@ export default function ConfiguracionSistema() {
       </MenuSecciones>
 
       {pestana === 'general' && sistema?.planBasico === false && <BancarizacionConfiguracion />}
+      {pestana === 'general' && sistema?.planBasico === false && usuario?.rol === 'admin' && <RespaldoEmpresa />}
 
       {pestana === 'utilitarios' && <Utilitarios impCfg={impCfg} />}
 

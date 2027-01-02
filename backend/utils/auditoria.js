@@ -137,9 +137,8 @@ function diferencias(antes, despues) {
   return Object.keys(d).length ? { antes: a, despues: d } : { antes: {}, despues: {} };
 }
 
-const ipDe = (req) => (req
-  ? (req.headers?.['x-forwarded-for']?.split(',')[0]?.trim() || req.socket?.remoteAddress || null)
-  : null);
+// req.ip respeta «trust proxy»; el primer valor de X-Forwarded-For lo escribe el cliente.
+const ipDe = (req) => (req ? (req.ip || req.socket?.remoteAddress || null) : null);
 
 /**
  * Registrar una acción de auditoría.
@@ -225,7 +224,7 @@ function middlewareAuditoria(req, res, next) {
       datosAnteriores,
       datosNuevos,
       // Copia mínima: registrarAuditoria marca _auditado en ella, no en req.
-      req: { headers: req.headers, socket: req.socket, prisma: req.prisma, empresa: req.empresa },
+      req: { headers: req.headers, socket: req.socket, ip: req.ip, prisma: req.prisma, empresa: req.empresa },
     });
   });
   next();

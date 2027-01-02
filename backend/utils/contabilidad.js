@@ -4,7 +4,6 @@ const { parsearNotaCreditoRecibidaXml } = require('./sri');
 const { diaCalendarioEC } = require('./fechas');
 const { categoriaFormaPago } = require('./formasPago');
 const { motivoSinCobro } = require('./cuentasPorCobrar');
-const { totalAnticipos } = require('./anticiposNota');
 
 const round2 = (n) => Number((Number(n || 0)).toFixed(2));
 
@@ -739,6 +738,42 @@ async function crearAsientoCostoVentaFactura({ facturaId, usuarioId, fecha = new
 // A diferencia de facturas, no hay autorización SRI: el documento es válido
 // desde su creación, así que el asiento se genera en el mismo momento del
 // registro (no hay estado "borrador" que lo bloquee).
+// Dónde quedó el dinero de una nota de venta, línea por línea de pago: Caja solo
+// para el efectivo; el banco elegido (o Bancos) para el resto; Cuentas por
+// Cobrar para el crédito; un anticipo cancela la obligación con el cliente.
+async function _debitosDeNotaVenta({ nota, total, db }) {
+  const pagos = Array.isArray(nota.pagos) && nota.pagos.length ? nota.pagos : [{ formaPago: nota.formaPago, total }];
+  const cuadra = Math.abs(round2(pagos.reduce((s, p) => s + Number(p.total || 0), 0)) - total) <= 0.02;
+  const cuenta = (codigo, nombre, tipo, naturaleza) => ensureCuentaMovimiento({
+    empresaId: nota.empresaId, tx: db, codigo, nombre, tipo, naturaleza,
+  });
+  const lineas = [];
+  let resto = total;
+  for (const [i, pago] of pagos.entries()) {
+    const monto = cuadra && i < pagos.length - 1 ? round2(pago.total) : cuadra ? resto : Math.min(resto, round2(pago.total));
+    resto = round2(resto - monto);
+    if (monto <= 0) continue;
+    const categoria = categoriaFormaPago(pago);
+    let destino;
+    if (pago.anticipoId) destino = await cuenta('2.1.05.001', 'Anticipos de Clientes', 'PASIVO', 'CREDITO');
+    else if (categoria === 'EFECTIVO') destino = await cuenta('1.1.01.001', 'Caja', 'ACTIVO', 'DEBITO');
+    else if (categoria === 'CREDITO' || categoria === 'COMPENSACION') destino = await cuenta('1.1.03.001', 'Cuentas por Cobrar Clientes', 'ACTIVO', 'DEBITO');
+    else {
+      const banco = pago.bancoId
+        ? await db.bancos.findFirst({ where: { id: toInt(pago.bancoId), empresaId: nota.empresaId }, include: { cuentaContable: true } })
+        : null;
+      destino = banco?.cuentaContable || await cuenta('1.1.02.001', 'Bancos', 'ACTIVO', 'DEBITO');
+    }
+    lineas.push({ cuentaId: destino.id, descripcion: `Nota de venta ${nota.numeroNota}`, debe: monto, haber: 0 });
+  }
+  // Formas de pago que no suman el total: lo que falta queda por cobrar.
+  if (resto > 0.004) {
+    const porCobrar = await cuenta('1.1.03.001', 'Cuentas por Cobrar Clientes', 'ACTIVO', 'DEBITO');
+    lineas.push({ cuentaId: porCobrar.id, descripcion: `Nota de venta ${nota.numeroNota}`, debe: resto, haber: 0 });
+  }
+  return lineas;
+}
+
 async function crearAsientoVentaNotaVenta({ notaVentaId, usuarioId, fecha = new Date(), db = prisma }) {
   const notaIdNum = toInt(notaVentaId);
   const nota = await db.notas_venta.findUnique({ where: { id: notaIdNum } });
@@ -753,22 +788,12 @@ async function crearAsientoVentaNotaVenta({ notaVentaId, usuarioId, fecha = new 
   const total = round2(nota.total);
   if (total <= 0) return { asiento: null, creado: false };
 
-  const cuentaCaja = await ensureCuentaMovimiento({
-    empresaId: nota.empresaId, tx: db,
-    codigo: '1.1.01.001', nombre: 'Caja', tipo: 'ACTIVO', naturaleza: 'DEBITO',
-  });
-
   const cuentaVentas = await ensureCuentaMovimiento({
     empresaId: nota.empresaId, tx: db,
     codigo: '4.1.01.001', nombre: 'Ventas Servicios', tipo: 'INGRESO', naturaleza: 'CREDITO',
   });
 
-  // Lo pagado con anticipo cancela la obligación con el cliente; el resto entra a Caja.
-  const anticipo = Math.min(total, totalAnticipos(nota.pagos));
-  const cuentaAnticipo = anticipo > 0 ? await ensureCuentaMovimiento({
-    empresaId: nota.empresaId, tx: db,
-    codigo: '2.1.05.001', nombre: 'Anticipos de Clientes', tipo: 'PASIVO', naturaleza: 'CREDITO',
-  }) : null;
+  const debitos = await _debitosDeNotaVenta({ nota, total, db });
 
   const asiento = await crearAsientoContable({
     empresaId: nota.empresaId,
@@ -779,8 +804,7 @@ async function crearAsientoVentaNotaVenta({ notaVentaId, usuarioId, fecha = new 
     usuarioId,
     tx: db,
     detalles: [
-      ...(total - anticipo > 0.004 ? [{ cuentaId: cuentaCaja.id, descripcion: `Nota de venta ${nota.numeroNota}`, debe: round2(total - anticipo), haber: 0 }] : []),
-      ...(anticipo > 0 ? [{ cuentaId: cuentaAnticipo.id, descripcion: `Anticipo aplicado a nota ${nota.numeroNota}`, debe: anticipo, haber: 0 }] : []),
+      ...debitos,
       { cuentaId: cuentaVentas.id, descripcion: `Ventas nota ${nota.numeroNota}`, debe: 0, haber: total },
     ],
   });

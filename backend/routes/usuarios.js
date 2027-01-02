@@ -38,6 +38,9 @@ const normalizarPermisosExtra = (value) => {
   return [...new Set(value.filter((p) => CLAVES_PERMISOS_VALIDAS.has(p)))];
 };
 
+const { Prisma } = require('@prisma/client');
+const { normalizarPermisosAccion } = require('../utils/permisosAccion');
+
 const obtenerUsuarioEmpresa = async (id, empresaId) => prisma.usuarios.findFirst({
   where: { id, empresaId },
 });
@@ -66,6 +69,7 @@ router.get('/', proteger, soloAdmin, async (req, res) => {
         activo: true,
         createdAt: true,
         permisosExtra: true,
+        permisosAccion: true,
       },
       orderBy: [
         { rol: 'asc' },
@@ -86,7 +90,7 @@ router.post('/', proteger, soloAdmin, checkLimiteUsuarios, async (req, res) => {
   // anidados), así que antes esa comparación tiraba un ReferenceError silencioso
   // (atrapado por el catch interno) y siempre caía al mensaje genérico, dejando
   // muerto el flujo de "reasignar usuario existente a esta empresa".
-  const { nombre, username, email, password, rol, empresaId: empresaIdBody, permisosExtra } = req.body;
+  const { nombre, username, email, password, rol, empresaId: empresaIdBody, permisosExtra, permisosAccion } = req.body;
   const empresaId = empresaIdBody ? parseInt(empresaIdBody, 10) : obtenerEmpresaActual(req);
 
   try {
@@ -135,8 +139,9 @@ router.post('/', proteger, soloAdmin, checkLimiteUsuarios, async (req, res) => {
         password: hash,
         rol: rolNormalizado,
         permisosExtra: normalizarPermisosExtra(permisosExtra),
+        ...(normalizarPermisosAccion(permisosAccion) ? { permisosAccion: normalizarPermisosAccion(permisosAccion) } : {}),
       },
-      select: { id: true, nombre: true, username: true, email: true, rol: true, activo: true, permisosExtra: true },
+      select: { id: true, nombre: true, username: true, email: true, rol: true, activo: true, permisosExtra: true, permisosAccion: true },
     });
     res.status(201).json({ success: true, data: normalizarUsuarioSalida(usuario) });
   } catch (error) {
@@ -192,7 +197,7 @@ router.put('/:id', proteger, soloAdmin, async (req, res) => {
     }
     req.auditoria = { antes: actual, tabla: 'usuarios', registroId: actual.id };
 
-    const { nombre, username, email, rol, activo, password, permisosExtra } = req.body;
+    const { nombre, username, email, rol, activo, password, permisosExtra, permisosAccion } = req.body;
     const data = {};
 
     if (nombre !== undefined) {
@@ -254,11 +259,14 @@ router.put('/:id', proteger, soloAdmin, async (req, res) => {
     if (permisosExtra !== undefined) {
       data.permisosExtra = normalizarPermisosExtra(permisosExtra);
     }
+    if (permisosAccion !== undefined) {
+      data.permisosAccion = normalizarPermisosAccion(permisosAccion) ?? Prisma.DbNull;
+    }
 
     const usuario = await prisma.usuarios.update({
       where: { id },
       data,
-      select: { id: true, nombre: true, username: true, email: true, rol: true, activo: true, permisosExtra: true },
+      select: { id: true, nombre: true, username: true, email: true, rol: true, activo: true, permisosExtra: true, permisosAccion: true },
     });
     res.json({ success: true, data: normalizarUsuarioSalida(usuario) });
   } catch (error) {

@@ -120,6 +120,9 @@ model empresas {
   metasVendedor                    meta_vendedor[]
   codigosCompraAlternos            codigos_compra_alternos[]
 
+  listasPrecios listas_precios[]
+  tomasInventario tomas_inventario[]
+  ordenesCompra ordenes_compra[]
   @@map("empresas")
 }
 
@@ -140,6 +143,8 @@ model usuarios {
   // facturador con acceso puntual a compras sin subirlo a supervisor.
   // Array de claves de PERMISSIONS (utils/roles.js), ej. ["compras.gestionar"].
   permisosExtra Json?
+  // Permisos por acción en modo de prueba (utils/permisosAccion.js).
+  permisosAccion Json?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -210,6 +215,7 @@ model clientes {
   // Agente vendedor asignado (módulo Agente Vendedor). El vendedor solo ve
   // los clientes con su propio id acá. NULL = sin asignar.
   vendedorId         Int?
+  listaPrecioId      Int?
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt
 
@@ -221,6 +227,7 @@ model clientes {
   anticipos   anticipos_cliente[]
   equipos         equipos[]
   ordenesServicio ordenes_servicio[]
+  listaPrecio     listas_precios? @relation(fields: [listaPrecioId], references: [id], onDelete: SetNull)
 
   @@unique([empresaId, identificacion])
   @@index([empresaId])
@@ -256,6 +263,7 @@ model proveedores {
   pagos     pagos_proveedor[]
   anticipos anticipos_proveedor[]
 
+  ordenesCompra ordenes_compra[]
   @@unique([empresaId, identificacion])
   @@index([empresaId])
   @@index([identificacion])
@@ -315,6 +323,7 @@ model productos_servicios {
   itemsCompraSugeridos  items_compra_pendientes[] @relation("ItemPendienteSugerido")
   codigosCompraAlternos codigos_compra_alternos[]
 
+  preciosLista precios_lista[]
   @@unique([empresaId, codigoPrincipal])
   @@index([empresaId])
   @@map("productos_servicios")
@@ -1353,6 +1362,7 @@ model facturas_compra {
   itemsPendientes      items_compra_pendientes[]
   movimientosCajaChica movimientos_caja_chica[]
 
+  ordenCompra ordenes_compra?
   @@unique([empresaId, identificacionProveedor, numeroFactura])
   @@index([empresaId])
   @@index([fechaEmision])
@@ -2104,6 +2114,7 @@ model sucursales {
   movimientosInventario movimientos_inventario[]
   mesas                 restaurante_mesas[]
 
+  tomas tomas_inventario[]
   @@unique([empresaId, establecimiento])
   @@index([empresaId])
   @@map("sucursales")
@@ -2388,6 +2399,7 @@ model bancos {
   pagosProveedor      pagos_proveedor[]
   movimientosCajaChica movimientos_caja_chica[]
 
+  conciliaciones conciliaciones_bancarias[]
   @@unique([empresaId, numeroCuenta])
   @@index([empresaId])
   @@map("bancos")
@@ -2413,6 +2425,7 @@ model movimientos_bancarios {
   asientoId     Int?
   chequeId      Int?
   conciliado    Boolean  @default(false)
+  conciliacionId Int?
   observaciones String?  @db.VarChar(300)
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
@@ -3285,4 +3298,115 @@ model claves_push {
   createdAt DateTime @default(now())
 
   @@map("claves_push")
+}
+
+model listas_precios {
+  id           Int     @id @default(autoincrement())
+  empresaId    Int
+  nombre       String  @db.VarChar(80)
+  descuentoPct Decimal @default(0) @db.Decimal(5, 2)
+  activo       Boolean @default(true)
+
+  empresa  empresas        @relation(fields: [empresaId], references: [id])
+  precios  precios_lista[]
+  clientes clientes[]
+
+  @@unique([empresaId, nombre])
+}
+
+model precios_lista {
+  id         Int     @id @default(autoincrement())
+  listaId    Int
+  productoId Int
+  precio     Decimal @db.Decimal(14, 4)
+
+  lista    listas_precios      @relation(fields: [listaId], references: [id], onDelete: Cascade)
+  producto productos_servicios @relation(fields: [productoId], references: [id], onDelete: Cascade)
+
+  @@unique([listaId, productoId])
+}
+
+model tomas_inventario {
+  id            Int       @id @default(autoincrement())
+  empresaId     Int
+  numero        String    @db.VarChar(20)
+  estado        String    @default("ABIERTA") @db.VarChar(10)
+  sucursalId    Int?
+  observacion   String?   @db.VarChar(300)
+  usuarioId     Int?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @default(now())
+  aplicadaPorId Int?
+  aplicadaEn    DateTime?
+  asientoId     Int?
+  totalSobrante Decimal   @default(0) @db.Decimal(14, 2)
+  totalFaltante Decimal   @default(0) @db.Decimal(14, 2)
+
+  empresa  empresas                 @relation(fields: [empresaId], references: [id])
+  sucursal sucursales?              @relation(fields: [sucursalId], references: [id])
+  items    tomas_inventario_items[]
+
+  @@unique([empresaId, numero])
+}
+
+model tomas_inventario_items {
+  id             Int       @id @default(autoincrement())
+  tomaId         Int
+  productoId     Int
+  codigo         String    @db.VarChar(50)
+  codigoAuxiliar String?   @db.VarChar(50)
+  nombre         String    @db.VarChar(300)
+  stockFoto      Decimal   @db.Decimal(14, 3)
+  esperado       Decimal?  @db.Decimal(14, 3)
+  contado        Decimal?  @db.Decimal(14, 3)
+  costoUnitario  Decimal   @default(0) @db.Decimal(14, 4)
+  contadoPorId   Int?
+  contadoEn      DateTime?
+
+  toma tomas_inventario @relation(fields: [tomaId], references: [id], onDelete: Cascade)
+
+  @@index([tomaId, codigo])
+}
+
+model conciliaciones_bancarias {
+  id                 Int      @id @default(autoincrement())
+  empresaId          Int
+  bancoId            Int
+  hasta              DateTime
+  estado             String   @default("CERRADA") @db.VarChar(10)
+  saldoExtracto      Decimal  @db.Decimal(14, 2)
+  saldoLibro         Decimal  @db.Decimal(14, 2)
+  ingresosPendientes Decimal  @default(0) @db.Decimal(14, 2)
+  salidasPendientes  Decimal  @default(0) @db.Decimal(14, 2)
+  usuarioId          Int?
+  createdAt          DateTime @default(now())
+
+  banco bancos @relation(fields: [bancoId], references: [id], onDelete: Cascade)
+
+  @@index([bancoId, hasta])
+}
+
+model ordenes_compra {
+  id            Int       @id @default(autoincrement())
+  empresaId     Int
+  numero        String    @db.VarChar(20)
+  proveedorId   Int
+  fecha         DateTime
+  fechaEntrega  DateTime?
+  estado        String    @default("BORRADOR") @db.VarChar(10)
+  observaciones String?   @db.VarChar(500)
+  items         Json
+  total         Decimal   @default(0) @db.Decimal(14, 2)
+  usuarioId     Int?
+  aprobadaPorId Int?
+  aprobadaEn    DateTime?
+  compraId      Int?      @unique
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @default(now())
+
+  empresa   empresas         @relation(fields: [empresaId], references: [id])
+  proveedor proveedores      @relation(fields: [proveedorId], references: [id])
+  compra    facturas_compra? @relation(fields: [compraId], references: [id], onDelete: SetNull)
+
+  @@unique([empresaId, numero])
 }

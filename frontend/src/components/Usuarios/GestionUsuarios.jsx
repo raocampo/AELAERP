@@ -10,6 +10,7 @@ import api from '../../services/api';
 import { IcEditar, IcActivar, IcDesactivar } from '../../utils/icons';
 import { useAuth } from '../../context/useAuth';
 import { ROLE_OPTIONS, obtenerRolLabel, tienePermiso, PERMISOS_POR_MODULO, PERMISO_LABELS } from '../../utils/roles';
+import PermisosAccion from './PermisosAccion';
 import './GestionUsuarios.css';
 
 const FORM_VACIO = {
@@ -20,6 +21,7 @@ const FORM_VACIO = {
   password: '',
   activo: true,
   permisosExtra: [],
+  permisosAccion: {},
 };
 
 export default function GestionUsuarios() {
@@ -65,6 +67,7 @@ export default function GestionUsuarios() {
       password: '',
       activo: Boolean(item.activo),
       permisosExtra: Array.isArray(item.permisosExtra) ? item.permisosExtra : [],
+      permisosAccion: item.permisosAccion || {},
     });
     setMostrarForm(true);
   };
@@ -113,6 +116,7 @@ export default function GestionUsuarios() {
         rol: form.rol,
         activo: form.activo,
         permisosExtra: form.permisosExtra,
+        permisosAccion: form.permisosAccion,
       };
 
       if (form.password) {
@@ -312,6 +316,10 @@ export default function GestionUsuarios() {
                       </div>
                     </div>
                   </div>
+                )}
+
+                {!sistema?.planBasico && form.rol !== 'admin' && (
+                  <PermisosAccion valor={form.permisosAccion} onChange={(permisosAccion) => setForm((prev) => ({ ...prev, permisosAccion }))} />
                 )}
               </div>
 

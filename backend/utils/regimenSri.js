@@ -76,11 +76,21 @@ async function aplicarCambioRegimen({ db, empresaId, eraPopular, ahoraPopular })
       SET "precioUnitario" = ROUND("precioUnitario" * (1 + "tarifaIva"::numeric / 100), 2)
       WHERE "empresaId" = ${empresaId}
     `;
+    await db.$executeRaw`
+      UPDATE precios_lista pl
+      SET "precio" = ROUND(pl."precio" * (1 + p."tarifaIva"::numeric / 100), 2)
+      FROM productos_servicios p WHERE p."id" = pl."productoId" AND p."empresaId" = ${empresaId}
+    `;
   } else {
     await db.$executeRaw`
       UPDATE productos_servicios
       SET "precioUnitario" = ROUND("precioUnitario" / (1 + "tarifaIva"::numeric / 100), 2)
       WHERE "empresaId" = ${empresaId}
+    `;
+    await db.$executeRaw`
+      UPDATE precios_lista pl
+      SET "precio" = ROUND(pl."precio" / (1 + p."tarifaIva"::numeric / 100), 2)
+      FROM productos_servicios p WHERE p."id" = pl."productoId" AND p."empresaId" = ${empresaId}
     `;
   }
 }

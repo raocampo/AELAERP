@@ -72,6 +72,7 @@ const ImportarComprasHistoricas = lazy(() => import('./components/Compras/Import
 const NotasCreditoRecibidas = lazy(() => import('./components/Compras/NotasCreditoRecibidas'));
 const ObsequiosPendientes = lazy(() => import('./components/Compras/ObsequiosPendientes'));
 const EtiquetasProductos = lazy(() => import('./components/Productos/EtiquetasProductos'));
+const ListasPrecios = lazy(() => import('./components/Productos/ListasPrecios'));
 const CajaDiaria = lazy(() => import('./components/Caja/CajaDiaria'));
 const PuntoVenta = lazy(() => import('./components/POS/PuntoVenta'));
 const MapaMesas = lazy(() => import('./components/Restaurante/MapaMesas'));
@@ -119,6 +120,9 @@ const ContabilidadHub = lazy(() => import('./components/Contabilidad/Contabilida
 const ActivosFijosHub = lazy(() => import('./components/ActivosFijos/ActivosFijosHub'));
 const BajasInventario = lazy(() => import('./components/Inventario/BajasInventario'));
 const StockMinimo = lazy(() => import('./components/Inventario/StockMinimo'));
+const TomaFisica = lazy(() => import('./components/Inventario/TomaFisica'));
+const OrdenesCompra = lazy(() => import('./components/Compras/OrdenesCompra'));
+const Conciliacion = lazy(() => import('./components/Bancos/Conciliacion'));
 const KardexValorizado = lazy(() => import('./components/Inventario/KardexValorizado'));
 const ListaNotasDebito = lazy(() => import('./components/Facturacion/ListaNotasDebito'));
 const FormNotaDebito = lazy(() => import('./components/Facturacion/FormNotaDebito'));
@@ -274,9 +278,11 @@ function App() {
                 {/* Productos / Inventario */}
                 <Route path="productos" element={<PermissionRoute permission="productos.ver"><GestionProductos initialTab="catalogo" /></PermissionRoute>} />
                 <Route path="productos/etiquetas" element={<PermissionRoute permission="productos.ver"><EtiquetasProductos /></PermissionRoute>} />
+                <Route path="productos/listas-precios" element={<PermissionRoute permission="productos.gestionar"><ListasPrecios /></PermissionRoute>} />
 
                 {/* Compras — disponible desde Lite (ingreso manual); importación masiva sigue Medium/Pro */}
                 <Route path="compras" element={<ModuleRoute moduleKey="compras"><PermissionRoute permission="compras.gestionar"><ListaCompras /></PermissionRoute></ModuleRoute>} />
+                <Route path="compras/ordenes" element={<MediumRoute><ModuleRoute moduleKey="compras"><PermissionRoute permission="compras.gestionar"><OrdenesCompra /></PermissionRoute></ModuleRoute></MediumRoute>} />
                 <Route path="compras/nueva" element={<ModuleRoute moduleKey="compras"><PermissionRoute permission="compras.gestionar"><FormCompra /></PermissionRoute></ModuleRoute>} />
                 <Route path="compras/importar-historicas" element={<MediumRoute><ModuleRoute moduleKey="compras"><PermissionRoute permission="compras.gestionar"><ImportarComprasHistoricas /></PermissionRoute></ModuleRoute></MediumRoute>} />
                 <Route path="compras/notas-credito" element={<ModuleRoute moduleKey="compras"><PermissionRoute permission="compras.gestionar"><NotasCreditoRecibidas /></PermissionRoute></ModuleRoute>} />
@@ -314,6 +320,7 @@ function App() {
                 <Route path="inventario/kardex" element={<ModuleRoute moduleKey="inventario"><PermissionRoute permission="inventario.ver"><KardexValorizado /></PermissionRoute></ModuleRoute>} />
                 <Route path="inventario/kardex/:id" element={<ModuleRoute moduleKey="inventario"><PermissionRoute permission="inventario.ver"><KardexValorizado /></PermissionRoute></ModuleRoute>} />
                 <Route path="inventario/stock-minimo" element={<ModuleRoute moduleKey="inventario"><PermissionRoute permission="inventario.ver"><StockMinimo /></PermissionRoute></ModuleRoute>} />
+                <Route path="inventario/toma-fisica" element={<ModuleRoute moduleKey="inventario"><PermissionRoute permission="inventario.ver"><TomaFisica /></PermissionRoute></ModuleRoute>} />
                 <Route path="inventario/bajas" element={<ModuleRoute moduleKey="inventario"><PermissionRoute permission="inventario.ver"><BajasInventario /></PermissionRoute></ModuleRoute>} />
 
                 {/* Notas de Venta — todos los planes */}
@@ -360,6 +367,7 @@ function App() {
                     cualquier tenant que cobre en POS con transferencia/
                     tarjeta/app); BancosHub.jsx muestra la versión reducida
                     cuando el tenant no tiene el módulo contable completo. */}
+                <Route path="bancos/conciliacion" element={<PermissionRoute permission="bancos.ver"><Conciliacion /></PermissionRoute>} />
                 <Route path="bancos" element={<PermissionRoute permission="bancos.ver"><BancosHub /></PermissionRoute>} />
                 <Route path="cuentas-por-cobrar" element={<MediumRoute><ModuleRoute moduleKey="contabilidad"><PermissionRoute permission="cxc.ver"><CuentasPorCobrarHub /></PermissionRoute></ModuleRoute></MediumRoute>} />
                 <Route path="cuentas-por-pagar" element={<MediumRoute><ModuleRoute moduleKey="contabilidad"><PermissionRoute permission="cxp.ver"><CuentasPorPagarHub /></PermissionRoute></ModuleRoute></MediumRoute>} />

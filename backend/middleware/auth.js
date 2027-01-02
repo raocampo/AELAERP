@@ -50,7 +50,7 @@ const proteger = async (req, res, next) => {
     const db = req.prisma || prisma;
     const usuario = await db.usuarios.findUnique({
       where: { id: decoded.id },
-      select: { id: true, nombre: true, username: true, email: true, rol: true, empresaId: true, activo: true, permisosExtra: true },
+      select: { id: true, nombre: true, username: true, email: true, rol: true, empresaId: true, activo: true, permisosExtra: true, permisosAccion: true },
     });
 
     if (!usuario || !usuario.activo) {

@@ -138,6 +138,8 @@ app.use(require('./utils/contextoCaja').middlewareCaja);
 // 4. Auditoría: registra cada cambio exitoso de un usuario con sesión
 //    (utils/auditoria.js). Va después del tenant para usar su base.
 app.use(require('./utils/auditoria').middlewareAuditoria);
+// Permisos por acción en modo de prueba: solo registra, no bloquea.
+app.use(require('./utils/permisosAccion').middlewarePermisosAccion);
 
 montarApi('/api/registro', registroRoutes);
 // Herramientas SRI gratuitas de la página web (sin sesión, con límite por IP).
@@ -164,8 +166,13 @@ montarApi('/api/clientes', clientesRoutes);
 // (histórica, Excel, Buzón SRI) sigue gateada por soloMediumOPro dentro de cada router.
 montarApi('/api/proveedores', proveedoresRoutes);
 montarApi('/api/productos', productosRoutes);
+montarApi('/api/conciliaciones', require('./routes/conciliaciones'));
+montarApi('/api/listas-precios', require('./routes/listasPrecios'));
+montarApi('/api/respaldo', require('./routes/respaldo'));
+montarApi('/api/ordenes-compra', require('./routes/ordenesCompra'));
 montarApi('/api/compras', comprasRoutes);
 montarApi('/api/inventario/bajas', bajasInventarioRoutes);
+montarApi('/api/inventario/tomas', require('./routes/tomasInventario'));
 montarApi('/api/inventario', inventarioRoutes);
 montarApi('/api/impresora', impresoraRoutes);
 montarApi('/api/agente-impresion', require('./routes/agenteImpresion')); // impresoras de la red local

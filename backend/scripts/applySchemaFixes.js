@@ -10,6 +10,27 @@ const fs = require('fs');
 const path = require('path');
 
 const FIXES = [
+  // Órdenes de compra
+  `CREATE TABLE IF NOT EXISTS "ordenes_compra" ( "id" SERIAL PRIMARY KEY, "empresaId" INTEGER NOT NULL REFERENCES "empresas"("id"), "numero" VARCHAR(20) NOT NULL, "proveedorId" INTEGER NOT NULL REFERENCES "proveedores"("id"), "fecha" TIMESTAMP(3) NOT NULL, "fechaEntrega" TIMESTAMP(3), "estado" VARCHAR(10) NOT NULL DEFAULT 'BORRADOR', "observaciones" VARCHAR(500), "items" JSONB NOT NULL, "total" DECIMAL(14,2) NOT NULL DEFAULT 0, "usuarioId" INTEGER, "aprobadaPorId" INTEGER, "aprobadaEn" TIMESTAMP(3), "compraId" INTEGER REFERENCES "facturas_compra"("id") ON DELETE SET NULL, "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP, "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP )`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS "ordenes_compra_empresaId_numero_key" ON "ordenes_compra"("empresaId", "numero")`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS "ordenes_compra_compraId_key" ON "ordenes_compra"("compraId")`,
+  // Permisos por acción (modo de prueba)
+  `ALTER TABLE "usuarios" ADD COLUMN IF NOT EXISTS "permisosAccion" JSONB`,
+  // Conciliación bancaria
+  `CREATE TABLE IF NOT EXISTS "conciliaciones_bancarias" ( "id" SERIAL PRIMARY KEY, "empresaId" INTEGER NOT NULL, "bancoId" INTEGER NOT NULL REFERENCES "bancos"("id") ON DELETE CASCADE ON UPDATE CASCADE, "hasta" TIMESTAMP(3) NOT NULL, "estado" VARCHAR(10) NOT NULL DEFAULT 'CERRADA', "saldoExtracto" DECIMAL(14,2) NOT NULL, "saldoLibro" DECIMAL(14,2) NOT NULL, "ingresosPendientes" DECIMAL(14,2) NOT NULL DEFAULT 0, "salidasPendientes" DECIMAL(14,2) NOT NULL DEFAULT 0, "usuarioId" INTEGER, "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP )`,
+  `CREATE INDEX IF NOT EXISTS "conciliaciones_bancarias_bancoId_hasta_idx" ON "conciliaciones_bancarias"("bancoId", "hasta")`,
+  `ALTER TABLE "movimientos_bancarios" ADD COLUMN IF NOT EXISTS "conciliacionId" INTEGER`,
+  // Toma física de inventario
+  `CREATE TABLE IF NOT EXISTS "tomas_inventario" ( "id" SERIAL PRIMARY KEY, "empresaId" INTEGER NOT NULL REFERENCES "empresas"("id"), "numero" VARCHAR(20) NOT NULL, "estado" VARCHAR(10) NOT NULL DEFAULT 'ABIERTA', "sucursalId" INTEGER REFERENCES "sucursales"("id"), "observacion" VARCHAR(300), "usuarioId" INTEGER, "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP, "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP, "aplicadaPorId" INTEGER, "aplicadaEn" TIMESTAMP(3), "asientoId" INTEGER, "totalSobrante" DECIMAL(14,2) NOT NULL DEFAULT 0, "totalFaltante" DECIMAL(14,2) NOT NULL DEFAULT 0 )`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS "tomas_inventario_empresaId_numero_key" ON "tomas_inventario"("empresaId", "numero")`,
+  `CREATE TABLE IF NOT EXISTS "tomas_inventario_items" ( "id" SERIAL PRIMARY KEY, "tomaId" INTEGER NOT NULL REFERENCES "tomas_inventario"("id") ON DELETE CASCADE ON UPDATE CASCADE, "productoId" INTEGER NOT NULL, "codigo" VARCHAR(50) NOT NULL, "codigoAuxiliar" VARCHAR(50), "nombre" VARCHAR(300) NOT NULL, "stockFoto" DECIMAL(14,3) NOT NULL, "esperado" DECIMAL(14,3), "contado" DECIMAL(14,3), "costoUnitario" DECIMAL(14,4) NOT NULL DEFAULT 0, "contadoPorId" INTEGER, "contadoEn" TIMESTAMP(3) )`,
+  `CREATE INDEX IF NOT EXISTS "tomas_inventario_items_tomaId_codigo_idx" ON "tomas_inventario_items"("tomaId", "codigo")`,
+  // Listas de precios
+  `CREATE TABLE IF NOT EXISTS "listas_precios" ( "id" SERIAL PRIMARY KEY, "empresaId" INTEGER NOT NULL REFERENCES "empresas"("id"), "nombre" VARCHAR(80) NOT NULL, "descuentoPct" DECIMAL(5,2) NOT NULL DEFAULT 0, "activo" BOOLEAN NOT NULL DEFAULT true )`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS "listas_precios_empresaId_nombre_key" ON "listas_precios"("empresaId", "nombre")`,
+  `CREATE TABLE IF NOT EXISTS "precios_lista" ( "id" SERIAL PRIMARY KEY, "listaId" INTEGER NOT NULL REFERENCES "listas_precios"("id") ON DELETE CASCADE ON UPDATE CASCADE, "productoId" INTEGER NOT NULL REFERENCES "productos_servicios"("id") ON DELETE CASCADE ON UPDATE CASCADE, "precio" DECIMAL(14,4) NOT NULL )`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS "precios_lista_listaId_productoId_key" ON "precios_lista"("listaId", "productoId")`,
+  `ALTER TABLE "clientes" ADD COLUMN IF NOT EXISTS "listaPrecioId" INTEGER REFERENCES "listas_precios"("id") ON DELETE SET NULL ON UPDATE CASCADE`,
   // Estado del RUC del emisor informado por el SRI
   `ALTER TABLE "configuracion_sri" ADD COLUMN IF NOT EXISTS "estadoRucSri" VARCHAR(20)`,
   `ALTER TABLE "configuracion_sri" ADD COLUMN IF NOT EXISTS "estadoRucDe" VARCHAR(13)`,

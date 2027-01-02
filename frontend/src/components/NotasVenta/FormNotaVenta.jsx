@@ -22,6 +22,8 @@ import BotonEscaner from '../shared/BotonEscaner';
 import { useLectorCodigo } from '../../context/useLectorCodigo';
 import { useAuth } from '../../context/useAuth';
 import EstadoRuc from '../shared/EstadoRuc';
+import AvisoListaPrecios from '../shared/AvisoListaPrecios';
+import { aplicarPrecios, precioConLista } from '../../utils/listasPrecios';
 import SelectorSeries from '../Equipos/SelectorSeries';
 import { errorSeriesCarrito, lineaConSerie, seriesParaEnviar } from '../Equipos/seriesVenta';
 import { useCodigosConSerie } from '../Equipos/useCodigosConSerie';
@@ -86,6 +88,7 @@ export default function FormNotaVenta() {
   const [mensajeSRI,   setMensajeSRI]   = useState('');
 
   // ── Detalle ──────────────────────────────────────────────────────────────
+  const listaPreciosRef = useRef(null); // lista de precios del cliente elegido
   const [detalles, setDetalles] = useState([{ ...DETALLE_VACIO }]);
   // Módulo Equipos (fase 1): IMEI/serie de cada celular/equipo vendido
   // (RCVRCD Art. 21: también en la nota de venta).
@@ -351,7 +354,7 @@ export default function FormNotaVenta() {
       return [...base, {
         descripcion:     esPaquete ? `${prod.nombre} (${prod.nombrePaquete})` : prod.nombre,
         cantidad:        '1',
-        precioUnitario:  String((esPaquete ? prod.precioPaquete : prod.precioUnitario) ?? ''),
+        precioUnitario:  String(precioConLista(listaPreciosRef.current, prod, esPaquete)),
         descuento:       '0',
         codigoPrincipal: prod.codigoPrincipal || '',
         codigoAuxiliar:  prod.codigoAuxiliar  || '',
@@ -470,6 +473,12 @@ export default function FormNotaVenta() {
   return (
     <div className="fnv-container">
       <EstadoRuc />
+      <AvisoListaPrecios
+        identificacion={identificacion}
+        lineas={detalles}
+        onLista={(l) => { listaPreciosRef.current = l; }}
+        onPrecios={(precios) => setDetalles((prev) => aplicarPrecios(prev, precios, true))}
+      />
       <div className="fnv-header">
         <div>
           <h1>{editando ? `✏️ Editar Nota de Venta ${numeroNota}` : '🗒️ Nueva Nota de Venta'}</h1>

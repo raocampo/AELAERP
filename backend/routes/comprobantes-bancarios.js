@@ -666,6 +666,9 @@ router.put('/:id', autorizarPermiso('bancos.gestionar'), async (req, res) => {
       if (actual.estado === 'ANULADO') {
         throw Object.assign(new Error('No se puede editar un comprobante anulado'), { status: 400 });
       }
+      if (actual.movimientoId && (await tx.movimientos_bancarios.findFirst({ where: { id: Number(actual.movimientoId), conciliacionId: { not: null } } }))) {
+        throw Object.assign(new Error('El comprobante está en un período conciliado y cerrado; reábralo para corregirlo'), { status: 409 });
+      }
 
       const concep = notas || `${actual.tipo} ${actual.numero}`;
 

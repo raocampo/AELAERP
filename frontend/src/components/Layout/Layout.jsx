@@ -148,6 +148,7 @@ const GRUPOS_MENU = [
     label: 'Compras',
     items: [
       { to: '/compras',       icon: '🛒', label: 'Compras',       permiso: 'compras.gestionar',       modulo: 'comprasHabilitadas' },
+      { to: '/compras/ordenes', icon: '📝', label: 'Órdenes de compra', planMin: 'medium', permiso: 'compras.gestionar', modulo: 'comprasHabilitadas' },
       { to: '/compras/importar-historicas', icon: '📥', label: 'Importar históricas', planMin: 'medium', permiso: 'compras.gestionar', modulo: 'comprasHabilitadas' },
       { to: '/liquidaciones', icon: '📄', label: 'Liquidaciones', planMin: 'pro',    permiso: 'liquidaciones.gestionar', modulo: 'liquidacionesHabilitadas' },
       { to: '/buzon',         icon: '📥', label: 'Buzón SRI',     planMin: 'medium', permiso: 'compras.gestionar',       modulo: 'buzonSriHabilitado' },
@@ -161,7 +162,9 @@ const GRUPOS_MENU = [
     items: [
       { to: '/productos',  icon: '📦', label: 'Productos',  permiso: 'productos.ver', ocultoParaRoles: ['vendedor'] },
       { to: '/inventario', icon: '📚', label: 'Inventario', permiso: 'inventario.ver', modulo: 'inventarioHabilitado' },
+      { to: '/inventario/toma-fisica', icon: '📋', label: 'Toma física', permiso: 'inventario.ver', modulo: 'inventarioHabilitado' },
       { to: '/inventario/bajas', icon: '🗑️', label: 'Bajas de inventario', permiso: 'inventario.ver', modulo: 'inventarioHabilitado' },
+      { to: '/productos/listas-precios', icon: '💲', label: 'Listas de precios', permiso: 'productos.gestionar', ocultoParaRoles: ['vendedor'] },
       { to: '/productos/etiquetas', icon: '🏷️', label: 'Etiquetas de Productos', permiso: 'productos.ver', ocultoParaRoles: ['vendedor'] },
     ],
   },
@@ -225,6 +228,7 @@ const GRUPOS_MENU = [
       // muestra una versión reducida cuando 'bancosHabilitado' está apagado.
       { to: '/bancos',             icon: '🏦', label: 'Cuentas Bancarias',       permiso: 'bancos.ver' },
       { to: '/bancos?tab=libro',   icon: '📋', label: 'Libro de Bancos',         planMin: 'medium', permiso: 'bancos.ver', modulo: 'bancosHabilitado' },
+      { to: '/bancos/conciliacion', icon: '✅', label: 'Conciliación',           planMin: 'medium', permiso: 'bancos.ver', modulo: 'bancosHabilitado' },
       { to: '/bancos?tab=cheques', icon: '🧾', label: 'Control de Cheques',      planMin: 'medium', permiso: 'bancos.ver', modulo: 'bancosHabilitado' },
       { to: '/bancos?tab=ingreso', icon: '⬇️', label: 'Comprobantes de Ingreso', planMin: 'medium', permiso: 'bancos.gestionar', modulo: 'bancosHabilitado' },
       { to: '/bancos?tab=pago',    icon: '⬆️', label: 'Comprobantes de Pago',    planMin: 'medium', permiso: 'bancos.gestionar', modulo: 'bancosHabilitado' },
