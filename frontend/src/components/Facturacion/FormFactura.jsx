@@ -24,6 +24,8 @@ import { useLectorCodigo } from '../../context/useLectorCodigo';
 import { errorIvaFactura } from '../../utils/ivaFactura';
 import { useAuth } from '../../context/useAuth';
 import EstadoRuc from '../shared/EstadoRuc';
+import AvisoListaPrecios from '../shared/AvisoListaPrecios';
+import { aplicarPrecios, precioConLista } from '../../utils/listasPrecios';
 import SelectorSeries from '../Equipos/SelectorSeries';
 import { errorSeriesCarrito, lineaConSerie, seriesParaEnviar } from '../Equipos/seriesVenta';
 import { useCodigosConSerie } from '../Equipos/useCodigosConSerie';
@@ -309,6 +311,7 @@ const FormFactura = () => {
   const [mensajeSRI,  setMensajeSRI]  = useState('');
 
   // ── Detalles ─────────────────────────────────────────────────────────────
+  const listaPreciosRef = useRef(null); // lista de precios del cliente elegido
   const [detalles, setDetalles] = useState([]);
   // Módulo Equipos (fase 1): IMEI/serie de cada celular/equipo vendido.
   const { sistema } = useAuth();
@@ -564,7 +567,7 @@ const FormFactura = () => {
       codigoAuxiliar:  prod.codigoAuxiliar || '',
       descripcion:     esPaquete ? `${prod.nombre} (${prod.nombrePaquete})` : prod.nombre,
       cantidad:        '1',
-      precioUnitario:  String((esPaquete ? prod.precioPaquete : prod.precioUnitario) || 0),
+      precioUnitario:  String(precioConLista(listaPreciosRef.current, prod, esPaquete)),
       descuento:       '0',
       ivaPorcentaje:   mapearIva(prod.tarifaIva),
       ...(esPaquete ? { esPaquete: true } : {}),
@@ -752,6 +755,12 @@ const FormFactura = () => {
   return (
     <div className="form-factura-container">
       <EstadoRuc />
+      <AvisoListaPrecios
+        identificacion={idComprador}
+        lineas={detalles}
+        onLista={(l) => { listaPreciosRef.current = l; }}
+        onPrecios={(precios) => setDetalles((prev) => aplicarPrecios(prev, precios, true))}
+      />
       <div className="form-fact-header">
         <div>
           <h1>🧾 Nueva Factura</h1>

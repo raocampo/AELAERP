@@ -9,6 +9,8 @@ import CrearProductoRapido from '../shared/CrearProductoRapido';
 import api from '../../services/api';
 import { useAuth } from '../../context/useAuth';
 import EstadoRuc from '../shared/EstadoRuc';
+import AvisoListaPrecios from '../shared/AvisoListaPrecios';
+import { aplicarPrecios, precioConLista } from '../../utils/listasPrecios';
 import { abrirBlobEnNuevaPestana } from '../../utils/exportCsv';
 import { enviarBufferUSB } from '../../utils/impresoraUsb';
 import { apiOffline, estaOnline } from '../../utils/syncQueue';
@@ -110,6 +112,7 @@ export default function PuntoVenta() {
   // así actualizarLinea/quitarLinea nunca chocan entre dos líneas distintas.
   const uidSeq = useRef(0);
   const nuevoUid = () => `L${Date.now()}-${uidSeq.current++}`;
+  const listaPreciosRef = useRef(null); // lista de precios del cliente elegido
   const [carrito, setCarrito] = useState(() => (
     (location.state?.comandaParaCobrar?.items || location.state?.ordenServicioParaCobrar?.items)?.map((it) => ({
       uid: `L0-${uidSeq.current++}`,
@@ -444,7 +447,7 @@ export default function PuntoVenta() {
           codigoPrincipal: producto.codigoPrincipal,
           descripcion: producto.nombre,
           cantidad: 0,
-          precioUnitario: Number(producto.precioUnitario || 0),
+          precioUnitario: precioConLista(listaPreciosRef.current, producto),
           ivaPorcentaje: Number(producto.tarifaIva || 0),
           descuento: 0,
           controlSerie: true,
@@ -473,7 +476,7 @@ export default function PuntoVenta() {
           codigoPrincipal: producto.codigoPrincipal,
           descripcion: esPaquete ? `${producto.nombre} (${producto.nombrePaquete})` : producto.nombre,
           cantidad: 1,
-          precioUnitario: Number((esPaquete ? producto.precioPaquete : producto.precioUnitario) || 0),
+          precioUnitario: precioConLista(listaPreciosRef.current, producto, esPaquete),
           ivaPorcentaje: Number(producto.tarifaIva || 0),
           descuento: 0,
           ...(esPaquete ? { esPaquete: true } : {}),
@@ -547,7 +550,7 @@ export default function PuntoVenta() {
         codigoPrincipal: producto.codigoPrincipal,
         descripcion: producto.nombre,
         cantidad: 1,
-        precioUnitario: Number(producto.precioUnitario || 0),
+        precioUnitario: precioConLista(listaPreciosRef.current, producto),
         ivaPorcentaje: Number(producto.tarifaIva || 0),
         descuento: 0,
         controlSerie: true,
@@ -953,6 +956,12 @@ export default function PuntoVenta() {
     <>
     <div className="pos-page">
       <EstadoRuc />
+      <AvisoListaPrecios
+        identificacion={identificacion}
+        lineas={carrito}
+        onLista={(l) => { listaPreciosRef.current = l; }}
+        onPrecios={(precios) => setCarrito((prev) => aplicarPrecios(prev, precios))}
+      />
       {ordenServicioOrigen && (
         <div className="pos-comanda-banner">
           🛠️ Cobrando la orden de servicio N.° {ordenServicioOrigen.numero} — al emitir se registra la entrega del equipo.

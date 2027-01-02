@@ -72,6 +72,7 @@ const ImportarComprasHistoricas = lazy(() => import('./components/Compras/Import
 const NotasCreditoRecibidas = lazy(() => import('./components/Compras/NotasCreditoRecibidas'));
 const ObsequiosPendientes = lazy(() => import('./components/Compras/ObsequiosPendientes'));
 const EtiquetasProductos = lazy(() => import('./components/Productos/EtiquetasProductos'));
+const ListasPrecios = lazy(() => import('./components/Productos/ListasPrecios'));
 const CajaDiaria = lazy(() => import('./components/Caja/CajaDiaria'));
 const PuntoVenta = lazy(() => import('./components/POS/PuntoVenta'));
 const MapaMesas = lazy(() => import('./components/Restaurante/MapaMesas'));
@@ -274,6 +275,7 @@ function App() {
                 {/* Productos / Inventario */}
                 <Route path="productos" element={<PermissionRoute permission="productos.ver"><GestionProductos initialTab="catalogo" /></PermissionRoute>} />
                 <Route path="productos/etiquetas" element={<PermissionRoute permission="productos.ver"><EtiquetasProductos /></PermissionRoute>} />
+                <Route path="productos/listas-precios" element={<PermissionRoute permission="productos.gestionar"><ListasPrecios /></PermissionRoute>} />
 
                 {/* Compras — disponible desde Lite (ingreso manual); importación masiva sigue Medium/Pro */}
                 <Route path="compras" element={<ModuleRoute moduleKey="compras"><PermissionRoute permission="compras.gestionar"><ListaCompras /></PermissionRoute></ModuleRoute>} />

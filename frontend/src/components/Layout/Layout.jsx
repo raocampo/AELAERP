@@ -162,6 +162,7 @@ const GRUPOS_MENU = [
       { to: '/productos',  icon: '📦', label: 'Productos',  permiso: 'productos.ver', ocultoParaRoles: ['vendedor'] },
       { to: '/inventario', icon: '📚', label: 'Inventario', permiso: 'inventario.ver', modulo: 'inventarioHabilitado' },
       { to: '/inventario/bajas', icon: '🗑️', label: 'Bajas de inventario', permiso: 'inventario.ver', modulo: 'inventarioHabilitado' },
+      { to: '/productos/listas-precios', icon: '💲', label: 'Listas de precios', permiso: 'productos.gestionar', ocultoParaRoles: ['vendedor'] },
       { to: '/productos/etiquetas', icon: '🏷️', label: 'Etiquetas de Productos', permiso: 'productos.ver', ocultoParaRoles: ['vendedor'] },
     ],
   },
