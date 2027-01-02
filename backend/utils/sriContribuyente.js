@@ -99,6 +99,9 @@ function parsearContribuyenteSri(datos, identificacionOriginal) {
     .join(' ')
     .toLowerCase();
 
+  // El SRI responde "NO" cuando no aplica: sin esto quedaba marcado como si lo fuera.
+  const salvoNo = (valor) => (String(valor || '').trim().toUpperCase() === 'NO' ? null : valor || null);
+
   const valorSiNo = (valor) => {
     if (valor === true || valor === false) return valor;
     return String(valor || '').trim().toUpperCase() === 'SI';
@@ -112,19 +115,17 @@ function parsearContribuyenteSri(datos, identificacionOriginal) {
     nombreComercial: contribuyente.nombreComercial?.trim() || null,
     direccion,
     estado: contribuyente.estadoContribuyente || contribuyente.estadoContribuyenteRuc || null,
-    contribuyenteEspecial:
-      contribuyente.contribuyenteEspecial ||
-      contribuyente.numResolucionContribuyenteEspecial ||
-      null,
+    contribuyenteEspecial: salvoNo(
+      contribuyente.contribuyenteEspecial || contribuyente.numResolucionContribuyenteEspecial,
+    ),
     contribuyenteRimpe: resumenRegimen.includes('rimpe'),
     negocioPopular: resumenRegimen.includes('negocio popular'),
     obligadoContabilidad: valorSiNo(
       contribuyente.obligadoContabilidad || contribuyente.obligadoLlevarContabilidad,
     ),
-    agenteRetencion:
-      contribuyente.agenteRetencion ||
-      contribuyente.resolucionAgenteRetencion ||
-      null,
+    agenteRetencion: salvoNo(
+      contribuyente.agenteRetencion || contribuyente.resolucionAgenteRetencion,
+    ),
     email: contribuyente.email || contribuyente.correoElectronico || null,
     telefono: contribuyente.telefono || null,
   };

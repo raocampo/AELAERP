@@ -11,6 +11,7 @@ import './CajaDiaria.css';
 import MenuSecciones from '../Layout/MenuSecciones';
 import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 import ArqueoDenominaciones from './ArqueoDenominaciones';
+import denominaciones from '../../../../shared/denominacionesCaja.json';
 import FaltantesCaja from './FaltantesCaja';
 
 const MOVIMIENTO_INICIAL = {
@@ -191,9 +192,15 @@ export default function CajaDiaria() {
     }
   };
 
+  const sumar = (grupo) => denominaciones
+    .filter((d) => d.grupo === grupo)
+    .reduce((s, d) => s + (detalle[d.clave] > 0 ? detalle[d.clave] * d.centavos : 0), 0) / 100;
+  const contado = { billetes: sumar('Billetes'), monedas: sumar('Monedas') };
+  contado.total = contado.billetes + contado.monedas;
+
   const registrarCierre = async (e) => {
     e.preventDefault();
-    if (!window.confirm('El conteo se guarda una sola vez y no podrá cambiarse. ¿Cerrar la caja?')) return;
+    if (!window.confirm(`Contó $${contado.total.toFixed(2)} en efectivo. El conteo se guarda una sola vez y no podrá cambiarse. ¿Cerrar la caja?`)) return;
     setGuardando(true);
     try {
       await api.post('/caja/cierre', {
@@ -382,32 +389,41 @@ export default function CajaDiaria() {
                   <button type="button" className="btn-secondary" onClick={() => { setOtraCaja(null); setDetalle({}); }}>Volver a mi caja</button>
                 )}
                 <form className="cash-form" onSubmit={registrarCierre}>
-                  {!cerrada && (
-                    <>
-                      <p className="cash-note">Cuente el efectivo y registre cuántos billetes y monedas hay. El total esperado se muestra al cerrar.</p>
-                      <ArqueoDenominaciones detalle={detalle} onChange={setDetalle} />
-                      <label>
-                        <span>Observación</span>
-                        <textarea rows="3" value={observacionCierre} onChange={(e) => setObservacionCierre(e.target.value)} />
-                      </label>
-                    </>
-                  )}
-                  {!otraCaja && datos?.diferenciaCierre !== null && datos?.diferenciaCierre !== undefined && (() => {
-                    const diff = Number(datos.diferenciaCierre);
-                    const label = diff > 0 ? 'Sobrante' : diff < 0 ? 'Faltante' : 'Cuadrado';
-                    const color = diff > 0 ? '#16a34a' : diff < 0 ? '#dc2626' : '#2563eb';
-                    return (
-                      <p className="cash-note" style={{ color, fontWeight: 600 }}>
-                        {label} registrado: ${Math.abs(diff).toFixed(2)}
-                      </p>
-                    );
-                  })()}
-                  <AccionEscritura type="submit" className="btn-primary" disabled={guardando || cerrada}>
-                    {cerrada ? 'Caja cerrada' : 'Cerrar caja'}
-                  </AccionEscritura>
-                  {cerrada && (
-                    <button type="button" className="btn-secondary" onClick={() => descargarActa(caja)}>Acta en PDF</button>
-                  )}
+                  {!cerrada && <p className="cash-note">Cuente el efectivo y registre cuántos billetes y monedas hay. El total esperado se muestra al cerrar.</p>}
+                  <div className={cerrada ? undefined : 'cierre-grid'}>
+                    {!cerrada && <ArqueoDenominaciones detalle={detalle} onChange={setDetalle} />}
+                    <div className={cerrada ? 'cash-form' : 'cierre-resumen'}>
+                      {!cerrada && (
+                        <>
+                          <p className="cierre-total" aria-live="polite">Efectivo contado<strong>${contado.total.toFixed(2)}</strong></p>
+                          <dl className="cierre-desglose">
+                            <dt>Billetes</dt><dd>${contado.billetes.toFixed(2)}</dd>
+                            <dt>Monedas</dt><dd>${contado.monedas.toFixed(2)}</dd>
+                          </dl>
+                          <label>
+                            <span>Observación</span>
+                            <textarea rows="3" value={observacionCierre} onChange={(e) => setObservacionCierre(e.target.value)} />
+                          </label>
+                        </>
+                      )}
+                      {!otraCaja && datos?.diferenciaCierre !== null && datos?.diferenciaCierre !== undefined && (() => {
+                        const diff = Number(datos.diferenciaCierre);
+                        const label = diff > 0 ? 'Sobrante' : diff < 0 ? 'Faltante' : 'Cuadrado';
+                        const color = diff > 0 ? '#16a34a' : diff < 0 ? '#dc2626' : '#2563eb';
+                        return (
+                          <p className="cash-note" style={{ color, fontWeight: 600 }}>
+                            {label} registrado: ${Math.abs(diff).toFixed(2)}
+                          </p>
+                        );
+                      })()}
+                      <AccionEscritura type="submit" className="btn-primary" disabled={guardando || cerrada}>
+                        {cerrada ? 'Caja cerrada' : 'Cerrar caja'}
+                      </AccionEscritura>
+                      {cerrada && (
+                        <button type="button" className="btn-secondary" onClick={() => descargarActa(caja)}>Acta en PDF</button>
+                      )}
+                    </div>
+                  </div>
                 </form>
               </>
             )}

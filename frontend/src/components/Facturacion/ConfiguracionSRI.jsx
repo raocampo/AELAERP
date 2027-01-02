@@ -102,20 +102,7 @@ const ConfiguracionSRI = () => {
     emailNotificaciones:   '',
     telefono:              '',
   });
-  const { empresa, recargarSistema } = useAuth();
-  const [verificando, setVerificando] = useState(false);
-  const verificarAhora = async () => {
-    setVerificando(true);
-    try {
-      const { data } = await api.post('/facturas/configuracion/verificar-regimen');
-      await Promise.all([recargarSistema(empresa), cargar()]);
-      toast.success(data.data?.estadoRuc ? 'Datos consultados en el SRI.' : 'Régimen consultado. El SRI no informó el estado del RUC.');
-    } catch (error) {
-      toast.error(error.response?.data?.error || 'No se pudo consultar el SRI.');
-    } finally {
-      setVerificando(false);
-    }
-  };
+  const { empresa, sistema, recargarSistema } = useAuth();
   const [tipoCertificado, setTipoCertificado] = useState('archivo');
 
   // Punto de emisión — secuenciales iniciales
@@ -260,6 +247,17 @@ const ConfiguracionSRI = () => {
     }
     setConsultandoSri(true);
     try {
+      // Con el RUC ya guardado, la consulta en vivo deja registrados el estado y el régimen.
+      let verificado = null;
+      if (sistema?.rucEmisor === rucLimpio) {
+        try {
+          const { data } = await api.post('/facturas/configuracion/verificar-regimen');
+          verificado = data.data;
+          await Promise.all([recargarSistema(empresa), cargar()]);
+        } catch (error) {
+          toast.error(error.response?.data?.error || 'No se pudo verificar el estado en el SRI.');
+        }
+      }
       const res = await api.get(`/empresas/consultar-sri/${rucLimpio}`);
       if (res.data?.encontrado && res.data?.data) {
         const s = res.data.data;
@@ -273,13 +271,15 @@ const ConfiguracionSRI = () => {
           razonSocial:           s.razonSocial     || prev.razonSocial,
           nombreComercial:       s.nombreComercial || prev.nombreComercial,
           dirMatriz:             prev.dirMatriz    || s.direccion || prev.dirMatriz,
-          contribuyenteRimpe:    s.contribuyenteRimpe    !== undefined ? Boolean(s.contribuyenteRimpe)    : prev.contribuyenteRimpe,
+          contribuyenteRimpe:    !verificado && s.contribuyenteRimpe    !== undefined ? Boolean(s.contribuyenteRimpe)    : prev.contribuyenteRimpe,
           contribuyenteEspecial: s.contribuyenteEspecial !== undefined ? Boolean(s.contribuyenteEspecial) : prev.contribuyenteEspecial,
-          negocioPopular:        s.negocioPopular        !== undefined ? Boolean(s.negocioPopular)        : prev.negocioPopular,
-          obligadoContabilidad:  s.obligadoContabilidad  !== undefined ? Boolean(s.obligadoContabilidad)  : prev.obligadoContabilidad,
+          negocioPopular:        !verificado && s.negocioPopular        !== undefined ? Boolean(s.negocioPopular)        : prev.negocioPopular,
+          obligadoContabilidad:  !verificado && s.obligadoContabilidad  !== undefined ? Boolean(s.obligadoContabilidad)  : prev.obligadoContabilidad,
         }));
         const fuente = res.data.fuente === 'local' ? 'catastro local' : 'SRI en línea';
-        toast.success(`Datos actualizados desde ${fuente}: ${s.razonSocial}`);
+        if (!verificado) toast.success(`Datos actualizados desde ${fuente}: ${s.razonSocial}`);
+        else if (verificado.estadoRuc) toast.success(`SRI consultado: RUC ${verificado.estadoRuc}.`);
+        else toast('Datos consultados. El SRI no informó el estado del RUC.');
       } else {
         toast.error('No se encontró información en el catastro ni en el SRI para ese RUC');
       }
@@ -466,11 +466,6 @@ const ConfiguracionSRI = () => {
       </div>
 
       <EstadoRuc />
-      <p>
-        <AccionEscritura type="button" className="btn-secondary" onClick={verificarAhora} disabled={verificando}>
-          {verificando ? 'Consultando el SRI…' : 'Verificar ahora en el SRI'}
-        </AccionEscritura>
-      </p>
 
       {/* Banner de ambiente */}
       <div className={`sri-ambiente-banner ${form.ambiente === '1' ? 'pruebas' : 'produccion'}`}>
@@ -687,7 +682,7 @@ const ConfiguracionSRI = () => {
               {consultandoSri ? '⏳ Consultando…' : '🔍 Consultar SRI'}
             </button>
             <span className="field-hint" style={{ marginLeft: 10 }}>
-              Trae RIMPE, Contribuyente Especial, Negocio Popular y Obligado a contabilidad desde el catastro del SRI usando el RUC de arriba
+              Consulta el estado del RUC y el régimen (se guardan al instante) y trae los demás datos usando el RUC de arriba
             </span>
           </div>
           <div className="sri-check-grid">

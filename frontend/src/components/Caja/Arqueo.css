@@ -46,7 +46,6 @@
 
 .arqueo-conteo {
   width: 100%;
-  max-width: 520px;
   min-width: 0;
   background: #fff;
   border: 1px solid #e2e8f0;
@@ -95,9 +94,7 @@
 }
 
 @media (max-width: 480px) {
-  .arqueo-columnas { gap: 8px; }
-  .arqueo-conteo label.arqueo-linea { grid-template-columns: 3.7em minmax(0, 1fr); }
-  .arqueo-conteo label.arqueo-linea output { grid-column: 2; text-align: left; }
+  .arqueo-columnas { grid-template-columns: 1fr; }
 }
 
 .arqueo-sobrantes {
@@ -106,4 +103,48 @@
   border-radius: 12px;
   padding: 10px 16px;
   margin-bottom: 16px;
+}
+
+.arqueo-encabezado {
+  display: grid;
+  grid-template-columns: 3.9em minmax(0, 1fr) 4.4em;
+  gap: 6px;
+  margin-bottom: 4px;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  color: #64748b;
+}
+
+.arqueo-encabezado span:last-child { text-align: right; }
+
+.arqueo-conteo label.arqueo-linea input { text-align: center; font-size: 1rem; }
+.arqueo-conteo label.arqueo-linea output { font-variant-numeric: tabular-nums; }
+
+.cierre-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(260px, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.cierre-resumen {
+  position: sticky;
+  top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 16px;
+}
+
+.cierre-total { margin: 0; display: flex; flex-direction: column; color: #64748b; font-size: 0.85rem; }
+.cierre-total strong { color: #0f172a; font-size: 2rem; font-variant-numeric: tabular-nums; }
+.cierre-desglose { margin: 0; display: grid; grid-template-columns: 1fr auto; gap: 4px; font-size: 0.9rem; }
+.cierre-desglose dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 900px) {
+  .cierre-grid { grid-template-columns: 1fr; }
+  .cierre-resumen { position: static; }
 }
