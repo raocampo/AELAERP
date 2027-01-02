@@ -24,14 +24,15 @@ test('calendario solo habilita días expresos de decretos verificados, incluidos
   for (const p of calendario.periodos) {
     assert.equal(periodoIvaTuristico(p.desde)?.decreto, p.decreto);
     assert.equal(periodoIvaTuristico(p.hasta)?.decreto, p.decreto);
-    assert.match(p.fuente, /^https:\/\/www\.(sri|registroficial)\.gob\.ec\//);
+    // Prensa solo mientras el Registro Oficial no publique el texto, y marcado.
+    assert.match(p.fuente, p.fuenteOficialPendiente ? /^https:\/\/www\.eluniverso\.com\// : /^https:\/\/www\.(sri|registroficial)\.gob\.ec\//);
     for (const offset of [-1, 1]) {
       const d = new Date(offset === -1 ? p.desde : p.hasta); d.setUTCDate(d.getUTCDate() + offset);
       assert.equal(periodoIvaTuristico(d), null);
     }
   }
   assert.equal(periodoIvaTuristico('2026-12-25'), null);
-  assert.equal(periodoIvaTuristico('2027-01-01'), null);
+  assert.equal(periodoIvaTuristico('2027-01-04'), null);
   assert.equal(periodoIvaTuristico('2026-02-31'), null);
 });
 

@@ -21,12 +21,12 @@ describe('IVA turístico en web y app', () => {
     expect(opcionesIvaFactura('2026-11-02', contexto).map((o) => o.valor)).toContain(8);
     expect(opcionesIvaFactura('2026-11-02').map((o) => o.valor)).not.toContain(8);
     expect(opcionesIvaFactura('2026-11-02', { ...contexto, establecimiento: '001' }).map((o) => o.valor)).not.toContain(8);
-    expect(opcionesIvaFactura('2027-01-01', contexto).map((o) => o.valor)).not.toContain(8);
+    expect(opcionesIvaFactura('2027-01-04', contexto).map((o) => o.valor)).not.toContain(8);
     expect(opcionesIvaFactura('2026-11-02', { ...contexto, detalle: { codigoPrincipal: 'ROPA' } }).map((o) => o.valor)).not.toContain(8);
     expect(opcionesIvaFactura('2026-11-02', contexto).map((o) => o.valor)).not.toContain(12);
   });
   it('web y app coinciden en todos los extremos de los decretos y en fechas sin reducción', () => {
-    for (const fecha of [...calendario.periodos.flatMap((p) => [p.desde, p.hasta]), '2026-11-04', '2026-12-25', '2027-01-01']) {
+    for (const fecha of [...calendario.periodos.flatMap((p) => [p.desde, p.hasta]), '2026-11-04', '2026-12-25', '2027-01-04']) {
       expect(puedeEnApp(detalle, sistema, fecha)).toBe(puedeUsarIvaTuristico(fecha, contexto));
     }
   });
