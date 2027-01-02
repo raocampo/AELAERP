@@ -6,6 +6,7 @@ import { abrirBlobEnNuevaPestana, descargarExcel } from '../../utils/exportCsv';
 import '../Bancos/Bancos.css';
 import MenuSecciones from '../Layout/MenuSecciones';
 import EstadoCuentaAcciones from '../shared/EstadoCuentaAcciones';
+import TableroCartera from './TableroCartera';
 
 const METODOS_PAGO = ['efectivo', 'transferencia', 'cheque', 'tarjeta', 'app'];
 const ETIQUETA_METODO = { efectivo: 'Efectivo', transferencia: 'Transferencia', cheque: 'Cheque', tarjeta: 'Tarjeta', app: 'App bancaria / billetera (DeUna, etc.)' };
@@ -1283,6 +1284,7 @@ export default function CuentasPorCobrarHub() {
   const [refresco, setRefresco] = useState(0);
 
   const tabs = [
+    { id: 'tablero',    label: 'Tablero' },
     { id: 'vigentes',   label: 'Cuentas vigentes' },
     { id: 'canceladas', label: 'Cuentas canceladas' },
     { id: 'historial',  label: 'Historial de cobros' },
@@ -1310,6 +1312,7 @@ export default function CuentasPorCobrarHub() {
         </div>
       </MenuSecciones>
 
+      {tabActivo === 'tablero'    && <TableroCartera key={`tab-${refresco}`} />}
       {tabActivo === 'vigentes'   && <TabFacturas estado="vigentes"   onCobrar={setModalCobro} key={`vig-${refresco}`} />}
       {tabActivo === 'canceladas' && <TabFacturas estado="canceladas" key={`can-${refresco}`} />}
       {tabActivo === 'historial'  && <TabHistorial key={`hist-${refresco}`} />}
