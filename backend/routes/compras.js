@@ -185,6 +185,21 @@ async function upsertProveedorCompra(tx, {
   });
 }
 
+const DESTINOS_COMPRA = ['INVENTARIO', 'GASTO', 'ACTIVO_FIJO'];
+const fueraDeInventario = (linea) => Boolean(linea?.destinoCompra) && linea.destinoCompra !== 'INVENTARIO';
+
+function destinoDeLinea(detalle) {
+  const destinoCompra = detalle?.destinoCompra;
+  if (!destinoCompra) return { inventariable: toBoolean(detalle?.inventariable, true) };
+  if (!DESTINOS_COMPRA.includes(destinoCompra)) throw new Error('Destino de línea no válido');
+  return {
+    destinoCompra,
+    destinoConfirmado: toBoolean(detalle.destinoConfirmado, false),
+    noDeducible: toBoolean(detalle.noDeducible, false),
+    inventariable: destinoCompra === 'INVENTARIO',
+  };
+}
+
 function normalizarDetalle(detalle, index = 0, original = null) {
   const descripcion = limpiarTexto(detalle?.descripcion || detalle?.nombre || '');
   const cantidad = original?.cantidad ?? Number(toNumber(detalle?.cantidad, 0).toFixed(3));
@@ -230,7 +245,9 @@ function normalizarDetalle(detalle, index = 0, original = null) {
     total,
     ...(original?.valorIce ? { valorIce: original.valorIce } : {}),
     ...(original?.valorIrbpnr ? { valorIrbpnr: original.valorIrbpnr } : {}),
-    inventariable: toBoolean(detalle?.inventariable, true),
+    // Destino de la línea: gasto y activo fijo nunca mueven inventario. Sin
+    // destino (XML, buzón, móvil, API) todo sigue como antes.
+    ...destinoDeLinea(detalle),
     precioVentaReferencial: Number(toNumber(detalle?.precioVentaReferencial, precioUnitario).toFixed(4)),
     utilidadPct: detalle?.utilidadPct != null ? Number(toNumber(detalle.utilidadPct, 0).toFixed(2)) : null,
   };
@@ -1517,7 +1534,7 @@ router.post('/', async (req, res) => {
         detallesProcesados.push({
           ...detalle,
           productoId: resolucion?.producto?.id || null,
-          inventariable: resolucion?.producto?.inventariable ?? detalle.inventariable,
+          inventariable: fueraDeInventario(detalle) ? false : (resolucion?.producto?.inventariable ?? detalle.inventariable),
           esRegaloMatcheado: Boolean(resolucion?.esRegaloMatcheado),
           // Venta por paquete (2026-09-14) — se copia acá para no volver a
           // buscar el producto al aplicar el movimiento más abajo.
@@ -2149,6 +2166,7 @@ router.post('/:id/registrar-inventario', autorizarPermiso('compras.gestionar'), 
 
       for (let i = 0; i < detallesActualizados.length; i++) {
         const det = detallesActualizados[i];
+        if (fueraDeInventario(det)) continue;
 
         // Señal definitiva de "esta línea puntual ya recibió su
         // movimiento" — a diferencia de inferirlo por producto+factura

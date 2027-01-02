@@ -44,7 +44,9 @@ test('nota de venta: el anticipo baja su saldo, no entra a caja y vuelve al anul
   assert.equal(editada.status, 200, editada.mensaje);
   assert.equal(await saldo(), 5);
 
-  assert.equal((await pedir(`/notas-venta/${creada.data.id}/anular`, 'PUT', {})).status, 200);
+  // Dos anulaciones a la vez: solo una devuelve saldo, caja e inventario.
+  const dos = await Promise.all([0, 1].map(() => pedir(`/notas-venta/${creada.data.id}/anular`, 'PUT', {})));
+  assert.deepEqual(dos.map((r) => r.status).sort(), [200, 400]);
   assert.equal(await saldo(), 30);
   assert.equal((await pedir(`/notas-venta/${creada.data.id}/anular`, 'PUT', {})).status, 400);
   assert.equal(await saldo(), 30);

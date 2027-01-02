@@ -1,5 +1,6 @@
 import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 import { useEffect, useState } from 'react';
+import AvisoBancarizacion from './AvisoBancarizacion';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import CrearProductoRapido from '../shared/CrearProductoRapido';
@@ -303,6 +304,13 @@ export default function FormCompra() {
       setBuscandoSRI(false);
     }
   };
+
+  // Con plan Lite se mantiene la casilla «Invent.» de siempre.
+  const conDestino = sistema?.planBasico === false;
+  const destinoDe = (detalle) => detalle.destinoCompra || (detalle.inventariable ? 'INVENTARIO' : 'GASTO');
+  const elegirDestino = (index, destinoCompra) => setDetalles((prev) => prev.map((d, i) => (i === index
+    ? { ...d, destinoCompra, destinoConfirmado: true, inventariable: destinoCompra === 'INVENTARIO' }
+    : d)));
 
   const actualizarDetalle = (index, campo, valor) => {
     setDetalles((prev) => prev.map((item, idx) => {
@@ -614,6 +622,11 @@ export default function FormCompra() {
           esExentoIva: detalle.esExentoIva,
           descuento: detalle.descuento,
           inventariable: detalle.inventariable,
+          ...(conDestino ? {
+            destinoCompra: destinoDe(detalle),
+            destinoConfirmado: Boolean(detalle.destinoConfirmado),
+            noDeducible: Boolean(detalle.noDeducible),
+          } : {}),
         })),
       };
 
@@ -1066,7 +1079,7 @@ export default function FormCompra() {
                   <th title="Precio de venta al público">PVP</th>
                   <th>IVA</th>
                   <th>Desc.</th>
-                  <th>Invent.</th>
+                  <th>{conDestino ? 'Destino' : 'Invent.'}</th>
                   <th>Total</th>
                   <th></th>
                 </tr>
@@ -1117,7 +1130,21 @@ export default function FormCompra() {
                       </td>
                       <td><input type="number" step={coincideXml ? "any" : "0.0001"} min="0" value={detalle.descuento} onChange={(e) => actualizarDetalle(index, 'descuento', e.target.value)} /></td>
                       <td>
-                        <input type="checkbox" checked={detalle.inventariable} onChange={(e) => actualizarDetalle(index, 'inventariable', e.target.checked)} />
+                        {conDestino ? (
+                          <div className="compra-destino">
+                            <select aria-label="Destino de la línea" value={destinoDe(detalle)} onChange={(e) => elegirDestino(index, e.target.value)}>
+                              <option value="INVENTARIO">Inventario</option>
+                              <option value="GASTO">Gasto</option>
+                              <option value="ACTIVO_FIJO">Activo fijo</option>
+                            </select>
+                            <label>
+                              <input type="checkbox" checked={Boolean(detalle.noDeducible)} onChange={(e) => actualizarDetalle(index, 'noDeducible', e.target.checked)} />
+                              No deducible
+                            </label>
+                          </div>
+                        ) : (
+                          <input type="checkbox" checked={detalle.inventariable} onChange={(e) => actualizarDetalle(index, 'inventariable', e.target.checked)} />
+                        )}
                       </td>
                       <td className="money">{calc.total.toFixed(2)}</td>
                       <td>
@@ -1233,6 +1260,8 @@ export default function FormCompra() {
               </p>
             </div>
           )}
+
+          {conDestino && <AvisoBancarizacion monto={totalGeneral} />}
 
           {!sistema?.inventarioHabilitado && (
             <p className="compra-note">Inventario está deshabilitado en Configuración del Sistema, así que solo se actualizará el catálogo.</p>

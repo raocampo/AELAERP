@@ -341,3 +341,9 @@
 .compra-pago-resumen { padding: .6rem .8rem; border-radius: .75rem; background: #f8fafc; font-size: .87rem; }
 .compra-pago-resumen strong { color: #1e293b; }
 @media (max-width: 600px) { .compra-pago-detalle { grid-template-columns: minmax(0, 1fr); } }
+
+/* Destino de cada línea de compra */
+.compra-destino { display: grid; gap: 4px; min-width: 130px; }
+.compra-destino label { display: flex; align-items: center; gap: 6px; font-size: 0.78rem; color: #64748b; white-space: nowrap; }
+.compra-table .compra-destino input[type="checkbox"] { width: auto; padding: 0; }
+.compra-aviso-bancarizacion { margin: 0; padding: 10px 12px; border-radius: 8px; background: #fef3c7; color: #92400e; font-size: 0.86rem; }

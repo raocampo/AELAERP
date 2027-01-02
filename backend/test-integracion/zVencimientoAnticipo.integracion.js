@@ -46,7 +46,8 @@ test('compras: vencimiento, y anticipo aplicado como pago con su saldo', async (
 
   // Un anticipo ya usado no se anula.
   assert.equal((await pedir(`/anticipos/proveedores/${anticipoId}/anular`, 'PATCH', {})).status, 409);
-  assert.equal((await pedir(`/cxp/pagos/${pago.id}/anular`, 'PATCH', { motivo: 'prueba' })).status, 200);
+  const anulaciones = await Promise.all([0, 1].map(() => pedir(`/cxp/pagos/${pago.id}/anular`, 'PATCH', { motivo: 'prueba' })));
+  assert.equal(anulaciones.filter((r) => r.status === 200).length, 1);
   assert.equal(await saldo(), 60);
   assert.ok((await pedir(`/cxp/pagos/${pago.id}/anular`, 'PATCH', {})).status >= 400);
   assert.equal(await saldo(), 60);
