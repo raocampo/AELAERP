@@ -1,0 +1,23 @@
+.ordenes { max-width: 860px; margin: 0 auto; display: grid; gap: 12px; }
+.ordenes h1 { margin: 0; font-size: 1.5rem; }
+.ordenes h2 { margin: 0; font-size: 1.05rem; }
+.oc-card { display: grid; gap: 10px; padding: 14px; border: 1px solid #e2e8f0; border-radius: 10px; background: #fff; }
+.ordenes label { display: grid; gap: 4px; font-size: 0.85rem; color: #475569; }
+.ordenes input { padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font: inherit; min-width: 0; width: 100%; box-sizing: border-box; }
+.oc-barra { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+.oc-linea { display: grid; grid-template-columns: 7em minmax(0, 1fr) 5.5em 6.5em auto; gap: 6px; }
+.oc-opcion { display: block; width: 100%; text-align: left; padding: 8px 10px; border: 1px solid #e2e8f0; border-radius: 8px; background: #f8fafc; margin-top: 6px; cursor: pointer; }
+.oc-cabecera { display: flex; justify-content: space-between; gap: 10px; }
+.oc-cabecera > span { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.oc-cabecera small { color: #64748b; }
+.oc-derecha { text-align: right; flex: none; }
+.oc-estado.APROBADA { color: #6d28d9; }
+.oc-estado.RECIBIDA { color: #166534; }
+.oc-estado.ANULADA { color: #b91c1c; }
+.oc-acciones { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+.oc-card > .oc-acciones { justify-content: flex-end; }
+.oc-total, .oc-proveedor, .ordenes p { margin: 0; }
+@media (max-width: 600px) {
+  .oc-linea { grid-template-columns: minmax(0, 1fr) 4.5em minmax(0, 1fr) auto; }
+  .oc-linea .oc-descripcion { grid-column: 1 / -1; order: -1; }
+}

@@ -121,6 +121,7 @@ const ActivosFijosHub = lazy(() => import('./components/ActivosFijos/ActivosFijo
 const BajasInventario = lazy(() => import('./components/Inventario/BajasInventario'));
 const StockMinimo = lazy(() => import('./components/Inventario/StockMinimo'));
 const TomaFisica = lazy(() => import('./components/Inventario/TomaFisica'));
+const OrdenesCompra = lazy(() => import('./components/Compras/OrdenesCompra'));
 const Conciliacion = lazy(() => import('./components/Bancos/Conciliacion'));
 const KardexValorizado = lazy(() => import('./components/Inventario/KardexValorizado'));
 const ListaNotasDebito = lazy(() => import('./components/Facturacion/ListaNotasDebito'));
@@ -281,6 +282,7 @@ function App() {
 
                 {/* Compras — disponible desde Lite (ingreso manual); importación masiva sigue Medium/Pro */}
                 <Route path="compras" element={<ModuleRoute moduleKey="compras"><PermissionRoute permission="compras.gestionar"><ListaCompras /></PermissionRoute></ModuleRoute>} />
+                <Route path="compras/ordenes" element={<MediumRoute><ModuleRoute moduleKey="compras"><PermissionRoute permission="compras.gestionar"><OrdenesCompra /></PermissionRoute></ModuleRoute></MediumRoute>} />
                 <Route path="compras/nueva" element={<ModuleRoute moduleKey="compras"><PermissionRoute permission="compras.gestionar"><FormCompra /></PermissionRoute></ModuleRoute>} />
                 <Route path="compras/importar-historicas" element={<MediumRoute><ModuleRoute moduleKey="compras"><PermissionRoute permission="compras.gestionar"><ImportarComprasHistoricas /></PermissionRoute></ModuleRoute></MediumRoute>} />
                 <Route path="compras/notas-credito" element={<ModuleRoute moduleKey="compras"><PermissionRoute permission="compras.gestionar"><NotasCreditoRecibidas /></PermissionRoute></ModuleRoute>} />

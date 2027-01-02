@@ -122,6 +122,7 @@ model empresas {
 
   listasPrecios listas_precios[]
   tomasInventario tomas_inventario[]
+  ordenesCompra ordenes_compra[]
   @@map("empresas")
 }
 
@@ -262,6 +263,7 @@ model proveedores {
   pagos     pagos_proveedor[]
   anticipos anticipos_proveedor[]
 
+  ordenesCompra ordenes_compra[]
   @@unique([empresaId, identificacion])
   @@index([empresaId])
   @@index([identificacion])
@@ -1360,6 +1362,7 @@ model facturas_compra {
   itemsPendientes      items_compra_pendientes[]
   movimientosCajaChica movimientos_caja_chica[]
 
+  ordenCompra ordenes_compra?
   @@unique([empresaId, identificacionProveedor, numeroFactura])
   @@index([empresaId])
   @@index([fechaEmision])
@@ -3381,4 +3384,29 @@ model conciliaciones_bancarias {
   banco bancos @relation(fields: [bancoId], references: [id], onDelete: Cascade)
 
   @@index([bancoId, hasta])
+}
+
+model ordenes_compra {
+  id            Int       @id @default(autoincrement())
+  empresaId     Int
+  numero        String    @db.VarChar(20)
+  proveedorId   Int
+  fecha         DateTime
+  fechaEntrega  DateTime?
+  estado        String    @default("BORRADOR") @db.VarChar(10)
+  observaciones String?   @db.VarChar(500)
+  items         Json
+  total         Decimal   @default(0) @db.Decimal(14, 2)
+  usuarioId     Int?
+  aprobadaPorId Int?
+  aprobadaEn    DateTime?
+  compraId      Int?      @unique
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @default(now())
+
+  empresa   empresas         @relation(fields: [empresaId], references: [id])
+  proveedor proveedores      @relation(fields: [proveedorId], references: [id])
+  compra    facturas_compra? @relation(fields: [compraId], references: [id], onDelete: SetNull)
+
+  @@unique([empresaId, numero])
 }
