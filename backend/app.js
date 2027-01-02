@@ -168,6 +168,7 @@ montarApi('/api/proveedores', proveedoresRoutes);
 montarApi('/api/productos', productosRoutes);
 montarApi('/api/conciliaciones', require('./routes/conciliaciones'));
 montarApi('/api/listas-precios', require('./routes/listasPrecios'));
+montarApi('/api/respaldo', require('./routes/respaldo'));
 montarApi('/api/compras', comprasRoutes);
 montarApi('/api/inventario/bajas', bajasInventarioRoutes);
 montarApi('/api/inventario/tomas', require('./routes/tomasInventario'));
