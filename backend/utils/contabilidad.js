@@ -1224,6 +1224,9 @@ async function crearAsientoPagoProveedor({ pagoId, usuarioId, fecha = new Date()
     if (!cuentaPago) {
       cuentaPago = await ensureCuentaMovimiento({ empresaId: pago.empresaId, tx: db, codigo: codigoFondo || '1.1.01.002', nombre: 'Caja Chica', tipo: 'ACTIVO', naturaleza: 'DEBITO' });
     }
+  } else if (metodoPagoLower === 'anticipo') {
+    // No sale dinero: se consume el anticipo ya entregado.
+    cuentaPago = await ensureCuentaMovimiento({ empresaId: pago.empresaId, tx: db, codigo: '1.1.04.002', nombre: 'Anticipos a Proveedores', tipo: 'ACTIVO', naturaleza: 'DEBITO' });
   } else if (metodoPagoLower === 'efectivo') {
     cuentaPago = await ensureCuentaMovimiento({ empresaId: pago.empresaId, tx: db, codigo: '1.1.01.001', nombre: 'Caja', tipo: 'ACTIVO', naturaleza: 'DEBITO' });
   } else if (pago.banco?.cuentaContableId) {

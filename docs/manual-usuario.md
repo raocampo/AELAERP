@@ -1365,3 +1365,9 @@ En Cuentas por Cobrar o por Pagar › Reportes › Estado de cuenta, elija el
 cliente o proveedor y descargue el PDF o el Excel, con todos los documentos o
 solo los que tienen saldo. Para clientes puede enviarlo por correo: revise el
 destinatario y confirme.
+
+## Vencimientos y anticipos a proveedores
+
+Al registrar una compra puede indicar si es de contado o a crédito y cuándo
+vence; en Cuentas por Pagar › vigentes puede fijarlo o cambiarlo. Para usar un
+anticipo, en «Registrar pago» elija «Anticipo entregado» y el anticipo.

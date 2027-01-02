@@ -239,10 +239,19 @@ router.post('/proveedores', autorizarPermiso('cxp.gestionar'), async (req, res) 
       tx: db(req),
     });
 
+    // Enlazar el proveedor permite aplicar el anticipo a sus compras.
+    const proveedor = await db(req).proveedores.findFirst({
+      where: proveedorId
+        ? { id: Number(proveedorId), empresaId: empId }
+        : { empresaId: empId, razonSocial: { equals: nombreProveedor.trim(), mode: 'insensitive' } },
+      select: { id: true },
+    });
+    if (proveedorId && !proveedor) return res.status(404).json({ success: false, mensaje: 'Proveedor no encontrado' });
+
     const anticipo = await db(req).anticipos_proveedor.create({
       data: {
         empresaId: empId,
-        proveedorId: proveedorId ? Number(proveedorId) : null,
+        proveedorId: proveedor?.id || null,
         nombreProveedor: nombreProveedor.trim(),
         numero,
         fecha: fechaDate,
@@ -281,6 +290,9 @@ router.patch('/proveedores/:id/anular', autorizarPermiso('cxp.gestionar'), async
     const anticipo = await db(req).anticipos_proveedor.findFirst({ where: { id, empresaId: empId } });
     if (!anticipo) return res.status(404).json({ success: false, mensaje: 'Anticipo no encontrado' });
     if (anticipo.anulado) return res.status(400).json({ success: false, mensaje: 'El anticipo ya está anulado' });
+    if (Number(anticipo.monto) - Number(anticipo.saldoPendiente) > 0.009) {
+      return res.status(409).json({ success: false, mensaje: `El anticipo ${anticipo.numero} ya se aplicó en compras. Anule primero esos pagos.` });
+    }
 
     await crearAsientoReversoAnticipoProveedor({ anticipoId: id, usuarioId: usuarioId(req), db: db(req) });
 

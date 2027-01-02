@@ -1,6 +1,7 @@
 import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 import { useState, useEffect, useCallback } from 'react';
 import api from '../../services/api';
+import toast from 'react-hot-toast';
 import { formatFechaCorta, hoyLocal } from '../../utils/fecha';
 import { useBancos } from '../../hooks/useBancos';
 import { useAuth } from '../../context/useAuth';
@@ -13,6 +14,7 @@ const METODOS_PAGO = ['efectivo', 'transferencia', 'cheque', 'tarjeta', 'app', '
 const METODO_PAGO_LABEL = {
   efectivo: 'Efectivo', transferencia: 'Transferencia', cheque: 'Cheque',
   tarjeta: 'Tarjeta', app: 'App bancaria / billetera (DeUna, etc.)', caja_chica: 'Caja Chica',
+  anticipo: 'Anticipo entregado',
 };
 
 function formatMoney(v) {
@@ -34,7 +36,22 @@ function ModalPago({ compra, onClose, onSaved }) {
     metodoPago: 'efectivo',
     fecha: hoyLocal(),
     bancoId: '', chequeId: '', cajaChicaId: '', referencia: '', observaciones: '', fechaCobroCheque: '', saleDeCaja: true,
+    anticipoId: '',
   });
+  const [anticipos, setAnticipos] = useState([]);
+  useEffect(() => {
+    const igual = (t) => String(t || '').trim().replace(/\s+/g, ' ').toUpperCase();
+    api.get('/anticipos/proveedores').then((r) => setAnticipos((r.data?.data || []).filter((a) => (a.proveedorId
+      ? a.proveedorId === compra.proveedorId
+      : igual(a.nombreProveedor) === igual(compra.razonSocialProveedor))))).catch(() => {});
+  }, [compra]);
+  const elegirAnticipo = (e) => {
+    const elegido = anticipos.find((a) => String(a.id) === e.target.value);
+    setForm((f) => ({
+      ...f, anticipoId: e.target.value,
+      monto: elegido ? String(Math.min(Number(elegido.saldoPendiente), Number(compra.saldoPendiente))) : f.monto,
+    }));
+  };
   const bancos = useBancos();
   const fondosCajaChica = useFondosCajaChica();
   const [guardando, setGuardando] = useState(false);
@@ -78,9 +95,18 @@ function ModalPago({ compra, onClose, onSaved }) {
               <label>Método de pago *</label>
               <select name="metodoPago" value={form.metodoPago} onChange={handleChange}>
                 {METODOS_PAGO.map((m) => <option key={m} value={m}>{METODO_PAGO_LABEL[m] || m}</option>)}
+                {anticipos.length > 0 && <option value="anticipo">{METODO_PAGO_LABEL.anticipo}</option>}
               </select>
             </div>
-            {form.metodoPago === 'caja_chica' ? (
+            {form.metodoPago === 'anticipo' ? (
+              <div className="form-group">
+                <label>Anticipo *</label>
+                <select name="anticipoId" value={form.anticipoId} onChange={elegirAnticipo} required>
+                  <option value="">— Seleccione —</option>
+                  {anticipos.map((a) => <option key={a.id} value={a.id}>{a.numero} (saldo ${formatMoney(a.saldoPendiente)})</option>)}
+                </select>
+              </div>
+            ) : form.metodoPago === 'caja_chica' ? (
               <div className="form-group">
                 <label>Fondo de caja chica *</label>
                 <select name="cajaChicaId" value={form.cajaChicaId} onChange={handleChange} required>
@@ -99,10 +125,12 @@ function ModalPago({ compra, onClose, onSaved }) {
                 </select>
               </div>
             )}
-            <div className="form-group">
-              <label>{form.metodoPago === 'cheque' ? 'N° de cheque' : 'Referencia'}</label>
-              <input name="referencia" value={form.referencia} onChange={handleChange} placeholder={form.metodoPago === 'cheque' ? 'Queda en el control de cheques' : '# transferencia / comprobante'} />
-            </div>
+            {form.metodoPago !== 'anticipo' && (
+              <div className="form-group">
+                <label>{form.metodoPago === 'cheque' ? 'N° de cheque' : 'Referencia'}</label>
+                <input name="referencia" value={form.referencia} onChange={handleChange} placeholder={form.metodoPago === 'cheque' ? 'Queda en el control de cheques' : '# transferencia / comprobante'} />
+              </div>
+            )}
             {form.metodoPago === 'cheque' && (
               <div className="form-group">
                 <label>Fecha de cobro (si es posfechado)</label>
@@ -230,6 +258,41 @@ function ModalPagoVarias({ compras, onClose, onSaved }) {
   );
 }
 
+// ─── Vencimiento de una compra ─────────────────────────────────
+function CeldaVencimiento({ compra, puedeEditar, onSaved }) {
+  const actual = compra.fechaVencimiento ? String(compra.fechaVencimiento).slice(0, 10) : '';
+  const [fecha, setFecha] = useState(null);
+
+  const guardar = async () => {
+    try {
+      await api.patch(`/cxp/compras/${compra.id}/vencimiento`, fecha
+        ? { condicionPago: 'CREDITO', fechaVencimiento: fecha }
+        : { condicionPago: 'CONTADO' });
+      setFecha(null);
+      onSaved();
+    } catch (err) {
+      toast.error(err.response?.data?.mensaje || 'No se pudo guardar el vencimiento');
+    }
+  };
+
+  if (fecha !== null) {
+    return (
+      <span className="cxp-vence">
+        <input type="date" aria-label={`Vencimiento de ${compra.numeroFactura}`} value={fecha} min={String(compra.fechaEmision).slice(0, 10)} onChange={(e) => setFecha(e.target.value)} />
+        <AccionEscritura className="btn btn-primary btn-sm" onClick={guardar}>Guardar</AccionEscritura>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={() => setFecha(null)}>Cancelar</button>
+      </span>
+    );
+  }
+  const texto = actual ? formatFechaCorta(compra.fechaVencimiento) : compra.condicionPago === 'CONTADO' ? 'Contado' : '—';
+  return (
+    <span className="cxp-vence">
+      {texto}
+      {puedeEditar && <AccionEscritura className="btn btn-ghost btn-sm" onClick={() => setFecha(actual)}>{actual ? 'Cambiar' : 'Fijar'}</AccionEscritura>}
+    </span>
+  );
+}
+
 // ─── Tab Vigentes / Canceladas ─────────────────────────────────
 function TabCompras({ estado, onPagar }) {
   const [compras, setCompras] = useState([]);
@@ -299,6 +362,7 @@ function TabCompras({ estado, onPagar }) {
                 <th>Compra</th>
                 <th>Proveedor</th>
                 <th>Fecha</th>
+                {estado === 'vigentes' && <th>Vence</th>}
                 <th style={{ textAlign: 'right' }}>Total</th>
                 <th style={{ textAlign: 'right' }}>Pagado</th>
                 <th style={{ textAlign: 'right' }}>N. Créd.</th>
@@ -315,6 +379,9 @@ function TabCompras({ estado, onPagar }) {
                   <td className="cxp-numero" style={{ fontWeight: 600 }}>{c.numeroFactura}</td>
                   <td className="cxp-proveedor">{c.razonSocialProveedor}</td>
                   <td>{formatFechaCorta(c.fechaEmision)}</td>
+                  {estado === 'vigentes' && (
+                    <td className="cxp-vencimiento"><CeldaVencimiento compra={c} puedeEditar={puedePagar} onSaved={cargar} /></td>
+                  )}
                   <td style={{ textAlign: 'right' }}>${formatMoney(c.importeTotal)}</td>
                   <td style={{ textAlign: 'right' }}>${formatMoney(c.pagado)}</td>
                   <td style={{ textAlign: 'right', color: parseFloat(c.notaCredito || 0) > 0 ? '#dc2626' : undefined }}>
@@ -825,6 +892,7 @@ function TabReportesCxP() {
   };
 
   const RANGOS = [
+    { key: 'por_vencer', label: 'Por vencer' },
     { key: 'd0_30', label: '0 – 30 días' },
     { key: 'd31_60', label: '31 – 60 días' },
     { key: 'd61_90', label: '61 – 90 días' },
@@ -874,7 +942,7 @@ function TabReportesCxP() {
                     <table className="movimientos-tabla">
                       <thead>
                         <tr>
-                          <th>Compra</th><th>Proveedor</th><th>Fecha emisión</th><th>Días</th>
+                          <th>Compra</th><th>Proveedor</th><th>Fecha emisión</th><th>Vence</th><th>Días</th>
                           <th style={{ textAlign: 'right' }}>Total</th>
                           <th style={{ textAlign: 'right' }}>Pagado</th>
                           <th style={{ textAlign: 'right' }}>N. Créd.</th>
@@ -887,7 +955,8 @@ function TabReportesCxP() {
                             <td style={{ fontWeight: 600 }}>{c.numeroFactura}</td>
                             <td>{c.razonSocialProveedor}</td>
                             <td>{formatFechaCorta(c.fechaEmision)}</td>
-                            <td style={{ textAlign: 'center', fontWeight: 600, color: r.key === 'd91_mas' ? '#dc2626' : 'inherit' }}>{c.diasVencidos}</td>
+                            <td>{c.fechaVencimiento ? formatFechaCorta(c.fechaVencimiento) : '—'}</td>
+                            <td style={{ textAlign: 'center', fontWeight: 600, color: r.key === 'd91_mas' ? '#dc2626' : 'inherit' }}>{r.key === 'por_vencer' ? '—' : c.diasVencidos}</td>
                             <td style={{ textAlign: 'right' }}>${parseFloat(c.importeTotal).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                             <td style={{ textAlign: 'right' }}>${parseFloat(c.pagado).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                             <td style={{ textAlign: 'right' }}>{parseFloat(c.notaCredito || 0) > 0 ? `-$${parseFloat(c.notaCredito).toFixed(2)}` : '—'}</td>

@@ -429,6 +429,16 @@
   .cxp-tabla td.cxp-proveedor { display: block; grid-column: 2 / -1; grid-row: 1; font-weight: 700; }
   .cxp-tabla td.cxp-numero { display: block; grid-column: 2; grid-row: 2; color: #64748b; font-size: .82rem; }
   .cxp-tabla td.cxp-saldo { display: block; grid-column: 3; grid-row: 2; font-size: 1.05rem; }
-  .cxp-tabla td.cxp-accion { display: block; grid-column: 1 / -1; grid-row: 3; margin-top: .5rem; }
+  .cxp-tabla td.cxp-vencimiento { display: block; grid-column: 1 / -1; grid-row: 3; font-size: .82rem; color: #64748b; }
+  .cxp-tabla td.cxp-vencimiento::before { content: 'Vence: '; }
+  .cxp-tabla td.cxp-accion { display: block; grid-column: 1 / -1; grid-row: 4; margin-top: .5rem; }
   .cxp-tabla td.cxp-accion .btn { width: 100%; }
+}
+
+/* Cuentas por pagar: vencimiento editable en la fila. */
+.cxp-vence {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
 }

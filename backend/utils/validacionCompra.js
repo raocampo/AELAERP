@@ -14,6 +14,7 @@ const CAMPOS_TEXTO_COMPRA = {
   categoriaGastoPersonal: { max: 30, etiqueta: 'Categoría de gasto personal' },
   numeroDim: { max: 30, etiqueta: 'Número DIM/DAU' },
   paisOrigenProveedor: { max: 2, etiqueta: 'País de origen del proveedor' },
+  condicionPago: { max: 10, etiqueta: 'Condición de pago' },
 };
 
 function validarTextosCompra(datos) {

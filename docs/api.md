@@ -315,3 +315,13 @@ clientes solo incluye facturas autorizadas.
 - `GET /api/cxp/reporte/estado-cuenta/exportar?proveedorId&formato=…` (`cxp.ver`)
 - `POST /api/cxc/reporte/estado-cuenta/enviar` (`cxc.gestionar`): `clienteId`,
   `email`, `soloConSaldo`, `confirmado: true`.
+
+## Compras: vencimiento y anticipo a proveedor
+
+- `POST /api/compras` acepta `condicionPago` (`CONTADO` o `CREDITO`) y
+  `fechaVencimiento`. Sin ellos se usa el plazo declarado en el comprobante.
+- `PATCH /api/cxp/compras/:compraId/vencimiento` (`cxp.gestionar`).
+- `GET /api/cxp/reporte/antiguedad` cuenta los días desde el vencimiento cuando
+  existe y agrega el rango `por_vencer`.
+- `POST /api/cxp/pagos` con `metodoPago: "anticipo"` y `anticipoId` aplica el
+  saldo de un anticipo del mismo proveedor. Anular el pago lo devuelve.

@@ -36,6 +36,7 @@ const {
 } = require('../utils/comprasFiltro');
 
 const router = express.Router();
+const { resolverVencimiento } = require('../utils/vencimientoCompra');
 const upload = multer({ storage: multer.memoryStorage(), limits: LIMITES_IMPORTACION });
 
 // Cache de columnas opcionales en facturas_compra (pueden no existir si migración pendiente)
@@ -1348,7 +1349,7 @@ router.post('/', async (req, res) => {
       nombreComercialProveedor, direccionProveedor,
       numeroFactura: normalizarNumeroFactura(numeroFactura),
       numeroAutorizacion, claveAcceso, origenRegistro: limpiarTexto(origenRegistro || 'MANUAL').toUpperCase(),
-      tipoGasto, categoriaGastoPersonal,
+      tipoGasto, categoriaGastoPersonal, condicionPago: req.body.condicionPago,
       ...(normalizarTipoComprobante(tipoComprobante) === 'IMPORTACION' ? { numeroDim, paisOrigenProveedor } : {}),
     });
     if (validacionTexto) {
@@ -1465,6 +1466,15 @@ router.post('/', async (req, res) => {
     }
 
     const fechaDoc = fechaEmision ? new Date(fechaEmision) : new Date();
+    let vencimiento;
+    try {
+      vencimiento = resolverVencimiento({
+        condicionPago: req.body.condicionPago, fechaVencimiento: req.body.fechaVencimiento,
+        pagos: pagosFinales, fechaEmision: fechaDoc,
+      });
+    } catch (error) {
+      return res.status(error.status || 400).json({ success: false, mensaje: error.message });
+    }
     const compra = await prisma.$transaction(async (tx) => {
       const proveedor = await upsertProveedorCompra(tx, {
         empresaId: req.empresa.id,
@@ -1518,6 +1528,7 @@ router.post('/', async (req, res) => {
       const creada = await tx.facturas_compra.create({
         data: {
           empresaId: req.empresa.id,
+          ...vencimiento,
           emisorId: req.usuario.id,
           proveedorId: proveedor?.id || null,
           tipoIdentificacionProveedor: limpiarTexto(tipoIdentificacionProveedor),

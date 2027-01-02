@@ -1303,6 +1303,9 @@ model facturas_compra {
   valorIce                    Decimal?  @db.Decimal(14, 2)
   valorIsd                    Decimal?  @db.Decimal(14, 2)
   tributosAduanerosPagados    Boolean   @default(false)
+  // CONTADO | CREDITO; sin dato en compras anteriores.
+  condicionPago         String?              @db.VarChar(10)
+  fechaVencimiento      DateTime?            @db.Date
   createdAt                   DateTime  @default(now())
   updatedAt                   DateTime  @updatedAt
 
@@ -1409,6 +1412,8 @@ model pagos_proveedor {
   fechaAnulacion     DateTime?
   usuarioId          Int?
   usuarioAnulacionId Int?
+  // Anticipo aplicado (metodoPago "anticipo"); su saldo vuelve al anular.
+  anticipoId         Int?
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
 

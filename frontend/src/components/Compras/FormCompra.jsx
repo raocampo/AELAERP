@@ -110,6 +110,8 @@ export default function FormCompra() {
     tipoComprobante: 'FACTURA',
     fechaEmision: hoy(),
     formaPago: '20',
+    condicionPago: '',
+    fechaVencimiento: '',
     observaciones: '',
     tipoGasto: '',
     esGastoPersonal: false,
@@ -196,6 +198,8 @@ export default function FormCompra() {
       tipoComprobante: 'FACTURA',
       fechaEmision: hoy(),
       formaPago: '20',
+      condicionPago: '',
+      fechaVencimiento: '',
       observaciones: '',
       origenRegistro: 'MANUAL',
       xmlOrigen: '',
@@ -568,6 +572,7 @@ export default function FormCompra() {
         tipoComprobante: form.tipoComprobante,
         fechaEmision: form.fechaEmision,
         observaciones: form.observaciones.trim(),
+        ...(!esLite && form.condicionPago ? { condicionPago: form.condicionPago, fechaVencimiento: form.condicionPago === 'CREDITO' ? form.fechaVencimiento : null } : {}),
         tipoGasto: form.tipoGasto || null,
         esGastoPersonal: form.esGastoPersonal,
         categoriaGastoPersonal: form.esGastoPersonal ? (form.categoriaGastoPersonal || null) : null,
@@ -875,6 +880,22 @@ export default function FormCompra() {
                 ))}
               </select>
             </label>
+            {!esLite && (
+              <label>
+                <span>Condición</span>
+                <select value={form.condicionPago} onChange={(e) => actualizarForm('condicionPago', e.target.value)}>
+                  <option value="">Según el comprobante</option>
+                  <option value="CONTADO">Contado</option>
+                  <option value="CREDITO">Crédito</option>
+                </select>
+              </label>
+            )}
+            {!esLite && form.condicionPago === 'CREDITO' && (
+              <label>
+                <span>Vence</span>
+                <input type="date" required value={form.fechaVencimiento} min={form.fechaEmision} onChange={(e) => actualizarForm('fechaVencimiento', e.target.value)} />
+              </label>
+            )}
             <label className="wide">
               <span>Tipo de gasto (deducción SRI)</span>
               <select value={form.tipoGasto} onChange={(e) => actualizarForm('tipoGasto', e.target.value)}>

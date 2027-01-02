@@ -23,6 +23,8 @@ const { devolverEfectivo } = require('../utils/cajaEfectivo');
 const { registrarMovimientoCaja } = require('../utils/caja');
 
 const router = express.Router();
+const { usarAnticipoProveedor, devolverAnticipoProveedor } = require('../utils/anticiposProveedor');
+const { resolverVencimiento, diasVencidos, rangoAntiguedad } = require('../utils/vencimientoCompra');
 const { rutaExportar } = require('../utils/rutasEstadoCuenta');
 
 router.use(proteger);
@@ -114,6 +116,7 @@ router.get('/vigentes', autorizarPermiso('cxp.ver'), async (req, res) => {
       select: {
         id: true, numeroFactura: true, fechaEmision: true, importeTotal: true,
         razonSocialProveedor: true, identificacionProveedor: true, proveedorId: true, origenRegistro: true,
+        condicionPago: true, fechaVencimiento: true,
       },
       orderBy: { fechaEmision: 'desc' },
     });
@@ -232,7 +235,7 @@ router.get('/pagos', autorizarPermiso('cxp.ver'), async (req, res) => {
 // Sin `monto` se paga todo el saldo.
 async function registrarPagoProveedor(tx, {
   empresaId, usuarioId, compraId: compraIdNum, monto, metodoPago, fecha, bancoId, chequeId,
-  cajaChicaId: cajaChicaIdNum = null, referencia, observaciones, fechaCobroCheque, saleDeCaja,
+  cajaChicaId: cajaChicaIdNum = null, referencia, observaciones, fechaCobroCheque, saleDeCaja, anticipoId,
 }) {
   await tx.$queryRaw`SELECT id FROM facturas_compra WHERE id = ${compraIdNum} FOR UPDATE`;
 
@@ -274,6 +277,10 @@ async function registrarPagoProveedor(tx, {
     }
   }
 
+  const anticipo = metodoPago === 'anticipo'
+    ? await usarAnticipoProveedor(tx, { empresaId, anticipoId, compra, monto: montoNum })
+    : null;
+
   const numero = await siguienteNumeroGenerico({ modelo: 'pagos_proveedor', prefijo: 'OP', empresaId, fecha: fecha || new Date(), tx });
 
   // El cheque queda anotado en el control de cheques de la cuenta.
@@ -295,7 +302,8 @@ async function registrarPagoProveedor(tx, {
       bancoId: bancoId ? parseIntSafe(bancoId) : null,
       chequeId: chequeIdFinal,
       cajaChicaId: cajaChicaIdNum,
-      referencia: referencia || null, observaciones: observaciones || null,
+      anticipoId: anticipo?.id || null,
+      referencia: anticipo ? anticipo.numero : (referencia || null), observaciones: observaciones || null,
       usuarioId: usuarioId || null,
     },
   });
@@ -338,7 +346,7 @@ router.post('/pagos', autorizarPermiso('cxp.gestionar'), async (req, res) => {
   try {
     const db = req.prisma;
     const empresaId = obtenerEmpresaId(req);
-    const { compraId, monto, metodoPago, fecha, bancoId, chequeId, cajaChicaId, referencia, observaciones, fechaCobroCheque, saleDeCaja } = req.body || {};
+    const { compraId, monto, metodoPago, fecha, bancoId, chequeId, cajaChicaId, referencia, observaciones, fechaCobroCheque, saleDeCaja, anticipoId } = req.body || {};
 
     const compraIdNum = parseIntSafe(compraId);
     if (!compraIdNum) return res.status(400).json({ success: false, mensaje: 'Compra requerida' });
@@ -346,7 +354,9 @@ router.post('/pagos', autorizarPermiso('cxp.gestionar'), async (req, res) => {
     const montoNum = round2(monto);
     if (!(montoNum > 0)) return res.status(400).json({ success: false, mensaje: 'El monto debe ser mayor a cero' });
 
-    if (!METODOS_VALIDOS.includes(String(metodoPago))) {
+    // El anticipo solo se aplica de a una compra; no sirve para registrar anticipos ni pagos juntos.
+    const conAnticipo = metodoPago === 'anticipo';
+    if (!conAnticipo && !METODOS_VALIDOS.includes(String(metodoPago))) {
       return res.status(400).json({ success: false, mensaje: `metodoPago debe ser uno de: ${METODOS_VALIDOS.join(', ')}` });
     }
 
@@ -357,7 +367,9 @@ router.post('/pagos', autorizarPermiso('cxp.gestionar'), async (req, res) => {
 
     const pago = await db.$transaction((tx) => registrarPagoProveedor(tx, {
       empresaId, usuarioId: req.usuario?.id, compraId: compraIdNum, monto: montoNum, metodoPago,
-      fecha, bancoId, chequeId, cajaChicaId: cajaChicaIdNum, referencia, observaciones, fechaCobroCheque, saleDeCaja,
+      fecha, bancoId: conAnticipo ? null : bancoId, chequeId: conAnticipo ? null : chequeId,
+      cajaChicaId: cajaChicaIdNum, referencia, observaciones, fechaCobroCheque, saleDeCaja,
+      anticipoId: parseIntSafe(anticipoId),
     }));
 
     res.status(201).json({ success: true, data: pago });
@@ -426,11 +438,10 @@ router.get('/reporte/antiguedad', autorizarPermiso('cxp.ver'), async (req, res) 
   try {
     const db = req.prisma;
     const empresaId = obtenerEmpresaId(req);
-    const hoy = new Date();
 
     const compras = await db.facturas_compra.findMany({
       where: { empresaId, anulada: false },
-      select: { id: true, numeroFactura: true, fechaEmision: true, importeTotal: true, razonSocialProveedor: true, identificacionProveedor: true, proveedorId: true },
+      select: { id: true, numeroFactura: true, condicionPago: true, fechaVencimiento: true, fechaEmision: true, importeTotal: true, razonSocialProveedor: true, identificacionProveedor: true, proveedorId: true },
     });
 
     const [pagado, notaCredito] = await Promise.all([
@@ -446,11 +457,11 @@ router.get('/reporte/antiguedad', autorizarPermiso('cxp.ver'), async (req, res) 
       }))
       .filter((c) => c.saldoPendiente > 0.009);
 
-    const totales = { d0_30: 0, d31_60: 0, d61_90: 0, d91_mas: 0 };
-    const detalle = { d0_30: [], d31_60: [], d61_90: [], d91_mas: [] };
+    const totales = { por_vencer: 0, d0_30: 0, d31_60: 0, d61_90: 0, d91_mas: 0 };
+    const detalle = { por_vencer: [], d0_30: [], d31_60: [], d61_90: [], d91_mas: [] };
     vigentes.forEach((c) => {
-      const dias = Math.floor((hoy - new Date(c.fechaEmision)) / (1000 * 60 * 60 * 24));
-      const rango = dias <= 30 ? 'd0_30' : dias <= 60 ? 'd31_60' : dias <= 90 ? 'd61_90' : 'd91_mas';
+      const dias = diasVencidos(c);
+      const rango = rangoAntiguedad(c, dias);
       totales[rango] = round2(totales[rango] + c.saldoPendiente);
       detalle[rango].push({ ...c, diasVencidos: dias });
     });
@@ -459,6 +470,26 @@ router.get('/reporte/antiguedad', autorizarPermiso('cxp.ver'), async (req, res) 
   } catch (error) {
     console.error('GET /cxp/reporte/antiguedad:', error);
     res.status(500).json({ success: false, mensaje: 'No se pudo generar el reporte' });
+  }
+});
+
+// PATCH /api/cxp/compras/:compraId/vencimiento — condición y vencimiento de una
+// compra ya registrada. No toca valores ni asientos.
+router.patch('/compras/:compraId/vencimiento', autorizarPermiso('cxp.gestionar'), async (req, res) => {
+  try {
+    const db = req.prisma;
+    const empresaId = obtenerEmpresaId(req);
+    const id = parseIntSafe(req.params.compraId);
+    const compra = id ? await db.facturas_compra.findFirst({ where: { id, empresaId, anulada: false }, select: { id: true, fechaEmision: true } }) : null;
+    if (!compra) return res.status(404).json({ success: false, mensaje: 'Compra no encontrada' });
+    const data = resolverVencimiento({
+      condicionPago: req.body?.condicionPago, fechaVencimiento: req.body?.fechaVencimiento, fechaEmision: compra.fechaEmision,
+    });
+    await db.facturas_compra.update({ where: { id: compra.id }, data });
+    res.json({ success: true, data });
+  } catch (error) {
+    if (!error.status) console.error('PATCH /cxp/compras/:compraId/vencimiento:', error);
+    res.status(error.status || 500).json({ success: false, mensaje: error.status ? error.message : 'No se pudo guardar el vencimiento' });
   }
 });
 
@@ -697,6 +728,11 @@ router.patch('/pagos/:id/anular', autorizarPermiso('cxp.gestionar'), async (req,
     if (pago.anulado) return res.status(400).json({ success: false, mensaje: 'El pago ya está anulado' });
 
     await db.$transaction(async (tx) => {
+      // Dos anulaciones a la vez no deben devolver dos veces el saldo.
+      await tx.$queryRaw`SELECT id FROM pagos_proveedor WHERE id = ${id} FOR UPDATE`;
+      const vigente = await tx.pagos_proveedor.findFirst({ where: { id, empresaId, anulado: false }, select: { id: true } });
+      if (!vigente) throw Object.assign(new Error('El pago ya está anulado'), { status: 409 });
+      await devolverAnticipoProveedor(tx, { empresaId, anticipoId: pago.anticipoId, monto: pago.monto });
       await crearAsientoReversoPagoProveedor({ pagoId: id, usuarioId: req.usuario?.id, db: tx });
       await liberarChequeDePago(tx, pago);
       await devolverEfectivo(tx, {
@@ -726,7 +762,7 @@ router.patch('/pagos/:id/anular', autorizarPermiso('cxp.gestionar'), async (req,
     res.json({ success: true });
   } catch (error) {
     console.error('PATCH /cxp/pagos/:id/anular:', error);
-    res.status(500).json({ success: false, mensaje: 'No se pudo anular el pago' });
+    res.status(error.status || 500).json({ success: false, mensaje: error.status ? error.message : 'No se pudo anular el pago' });
   }
 });
 

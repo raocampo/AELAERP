@@ -9,6 +9,7 @@
 
 const { XMLParser } = require('fast-xml-parser');
 const prisma = require('../config/prisma');
+const { resolverVencimiento } = require('./vencimientoCompra');
 
 const XML_OPTIONS = {
   ignoreAttributes: false,
@@ -346,6 +347,8 @@ async function importarDocumentoRecibido({
         importeTotal: datos.totales.importeTotal,
         detalles: datos.detalles,
         pagos: datos.pagos,
+        // El plazo declarado en el XML propone el vencimiento.
+        ...resolverVencimiento({ pagos: datos.pagos, fechaEmision: datos.comprobante.fechaEmision || new Date() }),
         origenRegistro: 'BUZON_SRI',
         xmlOrigen: datos.xmlOrigen || null,
         receptorEsRuc,
