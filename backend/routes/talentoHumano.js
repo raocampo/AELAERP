@@ -15,6 +15,7 @@ const {
   round2,
 } = require('../utils/contabilidad');
 const { diaCalendarioEC, mesAnioActualEC } = require('../utils/fechas');
+const { exigirPropio } = require('../utils/referenciasEmpresa');
 const { aplicarTablaProgresivaRenta, tablaRentaPorAnio } = require('../utils/tablaRentaPN');
 const { sbuVigente } = require('../utils/sbuEcuador');
 const { calcularRebajaGastosPersonales } = require('../utils/rebajaGastosPersonales');
@@ -310,6 +311,7 @@ router.post('/cargos', ...gestionarRRHH, async (req, res) => {
   try {
     const { nombre, descripcion, departamentoId } = req.body;
     if (!nombre?.trim()) return res.status(400).json({ success: false, mensaje: 'El nombre es requerido' });
+    await exigirPropio(prisma, 'departamentos', departamentoId, req.empresa.id, 'Departamento no encontrado');
     const cargo = await prisma.cargos.create({
       data: {
         empresaId: req.empresa.id,
@@ -322,6 +324,7 @@ router.post('/cargos', ...gestionarRRHH, async (req, res) => {
     res.status(201).json({ success: true, data: cargo });
   } catch (err) {
     if (err.code === 'P2002') return res.status(400).json({ success: false, mensaje: 'Ya existe un cargo con ese nombre' });
+    if (err.status === 404) return res.status(404).json({ success: false, mensaje: err.message });
     res.status(500).json({ success: false, mensaje: 'Error al crear cargo' });
   }
 });
@@ -332,6 +335,7 @@ router.put('/cargos/:id', ...gestionarRRHH, async (req, res) => {
     const { nombre, descripcion, departamentoId, activo } = req.body;
     const cargo = await prisma.cargos.findFirst({ where: { id, empresaId: req.empresa.id } });
     if (!cargo) return res.status(404).json({ success: false, mensaje: 'Cargo no encontrado' });
+    await exigirPropio(prisma, 'departamentos', departamentoId, req.empresa.id, 'Departamento no encontrado');
     const updated = await prisma.cargos.update({
       where: { id },
       data: {
@@ -345,6 +349,7 @@ router.put('/cargos/:id', ...gestionarRRHH, async (req, res) => {
     res.json({ success: true, data: updated });
   } catch (err) {
     if (err.code === 'P2002') return res.status(400).json({ success: false, mensaje: 'Ya existe un cargo con ese nombre' });
+    if (err.status === 404) return res.status(404).json({ success: false, mensaje: err.message });
     res.status(500).json({ success: false, mensaje: 'Error al actualizar cargo' });
   }
 });

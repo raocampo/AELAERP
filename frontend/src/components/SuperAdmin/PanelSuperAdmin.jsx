@@ -702,6 +702,7 @@ export default function PanelSuperAdmin() {
   const [filtroPlan, setFiltroPlan]     = useState('');
   const [pagosPendientes, setPagosPendientes] = useState([]);
   const [errores, setErrores] = useState([]);
+  const [referencias, setReferencias] = useState([]);
   const [principales, setPrincipales] = useState([]);
 
   const [modalEditar, setModalEditar]   = useState(null);
@@ -753,13 +754,15 @@ export default function PanelSuperAdmin() {
     setCargando(true);
     setError('');
     try {
-      const [s, t, pp, errs, ep] = await Promise.all([
+      const [s, t, pp, errs, ep, refs] = await Promise.all([
         api.get('/stats'),
         api.get('/tenants'),
         api.get('/pagos-pendientes').catch(() => []),
         api.get('/errores').catch(() => []),
         api.get('/empresas-principal').catch(() => []),
+        api.get('/referencias').catch(() => []),
       ]);
+      setReferencias(Array.isArray(refs) ? refs : []);
       setPrincipales(Array.isArray(ep) ? ep : []);
       setStats(s);
       setTenants(t);
@@ -1104,6 +1107,33 @@ export default function PanelSuperAdmin() {
             </table>
           )}
         </details>
+
+        {referencias.length > 0 && (
+          <details className="sa-errores">
+            <summary>
+              <h3 style={{ display: 'inline' }}>Avisos de referencias entre empresas ({referencias.length})</h3>
+              <span className="sa-hint"> · desde el último reinicio del servidor</span>
+            </summary>
+            <div className="sa-table-wrapper">
+              <table className="sa-table">
+                <thead><tr><th>Última vez</th><th>Veces</th><th>Ruta</th><th>Campo</th><th>Ids</th><th>Empresa</th><th>Resultado</th></tr></thead>
+                <tbody>
+                  {referencias.map((r) => (
+                    <tr key={`${r.metodo}-${r.ruta}-${r.campo}-${r.tenant}-${r.empresaId}`}>
+                      <td>{new Date(r.ultima).toLocaleString('es-EC')}</td>
+                      <td>{r.veces}</td>
+                      <td><code>{r.metodo} {r.ruta}</code></td>
+                      <td>{r.campo}</td>
+                      <td>{r.ids.join(', ')}</td>
+                      <td>{r.tenant || 'principal'} · {r.empresaId} (usuario {r.usuarioId || '—'})</td>
+                      <td>{r.bloqueado ? 'Bloqueada' : 'Permitida'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </details>
+        )}
 
         {/* Filtros */}
         <div className="sa-filters">

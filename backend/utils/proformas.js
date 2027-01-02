@@ -2,6 +2,8 @@
 // y backend/routes/vendedor.js (Fase 2 — Pedidos del vendedor son proformas
 // creadas por un wrapper fino). Extraído de proformas.js sin cambiar lógica.
 
+const { exigirPropio } = require('./referenciasEmpresa');
+
 async function siguienteSecuencial(prisma, empresaId) {
   const last = await prisma.$queryRawUnsafe(
     `SELECT COALESCE(MAX("secuencial"), 0) + 1 AS next FROM proformas WHERE "empresaId" = $1`,
@@ -88,6 +90,7 @@ async function crearProforma(db, empresaId, usuarioId, datos) {
  * el asistente IA (facturar una proforma con confirmación).
  */
 async function vincularFacturaAProforma(db, { empresaId, proformaId, facturaId, vendedorId }) {
+  await exigirPropio(db, 'facturas', facturaId, empresaId, 'Factura no encontrada');
   const [row] = await db.$queryRawUnsafe(
     `UPDATE proformas SET estado = 'CONVERTIDA', "facturaId" = $3, "updatedAt" = NOW()
      WHERE id = $1 AND "empresaId" = $2 RETURNING *`,

@@ -69,6 +69,12 @@ router.get('/errores', verificarSuperAdmin, (req, res) => {
   res.json({ success: true, data: resumen(), navegador: require('../utils/erroresNavegador').resumen() });
 });
 
+// GET /api/super-admin/referencias — avisos de utils/referenciasEmpresa.js desde
+// el último reinicio: ruta, campo e identificadores internos, sin datos.
+router.get('/referencias', verificarSuperAdmin, (req, res) => {
+  res.json({ success: true, data: require('../utils/referenciasEmpresa').resumen() });
+});
+
 // ─── Estadísticas globales ────────────────────────────────────────────────────
 // GET /api/super-admin/stats
 router.get('/stats', verificarSuperAdmin, async (req, res) => {

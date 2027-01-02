@@ -15,6 +15,7 @@ const {
 } = require('../utils/contabilidad');
 
 const { crearAnticipoCliente, anularAnticipoCliente } = require('../utils/anticiposCliente');
+const { exigirPropio } = require('../utils/referenciasEmpresa');
 
 const { devolverEfectivo } = require('../utils/cajaEfectivo');
 const { registrarMovimientoCaja } = require('../utils/caja');
@@ -113,6 +114,7 @@ router.post('/clientes', autorizarPermiso('cxc.gestionar'), async (req, res) => 
     const montoNum = round2(parseFloat(monto));
     if (!(montoNum > 0)) return res.status(400).json({ success: false, mensaje: 'El monto debe ser mayor a cero' });
     if (!METODOS_VALIDOS.includes(metodoPago)) return res.status(400).json({ success: false, mensaje: 'Método de pago inválido' });
+    await exigirPropio(db(req), 'clientes', clienteId, empId, 'Cliente no encontrado');
 
     const anticipo = await crearAnticipoCliente(db(req), {
       empresaId: empId,

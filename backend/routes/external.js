@@ -682,8 +682,9 @@ router.post('/notas-credito', bloquearRucSuspendido, async (req, res) => {
 // Cuentas bancarias activas — el `id` es el bancoId opcional de POST /pagos.
 router.get('/bancos', async (req, res) => {
   try {
+    const empresa = await req.prisma.empresas.findFirst();
     const bancos = await req.prisma.bancos.findMany({
-      where: { activo: true },
+      where: { activo: true, empresaId: empresa?.id ?? 0 },
       select: { id: true, nombre: true, banco: true, tipoCuenta: true, numeroCuenta: true },
       orderBy: { id: 'asc' },
     });

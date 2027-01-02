@@ -581,6 +581,7 @@ router.post('/:id/marcar-convertida', autorizarPermiso('proformas.convertir'), a
 
     res.json({ ok: true, data: row });
   } catch (err) {
+    if (err.status === 404) return res.status(404).json({ ok: false, mensaje: err.message });
     res.status(500).json({ ok: false, mensaje: 'Error al marcar proforma como convertida' });
   }
 });

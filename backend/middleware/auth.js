@@ -1,4 +1,5 @@
 const { comprobarAcceso } = require('../utils/accesoSuscripcion');
+const { revisarReferencias } = require('../utils/referenciasEmpresa');
 // ====================================
 // MIDDLEWARE: Autenticación y Autorización — AELA
 // ====================================
@@ -134,6 +135,7 @@ const proteger = async (req, res, next) => {
 
     if (!empresaPermitida(empresa)) return responderMantenimiento(res);
     if (!comprobarAcceso(req, res, empresa)) return;
+    if (!(await revisarReferencias(req, res, db))) return;
 
     next();
   } catch (error) {

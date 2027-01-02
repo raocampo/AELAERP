@@ -23,6 +23,7 @@ const {
   estadoVisible, numerosFaltantes, errorCheque,
 } = require('../utils/cheques');
 const { fechaHoyEC } = require('../utils/fechas');
+const { exigirPropio } = require('../utils/referenciasEmpresa');
 const {
   enviarComprobanteBancarioPdf, CATEGORIA_POR_TIPO_MOVIMIENTO, fmtMoney,
 } = require('../utils/comprobanteBancarioPdf');
@@ -128,6 +129,7 @@ router.post('/', autorizarPermiso('bancos.gestionar'), async (req, res) => {
     if (!nombre || !banco || !numeroCuenta) {
       return res.status(400).json({ success: false, mensaje: 'nombre, banco y numeroCuenta son obligatorios' });
     }
+    await exigirPropio(prisma, 'plan_cuentas', cuentaContableId, empresaId, 'Cuenta contable no encontrada');
     const nueva = await prisma.bancos.create({
       data: {
         empresaId,
@@ -149,6 +151,7 @@ router.post('/', autorizarPermiso('bancos.gestionar'), async (req, res) => {
       return res.status(409).json({ success: false, mensaje: 'Ya existe una cuenta con ese número en esta empresa' });
     }
     console.error('POST /bancos:', error);
+    if (error.status === 404) return res.status(404).json({ success: false, mensaje: error.message });
     res.status(500).json({ success: false, mensaje: 'Error al crear cuenta bancaria' });
   }
 });
@@ -165,6 +168,7 @@ router.put('/:id', autorizarPermiso('bancos.gestionar'), async (req, res) => {
 
     const { nombre, banco, tipoCuenta, numeroCuenta, titular, saldoInicial, cuentaContableId, activo } = req.body;
 
+    await exigirPropio(prisma, 'plan_cuentas', cuentaContableId, empresaId, 'Cuenta contable no encontrada');
     const actualizado = await prisma.bancos.update({
       where: { id },
       data: {
@@ -184,6 +188,7 @@ router.put('/:id', autorizarPermiso('bancos.gestionar'), async (req, res) => {
     res.json({ success: true, data: actualizado });
   } catch (error) {
     console.error('PUT /bancos/:id:', error);
+    if (error.status === 404) return res.status(404).json({ success: false, mensaje: error.message });
     res.status(500).json({ success: false, mensaje: 'Error al actualizar cuenta bancaria' });
   }
 });
@@ -962,6 +967,8 @@ router.post('/:id/cheques', autorizarPermiso('cheques.gestionar'), async (req, r
       return res.status(400).json({ success: false, mensaje: 'El número, el beneficiario y el monto son obligatorios' });
     }
 
+    await exigirPropio(prisma, 'proveedores', proveedorId, empresaId, 'Proveedor no encontrado');
+
     let movimientoId = null;
     const cheque = await prisma.$transaction(async (tx) => {
       const nuevoCheque = await tx.cheques.create({
@@ -1027,6 +1034,7 @@ router.post('/:id/cheques', autorizarPermiso('cheques.gestionar'), async (req, r
     if (error.code === 'P2002') {
       return res.status(409).json({ success: false, mensaje: 'Ya existe un cheque con ese número en esta cuenta' });
     }
+    if (error.status === 404) return res.status(404).json({ success: false, mensaje: error.message });
     console.error('POST /bancos/:id/cheques:', error);
     res.status(500).json({ success: false, mensaje: 'Error al emitir cheque' });
   }

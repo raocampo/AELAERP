@@ -294,6 +294,7 @@
   "GET /api/sucursales",
   "GET /api/super-admin/consultar-sri/:ruc",
   "GET /api/super-admin/errores",
+  "GET /api/super-admin/referencias",
   "GET /api/super-admin/pagos-pendientes",
   "GET /api/super-admin/stats",
   "GET /api/super-admin/tenants",
