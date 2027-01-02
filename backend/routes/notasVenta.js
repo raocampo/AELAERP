@@ -30,6 +30,7 @@ const { ErrorEquipos } = require('../utils/equipos');
 const { prepararSeriesVenta, aplicarVentaSeries, revertirVentaSeries } = require('../utils/equiposVenta');
 const { enviarDocumentoFiscal } = require('../utils/email');
 const { resolverPuntoEmision } = require('../utils/establecimientoEmision');
+const { ErrorAnticipoNota, lineasAnticipo, pagosConDinero, usarAnticiposNota, devolverAnticiposNota } = require('../utils/anticiposNota');
 const {
   crearAsientoVentaNotaVenta,
   crearAsientoCostoVentaNotaVenta,
@@ -71,7 +72,13 @@ function calcularTotalesDetalle(detalles) {
 function resolverPagos(pagos, formaPago, total) {
   let pagosFinales = null;
   let formaPagoFinal = formaPago || 'Efectivo';
-  if (Array.isArray(pagos) && pagos.length > 1) {
+  const conAnticipo = lineasAnticipo(pagos).length > 0;
+  if (!conAnticipo && /^anticipo$/i.test(String(formaPagoFinal))) {
+    const err = new Error('Seleccione el anticipo a aplicar');
+    err.esValidacion = true;
+    throw err;
+  }
+  if (Array.isArray(pagos) && (pagos.length > 1 || conAnticipo)) {
     const totalPagos = pagos.reduce((acc, p) => acc + (parseFloat(p.total) || 0), 0);
     if (Math.abs(total - totalPagos) > 0.02) {
       const err = new Error(`La suma de las formas de pago ($${totalPagos.toFixed(2)}) no coincide con el total de la nota de venta ($${total.toFixed(2)})`);
@@ -79,12 +86,13 @@ function resolverPagos(pagos, formaPago, total) {
       throw err;
     }
     pagosFinales = pagos.map((p) => ({
-      formaPago: String(p.formaPago || 'Efectivo'),
+      formaPago: p.anticipoId ? 'Anticipo' : String(p.formaPago || 'Efectivo'),
       total: parseFloat(p.total) || 0,
-      bancoId: p.bancoId || null,
+      bancoId: p.anticipoId ? null : (p.bancoId || null),
       referencia: p.referencia || null,
+      ...(p.anticipoId ? { anticipoId: parseInt(p.anticipoId, 10) } : {}),
     }));
-    formaPagoFinal = 'Mixto';
+    formaPagoFinal = pagosFinales.length > 1 ? 'Mixto' : pagosFinales[0].formaPago;
   }
   return { pagosFinales, formaPagoFinal };
 }
@@ -820,6 +828,13 @@ router.put('/:id', async (req, res) => {
     let detallesNota = detalles;
     let infoAdicionalNota = null;
     const actualizada = await prisma.$transaction(async (tx) => {
+      // Bloquea la nota: dos cambios a la vez no deben devolver dos veces un anticipo.
+      await tx.$queryRaw`SELECT id FROM notas_venta WHERE id = ${nota.id} FOR UPDATE`;
+      const vigente = await tx.notas_venta.findFirst({ where: { id: nota.id, anulada: false }, select: { pagos: true } });
+      if (!vigente) throw new ErrorAnticipoNota('La nota de venta cambió. Vuelva a abrirla.');
+      await devolverAnticiposNota(tx, { empresaId: req.empresa.id, pagos: vigente.pagos });
+      await usarAnticiposNota(tx, { empresaId: req.empresa.id, pagos: pagosFinales, identificacion });
+
       // Revertir efecto de inventario/caja de los datos ANTERIORES
       await aplicarMovimientosVentaDesdeDetalles({
         tx, empresaId: req.empresa.id, usuarioId: req.usuario.id,
@@ -837,7 +852,7 @@ router.put('/:id', async (req, res) => {
       const seriesVenta = await prepararSeriesVenta(tx, req.empresa.id, detalles, { config: await getConfigSRI(req.empresa.id), fecha: fechaDoc });
       detallesNota = seriesVenta.detalles;
       if (Number(nota.total) > 0) {
-        for (const pago of pagosAnteriores) {
+        for (const pago of pagosConDinero(pagosAnteriores)) {
           await registrarMovimientoCaja({
             tx, empresaId: req.empresa.id, usuarioId: req.usuario.id, fecha: new Date(),
             tipo: 'ANULACION_NOTA', monto: Number(pago.total || 0),
@@ -868,7 +883,7 @@ router.put('/:id', async (req, res) => {
       }
       infoAdicionalNota = seriesVenta.camposAdicionales.length ? seriesVenta.camposAdicionales : null;
       if (total > 0) {
-        for (const pago of pagosNuevos) {
+        for (const pago of pagosConDinero(pagosNuevos)) {
           await registrarMovimientoCaja({
             tx, empresaId: req.empresa.id, usuarioId: req.usuario.id, fecha: new Date(),
             tipo: 'VENTA_NOTA', monto: Number(pago.total || 0),
@@ -926,7 +941,7 @@ router.put('/:id', async (req, res) => {
     res.json({ success: true, data: actualizada, mensaje: 'Nota de venta actualizada correctamente' });
   } catch (err) {
     console.error('Error editar nota de venta:', err);
-    if (err instanceof ErrorEquipos) {
+    if (err instanceof ErrorEquipos || err instanceof ErrorAnticipoNota) {
       return res.status(err.status || 400).json({ success: false, mensaje: err.message });
     }
     if (/Stock insuficiente|Producto no encontrado/.test(err.message || '')) {
@@ -1048,6 +1063,8 @@ router.post('/', checkLimiteNotasVenta, async (req, res) => {
         },
       });
 
+      await usarAnticiposNota(tx, { empresaId: req.empresa.id, pagos: pagosFinales, identificacion });
+
       await aplicarMovimientosVentaDesdeDetalles({
         tx,
         empresaId: req.empresa.id,
@@ -1072,7 +1089,7 @@ router.post('/', checkLimiteNotasVenta, async (req, res) => {
         });
       }
 
-      for (const pago of pagosNuevos) {
+      for (const pago of pagosConDinero(pagosNuevos)) {
         await registrarMovimientoCaja({
           tx,
           empresaId: req.empresa.id,
@@ -1138,7 +1155,7 @@ router.post('/', checkLimiteNotasVenta, async (req, res) => {
     }
   } catch (err) {
     console.error('Error crear nota de venta:', err);
-    if (err instanceof ErrorEquipos) {
+    if (err instanceof ErrorEquipos || err instanceof ErrorAnticipoNota) {
       return res.status(err.status || 400).json({ success: false, mensaje: err.message });
     }
     if (/Stock insuficiente|Producto no encontrado/.test(err.message || '')) {
@@ -1205,10 +1222,14 @@ router.put('/:id/anular', async (req, res) => {
     if (nota.anulada) return res.status(400).json({ success: false, mensaje: 'Ya está anulada' });
 
     const actualizada = await prisma.$transaction(async (tx) => {
-      const anulada = await tx.notas_venta.update({
-        where: { id: nota.id },
+      // Condicional: dos anulaciones a la vez no deben devolver inventario ni saldo dos veces.
+      const marcada = await tx.notas_venta.updateMany({
+        where: { id: nota.id, empresaId: req.empresa.id, anulada: false },
         data: { anulada: true, motivoAnulacion: motivo || 'Anulada por el usuario' },
       });
+      if (marcada.count !== 1) throw new ErrorAnticipoNota('Ya está anulada', 400);
+      const anulada = await tx.notas_venta.findUnique({ where: { id: nota.id } });
+      await devolverAnticiposNota(tx, { empresaId: req.empresa.id, pagos: anulada.pagos });
 
       await aplicarMovimientosVentaDesdeDetalles({
         tx,
@@ -1231,7 +1252,7 @@ router.put('/:id/anular', async (req, res) => {
         ? nota.pagos
         : [{ formaPago: nota.formaPago || 'Efectivo', total: Number(nota.total || 0) }];
 
-      for (const pago of pagosOriginales) {
+      for (const pago of pagosConDinero(pagosOriginales)) {
         await registrarMovimientoCaja({
           tx,
           empresaId: req.empresa.id,
@@ -1269,7 +1290,7 @@ router.put('/:id/anular', async (req, res) => {
 
     res.json({ success: true, data: actualizada });
   } catch (err) {
-    res.status(500).json({ success: false, mensaje: err.message });
+    res.status(err.status || 500).json({ success: false, mensaje: err.message });
   }
 });
 

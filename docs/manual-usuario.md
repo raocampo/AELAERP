@@ -1371,3 +1371,8 @@ destinatario y confirme.
 Al registrar una compra puede indicar si es de contado o a crédito y cuándo
 vence; en Cuentas por Pagar › vigentes puede fijarlo o cambiarlo. Para usar un
 anticipo, en «Registrar pago» elija «Anticipo entregado» y el anticipo.
+
+## Anticipo de cliente en una nota de venta
+
+Al identificar al cliente aparecen sus anticipos con saldo. Pulse «Usar
+anticipo»; lo que falte se cobra con otra forma de pago.

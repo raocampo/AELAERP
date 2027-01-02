@@ -89,7 +89,7 @@ async function anularAnticipoCliente(tx, { empresaId, anticipoId, motivo = null,
   if (anticipo.anulado) throw new ErrorAnticipo('El anticipo ya está anulado', 409);
   const usado = r2(Number(anticipo.monto) - Number(anticipo.saldoPendiente));
   if (usado > 0.009) {
-    throw new ErrorAnticipo(`Del anticipo ${anticipo.numero} ya se aplicaron $${usado.toFixed(2)} en facturas. Anule primero esa factura para devolver el saldo.`, 409);
+    throw new ErrorAnticipo(`Del anticipo ${anticipo.numero} ya se aplicaron $${usado.toFixed(2)} en ventas. Anule primero ese comprobante para devolver el saldo.`, 409);
   }
   // Condicional: si otra caja lo aplicó en este instante, no se anula.
   const r = await tx.anticipos_cliente.updateMany({

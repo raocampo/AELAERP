@@ -4,6 +4,7 @@ const { parsearNotaCreditoRecibidaXml } = require('./sri');
 const { diaCalendarioEC } = require('./fechas');
 const { categoriaFormaPago } = require('./formasPago');
 const { motivoSinCobro } = require('./cuentasPorCobrar');
+const { totalAnticipos } = require('./anticiposNota');
 
 const round2 = (n) => Number((Number(n || 0)).toFixed(2));
 
@@ -762,6 +763,13 @@ async function crearAsientoVentaNotaVenta({ notaVentaId, usuarioId, fecha = new 
     codigo: '4.1.01.001', nombre: 'Ventas Servicios', tipo: 'INGRESO', naturaleza: 'CREDITO',
   });
 
+  // Lo pagado con anticipo cancela la obligación con el cliente; el resto entra a Caja.
+  const anticipo = Math.min(total, totalAnticipos(nota.pagos));
+  const cuentaAnticipo = anticipo > 0 ? await ensureCuentaMovimiento({
+    empresaId: nota.empresaId, tx: db,
+    codigo: '2.1.05.001', nombre: 'Anticipos de Clientes', tipo: 'PASIVO', naturaleza: 'CREDITO',
+  }) : null;
+
   const asiento = await crearAsientoContable({
     empresaId: nota.empresaId,
     fecha,
@@ -771,7 +779,8 @@ async function crearAsientoVentaNotaVenta({ notaVentaId, usuarioId, fecha = new 
     usuarioId,
     tx: db,
     detalles: [
-      { cuentaId: cuentaCaja.id, descripcion: `Nota de venta ${nota.numeroNota}`, debe: total, haber: 0 },
+      ...(total - anticipo > 0.004 ? [{ cuentaId: cuentaCaja.id, descripcion: `Nota de venta ${nota.numeroNota}`, debe: round2(total - anticipo), haber: 0 }] : []),
+      ...(anticipo > 0 ? [{ cuentaId: cuentaAnticipo.id, descripcion: `Anticipo aplicado a nota ${nota.numeroNota}`, debe: anticipo, haber: 0 }] : []),
       { cuentaId: cuentaVentas.id, descripcion: `Ventas nota ${nota.numeroNota}`, debe: 0, haber: total },
     ],
   });

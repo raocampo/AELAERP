@@ -49,3 +49,11 @@ fecha de corte coherente para documentos, abonos y notas de crédito. El envío
 al cliente requiere destinatario editable y confirmación; el proveedor no
 incorpora envío. Requiere pruebas de saldo, antigüedad, pagos posteriores al
 corte, alcance por empresa y exclusión de notas de venta a crédito.
+
+## Segunda parte: cartera, compras y anticipos
+
+- Estado de cuenta en PDF, Excel y correo (solo lectura permitida para las descargas).
+- Columnas nuevas: `facturas_compra.condicionPago`, `facturas_compra.fechaVencimiento`,
+  `pagos_proveedor.anticipoId` (migraciones `20270105…` y `20270106…` y `applySchemaFixes`).
+- Anticipo a proveedor como forma de pago y anticipo de cliente en notas de venta.
+- Ventanas de impresión sin código en línea. La CSP sigue en modo informe.

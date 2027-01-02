@@ -137,7 +137,8 @@ export default function FormNotaVenta() {
   // líneas no se toca nada: el usuario está repartiendo el total a mano.
   useEffect(() => {
     if (pagos.length === 1) {
-      setPagos((prev) => [{ ...prev[0], monto: totales.total > 0 ? totales.total.toFixed(2) : '' }]);
+      // Un anticipo nunca cubre más que su saldo.
+      setPagos((prev) => [{ ...prev[0], monto: totales.total > 0 ? Math.min(totales.total, prev[0].anticipoSaldo ?? Infinity).toFixed(2) : '' }]);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [totales.total]);
@@ -150,7 +151,31 @@ export default function FormNotaVenta() {
     setPagos((prev) => [...prev, { formaPago: 'Efectivo', monto: restantePago > 0 ? restantePago.toFixed(2) : '', bancoId: '' }]);
   };
   const quitarLineaPago = (index) => {
-    setPagos((prev) => (prev.length > 1 ? prev.filter((_, i) => i !== index) : prev));
+    setPagos((prev) => {
+      if (prev.length > 1) return prev.filter((_, i) => i !== index);
+      return prev[0].anticipoId ? [{ ...PAGO_VACIO, monto: totales.total > 0 ? totales.total.toFixed(2) : '' }] : prev;
+    });
+  };
+
+  // Anticipos con saldo del cliente, para usarlos como forma de pago.
+  const [consultaAnticipos, setConsultaAnticipos] = useState({ de: '', lista: [] });
+  useEffect(() => {
+    if (sistema?.planBasico !== false || identificacion === '9999999999999' || ![10, 13].includes(identificacion.length)) return undefined;
+    let vigente = true;
+    api.get('/anticipos/clientes/saldo', { params: { identificacion } })
+      .then(({ data }) => { if (vigente) setConsultaAnticipos({ de: identificacion, lista: data.data || [] }); })
+      .catch(() => {});
+    return () => { vigente = false; };
+  }, [identificacion, sistema?.planBasico]);
+  const anticipos = consultaAnticipos.de === identificacion ? consultaAnticipos.lista : [];
+
+  const usarAnticipo = (a) => {
+    const usado = pagos.filter((p) => p.anticipoId).reduce((s, p) => s + (parseFloat(p.monto) || 0), 0);
+    const monto = Math.min(Number(a.saldo), Number((totales.total - usado).toFixed(2)));
+    if (!(monto > 0)) return;
+    const linea = { formaPago: 'Anticipo', monto: monto.toFixed(2), bancoId: '', anticipoId: a.anticipoId, anticipoNumero: a.numero, anticipoSaldo: Number(a.saldo) };
+    const resto = Number((totales.total - usado - monto).toFixed(2));
+    setPagos((prev) => [...prev.filter((p) => p.anticipoId), linea, ...(resto > 0 ? [{ ...PAGO_VACIO, monto: resto.toFixed(2) }] : [])]);
   };
   const actualizarLineaPago = (index, campo, valor) => {
     setPagos((prev) => prev.map((p, i) => (i === index ? { ...p, [campo]: valor } : p)));
@@ -193,7 +218,7 @@ export default function FormNotaVenta() {
         // recalcula solo via el efecto de arriba una vez que totales.total
         // esté listo con los detalles ya cargados.
         setPagos(Array.isArray(n.pagos) && n.pagos.length > 0
-          ? n.pagos.map((p) => ({ formaPago: normalizarFormaPago(p.formaPago) || 'Efectivo', monto: String(p.total ?? ''), bancoId: p.bancoId || '' }))
+          ? n.pagos.map((p) => ({ formaPago: normalizarFormaPago(p.formaPago) || 'Efectivo', monto: String(p.total ?? ''), bancoId: p.bancoId || '', ...(p.anticipoId ? { anticipoId: p.anticipoId } : {}) }))
           : [{ formaPago: normalizarFormaPago(n.formaPago) || 'Efectivo', monto: '', bancoId: '' }]);
         setFecha(n.fechaEmision ? format(parseFechaLocal(n.fechaEmision), 'yyyy-MM-dd') : format(new Date(), 'yyyy-MM-dd'));
         setObs(n.observaciones || '');
@@ -367,7 +392,8 @@ export default function FormNotaVenta() {
     if (totales.total <= 0) return toast.error('El total debe ser mayor a 0');
     const errorTope = errorConsumidorFinal(tipoId, identificacion, totales.total);
     if (errorTope) return setAvisoTope(errorTope);
-    if (pagos.length > 1 && !pagosCuadran) {
+    const conAnticipo = pagos.some((p) => p.anticipoId);
+    if ((pagos.length > 1 || conAnticipo) && !pagosCuadran) {
       return toast.error(restantePago > 0
         ? `Falta $${restantePago.toFixed(2)} por repartir entre las formas de pago`
         : `Las formas de pago suman $${Math.abs(restantePago).toFixed(2)} de más`);
@@ -399,8 +425,8 @@ export default function FormNotaVenta() {
           ...seriesParaEnviar(d),
         })),
         formaPago: pagos.length === 1 ? pagos[0].formaPago : 'Mixto',
-        pagos: pagos.length > 1
-          ? pagos.map((p) => ({ formaPago: p.formaPago, total: parseFloat(p.monto) || 0, bancoId: p.bancoId || undefined }))
+        pagos: pagos.length > 1 || conAnticipo
+          ? pagos.map((p) => ({ formaPago: p.formaPago, total: parseFloat(p.monto) || 0, bancoId: p.bancoId || undefined, anticipoId: p.anticipoId }))
           : undefined,
         bancoId: pagos.length === 1 ? (pagos[0].bancoId || undefined) : undefined,
         formaPagoDetalles: pagos.length === 1 && pagos[0].formaPago === 'Cheque'
@@ -650,13 +676,17 @@ export default function FormNotaVenta() {
                 <div className="fnv-pagos-lista">
                   {pagos.map((pago, index) => (
                     <div className="fnv-pago-linea" key={index}>
-                      <select value={pago.formaPago} onChange={e => actualizarLineaPago(index, 'formaPago', e.target.value)}>
-                        {(sistema?.planBasico
-                          // La forma ya guardada se muestra aunque el plan no la admita.
-                          ? [FORMAS_PAGO[0], { uid: 'Otros con utilización del sistema financiero', label: 'Otros con utilización del sistema financiero', icon: '🏦' },
-                            ...FORMAS_PAGO.slice(1).filter((f) => f.uid === pago.formaPago)]
-                          : FORMAS_PAGO).map(f => <option key={f.uid} value={f.uid}>{f.icon} {f.label}</option>)}
-                      </select>
+                      {pago.anticipoId ? (
+                        <span className="fnv-pago-anticipo">{pago.anticipoNumero ? `Anticipo ${pago.anticipoNumero}` : 'Anticipo del cliente'}</span>
+                      ) : (
+                        <select value={pago.formaPago} onChange={e => actualizarLineaPago(index, 'formaPago', e.target.value)}>
+                          {(sistema?.planBasico
+                            // La forma ya guardada se muestra aunque el plan no la admita.
+                            ? [FORMAS_PAGO[0], { uid: 'Otros con utilización del sistema financiero', label: 'Otros con utilización del sistema financiero', icon: '🏦' },
+                              ...FORMAS_PAGO.slice(1).filter((f) => f.uid === pago.formaPago)]
+                            : FORMAS_PAGO).map(f => <option key={f.uid} value={f.uid}>{f.icon} {f.label}</option>)}
+                        </select>
+                      )}
                       <input
                         type="number" min="0" step="0.01"
                         value={pago.monto}
@@ -664,7 +694,7 @@ export default function FormNotaVenta() {
                         placeholder="Monto"
                         className="fnv-pago-monto"
                       />
-                      {pagos.length > 1 && (
+                      {(pagos.length > 1 || pago.anticipoId) && (
                         <button type="button" className="fnv-pago-quitar" onClick={() => quitarLineaPago(index)} title="Quitar esta forma de pago">✕</button>
                       )}
                       {requiereBanco({ formaPago: pago.formaPago }) && (
@@ -678,11 +708,16 @@ export default function FormNotaVenta() {
                       )}
                     </div>
                   ))}
+                  {anticipos.filter((a) => !pagos.some((p) => p.anticipoId === a.anticipoId)).map((a) => (
+                    <button key={a.anticipoId} type="button" className="btn btn-secondary fnv-pago-usar" disabled={!(totales.total > 0)} onClick={() => usarAnticipo(a)}>
+                      Usar anticipo {a.numero} (${Number(a.saldo).toFixed(2)})
+                    </button>
+                  ))}
                   <div className="fnv-pagos-footer">
                     <button type="button" className="btn btn-secondary" style={{ fontSize: 12, padding: '4px 10px' }} onClick={agregarLineaPago}>
                       + Agregar forma de pago
                     </button>
-                    {pagos.length > 1 && !pagosCuadran && (
+                    {(pagos.length > 1 || pagos[0].anticipoId) && !pagosCuadran && (
                       <span className="fnv-pago-restante">
                         {restantePago > 0 ? `Falta $${restantePago.toFixed(2)}` : `Sobran $${Math.abs(restantePago).toFixed(2)}`}
                       </span>
@@ -767,7 +802,7 @@ export default function FormNotaVenta() {
           <button type="button" className="btn btn-secondary" onClick={() => navigate(editando ? `/notas-venta/${id}` : '/notas-venta')}>
             Cancelar
           </button>
-          <AccionEscritura type="submit" className="btn btn-primary" disabled={submitting || (pagos.length > 1 && !pagosCuadran)}>
+          <AccionEscritura type="submit" className="btn btn-primary" disabled={submitting || ((pagos.length > 1 || pagos.some((p) => p.anticipoId)) && !pagosCuadran)}>
             {submitting
               ? (editando ? 'Guardando...' : 'Emitiendo...')
               : (editando ? '✓ Guardar cambios' : '✓ Emitir Nota de Venta')}

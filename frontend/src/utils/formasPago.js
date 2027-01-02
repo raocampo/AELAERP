@@ -7,7 +7,7 @@ export function categoriaFormaPago({ uid, formaPago } = {}) {
   if (['app', 'app móvil', 'aplicaciones (ahorita/de una)', '17'].includes(clave)) return 'APP';
   if (['chq', 'cheque'].includes(clave)) return 'CHEQUE';
   if (['cre', 'crédito', 'credito'].includes(clave)) return 'CREDITO';
-  if (['15', 'ti', 'ant', 'compensación de deudas', 'compensacion'].includes(clave)) return 'COMPENSACION';
+  if (['15', 'ti', 'ant', 'anticipo', 'compensación de deudas', 'compensacion'].includes(clave)) return 'COMPENSACION';
   // "Otros con utilización del sistema financiero" (SRI 20 genérico): no es
   // efectivo pero es ambiguo — no se fuerza cuenta bancaria ni movimiento en
   // Bancos (puede ser cheque, transferencia o depósito directo).

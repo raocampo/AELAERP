@@ -325,3 +325,9 @@ clientes solo incluye facturas autorizadas.
   existe y agrega el rango `por_vencer`.
 - `POST /api/cxp/pagos` con `metodoPago: "anticipo"` y `anticipoId` aplica el
   saldo de un anticipo del mismo proveedor. Anular el pago lo devuelve.
+
+## Anticipo de cliente en notas de venta
+
+`POST` y `PUT /api/notas-venta` aceptan una línea de pago con `anticipoId`
+(anticipo del mismo cliente). No mueve caja ni bancos; el saldo vuelve al
+anular o editar la nota.
