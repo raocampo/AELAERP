@@ -32,7 +32,7 @@ const proteger = async (req, res, next) => {
       return res.status(401).json({ success: false, mensaje: 'No autorizado — token no proporcionado' });
     }
 
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const decoded = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ['HS256'] });
 
     // Validar que el token pertenezca al mismo tenant del request.
     // Un token emitido para corpsimtelec (tenantSlug=null) no puede usarse
