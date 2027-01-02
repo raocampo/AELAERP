@@ -83,6 +83,38 @@ test('cada administrador gestiona las empresas que le corresponden', async (t) =
     assert.equal((await prisma.usuarios.findUnique({ where: { id: movible.id } })).empresaId, tres.id);
   });
 
+  await t.test('el rol de administrador principal lo gestionan los principales', async () => {
+    const otro = await usuario(tres.id, 'perm_principal_tres', 'admin');
+    const comun = await usuario(tres.id, 'perm_comun_tres', 'operador');
+    const estado = () => prisma.usuarios.findMany({ where: { id: { in: [otro.id, comun.id, principal.id] } }, orderBy: { id: 'asc' } });
+    const antes = await estado();
+    const total = await prisma.usuarios.count();
+    const acciones = [
+      ['POST', '/usuarios', { ...nuevo('perm_nuevo_1'), rol: 'admin' }],
+      ['POST', '/usuarios', { ...nuevo('perm_nuevo_2'), rol: 'Administrador' }],
+      ['PUT', `/usuarios/${comun.id}`, { rol: 'admin' }],
+      ['PUT', `/usuarios/${otro.id}`, { nombre: 'Otro' }],
+      ['PUT', `/usuarios/${otro.id}`, { password: 'Distinta-2027' }],
+      ['PUT', `/usuarios/${otro.id}`, { activo: false }],
+      ['POST', `/usuarios/${otro.id}/reasignar-empresa`],
+      ['POST', `/empresas/${tres.id}/usuarios`, { usuarioId: principal.id, rol: 'operador' }],
+      ['DELETE', `/empresas/${tres.id}/usuarios/${principal.id}`],
+    ];
+    for (const [metodo, ruta, body] of acciones) {
+      assert.equal((await pedir(metodo, ruta, deAsignado, body)).estado, 403, `${metodo} ${ruta} ${JSON.stringify(body)}`);
+    }
+    assert.deepEqual(await estado(), antes);
+    assert.equal(await prisma.usuarios.count(), total);
+    // Sigue nombrando administradores de su empresa mediante la asignación.
+    assert.equal((await pedir('PUT', `/usuarios/${comun.id}`, deAsignado, { rol: 'cajero' })).estado, 200);
+    assert.equal((await pedir('POST', `/empresas/${tres.id}/usuarios`, deAsignado, { usuarioId: titular.id, rol: 'admin' })).estado, 201);
+
+    const dePrincipal = await sesion('perm_principal', tres.id);
+    assert.equal((await pedir('POST', '/usuarios', dePrincipal, { ...nuevo('perm_nuevo_3'), rol: 'admin' })).estado, 201);
+    assert.equal((await pedir('PUT', `/usuarios/${comun.id}`, dePrincipal, { rol: 'admin' })).estado, 200);
+    assert.equal((await pedir('PUT', `/usuarios/${otro.id}`, dePrincipal, { nombre: 'Otro', password: 'Distinta-2027' })).estado, 200);
+  });
+
   await t.test('el administrador principal sigue gestionando todas las empresas', async () => {
     const dePrincipal = await sesion('perm_principal');
     for (const e of [dos, tres]) {

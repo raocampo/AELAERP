@@ -7,7 +7,7 @@ const express  = require('express');
 const router   = express.Router();
 const bcrypt   = require('bcryptjs');
 const prisma   = require('../config/prisma');
-const { proteger, soloAdmin, puedeAdministrarEmpresa, MENSAJE_SIN_ADMINISTRACION } = require('../middleware/auth');
+const { proteger, soloAdmin, puedeAdministrarEmpresa, MENSAJE_SIN_ADMINISTRACION, puedeGestionarPrincipal, MENSAJE_SOLO_PRINCIPAL } = require('../middleware/auth');
 const { checkLimiteUsuarios } = require('../middleware/edition');
 const { esLiteConTopes } = require('../utils/cupoAnual');
 const MENSAJE_ROL_BASICO = 'El plan Lite permite los roles Administrador, Secretaria, Operador y Cajero';
@@ -133,6 +133,10 @@ router.post('/', proteger, soloAdmin, checkLimiteUsuarios, async (req, res) => {
       return res.status(400).json({ success: false, mensaje: MENSAJE_ROL_BASICO });
     }
 
+    if (!(await puedeGestionarPrincipal(prisma, req.usuario.id, { nuevoRol: rolNormalizado }))) {
+      return res.status(403).json({ success: false, mensaje: MENSAJE_SOLO_PRINCIPAL });
+    }
+
     const hash = await bcrypt.hash(password, 10);
     const usuario = await prisma.usuarios.create({
       data: {
@@ -176,8 +180,11 @@ router.post('/:id/reasignar-empresa', proteger, soloAdmin, async (req, res) => {
   try {
     const id = parseInt(req.params.id, 10);
     const empresaId = obtenerEmpresaActual(req);
-    const existente = await prisma.usuarios.findUnique({ where: { id }, select: { id: true, username: true, empresaId: true } });
+    const existente = await prisma.usuarios.findUnique({ where: { id }, select: { id: true, username: true, empresaId: true, rol: true } });
     if (!existente) return res.status(404).json({ success: false, mensaje: 'Usuario no encontrado' });
+    if (!(await puedeGestionarPrincipal(prisma, req.usuario.id, { afectado: existente }))) {
+      return res.status(403).json({ success: false, mensaje: MENSAJE_SOLO_PRINCIPAL });
+    }
     // Mover un usuario afecta a su empresa actual y a la de destino.
     for (const afectada of [existente.empresaId, empresaId]) {
       if (!(await puedeAdministrarEmpresa(prisma, req.usuario.id, afectada))) {
@@ -208,6 +215,9 @@ router.put('/:id', proteger, soloAdmin, async (req, res) => {
     req.auditoria = { antes: actual, tabla: 'usuarios', registroId: actual.id };
 
     const { nombre, username, email, rol, activo, password, permisosExtra, permisosAccion } = req.body;
+    if (!(await puedeGestionarPrincipal(prisma, req.usuario.id, { afectado: actual, nuevoRol: rol }))) {
+      return res.status(403).json({ success: false, mensaje: MENSAJE_SOLO_PRINCIPAL });
+    }
     const data = {};
 
     if (nombre !== undefined) {

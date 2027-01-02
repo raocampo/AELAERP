@@ -7,7 +7,7 @@
 const express = require('express');
 const router  = express.Router();
 const prisma  = require('../config/prisma');
-const { proteger, soloAdmin, adminOContador, puedeAdministrarEmpresa, MENSAJE_SIN_ADMINISTRACION } = require('../middleware/auth');
+const { proteger, soloAdmin, adminOContador, puedeAdministrarEmpresa, MENSAJE_SIN_ADMINISTRACION, puedeGestionarPrincipal, MENSAJE_SOLO_PRINCIPAL } = require('../middleware/auth');
 const { cupoDe, consultarUsoPlan } = require('../utils/cupoAnual');
 const { desglosarEfectivoBanco } = require('../utils/pagosVenta');
 
@@ -709,6 +709,10 @@ router.post('/:id/usuarios', proteger, soloAdmin, administraLaEmpresa, async (re
     ]);
     if (!empresa) return res.status(404).json({ success: false, mensaje: 'Empresa no encontrada' });
     if (!usuario) return res.status(404).json({ success: false, mensaje: 'Usuario no encontrado' });
+    // La asignación cambia el rol con el que ese usuario entra a la empresa.
+    if (!(await puedeGestionarPrincipal(req.prisma, req.usuario.id, { afectado: usuario }))) {
+      return res.status(403).json({ success: false, mensaje: MENSAJE_SOLO_PRINCIPAL });
+    }
 
     // Si es la empresa default del usuario no necesita registro extra
     if (usuario.empresaId === empresaId) {
@@ -735,6 +739,9 @@ router.delete('/:id/usuarios/:usuarioId', proteger, soloAdmin, administraLaEmpre
     const usuarioId = parseInt(req.params.usuarioId, 10);
 
     const usuario = await req.prisma.usuarios.findUnique({ where: { id: usuarioId } });
+    if (!(await puedeGestionarPrincipal(req.prisma, req.usuario.id, { afectado: usuario }))) {
+      return res.status(403).json({ success: false, mensaje: MENSAJE_SOLO_PRINCIPAL });
+    }
     if (usuario?.empresaId === empresaId) {
       return res.status(400).json({
         success: false,

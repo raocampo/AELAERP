@@ -32,6 +32,18 @@ async function puedeAdministrarEmpresa(db, usuarioId, empresaId) {
 
 const MENSAJE_SIN_ADMINISTRACION = 'No tiene permisos de administrador en esta empresa';
 
+// El rol base 'admin' (administrador principal) solo lo da otro principal, y solo
+// un principal modifica a quien ya lo tiene. `afectado` es el usuario sobre el
+// que se actúa (si ya existe) y `nuevoRol` el rol base que se le quiere dar.
+async function puedeGestionarPrincipal(db, solicitanteId, { afectado, nuevoRol } = {}) {
+  const esPrincipal = (rol) => Boolean(rol) && normalizarRol(rol) === 'admin';
+  if (!esPrincipal(afectado?.rol) && !esPrincipal(nuevoRol)) return true;
+  const solicitante = await db.usuarios.findUnique({ where: { id: solicitanteId }, select: { rol: true } });
+  return esPrincipal(solicitante?.rol);
+}
+
+const MENSAJE_SOLO_PRINCIPAL = 'Solo un administrador principal puede dar ese rol o modificar a otro administrador principal';
+
 // ─── Proteger rutas (JWT requerido) ──────────────────────────────────────────
 // Inyecta req.usuario y req.empresa
 const proteger = async (req, res, next) => {
@@ -175,4 +187,4 @@ const autorizarPermiso = (permiso) => (req, res, next) => {
   next();
 };
 
-module.exports = { proteger, soloAdmin, adminOContador, autorizarRoles, autorizarPermiso, puedeAdministrarEmpresa, MENSAJE_SIN_ADMINISTRACION };
+module.exports = { proteger, soloAdmin, adminOContador, autorizarRoles, autorizarPermiso, puedeAdministrarEmpresa, MENSAJE_SIN_ADMINISTRACION, puedeGestionarPrincipal, MENSAJE_SOLO_PRINCIPAL };
