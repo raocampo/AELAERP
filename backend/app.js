@@ -164,6 +164,7 @@ montarApi('/api/clientes', clientesRoutes);
 // (histórica, Excel, Buzón SRI) sigue gateada por soloMediumOPro dentro de cada router.
 montarApi('/api/proveedores', proveedoresRoutes);
 montarApi('/api/productos', productosRoutes);
+montarApi('/api/conciliaciones', require('./routes/conciliaciones'));
 montarApi('/api/listas-precios', require('./routes/listasPrecios'));
 montarApi('/api/compras', comprasRoutes);
 montarApi('/api/inventario/bajas', bajasInventarioRoutes);

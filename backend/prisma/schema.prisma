@@ -2394,6 +2394,7 @@ model bancos {
   pagosProveedor      pagos_proveedor[]
   movimientosCajaChica movimientos_caja_chica[]
 
+  conciliaciones conciliaciones_bancarias[]
   @@unique([empresaId, numeroCuenta])
   @@index([empresaId])
   @@map("bancos")
@@ -2419,6 +2420,7 @@ model movimientos_bancarios {
   asientoId     Int?
   chequeId      Int?
   conciliado    Boolean  @default(false)
+  conciliacionId Int?
   observaciones String?  @db.VarChar(300)
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
@@ -3359,4 +3361,22 @@ model tomas_inventario_items {
   toma tomas_inventario @relation(fields: [tomaId], references: [id], onDelete: Cascade)
 
   @@index([tomaId, codigo])
+}
+
+model conciliaciones_bancarias {
+  id                 Int      @id @default(autoincrement())
+  empresaId          Int
+  bancoId            Int
+  hasta              DateTime
+  estado             String   @default("CERRADA") @db.VarChar(10)
+  saldoExtracto      Decimal  @db.Decimal(14, 2)
+  saldoLibro         Decimal  @db.Decimal(14, 2)
+  ingresosPendientes Decimal  @default(0) @db.Decimal(14, 2)
+  salidasPendientes  Decimal  @default(0) @db.Decimal(14, 2)
+  usuarioId          Int?
+  createdAt          DateTime @default(now())
+
+  banco bancos @relation(fields: [bancoId], references: [id], onDelete: Cascade)
+
+  @@index([bancoId, hasta])
 }

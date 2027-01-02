@@ -714,6 +714,8 @@ router.patch('/movimientos/:movId/conciliar', autorizarPermiso('bancos.gestionar
     const mov = await prisma.movimientos_bancarios.findFirst({ where: { id: movId, empresaId } });
     if (!mov) return res.status(404).json({ success: false, mensaje: 'Movimiento no encontrado' });
 
+    if (mov.conciliacionId) return res.status(409).json({ success: false, mensaje: 'El movimiento está en un período conciliado y cerrado' });
+
     await prisma.movimientos_bancarios.update({ where: { id: movId }, data: { conciliado: Boolean(conciliado) } });
     res.json({ success: true });
   } catch (error) {
@@ -735,7 +737,7 @@ router.patch('/:id/movimientos/conciliar-lote', autorizarPermiso('bancos.gestion
     }
 
     const result = await prisma.movimientos_bancarios.updateMany({
-      where: { id: { in: ids.map((id) => parseInt(id, 10)) }, bancoId, empresaId },
+      where: { id: { in: ids.map((id) => parseInt(id, 10)) }, bancoId, empresaId, conciliacionId: null },
       data: { conciliado: Boolean(conciliado) },
     });
     res.json({ success: true, data: { count: result.count } });
@@ -756,6 +758,10 @@ router.delete('/movimientos/:movId', autorizarPermiso('bancos.gestionar'), async
     if (!mov) return res.status(404).json({ success: false, mensaje: 'Movimiento no encontrado' });
     if (mov.asientoId || mov.chequeId) {
       return res.status(400).json({ success: false, mensaje: 'No se puede eliminar un movimiento generado automáticamente' });
+    }
+
+    if (mov.conciliacionId) {
+      return res.status(409).json({ success: false, mensaje: 'No se puede eliminar un movimiento de un período conciliado y cerrado' });
     }
 
     await prisma.movimientos_bancarios.delete({ where: { id: movId } });
