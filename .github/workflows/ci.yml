@@ -73,7 +73,7 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     env:
-      DATABASE_URL: postgresql://scfi:scfi@localhost:5432/aela_ci
+      DATABASE_URL: postgresql://scfi:scfi@localhost:5432/aela_test_ci
       JWT_SECRET: scfi-test-secret
       # Clave de prueba (solo CI) para cifrar claves de desbloqueo y push.
       DB_ENCRYPT_KEY: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
