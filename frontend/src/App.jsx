@@ -121,6 +121,7 @@ const ActivosFijosHub = lazy(() => import('./components/ActivosFijos/ActivosFijo
 const BajasInventario = lazy(() => import('./components/Inventario/BajasInventario'));
 const StockMinimo = lazy(() => import('./components/Inventario/StockMinimo'));
 const TomaFisica = lazy(() => import('./components/Inventario/TomaFisica'));
+const Conciliacion = lazy(() => import('./components/Bancos/Conciliacion'));
 const KardexValorizado = lazy(() => import('./components/Inventario/KardexValorizado'));
 const ListaNotasDebito = lazy(() => import('./components/Facturacion/ListaNotasDebito'));
 const FormNotaDebito = lazy(() => import('./components/Facturacion/FormNotaDebito'));
@@ -364,6 +365,7 @@ function App() {
                     cualquier tenant que cobre en POS con transferencia/
                     tarjeta/app); BancosHub.jsx muestra la versión reducida
                     cuando el tenant no tiene el módulo contable completo. */}
+                <Route path="bancos/conciliacion" element={<PermissionRoute permission="bancos.ver"><Conciliacion /></PermissionRoute>} />
                 <Route path="bancos" element={<PermissionRoute permission="bancos.ver"><BancosHub /></PermissionRoute>} />
                 <Route path="cuentas-por-cobrar" element={<MediumRoute><ModuleRoute moduleKey="contabilidad"><PermissionRoute permission="cxc.ver"><CuentasPorCobrarHub /></PermissionRoute></ModuleRoute></MediumRoute>} />
                 <Route path="cuentas-por-pagar" element={<MediumRoute><ModuleRoute moduleKey="contabilidad"><PermissionRoute permission="cxp.ver"><CuentasPorPagarHub /></PermissionRoute></ModuleRoute></MediumRoute>} />

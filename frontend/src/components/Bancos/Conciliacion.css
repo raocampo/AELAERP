@@ -1,0 +1,17 @@
+.conciliacion { max-width: 860px; margin: 0 auto; display: grid; gap: 12px; }
+.conciliacion h1 { margin: 0; font-size: 1.5rem; }
+.conciliacion h2 { margin: 0 0 8px; font-size: 1rem; }
+.conciliacion p { margin: 0 0 8px; color: #64748b; }
+.conc-card { padding: 14px; border: 1px solid #e2e8f0; border-radius: 10px; background: #fff; }
+.conc-barra { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px; }
+.conc-barra label { display: grid; gap: 4px; flex: 1 1 190px; font-size: 0.85rem; color: #475569; min-width: 0; }
+.conciliacion select, .conciliacion input:not([type="checkbox"]) { padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font: inherit; min-width: 0; max-width: 100%; }
+.conc-resumen { display: flex; flex-wrap: wrap; gap: 12px 28px; }
+.conc-resumen span { display: grid; font-size: 0.8rem; color: #64748b; }
+.conc-resumen strong { font-size: 1.15rem; color: #0f172a; }
+.conc-resumen strong.ok { color: #166534; }
+.conc-resumen strong.mal { color: #b91c1c; }
+.conc-fila { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid #f1f5f9; }
+.conc-fila > span { flex: 1; display: grid; min-width: 0; overflow-wrap: anywhere; }
+.conc-fila small { color: #64748b; }
+.conc-fila > strong { white-space: nowrap; }

@@ -227,6 +227,7 @@ const GRUPOS_MENU = [
       // muestra una versión reducida cuando 'bancosHabilitado' está apagado.
       { to: '/bancos',             icon: '🏦', label: 'Cuentas Bancarias',       permiso: 'bancos.ver' },
       { to: '/bancos?tab=libro',   icon: '📋', label: 'Libro de Bancos',         planMin: 'medium', permiso: 'bancos.ver', modulo: 'bancosHabilitado' },
+      { to: '/bancos/conciliacion', icon: '✅', label: 'Conciliación',           planMin: 'medium', permiso: 'bancos.ver', modulo: 'bancosHabilitado' },
       { to: '/bancos?tab=cheques', icon: '🧾', label: 'Control de Cheques',      planMin: 'medium', permiso: 'bancos.ver', modulo: 'bancosHabilitado' },
       { to: '/bancos?tab=ingreso', icon: '⬇️', label: 'Comprobantes de Ingreso', planMin: 'medium', permiso: 'bancos.gestionar', modulo: 'bancosHabilitado' },
       { to: '/bancos?tab=pago',    icon: '⬆️', label: 'Comprobantes de Pago',    planMin: 'medium', permiso: 'bancos.gestionar', modulo: 'bancosHabilitado' },
