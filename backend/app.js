@@ -138,6 +138,8 @@ app.use(require('./utils/contextoCaja').middlewareCaja);
 // 4. Auditoría: registra cada cambio exitoso de un usuario con sesión
 //    (utils/auditoria.js). Va después del tenant para usar su base.
 app.use(require('./utils/auditoria').middlewareAuditoria);
+// Permisos por acción en modo de prueba: solo registra, no bloquea.
+app.use(require('./utils/permisosAccion').middlewarePermisosAccion);
 
 montarApi('/api/registro', registroRoutes);
 // Herramientas SRI gratuitas de la página web (sin sesión, con límite por IP).
