@@ -1,6 +1,7 @@
 import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 import { useEffect, useState } from 'react';
 import AvisoBancarizacion from './AvisoBancarizacion';
+import SugerenciaProveedor from './SugerenciaProveedor';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import CrearProductoRapido from '../shared/CrearProductoRapido';
@@ -841,6 +842,13 @@ export default function FormCompra() {
               <input value={form.direccionProveedor} onChange={(e) => actualizarForm('direccionProveedor', e.target.value)} />
             </label>
           </div>
+          {!esLite && (
+            <SugerenciaProveedor
+              proveedorId={form.proveedorId}
+              fechaEmision={form.fechaEmision}
+              onUsarCredito={(fechaVencimiento) => setForm((prev) => ({ ...prev, condicionPago: 'CREDITO', fechaVencimiento }))}
+            />
+          )}
         </section>
 
         <section className="compra-card">
