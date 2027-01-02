@@ -89,6 +89,13 @@ describe('sistema utils', () => {
     )).toBe(false);
   });
 
+  it('Negocio Popular con facturas anteriores conserva la lista, pero no la emisión', () => {
+    const sistema = { negocioPopular: true, tieneFacturas: true };
+    expect(ocultoPorNegocioPopular('/facturas', sistema)).toBe(false);
+    expect(ocultoPorNegocioPopular('/facturas/nueva', sistema)).toBe(true);
+    expect(ocultoPorNegocioPopular('/facturas/importar-historicas', sistema)).toBe(true);
+  });
+
   it('oculta rutas de régimen general para Negocio Popular, sin tocar el resto', () => {
     const sistemaPopular = { negocioPopular: true };
     const sistemaGeneral = { negocioPopular: false };

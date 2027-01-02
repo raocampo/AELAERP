@@ -222,6 +222,10 @@ async function obtenerConfiguracionSistemaOperativa(empresaOrId, tx = prisma) {
   // backend — el frontend oculta la opción, el backend es quien de verdad
   // lo impide).
   const configSri = await tx.configuracion_sri.findFirst({ where: { empresaId: empresa.id } });
+  // Negocio Popular no emite facturas, pero las que emitió antes se siguen consultando.
+  const tieneFacturas = configSri?.negocioPopular
+    ? Boolean(await tx.facturas.findFirst({ where: { empresaId: empresa.id }, select: { id: true } }))
+    : false;
   const turismo = normalizarOpcionesIvaTuristico(config?.ivaTuristicoOpciones);
   const productosTuristicos = turismo.establecimientos.length ? await tx.productos_servicios.findMany({
     where: { empresaId: empresa.id, activo: true, actividadTuristica: { not: null } },
@@ -236,6 +240,7 @@ async function obtenerConfiguracionSistemaOperativa(empresaOrId, tx = prisma) {
     empresaId:   empresa.id,
     tipoSistema,
     negocioPopular:     Boolean(configSri?.negocioPopular),
+    tieneFacturas,
     establecimientoSri: configSri?.establecimiento || null,
     productosTuristicos,
     contribuyenteRimpe: Boolean(configSri?.contribuyenteRimpe),
