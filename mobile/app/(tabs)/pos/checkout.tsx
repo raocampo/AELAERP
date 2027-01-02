@@ -1,3 +1,4 @@
+import AccionEscritura from '../../../components/AccionEscritura';
 import { useState, useEffect } from 'react';
 import { useAuth } from '../../../context/AuthContext';
 import IvaTuristicoLinea from '../../../components/IvaTuristicoLinea';
@@ -202,14 +203,14 @@ export default function CheckoutScreen() {
             enlace={docEmitido.enlace}
           />
 
-          <TouchableOpacity
+          <AccionEscritura as={TouchableOpacity}
             style={s.nuevoBtn}
             onPress={() => router.replace(vieneDeComanda ? '/(tabs)/restaurante' : '/(tabs)/pos')}
             activeOpacity={0.85}
           >
             <Ionicons name={vieneDeComanda ? 'restaurant-outline' : 'add-circle-outline'} size={20} color="#fff" />
             <Text style={s.nuevoBtnTxt}>{vieneDeComanda ? 'Volver a Mesas' : 'Nueva venta'}</Text>
-          </TouchableOpacity>
+          </AccionEscritura>
         </ScrollView>
       </SafeAreaView>
     );
@@ -310,7 +311,7 @@ export default function CheckoutScreen() {
         </View>
 
         {/* Emitir */}
-        <TouchableOpacity
+        <AccionEscritura as={TouchableOpacity}
           style={[s.emitirBtn, (emitiendo || !pagosCuadran) && s.btnDisabled]}
           onPress={emitir}
           disabled={emitiendo || !pagosCuadran}
@@ -325,7 +326,7 @@ export default function CheckoutScreen() {
               </Text>
             </>
           }
-        </TouchableOpacity>
+        </AccionEscritura>
         <TouchableOpacity style={s.cancelarBtn} onPress={() => router.back()} disabled={emitiendo}>
           <Text style={s.cancelarBtnTxt}>Cancelar</Text>
         </TouchableOpacity>

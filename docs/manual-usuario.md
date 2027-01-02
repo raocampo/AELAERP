@@ -1328,3 +1328,25 @@ Cuando contacte a soporte, tenga a la mano:
 
 *Manual de Usuario AELA ERP v1.0 — CorpSimtelec Ecuador*
 *Última actualización: Mayo 2026*
+# Diagnóstico de pantallas
+
+El panel de inventario incluye «Kardex valorizado» para buscar un producto y
+descargar movimientos en Excel/PDF. Un guion en saldo monetario indica que
+faltan datos de apertura o costos; no equivale a saldo cero. Ver
+[Kardex](entrega-2027-kardex.md).
+
+En operación avanzada puede completar la ficha tributaria al editar un
+proveedor. Se guarda por separado y no aplica retenciones. Configuración →
+General permite definir el umbral de bancarización de la empresa; empieza
+vacío y debe confirmarlo su contador. Nómina 2027 queda pendiente de valores
+confirmados. Ver [detalle](entrega-2027-proveedores-bancarizacion.md).
+
+En planes con operación avanzada, Facturación incorpora «Sin correo» con
+revisión de destinatarios y confirmación de cada lote. El panel ofrece acceso
+a stock mínimo y control tributario según sus permisos. La lista plegable de
+primeros pasos desaparece al completar los datos. Ver
+[operación diaria](entrega-2027-operacion.md) para uso y criterios de los avisos.
+
+Si una pantalla falla, la aplicación registra un código técnico para soporte.
+No es necesario copiar datos de clientes o facturas para ese registro. Puede
+recargar la pantalla; la recuperación de versiones continúa funcionando.

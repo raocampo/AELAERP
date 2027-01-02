@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -526,9 +527,9 @@ export default function DetalleCompra() {
             </label>
             <div className="dc-modal-actions">
               <button className="btn-secondary" onClick={() => setModalEditar(false)} disabled={guardando}>Cancelar</button>
-              <button className="btn-primary" onClick={guardarEdicion} disabled={guardando}>
+              <AccionEscritura className="btn-primary" onClick={guardarEdicion} disabled={guardando}>
                 {guardando ? 'Guardando…' : 'Guardar cambios'}
-              </button>
+              </AccionEscritura>
             </div>
           </div>
         </div>
@@ -632,9 +633,9 @@ export default function DetalleCompra() {
 
               <div className="dc-modal-actions" style={{ marginTop: '1rem' }}>
                 <button className="btn-secondary" onClick={() => setModalInv(false)} disabled={registrandoInv}>Cancelar</button>
-                <button className="btn-primary" onClick={registrarInventario} disabled={registrandoInv || pendientesIntegrar.length === 0}>
+                <AccionEscritura className="btn-primary" onClick={registrarInventario} disabled={registrandoInv || pendientesIntegrar.length === 0}>
                   {registrandoInv ? 'Registrando…' : `${yaIntegrado ? 'Integrar' : 'Registrar'} ${pendientesIntegrar.length} producto${pendientesIntegrar.length === 1 ? '' : 's'}`}
-                </button>
+                </AccionEscritura>
               </div>
             </div>
           </div>
@@ -663,9 +664,9 @@ export default function DetalleCompra() {
             </label>
             <div className="dc-modal-actions">
               <button className="btn-secondary" onClick={() => setModalAnular(false)} disabled={anulando}>Cancelar</button>
-              <button className="btn-danger" onClick={confirmarAnulacion} disabled={anulando || !motivoAnulacion.trim()}>
+              <AccionEscritura className="btn-danger" onClick={confirmarAnulacion} disabled={anulando || !motivoAnulacion.trim()}>
                 {anulando ? 'Anulando…' : 'Confirmar anulación'}
-              </button>
+              </AccionEscritura>
             </div>
           </div>
         </div>
@@ -720,9 +721,9 @@ export default function DetalleCompra() {
             </p>
             <div className="dc-modal-actions">
               <button className="btn-secondary" onClick={() => setModalEliminar(false)} disabled={eliminando}>Cancelar</button>
-              <button className="btn-danger" onClick={eliminarCompra} disabled={eliminando}>
+              <AccionEscritura className="btn-danger" onClick={eliminarCompra} disabled={eliminando}>
                 {eliminando ? 'Eliminando…' : 'Eliminar definitivamente'}
-              </button>
+              </AccionEscritura>
             </div>
           </div>
         </div>
@@ -772,9 +773,9 @@ export default function DetalleCompra() {
               </p>
               <div className="dc-modal-actions">
                 <button className="btn-secondary" onClick={() => setModalItemPvp(false)} disabled={guardandoItemPvp}>Cancelar</button>
-                <button className="btn-primary" onClick={guardarItemPvp} disabled={guardandoItemPvp}>
+                <AccionEscritura className="btn-primary" onClick={guardarItemPvp} disabled={guardandoItemPvp}>
                   {guardandoItemPvp ? 'Guardando…' : 'Guardar'}
-                </button>
+                </AccionEscritura>
               </div>
             </div>
           </div>
@@ -828,7 +829,7 @@ export default function DetalleCompra() {
               )}
               <div className="dc-modal-actions" style={{ marginTop: '1rem' }}>
                 <button className="btn-secondary" onClick={() => setModalCuenta(false)}>Cancelar</button>
-                <button className="btn-primary" onClick={guardarCuentaGasto}>Guardar</button>
+                <AccionEscritura className="btn-primary" onClick={guardarCuentaGasto}>Guardar</AccionEscritura>
               </div>
             </div>
           </div>
@@ -851,27 +852,27 @@ export default function DetalleCompra() {
         <div className="detalle-compra-actions">
           <button className="btn-secondary" onClick={() => navigate('/compras')}>Volver al listado</button>
           {retencionesDisponibles && !compra.anulada && (
-            <button className="btn-secondary" onClick={() => navigate(`/retenciones/nueva?compraId=${compra.id}`)}>
+            <AccionEscritura className="btn-secondary" onClick={() => navigate(`/retenciones/nueva?compraId=${compra.id}`)}>
               Emitir retención
-            </button>
+            </AccionEscritura>
           )}
           {!compra.anulada && productosSinIntegrar > 0 && (
-            <button className="btn-secondary" onClick={abrirModalInv}>
+            <AccionEscritura className="btn-secondary" onClick={abrirModalInv}>
               {(compra.movimientosInventario || 0) === 0
                 ? '📦 Registrar en inventario'
                 : `🔗 Integrar al inventario (${productosSinIntegrar})`}
-            </button>
+            </AccionEscritura>
           )}
           <button className="btn-secondary" onClick={verAsiento} disabled={cargandoAsiento}>
             {cargandoAsiento ? 'Cargando...' : '📒 Ver asiento'}
           </button>
           {!compra.anulada && compra.tipoComprobante === 'FACTURA' && compra.xmlOrigen && (
-            <button className="btn-secondary" onClick={conciliarXml} disabled={conciliandoXml}>
+            <AccionEscritura className="btn-secondary" onClick={conciliarXml} disabled={conciliandoXml}>
               {conciliandoXml ? 'Conciliando…' : 'Conciliar con XML'}
-            </button>
+            </AccionEscritura>
           )}
           {!compra.anulada && (
-            <button className="btn-secondary" onClick={abrirEditar}>✏️ Editar</button>
+            <AccionEscritura className="btn-secondary" onClick={abrirEditar}>✏️ Editar</AccionEscritura>
           )}
           {!compra.anulada && (
             <button className="btn-secondary" onClick={abrirModalCuenta} title="Configurar cuenta contable de gasto para el asiento automático">
@@ -879,22 +880,22 @@ export default function DetalleCompra() {
             </button>
           )}
           {!compra.anulada && compra.tieneAsientoContable && !compra.asientoCerrado && (
-            <button className="btn-secondary" onClick={regenerarAsiento} disabled={regenerandoAsiento}
+            <AccionEscritura className="btn-secondary" onClick={regenerarAsiento} disabled={regenerandoAsiento}
               title="Elimina el asiento actual y genera uno nuevo con la cuenta de gasto configurada">
               {regenerandoAsiento ? 'Regenerando…' : '↺ Regenerar asiento'}
-            </button>
+            </AccionEscritura>
           )}
           {!compra.anulada && (
-            <button className="btn-danger" onClick={() => { setMotivoAnulacion(''); setModalAnular(true); }}>
+            <AccionEscritura className="btn-danger" onClick={() => { setMotivoAnulacion(''); setModalAnular(true); }}>
               Anular
-            </button>
+            </AccionEscritura>
           )}
-          <button className="btn-secondary" style={{ color: '#dc2626', borderColor: '#fca5a5' }}
+          <AccionEscritura className="btn-secondary" style={{ color: '#dc2626', borderColor: '#fca5a5' }}
             onClick={() => setModalEliminar(true)}
             title="Eliminar permanentemente este registro">
             Eliminar
-          </button>
-          <button className="btn-primary" onClick={() => navigate('/compras/nueva')}>Nueva compra</button>
+          </AccionEscritura>
+          <AccionEscritura className="btn-primary" onClick={() => navigate('/compras/nueva')}>Nueva compra</AccionEscritura>
         </div>
       </div>
 
@@ -1033,13 +1034,13 @@ export default function DetalleCompra() {
                   <td className="text-right"><strong>{fmtMoneda(detalle.total)}</strong></td>
                   <td>
                     {!compra.anulada && (
-                      <button
+                      <AccionEscritura
                         title="Editar utilidad y PVP"
                         onClick={() => abrirItemPvp(index)}
                         style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '1rem', padding: '0 .25rem', color: '#64748b' }}
                       >
                         ✏️
-                      </button>
+                      </AccionEscritura>
                     )}
                     {equiposActivo && (productosSerie.has(detalle.productoId) || lineasSerie.some((l) => l.index === index) || unidadesCompra.some((u) => u.compraLinea === index)) && (() => {
                       const info = lineasSerie.find((l) => l.index === index);
@@ -1047,13 +1048,13 @@ export default function DetalleCompra() {
                       const total = info ? info.total : Math.floor((Number(detalle.cantidad) || 0) * Math.max(1, parseInt(detalle.unidadesPorPaquete ?? 1, 10) || 1));
                       if (compra.anulada && !registradas) return null;
                       return (
-                        <button type="button"
+                        <AccionEscritura type="button"
                           className={registradas >= total ? 'btn-secondary' : 'btn-primary'}
                           style={{ marginLeft: 4, padding: '2px 8px', fontSize: '.8rem', whiteSpace: 'nowrap' }}
                           title="Registrar el IMEI / serie de cada unidad de esta línea"
                           onClick={() => setLineaSeriesCompra(index)}>
                           IMEI {registradas}/{total}
-                        </button>
+                        </AccionEscritura>
                       );
                     })()}
                   </td>
@@ -1139,9 +1140,9 @@ export default function DetalleCompra() {
           </div>
           <div className="detalle-compra-actions">
             {retencionesDisponibles && !compra.anulada && (
-              <button className="btn-secondary" onClick={() => navigate(`/retenciones/nueva?compraId=${compra.id}`)}>
+              <AccionEscritura className="btn-secondary" onClick={() => navigate(`/retenciones/nueva?compraId=${compra.id}`)}>
                 Nueva retención
-              </button>
+              </AccionEscritura>
             )}
             {retenciones.length > 0 && (
               <button className="btn-secondary" onClick={() => navigate('/retenciones')}>

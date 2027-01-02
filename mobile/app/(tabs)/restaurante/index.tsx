@@ -1,3 +1,4 @@
+import AccionEscritura from '../../../components/AccionEscritura';
 import { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
@@ -148,7 +149,7 @@ export default function MesasScreen() {
         renderItem={({ item }) => {
           const ocupada = Boolean(item.comanda);
           return (
-            <TouchableOpacity
+            <AccionEscritura as={TouchableOpacity}
               style={[s.mesaCard, ocupada ? s.mesaOcupada : s.mesaLibre]}
               onPress={() => abrirMesa(item)}
               disabled={abriendoId === item.id}
@@ -173,7 +174,7 @@ export default function MesasScreen() {
                   {abriendoId === item.id ? 'Abriendo...' : 'Libre'}
                 </Text>
               )}
-            </TouchableOpacity>
+            </AccionEscritura>
           );
         }}
       />

@@ -470,7 +470,7 @@ router.post('/importar-excel', proteger, soloFull, conContextoSubida(upload.sing
 
     for (const item of validos) {
       // Siempre enriquecer el directorio global
-      upsertDirectorio({ ...item.data, fuente: 'importacion' });
+      if (!require('../utils/accesoSuscripcion').soloLecturaActual()) upsertDirectorio({ ...item.data, fuente: 'importacion' });
 
       try {
         const existe = await db.proveedores.findFirst({

@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 // ====================================
 // LISTA DE NOTAS DE VENTA — AELA
 // frontend/src/components/NotasVenta/ListaNotasVenta.jsx
@@ -92,9 +93,9 @@ export default function ListaNotasVenta() {
             Documento para RIMPE Negocio Popular — autorizado por SRI
           </p>
         </div>
-        <button className="btn btn-primary" onClick={() => navigate('/notas-venta/nueva')}>
+        <AccionEscritura className="btn btn-primary" onClick={() => navigate('/notas-venta/nueva')}>
           + Nueva Nota de Venta
-        </button>
+        </AccionEscritura>
       </div>
 
       {/* Barra de límite Lite */}
@@ -196,16 +197,16 @@ export default function ListaNotasVenta() {
                         <IcPDF/>
                       </button>
                       {!n.anulada && (
-                        <button className="btn-icon ic-editar" title="Editar"
+                        <AccionEscritura className="btn-icon ic-editar" title="Editar"
                           onClick={() => navigate(`/notas-venta/${n.id}/editar`)}>
                           <IcEditar/>
-                        </button>
+                        </AccionEscritura>
                       )}
                       {!n.anulada && (
-                        <button className="btn-icon ic-anular" title="Anular"
+                        <AccionEscritura className="btn-icon ic-anular" title="Anular"
                           onClick={() => anular(n.id)}>
                           <IcAnular/>
-                        </button>
+                        </AccionEscritura>
                       )}
                     </div>
                   </td>

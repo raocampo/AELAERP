@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 // ====================================
 // LISTA DE COMPROBANTES DE RETENCIÓN
 // frontend/src/components/Facturacion/ListaRetenciones.jsx
@@ -175,9 +176,9 @@ export default function ListaRetenciones() {
           <h1 className="ret-title">Comprobantes de Retención</h1>
           <p className="ret-subtitle">Gestión de retenciones electrónicas SRI (tipo 07)</p>
         </div>
-        <button className="btn-primary" onClick={() => navigate('/retenciones/nueva')}>
+        <AccionEscritura className="btn-primary" onClick={() => navigate('/retenciones/nueva')}>
           + Nueva Retención
-        </button>
+        </AccionEscritura>
       </div>
 
       {/* Filtros */}
@@ -254,22 +255,22 @@ export default function ListaRetenciones() {
                           <IcXML/>
                         </button>
                         {!ret.anulada && ret.estadoSri !== 'AUTORIZADO' && (
-                          <button className="btn-icon ic-editar" title="Editar códigos/montos"
+                          <AccionEscritura className="btn-icon ic-editar" title="Editar códigos/montos"
                             onClick={() => abrirEditar(ret)}>
                             <IcEditar/>
-                          </button>
+                          </AccionEscritura>
                         )}
                         {!ret.anulada && ret.estadoSri !== 'AUTORIZADO' && (
-                          <button className="btn-icon ic-reenviar" title="Reenviar al SRI"
+                          <AccionEscritura className="btn-icon ic-reenviar" title="Reenviar al SRI"
                             onClick={() => reenviar(ret.id)}>
                             <IcReenviar/>
-                          </button>
+                          </AccionEscritura>
                         )}
                         {!ret.anulada && (
-                          <button className="btn-icon ic-anular" title="Anular"
+                          <AccionEscritura className="btn-icon ic-anular" title="Anular"
                             onClick={() => { setModalAnular(ret.id); setMotivoAnular(''); }}>
                             <IcAnular/>
-                          </button>
+                          </AccionEscritura>
                         )}
                       </div>
                     </td>
@@ -308,7 +309,7 @@ export default function ListaRetenciones() {
             />
             <div className="ret-modal-btns">
               <button className="btn-secondary" onClick={() => setModalAnular(null)}>Cancelar</button>
-              <button className="btn-danger" onClick={anular}>Confirmar Anulación</button>
+              <AccionEscritura className="btn-danger" onClick={anular}>Confirmar Anulación</AccionEscritura>
             </div>
           </div>
         </div>
@@ -353,9 +354,9 @@ export default function ListaRetenciones() {
             </table>
             <div className="ret-modal-btns">
               <button className="btn-secondary" onClick={() => setModalEditar(null)} disabled={guardandoEdit}>Cancelar</button>
-              <button className="btn-primary" onClick={guardarEdicion} disabled={guardandoEdit}>
+              <AccionEscritura className="btn-primary" onClick={guardarEdicion} disabled={guardandoEdit}>
                 {guardandoEdit ? 'Guardando...' : 'Guardar cambios'}
-              </button>
+              </AccionEscritura>
             </div>
           </div>
         </div>

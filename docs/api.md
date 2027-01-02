@@ -268,3 +268,26 @@ Los fallos operativos esperados usan responderErrorPublico(res, estado, cuerpo):
 Las escrituras de proformas requieren proformas.gestionar, excepto `POST /api/proformas/:id/anular` (proformas.anular) y `POST /api/proformas/:id/marcar-convertida` (proformas.convertir). Se admiten permisos adicionales. Emitir la factura sigue requiriendo facturacion.emitir; la pantalla ofrece la conversión cuando el usuario tiene ambos permisos.
 
 Véase el [retorno de PayPhone](retorno-payphone.md) para el comportamiento GET/POST del aviso y las validaciones de publicación pendientes.
+# Diagnóstico del navegador (2027)
+
+Kardex: `GET /api/kardex/:id` con `desde`, `hasta`, `formato=xlsx|pdf`.
+[Criterios de valoración y saldos](entrega-2027-kardex.md).
+
+Ficha del proveedor y bancarización: `GET/PUT /api/perfil-proveedor/:id`,
+`GET/PUT /api/bancarizacion` y `POST /api/bancarizacion/consulta`.
+Alcance por empresa, permisos y campos en
+[proveedores y bancarización](entrega-2027-proveedores-bancarizacion.md).
+
+Consultas de operación avanzada: `GET /api/facturas/sin-correo`,
+`GET /api/operacion/stock-minimo`, `GET /api/operacion/primeros-pasos` y
+`GET /api/control-tributario`. Requieren sesión, empresa, plan, módulo y permiso
+según la función. Parámetros, exportaciones y límites en
+[operación diaria](entrega-2027-operacion.md). No envían ni modifican comprobantes.
+
+`POST /api/errores-cliente`: sin sesión, máximo 8 KB y 30 solicitudes por IP
+en diez minutos. Devuelve 204. Solo acepta códigos técnicos de error, módulo y
+ubicaciones de recursos; descarta texto libre. No asociar su contenido público
+a una empresa autenticada.
+
+`GET /api/super-admin/errores`: conserva `data` y agrega `navegador`, con registros
+agrupados desde el último reinicio. Requiere la clave administrativa existente.

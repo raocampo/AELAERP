@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 // ====================================
 // GESTIÓN DE USUARIOS — Solo admin
 // frontend/src/components/Usuarios/GestionUsuarios.jsx
@@ -194,7 +195,7 @@ export default function GestionUsuarios() {
           <h1>👥 Gestión de Usuarios</h1>
           <p>Cree usuarios con nombre de acceso propio. El correo es opcional.</p>
         </div>
-        <button className="btn-primary" onClick={abrirNuevo}>+ Nuevo Usuario</button>
+        <AccionEscritura className="btn-primary" onClick={abrirNuevo}>+ Nuevo Usuario</AccionEscritura>
       </div>
 
       {/* Modal */}
@@ -318,9 +319,9 @@ export default function GestionUsuarios() {
                 <button type="button" className="btn-secondary" onClick={() => setMostrarForm(false)}>
                   Cancelar
                 </button>
-                <button type="submit" className="btn-primary" disabled={guardando}>
+                <AccionEscritura type="submit" className="btn-primary" disabled={guardando}>
                   {guardando ? 'Guardando...' : editando ? 'Actualizar' : 'Crear Usuario'}
-                </button>
+                </AccionEscritura>
               </div>
             </form>
           </div>
@@ -418,15 +419,15 @@ export default function GestionUsuarios() {
                   </td>
                   <td>
                     <div className="tbl-acciones" style={{ justifyContent: 'center' }}>
-                      <button className="btn-icon ic-editar" title="Editar usuario" onClick={() => abrirEditar(item)}><IcEditar/></button>
+                      <AccionEscritura className="btn-icon ic-editar" title="Editar usuario" onClick={() => abrirEditar(item)}><IcEditar/></AccionEscritura>
                       {item.id !== usuario?.id && (
-                        <button
+                        <AccionEscritura
                           className={`btn-icon ${item.activo ? 'ic-desactivar' : 'ic-activar'}`}
                           title={item.activo ? 'Desactivar usuario' : 'Activar usuario'}
                           onClick={() => toggleActivo(item)}
                         >
                           {item.activo ? <IcDesactivar/> : <IcActivar/>}
-                        </button>
+                        </AccionEscritura>
                       )}
                     </div>
                   </td>

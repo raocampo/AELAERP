@@ -55,7 +55,7 @@ router.get('/activas', async (req, res) => {
     const resultado = [];
     for (const punto of puntos) {
       let { cajas } = punto;
-      if (cajas.length === 0) {
+      if (cajas.length === 0 && req.accesoSuscripcion?.modo !== 'lectura') {
         const creada = await prisma.cajas.create({
           data: { empresaId, puntoEmisionId: punto.id, nombre: 'Caja General' },
         });

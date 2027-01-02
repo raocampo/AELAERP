@@ -1,3 +1,4 @@
+import { publicarAcceso, useAccesoSuscripcion } from '../services/accesoSuscripcion';
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import * as SecureStore from 'expo-secure-store';
 import type { Href } from 'expo-router';
@@ -88,6 +89,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           SecureStore.getItemAsync(STORAGE_KEYS.SISTEMA),
         ]);
 
+        const acceso = await SecureStore.getItemAsync(STORAGE_KEYS.ACCESO);
+        if (acceso) { try { publicarAcceso(JSON.parse(acceso)); } catch { /* vuelve a consultar */ } }
         if (token && usuarioStr) {
           setUsuario(JSON.parse(usuarioStr));
           if (empresaStr) setEmpresa(JSON.parse(empresaStr));
@@ -197,6 +200,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return { success: false };
     }
   }, [recargarSistema]);
+
+  const acceso = useAccesoSuscripcion();
+  useEffect(() => { if (acceso.modo === 'suspendido') logout(); }, [acceso.modo, logout]);
 
   return (
     <AuthContext.Provider value={{

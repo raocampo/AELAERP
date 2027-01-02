@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 // ====================================
 // FORMULARIO GUÍA DE REMISIÓN — AELA
 // frontend/src/components/GuiasRemision/FormGuiaRemision.jsx
@@ -371,10 +372,10 @@ export default function FormGuiaRemision() {
                   </td>
                   <td>
                     {form.detalles.length > 1 && (
-                      <button type="button" className="btn btn-icon danger"
+                      <AccionEscritura type="button" className="btn btn-icon danger"
                         onClick={() => removeDetalle(i)} title="Eliminar fila">
                         ✕
-                      </button>
+                      </AccionEscritura>
                     )}
                   </td>
                 </tr>
@@ -398,9 +399,9 @@ export default function FormGuiaRemision() {
           <button type="button" className="btn btn-ghost" onClick={() => navigate('/guias-remision')}>
             Cancelar
           </button>
-          <button type="submit" className="btn btn-primary" disabled={saving}>
+          <AccionEscritura type="submit" className="btn btn-primary" disabled={saving}>
             {saving ? 'Guardando…' : esEdicion ? '💾 Guardar cambios' : '✅ Crear Guía'}
-          </button>
+          </AccionEscritura>
         </div>
 
       </form>

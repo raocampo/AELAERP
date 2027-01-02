@@ -4,6 +4,7 @@ import api from '../../services/api';
 import { useAuth } from '../../context/useAuth';
 import { tienePermiso, normalizarRol } from '../../utils/roles';
 import './Dashboard.css';
+import PrimerosPasos from './PrimerosPasos';
 
 const fmt = (n) =>
   n == null ? '–' : Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -83,6 +84,8 @@ export default function Dashboard() {
 
   return (
     <div className="dash-root">
+      {sistema?.planBasico === false && puedeConfigurar && <PrimerosPasos />}
+      {sistema?.planBasico === false && sistema?.tributarioHabilitado && tienePermiso(usuario?.rol, 'tributario.reportes', usuario?.permisosExtra) && <p><Link to="/control-tributario">Revisar control tributario</Link></p>}
       {/* HERO */}
       <div className="dash-hero">
         <div>
@@ -129,6 +132,8 @@ export default function Dashboard() {
         {sistema?.inventarioHabilitado && (
           <div className={`dash-metric ${hayStockBajo ? 'dash-metric--warn' : ''}`}>
             <span>Stock bajo mínimo</span>
+            {sistema?.planBasico === false && tienePermiso(usuario?.rol, 'inventario.ver', usuario?.permisosExtra) && <Link to="/inventario/kardex">Kardex valorizado</Link>}
+            {sistema?.planBasico === false && tienePermiso(usuario?.rol, 'inventario.ver', usuario?.permisosExtra) && <Link to="/inventario/stock-minimo">Revisar y exportar</Link>}
             <strong>{cargando ? '…' : (stats?.stockBajo ?? 0)}</strong>
             <small>{hayStockBajo ? '⚠️ Reabastecer' : 'Sin alertas'}</small>
           </div>

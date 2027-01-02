@@ -1,3 +1,4 @@
+const { comprobarAcceso } = require('../utils/accesoSuscripcion');
 // ====================================
 // MIDDLEWARE: Autenticación y Autorización — AELA
 // ====================================
@@ -106,20 +107,8 @@ const proteger = async (req, res, next) => {
     }
     req.empresa = empresa;
 
-    if (!empresaPermitida(empresa)) {
-      return responderMantenimiento(res);
-    }
-
-    // ── Trial expirado ───────────────────────────────────────────────────────
-    if (req.empresa.esTrial && req.empresa.trialExpiresAt) {
-      if (new Date() > new Date(req.empresa.trialExpiresAt)) {
-        return res.status(402).json({
-          success: false,
-          codigo:  'TRIAL_EXPIRADO',
-          mensaje: 'Su período de prueba ha terminado. Contacte a soporte para activar su suscripción.',
-        });
-      }
-    }
+    if (!empresaPermitida(empresa)) return responderMantenimiento(res);
+    if (!comprobarAcceso(req, res, empresa)) return;
 
     next();
   } catch (error) {

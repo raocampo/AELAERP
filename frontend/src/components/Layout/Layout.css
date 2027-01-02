@@ -785,3 +785,8 @@
 @media (max-width: 480px) {
   .banner-trial { padding: 8px 12px; font-size: 12px; }
 }
+
+/* Aviso de cuenta vencida: fijo solo en escritorio; en celular tapaba el menú. */
+@media (min-width: 769px) {
+  .aviso-solo-lectura { position: sticky; top: 0; z-index: 50; }
+}

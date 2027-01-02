@@ -60,6 +60,13 @@ desde GitHub ese mismo día con el commit `572cf23`.
 
 ---
 
+### Arranque del backend, errores del navegador y cabeceras
+
+- `start.sh` y `npm start` ejecutan `scripts/arranque.js`. Si falla una migración (principal o master) el servidor **no arranca** y Railway conserva la versión anterior. En una urgencia: `ARRANQUE_TOLERAR_ERRORES=on`.
+- Si fallan ajustes de esquema (`applySchemaFixes`), arranca y avisa en consola, en el registro de errores y por correo a soporte. Con `ARRANQUE_ESTRICTO=on` tampoco arranca.
+- Los errores del navegador se leen en `GET /api/super-admin/errores` (campo `navegador`). Quedan en memoria hasta el reinicio; cada error nuevo deja además una línea `[navegador]` en el registro de Railway.
+- La CSP de la web (`vercel.json` y `frontend/vercel.json`) está en modo **solo informe**. Antes de exigirla: revisar los avisos `CSP …` registrados y quitar los `<script>` en línea de las ventanas de impresión (Equipos, Nómina y reportes).
+
 ## 1. Preparar el repositorio GitHub
 
 ```bash

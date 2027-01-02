@@ -1,3 +1,4 @@
+import AccionEscritura from '../../../components/AccionEscritura';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -211,7 +212,7 @@ export default function NuevoPedidoScreen() {
             <Text style={s.footerTotalLbl}>TOTAL</Text>
             <Text style={s.footerTotalVal}>${totalConIva.toFixed(2)}</Text>
           </View>
-          <TouchableOpacity style={s.enviarBtn} onPress={enviarPedido} activeOpacity={0.85} disabled={enviando}>
+          <AccionEscritura as={TouchableOpacity} style={s.enviarBtn} onPress={enviarPedido} activeOpacity={0.85} disabled={enviando}>
             {enviando
               ? <ActivityIndicator color="#fff" />
               : <>
@@ -219,7 +220,7 @@ export default function NuevoPedidoScreen() {
                 <Text style={s.enviarBtnTxt}>Enviar pedido</Text>
               </>
             }
-          </TouchableOpacity>
+          </AccionEscritura>
         </View>
       )}
       {escaner.elementos}

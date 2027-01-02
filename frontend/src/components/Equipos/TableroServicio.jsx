@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 // Tablero del taller: órdenes por estado en pestañas (2026-12-20; antes eran
 // columnas que no cabían en la pantalla), búsqueda y acceso a las cerradas.
 // Cada tarjeta abre el detalle de la orden.
@@ -101,7 +102,7 @@ export default function TableroServicio() {
         <div className="eqp-acciones">
           <button type="button" className="btn-secondary" onClick={() => navigate('/servicio-tecnico/repuestos')}>📦 Repuestos pendientes</button>
           <button type="button" className="btn-secondary" onClick={() => setConsulta(true)}>🔎 Consultar garantía</button>
-          {puedeRecibir && <button type="button" className="btn-primary" onClick={() => navigate('/servicio-tecnico/nueva')}>+ Nueva orden de servicio</button>}
+          {puedeRecibir && <AccionEscritura type="button" className="btn-primary" onClick={() => navigate('/servicio-tecnico/nueva')}>+ Nueva orden de servicio</AccionEscritura>}
         </div>
       </div>
       {consulta && <ConsultaGarantia puedeRecibir={puedeRecibir} onCerrar={() => setConsulta(false)} />}

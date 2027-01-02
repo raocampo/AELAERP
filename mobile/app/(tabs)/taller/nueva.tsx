@@ -1,3 +1,4 @@
+import AccionEscritura from '../../../components/AccionEscritura';
 /**
  * Recibir equipo (nueva orden de servicio) desde el celular.
  *
@@ -294,9 +295,9 @@ export default function NuevaOrden() {
               <TextInput style={s.input} value={nuevoCli.email} onChangeText={(v) => setNuevoCli({ ...nuevoCli, email: v })} placeholder="Correo (opcional)" placeholderTextColor="#94a3b8" keyboardType="email-address" autoCapitalize="none" />
               <View style={s.botones}>
                 <TouchableOpacity style={s.btnSec} onPress={() => setNuevoCli(null)}><Text style={s.btnSecTxt}>Cancelar</Text></TouchableOpacity>
-                <TouchableOpacity style={[s.btn, { flex: 1, marginTop: 0 }]} onPress={crearCliente} disabled={buscandoCli}>
+                <AccionEscritura as={TouchableOpacity} style={[s.btn, { flex: 1, marginTop: 0 }]} onPress={crearCliente} disabled={buscandoCli}>
                   <Text style={s.btnTxt}>Guardar cliente</Text>
-                </TouchableOpacity>
+                </AccionEscritura>
               </View>
             </>
           ) : (
@@ -504,9 +505,9 @@ export default function NuevaOrden() {
           <Text style={s.nota}>El anticipo y los repuestos con precio se registran en la web.</Text>
         </View>
 
-        <TouchableOpacity style={[s.btn, s.btnGrande, guardando && s.off]} onPress={guardar} disabled={guardando}>
+        <AccionEscritura as={TouchableOpacity} style={[s.btn, s.btnGrande, guardando && s.off]} onPress={guardar} disabled={guardando}>
           {guardando ? <ActivityIndicator color="#fff" /> : <Text style={[s.btnTxt, { fontSize: 16 }]}>Registrar orden</Text>}
-        </TouchableOpacity>
+        </AccionEscritura>
       </ScrollView>
 
       <EscanerCamara

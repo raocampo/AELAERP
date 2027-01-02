@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 // ====================================
 // COMPONENTE: LISTA DE PROFORMAS
 // frontend/src/components/Proformas/ListaProformas.jsx
@@ -87,9 +88,9 @@ export default function ListaProformas() {
           <h1>📋 Proformas</h1>
           <p className="prf-lista-subtitle">Cotizaciones y presupuestos</p>
         </div>
-        <button className="btn-primary" onClick={() => navigate('/proformas/nueva')}>
+        <AccionEscritura className="btn-primary" onClick={() => navigate('/proformas/nueva')}>
           + Nueva Proforma
-        </button>
+        </AccionEscritura>
       </div>
 
       {/* Filtros */}
@@ -133,9 +134,9 @@ export default function ListaProformas() {
       ) : proformas.length === 0 ? (
         <div className="prf-vacio">
           <p>📋 No hay proformas</p>
-          <button className="btn-primary" onClick={() => navigate('/proformas/nueva')}>
+          <AccionEscritura className="btn-primary" onClick={() => navigate('/proformas/nueva')}>
             Crear primera proforma
-          </button>
+          </AccionEscritura>
         </div>
       ) : (
         <>
@@ -176,9 +177,9 @@ export default function ListaProformas() {
                           Ver
                         </button>
                         {p.estado === 'BORRADOR' && (
-                          <button className="prf-btn-editar" onClick={() => navigate(`/proformas/${p.id}/editar`)}>
+                          <AccionEscritura className="prf-btn-editar" onClick={() => navigate(`/proformas/${p.id}/editar`)}>
                             Editar
-                          </button>
+                          </AccionEscritura>
                         )}
                       </div>
                     </td>

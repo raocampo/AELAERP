@@ -1,3 +1,4 @@
+import AccionEscritura from '../../../components/AccionEscritura';
 import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
@@ -343,7 +344,7 @@ export default function ConfiguracionScreen() {
         </View>
 
         {/* ── GUARDAR ── */}
-        <TouchableOpacity
+        <AccionEscritura as={TouchableOpacity}
           style={[s.guardarBtn, guardando && s.btnDisabled]}
           onPress={guardar}
           disabled={guardando}
@@ -356,7 +357,7 @@ export default function ConfiguracionScreen() {
               <Text style={s.guardarBtnTxt}>Guardar configuración</Text>
             </>
           }
-        </TouchableOpacity>
+        </AccionEscritura>
 
         {/* ── CERRAR SESIÓN ── */}
         <TouchableOpacity style={s.logoutBtn} onPress={logout} activeOpacity={0.8}>

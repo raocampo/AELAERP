@@ -45,6 +45,7 @@ function enlaceOError(req, res) {
 router.get('/t/:token', limite, async (req, res) => {
   const e = enlaceOError(req, res);
   if (!e) return;
+  if (!await require('../utils/accesoSuscripcion').comprobarEnlacePublico(req, res, e)) return;
   try {
     const orden = await e.db.ordenes_servicio.findFirst({
       where: { id: e.ordenId, empresaId: e.empresaId },
@@ -75,7 +76,9 @@ router.get('/t/:token', limite, async (req, res) => {
   }
 });
 
-router.post('/t/:token/fotos', limite, (req, res, next) => {
+router.post('/t/:token/fotos', limite, async (req, res, next) => {
+  const enlace = enlaceOError(req, res);
+  if (!enlace || !await require('../utils/accesoSuscripcion').comprobarEnlacePublico(req, res, enlace)) return;
   conContextoSubida(subir.single('foto'))(req, res, (err) => {
     if (err) return res.status(400).json({ success: false, mensaje: err.code === 'LIMIT_FILE_SIZE' ? 'La foto supera 6 MB' : err.message });
     return next();
@@ -83,6 +86,7 @@ router.post('/t/:token/fotos', limite, (req, res, next) => {
 }, async (req, res) => {
   const e = enlaceOError(req, res);
   if (!e) return;
+  if (!await require('../utils/accesoSuscripcion').comprobarEnlacePublico(req, res, e)) return;
   try {
     const foto = await taller.guardarFoto(e.db, {
       empresaId: e.empresaId,

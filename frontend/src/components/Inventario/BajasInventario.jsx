@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 // Bajas de inventario con su respaldo tributario (art. 28 num. 8 RLRTI y
 // Circular NAC-DGECCGC26-00000006): registro que descuenta stock y genera el
 // asiento, datos de la declaración juramentada, acta PDF y documentos.
@@ -289,7 +290,7 @@ function FormNuevaBaja({ opciones, onClose, onSaved }) {
 
         <div className="af-modal-actions">
           <button type="button" className="af-btn af-btn-secondary" onClick={onClose}>Cancelar</button>
-          <button type="submit" className="af-btn af-btn-danger" disabled={guardando || !items.length}>{guardando ? 'Registrando…' : 'Registrar baja'}</button>
+          <AccionEscritura type="submit" className="af-btn af-btn-danger" disabled={guardando || !items.length}>{guardando ? 'Registrando…' : 'Registrar baja'}</AccionEscritura>
         </div>
       </form>
     </Modal>
@@ -404,7 +405,7 @@ function DetalleBaja({ bajaId, opciones, puedeGestionar, onVolver, onToast }) {
         </div>
         <div className="af-hub-header-actions">
           <button type="button" className="af-btn af-btn-secondary" onClick={() => abrirPdf(`/inventario/bajas/${baja.id}/acta`, setError)}>Acta de baja (PDF)</button>
-          {puedeGestionar && vigente && <button type="button" className="af-btn af-btn-danger" onClick={anular}>Anular</button>}
+          {puedeGestionar && vigente && <AccionEscritura type="button" className="af-btn af-btn-danger" onClick={anular}>Anular</AccionEscritura>}
         </div>
       </div>
       {error && <div className="af-alert af-alert-error">{error}</div>}
@@ -450,7 +451,7 @@ function DetalleBaja({ bajaId, opciones, puedeGestionar, onVolver, onToast }) {
           </fieldset>
           {vigente && puedeGestionar && (
             <div className="af-modal-actions">
-              <button type="submit" className="af-btn af-btn-primary" disabled={guardando}>{guardando ? 'Guardando…' : 'Guardar justificación'}</button>
+              <AccionEscritura type="submit" className="af-btn af-btn-primary" disabled={guardando}>{guardando ? 'Guardando…' : 'Guardar justificación'}</AccionEscritura>
             </div>
           )}
         </form>
@@ -477,7 +478,7 @@ function DetalleBaja({ bajaId, opciones, puedeGestionar, onVolver, onToast }) {
               <li key={a.id}>
                 <button type="button" className="af-btn af-btn-link" onClick={() => verAdjunto(a)}>📄 {a.nombre}</button>
                 <span className="af-ayuda">{opciones.tiposAdjunto[a.tipo] || a.tipo} · {formatFecha(a.createdAt)}</span>
-                {puedeGestionar && <button type="button" className="af-btn af-btn-link af-texto-peligro" onClick={() => eliminarAdjunto(a)}>Eliminar</button>}
+                {puedeGestionar && <AccionEscritura type="button" className="af-btn af-btn-link af-texto-peligro" onClick={() => eliminarAdjunto(a)}>Eliminar</AccionEscritura>}
               </li>
             ))}
           </ul>
@@ -551,7 +552,7 @@ export default function BajasInventario() {
         </div>
         <div className="af-hub-header-actions">
           <button type="button" className="af-btn af-btn-secondary" onClick={() => descargarArchivo('/inventario/bajas/reporte', `Bajas-inventario-${anio}.xlsx`, setError, { anio })}>Reporte Excel</button>
-          {puedeGestionar && <button type="button" className="af-btn af-btn-primary" onClick={() => setNueva(true)}>+ Nueva baja</button>}
+          {puedeGestionar && <AccionEscritura type="button" className="af-btn af-btn-primary" onClick={() => setNueva(true)}>+ Nueva baja</AccionEscritura>}
         </div>
       </div>
       {error && <div className="af-alert af-alert-error">{error}</div>}

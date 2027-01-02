@@ -1,3 +1,4 @@
+import AccionEscritura from '../../../components/AccionEscritura';
 import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
@@ -160,14 +161,14 @@ export default function InventarioScreen() {
       </View>
 
       {/* Botón Nuevo producto — visible encima de la lista */}
-      <TouchableOpacity
+      <AccionEscritura as={TouchableOpacity}
         style={s.nuevoProductoBtn}
         onPress={() => router.push('/(tabs)/inventario/nuevo-producto')}
         activeOpacity={0.85}
       >
         <Ionicons name="add-circle-outline" size={18} color="#1e40af" />
         <Text style={s.nuevoProductoBtnTxt}>Nuevo producto</Text>
-      </TouchableOpacity>
+      </AccionEscritura>
 
       {/* Lista de productos */}
       <FlatList

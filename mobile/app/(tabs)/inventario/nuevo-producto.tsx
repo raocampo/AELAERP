@@ -1,3 +1,4 @@
+import AccionEscritura from '../../../components/AccionEscritura';
 import { useState } from 'react';
 import {
   ActivityIndicator,
@@ -189,7 +190,7 @@ export default function NuevoProductoScreen() {
         )}
 
         {/* Botones */}
-        <TouchableOpacity style={[s.guardarBtn, guardando && s.btnDisabled]} onPress={guardar} disabled={guardando} activeOpacity={0.85}>
+        <AccionEscritura as={TouchableOpacity} style={[s.guardarBtn, guardando && s.btnDisabled]} onPress={guardar} disabled={guardando} activeOpacity={0.85}>
           {guardando
             ? <ActivityIndicator color="#fff" />
             : <>
@@ -197,7 +198,7 @@ export default function NuevoProductoScreen() {
               <Text style={s.guardarBtnTxt}>Crear producto</Text>
             </>
           }
-        </TouchableOpacity>
+        </AccionEscritura>
         <TouchableOpacity style={s.cancelarBtn} onPress={() => router.back()}>
           <Text style={s.cancelarBtnTxt}>Cancelar</Text>
         </TouchableOpacity>

@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 // ====================================
 // LISTA DE GUÍAS DE REMISIÓN — AELA
 // frontend/src/components/GuiasRemision/ListaGuiasRemision.jsx
@@ -93,12 +94,12 @@ export default function ListaGuiasRemision() {
           <h1 className="gr-titulo">Guías de Remisión</h1>
           <span className="gr-count">{total} documento{total !== 1 ? 's' : ''}</span>
         </div>
-        <button
+        <AccionEscritura
           className="btn btn-primary"
           onClick={() => navigate('/guias-remision/nueva')}
         >
           ➕ Nueva Guía
-        </button>
+        </AccionEscritura>
       </div>
 
       {/* ── Filtros ── */}
@@ -189,25 +190,25 @@ export default function ListaGuiasRemision() {
                           </button>
                           {!g.anulada && g.estadoSRI === 'NO_ENVIADA' && (
                             <>
-                              <button className="btn-icon ic-editar" title="Editar"
+                              <AccionEscritura className="btn-icon ic-editar" title="Editar"
                                 onClick={() => navigate(`/guias-remision/${g.id}/editar`)}>
                                 <IcEditar/>
-                              </button>
-                              <button className="btn-icon ic-reenviar" title="Enviar al SRI"
+                              </AccionEscritura>
+                              <AccionEscritura className="btn-icon ic-reenviar" title="Enviar al SRI"
                                 onClick={() => handleEnviarSRI(g.id, g.numero)}>
                                 <IcReenviar/>
-                              </button>
-                              <button className="btn-icon ic-anular" title="Anular"
+                              </AccionEscritura>
+                              <AccionEscritura className="btn-icon ic-anular" title="Anular"
                                 onClick={() => handleAnular(g.id, g.numero)}>
                                 <IcAnular/>
-                              </button>
+                              </AccionEscritura>
                             </>
                           )}
                           {!g.anulada && g.estadoSRI === 'RECHAZADA' && (
-                            <button className="btn-icon ic-reenviar" title="Reintentar envío al SRI"
+                            <AccionEscritura className="btn-icon ic-reenviar" title="Reintentar envío al SRI"
                               onClick={() => handleEnviarSRI(g.id, g.numero)}>
                               <IcReenviar/>
-                            </button>
+                            </AccionEscritura>
                           )}
                         </div>
                       </td>

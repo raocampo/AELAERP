@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 // Detalle de un trade-in: quién entregó el equipo, revisión, consulta de
 // IMEI, saldo y en qué facturas se usó; acta en PDF, liquidación de compra,
 // fotos y anulación.
@@ -62,7 +63,7 @@ function Fotos({ t, puedeEditar, onCambio }) {
             <figure key={f.id}>
               {urls[f.id] ? <img src={urls[f.id]} alt="" onClick={() => setAmpliada(urls[f.id])} style={{ cursor: 'zoom-in' }} /> : <div className="eqp-foto-cargando">…</div>}
               <figcaption className="eqp-muted">{fecha(f.createdAt, true)}</figcaption>
-              {puedeEditar && <button type="button" className="btn-secondary" onClick={() => borrar(f)}>Eliminar</button>}
+              {puedeEditar && <AccionEscritura type="button" className="btn-secondary" onClick={() => borrar(f)}>Eliminar</AccionEscritura>}
             </figure>
           ))}
         </div>
@@ -148,8 +149,8 @@ export default function DetalleTradeIn() {
         </div>
         <div className="eqp-acciones">
           <button type="button" className="btn-secondary" onClick={acta}>📄 Acta en PDF</button>
-          {puedeLiquidar && <button type="button" className="btn-secondary" disabled={trabajando} onClick={emitirLiquidacion}>Emitir liquidación de compra</button>}
-          {aprobar && !anulado && <button type="button" className="btn-secondary" onClick={() => setAnulando(true)}>Anular</button>}
+          {puedeLiquidar && <AccionEscritura type="button" className="btn-secondary" disabled={trabajando} onClick={emitirLiquidacion}>Emitir liquidación de compra</AccionEscritura>}
+          {aprobar && !anulado && <AccionEscritura type="button" className="btn-secondary" onClick={() => setAnulando(true)}>Anular</AccionEscritura>}
         </div>
       </div>
 
@@ -234,7 +235,7 @@ export default function DetalleTradeIn() {
             </label>
             <div className="eqp-modal-pie">
               <button type="button" className="btn-secondary" onClick={() => setAnulando(false)}>Cancelar</button>
-              <button type="button" className="btn-primary" disabled={trabajando} onClick={anular}>Anular</button>
+              <AccionEscritura type="button" className="btn-primary" disabled={trabajando} onClick={anular}>Anular</AccionEscritura>
             </div>
           </div>
         </div>

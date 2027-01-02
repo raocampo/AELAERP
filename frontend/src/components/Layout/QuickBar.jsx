@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 // QuickBar — Barra de accesos rápidos contextual
 // Muestra hasta 5 acciones relevantes según la ruta activa.
 // El usuario puede navegar directamente desde aquí sin usar el sidebar.
@@ -16,63 +17,63 @@ const QUICK_LINKS = {
   '/dashboard': [
     { label: 'POS',            icon: '🛍️', to: '/pos',              permiso: 'pos.usar',           modulo: 'posHabilitado' },
     { label: 'Caja',           icon: '💵', to: '/caja',             permiso: 'caja.ver',           modulo: 'cajaDiariaHabilitada' },
-    { label: 'Nueva Factura',  icon: '🧾', to: '/facturas/nueva',   permiso: 'facturacion.emitir', modulo: 'facturacionHabilitada' },
-    { label: 'Nota de Venta',  icon: '🗒️', to: '/notas-venta/nueva', permiso: 'notasVenta.gestionar' },
-    { label: 'Nueva Compra',   icon: '🛒', to: '/compras/nueva',    permiso: 'compras.gestionar',  modulo: 'comprasHabilitadas' },
+    { escritura: true, label: 'Nueva Factura',  icon: '🧾', to: '/facturas/nueva',   permiso: 'facturacion.emitir', modulo: 'facturacionHabilitada' },
+    { escritura: true, label: 'Nota de Venta',  icon: '🗒️', to: '/notas-venta/nueva', permiso: 'notasVenta.gestionar' },
+    { escritura: true, label: 'Nueva Compra',   icon: '🛒', to: '/compras/nueva',    permiso: 'compras.gestionar',  modulo: 'comprasHabilitadas' },
     { label: 'Clientes',       icon: '👤', to: '/clientes',          permiso: 'clientes.gestionar' },
     { label: 'Estadísticas',   icon: '📈', to: '/estadisticas',     permiso: 'estadisticas.ver' },
     { label: 'Buzón SRI',      icon: '📥', to: '/buzon',            permiso: 'compras.gestionar',  planMin: 'medium' },
   ],
   '/facturas': [
-    { label: 'Nueva Factura',    icon: '➕', to: '/facturas/nueva',    permiso: 'facturacion.emitir' },
+    { escritura: true, label: 'Nueva Factura',    icon: '➕', to: '/facturas/nueva',    permiso: 'facturacion.emitir' },
     { label: 'Guía Remisión',    icon: '🚚', to: '/guias-remision',    permiso: 'facturacion.ver' },
     { label: 'Notas de Débito',  icon: '🔴', to: '/notas-debito',      permiso: 'facturacion.emitir', planMin: 'pro' },
     { label: 'Retenciones',      icon: '📋', to: '/retenciones',       permiso: 'retenciones.gestionar', planMin: 'pro' },
     { label: 'ATS',              icon: '📁', to: '/ats',               permiso: 'tributario.reportes',   planMin: 'pro' },
   ],
   '/compras': [
-    { label: 'Nueva Compra',     icon: '➕', to: '/compras/nueva',     permiso: 'compras.gestionar' },
+    { escritura: true, label: 'Nueva Compra',     icon: '➕', to: '/compras/nueva',     permiso: 'compras.gestionar' },
     { label: 'Proveedores',      icon: '🏬', to: '/proveedores',       permiso: 'compras.gestionar' },
     { label: 'Buzón SRI',        icon: '📥', to: '/buzon',             permiso: 'compras.gestionar' },
     { label: 'Liquidaciones',    icon: '📄', to: '/liquidaciones',     permiso: 'liquidaciones.gestionar', planMin: 'pro' },
     { label: 'Retenciones',      icon: '📋', to: '/retenciones',       permiso: 'retenciones.gestionar',   planMin: 'pro' },
   ],
   '/notas-venta': [
-    { label: 'Nueva Nota',       icon: '➕', to: '/notas-venta/nueva', permiso: 'notasVenta.gestionar' },
+    { escritura: true, label: 'Nueva Nota',       icon: '➕', to: '/notas-venta/nueva', permiso: 'notasVenta.gestionar' },
     { label: 'Clientes',         icon: '👤', to: '/clientes',          permiso: 'clientes.gestionar' },
     { label: 'POS',              icon: '🛍️', to: '/pos',               permiso: 'pos.usar' },
     { label: 'Productos',        icon: '📦', to: '/productos',         permiso: 'productos.ver' },
   ],
   '/clientes': [
-    { label: 'Nuevo Cliente',    icon: '➕', to: '/clientes',          permiso: 'clientes.gestionar' },
-    { label: 'Nueva Factura',    icon: '🧾', to: '/facturas/nueva',    permiso: 'facturacion.emitir' },
-    { label: 'Nota de Venta',    icon: '🗒️', to: '/notas-venta/nueva', permiso: 'notasVenta.gestionar' },
+    { escritura: true, label: 'Nuevo Cliente',    icon: '➕', to: '/clientes',          permiso: 'clientes.gestionar' },
+    { escritura: true, label: 'Nueva Factura',    icon: '🧾', to: '/facturas/nueva',    permiso: 'facturacion.emitir' },
+    { escritura: true, label: 'Nota de Venta',    icon: '🗒️', to: '/notas-venta/nueva', permiso: 'notasVenta.gestionar' },
     { label: 'Hub Financiero',   icon: '📊', to: '/finanzas',          permiso: 'facturacion.ver',    planMin: 'medium' },
   ],
   '/proveedores': [
-    { label: 'Nueva Compra',     icon: '➕', to: '/compras/nueva',     permiso: 'compras.gestionar' },
+    { escritura: true, label: 'Nueva Compra',     icon: '➕', to: '/compras/nueva',     permiso: 'compras.gestionar' },
     { label: 'Compras',          icon: '🛒', to: '/compras',           permiso: 'compras.gestionar' },
     { label: 'Buzón SRI',        icon: '📥', to: '/buzon',             permiso: 'compras.gestionar' },
   ],
   '/productos': [
-    { label: 'Nuevo Producto',   icon: '➕', to: '/productos',         permiso: 'productos.gestionar' },
+    { escritura: true, label: 'Nuevo Producto',   icon: '➕', to: '/productos',         permiso: 'productos.gestionar' },
     { label: 'Inventario',       icon: '📚', to: '/inventario',        permiso: 'inventario.ver' },
     { label: 'POS',              icon: '🛍️', to: '/pos',               permiso: 'pos.usar' },
   ],
   '/inventario': [
     { label: 'Productos',        icon: '📦', to: '/productos',         permiso: 'productos.ver' },
     { label: 'POS',              icon: '🛍️', to: '/pos',               permiso: 'pos.usar' },
-    { label: 'Nuevo Producto',   icon: '➕', to: '/productos',         permiso: 'productos.gestionar' },
+    { escritura: true, label: 'Nuevo Producto',   icon: '➕', to: '/productos',         permiso: 'productos.gestionar' },
     { label: 'Bajas',            icon: '🗑️', to: '/inventario/bajas',  permiso: 'inventario.ver' },
   ],
   '/retenciones': [
-    { label: 'Nueva Retención',  icon: '➕', to: '/retenciones/nueva', permiso: 'retenciones.gestionar' },
+    { escritura: true, label: 'Nueva Retención',  icon: '➕', to: '/retenciones/nueva', permiso: 'retenciones.gestionar' },
     { label: 'Facturas',         icon: '🧾', to: '/facturas',          permiso: 'facturacion.ver' },
     { label: 'ATS',              icon: '📁', to: '/ats',               permiso: 'tributario.reportes' },
     { label: 'Declaraciones',    icon: '🏛️', to: '/declaraciones',     permiso: 'tributario.reportes' },
   ],
   '/contabilidad': [
-    { label: 'Nuevo Asiento',    icon: '➕', to: '/contabilidad',      permiso: 'contabilidad.gestionar' },
+    { escritura: true, label: 'Nuevo Asiento',    icon: '➕', to: '/contabilidad',      permiso: 'contabilidad.gestionar' },
     { label: 'Bancos',           icon: '🏦', to: '/bancos',             permiso: 'bancos.ver', planMin: 'medium' },
     { label: 'Reportes',         icon: '📈', to: '/reportes-tributarios', permiso: 'tributario.reportes' },
     { label: 'Declaraciones',    icon: '🏛️', to: '/declaraciones',      permiso: 'tributario.reportes' },
@@ -127,7 +128,7 @@ export default function QuickBar() {
         {links.map((l, i) => <option key={`${l.to}-${l.label}`} value={i}>{l.icon} {l.label}</option>)}
       </select>
       {links.map((l) => (
-        <button
+        <AccionEscritura escritura={l.escritura === true}
           key={`${l.to}-${l.label}`}
           className="quickbar-btn"
           onClick={() => navigate(l.to)}
@@ -135,7 +136,7 @@ export default function QuickBar() {
         >
           <span className="quickbar-icon">{l.icon}</span>
           {l.label}
-        </button>
+        </AccionEscritura>
       ))}
     </nav>
   );

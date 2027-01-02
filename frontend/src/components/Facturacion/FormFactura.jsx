@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 // ====================================
 // COMPONENTE: FORMULARIO NUEVA FACTURA
 // frontend/src/components/Facturacion/FormFactura.jsx
@@ -271,7 +272,7 @@ const ModalPago = ({ inicial, onGuardar, onCerrar }) => {
 
         <div className="modal-actions" style={{ marginTop: 20 }}>
           <button type="button" className="btn-secondary" onClick={onCerrar}>Cancelar</button>
-          <button type="button" className="btn-primary" onClick={handleGuardar}>Guardar</button>
+          <AccionEscritura type="button" className="btn-primary" onClick={handleGuardar}>Guardar</AccionEscritura>
         </div>
       </div>
     </div>
@@ -1001,9 +1002,9 @@ const FormFactura = () => {
                         ${sub}
                       </span>
                     </div>
-                    <button type="button" className="btn-icon danger"
+                    <AccionEscritura type="button" className="btn-icon danger"
                       style={{ flex: '0 0 20px', padding: '2px', fontSize: '0.75rem' }}
-                      onClick={() => eliminarDetalle(idx)} title="Eliminar">✕</button>
+                      onClick={() => eliminarDetalle(idx)} title="Eliminar">✕</AccionEscritura>
                     {det.manual && (
                       <label className="fact-check-catalogo" title="Al emitir, se crea como producto en Gestión de Productos (si el código no existe). Sin código, se genera uno.">
                         <input type="checkbox" checked={!!det.crearEnCatalogo}
@@ -1060,8 +1061,8 @@ const FormFactura = () => {
                           <td className="text-center">{p.plazo || 0}</td>
                           <td className="text-center">{p.unidadTiempo || '—'}</td>
                           <td>
-                            <button type="button" className="btn-icon danger"
-                              onClick={() => eliminarPago(i)} title="Quitar">✕</button>
+                            <AccionEscritura type="button" className="btn-icon danger"
+                              onClick={() => eliminarPago(i)} title="Quitar">✕</AccionEscritura>
                           </td>
                         </tr>
                       );
@@ -1174,12 +1175,12 @@ const FormFactura = () => {
           <button type="button" className="btn-secondary" onClick={() => navigate('/facturas')}>
             Cancelar
           </button>
-          <button type="button" className="btn-secondary" onClick={(e) => handleSubmit(e, false)} disabled={Boolean(submitting)}>
+          <AccionEscritura type="button" className="btn-secondary" onClick={(e) => handleSubmit(e, false)} disabled={Boolean(submitting)}>
             {submitting === 'guardar' ? 'Guardando...' : '💾 Guardar sin firmar'}
-          </button>
-          <button type="submit" className="btn-primary" disabled={Boolean(submitting)}>
+          </AccionEscritura>
+          <AccionEscritura type="submit" className="btn-primary" disabled={Boolean(submitting)}>
             {submitting === 'enviar' ? 'Emitiendo...' : '🧾 Firmar y enviar'}
-          </button>
+          </AccionEscritura>
         </div>
 
       </form>

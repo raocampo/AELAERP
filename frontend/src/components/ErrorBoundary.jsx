@@ -2,6 +2,7 @@
 // y muestra una pantalla de error en lugar de una pantalla en blanco.
 import { Component } from 'react';
 import { esErrorDeVersion, recargarLimpio, recuperarVersion } from '../utils/recuperacion';
+import { reportarError } from '../utils/reporteErrores';
 
 export default class ErrorBoundary extends Component {
   constructor(props) {
@@ -16,6 +17,7 @@ export default class ErrorBoundary extends Component {
   componentDidCatch(error, info) {
     this.setState({ info });
     console.error('[AELA ErrorBoundary]', error, info?.componentStack);
+    reportarError('pantalla', error);
 
     if (esErrorDeVersion(error)) recuperarVersion();
   }

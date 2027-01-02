@@ -52,6 +52,7 @@ const SQL_TABLA = [
 
 const basesListas = new WeakSet();
 async function asegurarTabla(db) {
+  if (require('./accesoSuscripcion').soloLecturaActual()) return;
   if (basesListas.has(db)) return;
   for (const sql of SQL_TABLA) await db.$executeRawUnsafe(sql);
   basesListas.add(db);
@@ -97,6 +98,10 @@ async function crearToken(db, { usuarioId, empresaId, nombre, tenantSlug, permit
 }
 
 async function listarTokens(db, usuarioId) {
+  if (require('./accesoSuscripcion').soloLecturaActual()) {
+    const [r] = await db.$queryRaw`SELECT to_regclass('mcp_tokens') AS tabla`;
+    if (!r.tabla) return [];
+  }
   await asegurarTabla(db);
   return db.$queryRaw`
     SELECT "id", "nombre", "pista", "creadoEn", "ultimoUso", "usos", "empresaId", "permiteAcciones"
@@ -112,8 +117,12 @@ async function revocarToken(db, usuarioId, id) {
 }
 
 /** Fila activa de la clave o null. Registra el uso. */
-async function validarToken(db, token) {
-  await asegurarTabla(db);
+async function validarToken(db, token, { registrarUso = true } = {}) {
+  if (registrarUso) await asegurarTabla(db);
+  if (!registrarUso) {
+    const filas = await db.$queryRaw`SELECT "id", "usuarioId", "empresaId", "nombre", "permiteAcciones" FROM "mcp_tokens" WHERE "hash" = ${hashToken(token)} AND "revocadoEn" IS NULL`;
+    return filas[0] || null;
+  }
   const filas = await db.$queryRaw`
     UPDATE "mcp_tokens" SET "ultimoUso" = CURRENT_TIMESTAMP, "usos" = "usos" + 1
     WHERE "hash" = ${hashToken(token)} AND "revocadoEn" IS NULL

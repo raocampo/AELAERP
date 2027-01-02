@@ -1,3 +1,4 @@
+import { fechaCivilSuscripcion, fechaVencimientoEC } from '../../utils/accesoSuscripcion';
 // ====================================
 // PANEL SUPER-ADMIN SaaS — AELA
 // Standalone: no usa Layout ni AuthContext
@@ -96,7 +97,7 @@ function ModalEditar({ tenant, onGuardar, onCerrar }) {
     emailContacto:       tenant.emailContacto   || '',
     telefonoContacto:    tenant.telefonoContacto || '',
     fechaVencimiento:    tenant.fechaVencimiento
-      ? new Date(tenant.fechaVencimiento).toISOString().slice(0, 10)
+      ? fechaCivilSuscripcion(tenant.fechaVencimiento)
       : '',
     esTrial:             tenant.esTrial      || false,
     autoRenovar:         tenant.autoRenovar  || false,
@@ -1133,7 +1134,7 @@ export default function PanelSuperAdmin() {
                     <td><Badge estado={t.estado} /></td>
                     <td>
                       {t.fechaVencimiento
-                        ? new Date(t.fechaVencimiento).toLocaleDateString('es-EC')
+                        ? fechaVencimientoEC(t.fechaVencimiento)
                         : <span className="sa-empty-val">—</span>}
                     </td>
                     <td>

@@ -1,3 +1,4 @@
+const { fechaSuscripcion, sumarMesesEC } = require('./fechasSuscripcion');
 // ====================================
 // UTIL — Provisioning de Tenant
 // Crea y configura la BD PostgreSQL para un nuevo cliente.
@@ -198,7 +199,7 @@ async function provisionarTenant({
       fechaActivacion: new Date(),
       fechaVencimiento: null,
       esTrial,
-      trialExpiresAt: trialExpiresAt || null,
+      trialExpiresAt: trialExpiresAt ? fechaSuscripcion(trialExpiresAt) : null,
     },
   });
 
@@ -239,7 +240,7 @@ async function provisionarTenant({
             factAnualesMax: limites.factAnualesMax,
             maxUsuarios:    limites.maxUsuarios,
             esTrial,
-            trialExpiresAt: trialExpiresAt || null,
+            trialExpiresAt: trialExpiresAt ? fechaSuscripcion(trialExpiresAt) : null,
           },
         });
       }
@@ -282,12 +283,7 @@ async function actualizarPlanTenant(slug, nuevoPlan, datosSuscripcion = {}) {
   let fechaVencimiento = null;
   if (nuevoPlan !== 'lite') {
     const hoy = new Date();
-    fechaVencimiento = new Date(hoy);
-    if (datosSuscripcion.periodo === 'anual') {
-      fechaVencimiento.setFullYear(hoy.getFullYear() + 1);
-    } else {
-      fechaVencimiento.setMonth(hoy.getMonth() + 1);
-    }
+    fechaVencimiento = sumarMesesEC(hoy, datosSuscripcion.periodo === 'anual' ? 12 : 1);
   }
 
   // Actualizar en BD master
@@ -295,7 +291,7 @@ async function actualizarPlanTenant(slug, nuevoPlan, datosSuscripcion = {}) {
     where: { id: tenant.id },
     data: {
       plan:              nuevoPlan,
-      estado:            'activo',
+      estado:            tenant.estado === 'suspendido' ? 'suspendido' : 'activo',
       periodoFacturacion: datosSuscripcion.periodo || null,
       fechaActivacion:   new Date(),
       fechaVencimiento,

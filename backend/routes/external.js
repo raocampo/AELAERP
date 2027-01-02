@@ -1,4 +1,5 @@
 const { responderErrorPublico } = require('../utils/respuestasSeguras');
+const { comprobarAcceso } = require('../utils/accesoSuscripcion');
 // ====================================
 // RUTAS: WebService Externo — AELA ERP
 // /api/ext/v1/*
@@ -205,10 +206,10 @@ async function autenticarApiKey(req, res, next) {
   try {
     // Buscar tenant cuyo brandConfig.apiKey coincide
     const tenants = await master.tenants.findMany({
-      where: { estado: 'activo' },
+      where: { estado: { in: ['activo', 'vencido', 'suspendido'] } },
       select: { id: true, slug: true, plan: true, estado: true,
                 dbName: true, dbHost: true, dbPort: true, dbUser: true, dbPass: true,
-                brandConfig: true },
+                brandConfig: true, esTrial: true, trialExpiresAt: true, fechaVencimiento: true },
     });
 
     const tenant = tenants.find(t => {
@@ -221,9 +222,14 @@ async function autenticarApiKey(req, res, next) {
     }
 
     req.tenant = tenant;
+    if (!comprobarAcceso(req, res)) return;
     req.prisma = await getTenantPrisma(tenant);
-    registrarEnBitacora(req, res);
-    await guardarRecibido(req);
+    const empresaAcceso = await req.prisma.empresas.findFirst({ where: { activo: true } });
+    if (!comprobarAcceso(req, res, empresaAcceso)) return;
+    if (req.accesoSuscripcion?.modo !== 'lectura') {
+      registrarEnBitacora(req, res);
+      await guardarRecibido(req);
+    }
     // Las funciones contables que no reciben `db` usan el prisma de contexto:
     // activarlo con este tenant (app.js no puede, la key se resuelve aquí).
     prismaModule.runWithClient(req.prisma, next);

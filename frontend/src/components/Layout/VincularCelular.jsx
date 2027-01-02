@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 // ====================================
 // VincularCelular — botón "📱 Lector celular" de la barra superior
 // ====================================
@@ -77,9 +78,9 @@ export default function VincularCelular() {
                   <button type="button" className="btn-secondary" onClick={async () => { await desvincular(); setAbierto(false); }}>
                     Desvincular
                   </button>
-                  <button type="button" className="btn-secondary" onClick={async () => { await desvincular(); await vincular(); }}>
+                  <AccionEscritura type="button" className="btn-secondary" onClick={async () => { await desvincular(); await vincular(); }}>
                     Nuevo QR
-                  </button>
+                  </AccionEscritura>
                 </>
               )}
               <button type="button" className="btn-primary" onClick={() => setAbierto(false)}>Listo</button>

@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import api from '../../services/api';
 import toast from 'react-hot-toast';
@@ -89,7 +90,7 @@ const Cargos = () => {
             value={q}
             onChange={e => setQ(e.target.value)}
           />
-          <button className="btn-th-primary" onClick={abrirNuevo}>+ Nuevo</button>
+          <AccionEscritura className="btn-th-primary" onClick={abrirNuevo}>+ Nuevo</AccionEscritura>
         </div>
       </div>
 
@@ -124,9 +125,9 @@ const Cargos = () => {
                   </td>
                   <td>
                     <div className="actions">
-                      <button className="btn-th-sm" onClick={() => abrirEditar(c)}>✏️ Editar</button>
+                      <AccionEscritura className="btn-th-sm" onClick={() => abrirEditar(c)}>✏️ Editar</AccionEscritura>
                       {c.activo && (
-                        <button className="btn-th-danger" onClick={() => desactivar(c)}>Desactivar</button>
+                        <AccionEscritura className="btn-th-danger" onClick={() => desactivar(c)}>Desactivar</AccionEscritura>
                       )}
                     </div>
                   </td>
@@ -176,9 +177,9 @@ const Cargos = () => {
               </div>
               <div className="th-modal-actions">
                 <button type="button" className="btn-th-secondary" onClick={cerrar}>Cancelar</button>
-                <button type="submit" className="btn-th-primary" disabled={guardando}>
+                <AccionEscritura type="submit" className="btn-th-primary" disabled={guardando}>
                   {guardando ? 'Guardando…' : 'Guardar'}
-                </button>
+                </AccionEscritura>
               </div>
             </form>
           </div>

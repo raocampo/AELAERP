@@ -1,3 +1,4 @@
+import { reiniciarAcceso } from '../utils/accesoSuscripcion';
 // ====================================
 // AUTH CONTEXT — AELA
 // Expone: usuario, empresa, edition, modoMulti
@@ -172,6 +173,7 @@ export function AuthProvider({ children }) {
     localStorage.removeItem('aela_sistema');
     localStorage.removeItem('aela_empresas_disponibles');
     // aela_tenant_slug se mantiene intencionalmente para redirigir al portal correcto
+    reiniciarAcceso();
     setUsuario(null);
     setEmpresa(null);
     setSistema(null);

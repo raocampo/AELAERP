@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 // Tabla de servicio y repuestos de una orden de servicio (detalle y
 // recepción). Busca en productos con su stock; cada repuesto guardado muestra
 // si está en bodega o hay que pedirlo (2026-12-20).
@@ -158,11 +159,11 @@ export default function ItemsEditor({ items, guardados, onChange, deshabilitado,
                     {entregado && (
                       <div className="eqp-bodega">
                         ✅ Entregado por bodega{it.bodega.tecnicoNombre ? ` a ${it.bodega.tecnicoNombre}` : ''} el {fecha(it.bodega.fecha, true)} (ya descontado del inventario)
-                        {puedeBodega && !cerrada && <> · <button type="button" className="btn-secondary" style={{ padding: '0 6px' }} onClick={() => onBodega('devolver', it)}>Devolver a bodega</button></>}
+                        {puedeBodega && !cerrada && <> · <AccionEscritura type="button" className="btn-secondary" style={{ padding: '0 6px' }} onClick={() => onBodega('devolver', it)}>Devolver a bodega</AccionEscritura></>}
                       </div>
                     )}
                     {!entregado && it.tipo === 'REPUESTO' && it.codigoPrincipal && puedeBodega && !cerrada && g && (
-                      <div><button type="button" className="btn-secondary" style={{ padding: '2px 8px', marginTop: 4, fontSize: 12 }} onClick={() => onBodega('entregar', it)}>📦 Entregar desde bodega al técnico</button></div>
+                      <div><AccionEscritura type="button" className="btn-secondary" style={{ padding: '2px 8px', marginTop: 4, fontSize: 12 }} onClick={() => onBodega('entregar', it)}>📦 Entregar desde bodega al técnico</AccionEscritura></div>
                     )}
                     {busq.i === i && busq.res.length > 0 && (
                       <SugerenciasFlotantes

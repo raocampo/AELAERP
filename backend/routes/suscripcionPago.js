@@ -1,5 +1,6 @@
 const { responderErrorPublico } = require('../utils/respuestasSeguras');
 const { claveIgual, limiteSuperAdmin } = require('../utils/intentosAcceso');
+const { sumarMesesEC } = require('../utils/fechasSuscripcion');
 // ====================================
 // RUTAS: Pagos de Suscripción — AELA ERP
 // /api/suscripcion-pago/*
@@ -282,8 +283,7 @@ router.post('/admin/aprobar/:id', limiteSuperAdmin, async (req, res) => {
 
 async function _activarSuscripcion(master, tenant, solicitud, proveedor) {
   const meses     = solicitud.periodo === 'anual' ? 12 : 1;
-  const fechaFin  = new Date();
-  fechaFin.setMonth(fechaFin.getMonth() + meses);
+  const fechaFin = sumarMesesEC(new Date(), meses);
 
   // Vencer suscripciones activas anteriores
   await master.suscripciones.updateMany({
@@ -311,7 +311,7 @@ async function _activarSuscripcion(master, tenant, solicitud, proveedor) {
     where: { id: tenant.id },
     data:  {
       plan:             solicitud.plan,
-      estado:           'activo',
+      estado:           tenant.estado === 'suspendido' ? 'suspendido' : 'activo',
       esTrial:          false,
       fechaVencimiento: fechaFin,
       fechaActivacion:  new Date(),
@@ -334,6 +334,7 @@ function _cuentasBancarias() {
 }
 
 async function _notificarSoporte({ asunto, mensaje }) {
+  if (require('../utils/accesoSuscripcion').soloLecturaActual()) return;
   try {
     const { enviarAlertaSoporte } = require('../utils/email');
     if (enviarAlertaSoporte) await enviarAlertaSoporte({ asunto, mensaje });

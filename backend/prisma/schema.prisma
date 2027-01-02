@@ -235,6 +235,7 @@ model proveedores {
   tipoIdentificacion String   @db.VarChar(2)
   identificacion     String   @db.VarChar(20)
   razonSocial        String   @db.VarChar(300)
+  perfilTributario   Json?
   nombreComercial    String?  @db.VarChar(300)
   direccion          String?  @db.VarChar(300)
   ciudad             String?  @db.VarChar(100)
@@ -346,6 +347,7 @@ model codigos_compra_alternos {
 // CONFIGURACIÓN DEL SISTEMA
 // ====================================
 model configuracion_sistema {
+  umbralBancarizacion Decimal? @db.Decimal(14, 2)
   id                        Int      @id @default(autoincrement())
   empresaId                 Int      @unique
   tipoSistema               String   @default("full") @db.VarChar(20)

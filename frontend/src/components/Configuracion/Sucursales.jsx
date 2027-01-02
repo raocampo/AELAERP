@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import api from '../../services/api';
@@ -195,9 +196,9 @@ export default function Sucursales() {
           </div>
         </div>
         <div className="suc-form-actions">
-          <button className="btn-primary" onClick={crearSucursal} disabled={guardandoSucursal}>
+          <AccionEscritura className="btn-primary" onClick={crearSucursal} disabled={guardandoSucursal}>
             {guardandoSucursal ? 'Creando...' : 'Crear sucursal'}
-          </button>
+          </AccionEscritura>
         </div>
       </div>
 
@@ -222,10 +223,10 @@ export default function Sucursales() {
               </div>
               {!sucursal.esMatriz && (
                 <div className="suc-card-actions">
-                  <button className="btn-secondary" onClick={() => toggleActivo(sucursal)}>
+                  <AccionEscritura className="btn-secondary" onClick={() => toggleActivo(sucursal)}>
                     {sucursal.activo ? 'Desactivar' : 'Activar'}
-                  </button>
-                  <button className="btn-icon btn-icon--danger" onClick={() => setConfirmarEliminar(sucursal)} title="Eliminar">🗑️</button>
+                  </AccionEscritura>
+                  <AccionEscritura className="btn-icon btn-icon--danger" onClick={() => setConfirmarEliminar(sucursal)} title="Eliminar">🗑️</AccionEscritura>
                 </div>
               )}
             </div>
@@ -238,7 +239,7 @@ export default function Sucursales() {
                     <div className="suc-punto-card-header">
                       <span className="suc-pct-chip">{sucursal.establecimiento}-{punto.puntoEmision}</span>
                       <span className="suc-punto-descripcion">{punto.descripcion || 'Punto de emisión'}</span>
-                      <button className="btn-icon btn-icon--danger" onClick={() => desactivarPunto(punto.id)} title="Desactivar punto de emisión">🗑️</button>
+                      <AccionEscritura className="btn-icon btn-icon--danger" onClick={() => desactivarPunto(punto.id)} title="Desactivar punto de emisión">🗑️</AccionEscritura>
                     </div>
 
                     {/* Cajas físicas que emiten bajo este punto de emisión */}
@@ -248,7 +249,7 @@ export default function Sucursales() {
                           {punto.cajas.map((caja) => (
                             <span key={caja.id} className="suc-caja-chip">
                               🖥️ {caja.nombre}
-                              <button className="suc-caja-chip-x" onClick={() => desactivarCaja(caja.id)} title="Desactivar caja">✕</button>
+                              <AccionEscritura className="suc-caja-chip-x" onClick={() => desactivarCaja(caja.id)} title="Desactivar caja">✕</AccionEscritura>
                             </span>
                           ))}
                         </div>
@@ -262,13 +263,13 @@ export default function Sucursales() {
                           onChange={(e) => actualizarFormCaja(punto.id, e.target.value)}
                           maxLength={100}
                         />
-                        <button
+                        <AccionEscritura
                           className="btn-secondary"
                           onClick={() => crearCaja(punto.id)}
                           disabled={guardandoCaja === punto.id}
                         >
                           {guardandoCaja === punto.id ? 'Agregando...' : '+ Agregar caja'}
-                        </button>
+                        </AccionEscritura>
                       </div>
                     </div>
                   </div>
@@ -291,13 +292,13 @@ export default function Sucursales() {
                   onChange={(e) => actualizarFormPunto(sucursal.id, 'descripcion', e.target.value)}
                   maxLength={100}
                 />
-                <button
+                <AccionEscritura
                   className="btn-secondary"
                   onClick={() => crearPunto(sucursal.id)}
                   disabled={guardandoPunto === sucursal.id}
                 >
                   {guardandoPunto === sucursal.id ? 'Agregando...' : '+ Agregar punto de venta'}
-                </button>
+                </AccionEscritura>
               </div>
             </div>
           </div>
@@ -311,7 +312,7 @@ export default function Sucursales() {
             <p>Solo se puede eliminar si no tiene puntos de venta activos. Esta acción no se puede deshacer.</p>
             <div className="suc-modal-actions">
               <button className="btn-secondary" onClick={() => setConfirmarEliminar(null)}>Cancelar</button>
-              <button className="btn-danger" onClick={() => eliminarSucursal(confirmarEliminar.id)}>Eliminar</button>
+              <AccionEscritura className="btn-danger" onClick={() => eliminarSucursal(confirmarEliminar.id)}>Eliminar</AccionEscritura>
             </div>
           </div>
         </div>

@@ -1006,10 +1006,16 @@ const FIXES = [
   // IVA turístico: habilitaciones, catálogo y base independiente del 8%.
   fs.readFileSync(path.join(__dirname, '../prisma/migrations/20270101000000_iva_turistico/migration.sql'), 'utf8'),
   fs.readFileSync(path.join(__dirname, '../prisma/migrations/20270102000000_credencial_certificado/migration.sql'), 'utf8'),
+  fs.readFileSync(path.join(__dirname, '../prisma/migrations/20270103000000_perfil_proveedor_bancarizacion/migration.sql'), 'utf8'),
 ];
 
 async function applyFixesToDb(connectionString, label) {
   const client = new Client({ connectionString });
+  const resultado = { base: label, errores: 0, detalle: [] };
+  const anotar = (mensaje) => {
+    resultado.errores++;
+    if (resultado.detalle.length < 5) resultado.detalle.push(mensaje);
+  };
   try {
     await client.connect();
     let errores = 0;
@@ -1019,34 +1025,43 @@ async function applyFixesToDb(connectionString, label) {
       } catch (sqlErr) {
         // Cada SQL es independiente: si uno falla no bloqueamos los demás
         errores++;
+        anotar(sqlErr.message.split('\n')[0]);
         console.warn(`[schema-fix] ${label} advertencia: ${sqlErr.message.split('\n')[0]}`);
       }
     }
     if (process.env.DB_ENCRYPT_KEY) await cifrarClavesSri(client);
     console.log(`[schema-fix] ${label}: ${FIXES.length} sentencias verificadas${errores ? ` (${errores} advertencias)` : ''}.`);
   } catch (err) {
+    anotar(err.message);
     console.error(`[schema-fix] Error de conexión en ${label}:`, err.message);
   } finally {
     await client.end().catch(() => {});
   }
+  return resultado;
 }
 
+// Devuelve las bases que quedaron con errores (utils/arranque.js decide qué hacer).
 async function run() {
+  const fallos = [];
+  const aplicar = async (url, label) => {
+    const r = await applyFixesToDb(url, label);
+    if (r.errores) fallos.push(r);
+  };
   const mainUrl   = process.env.DATABASE_URL;
   // DATABASE_MASTER_URL puede apuntar a un DB diferente que contiene aela_master.tenants
   const masterUrl = process.env.DATABASE_MASTER_URL || mainUrl;
 
   if (!mainUrl) {
     console.error('[schema-fix] DATABASE_URL no definida — omitiendo.');
-    return;
+    return fallos;
   }
 
   // 1. BD principal (DATABASE_URL)
-  await applyFixesToDb(mainUrl, 'BD_principal');
+  await aplicar(mainUrl, 'BD_principal');
 
   // 2. Si DATABASE_MASTER_URL ≠ DATABASE_URL, también aplicar allí
   if (masterUrl && masterUrl !== mainUrl) {
-    await applyFixesToDb(masterUrl, 'BD_master');
+    await aplicar(masterUrl, 'BD_master');
   }
 
   // 3. BDs de tenants activos — buscar en DATABASE_MASTER_URL (donde está aela_master)
@@ -1061,17 +1076,18 @@ async function run() {
       );
       tenantRows = rows;
     } catch (err) {
-      const esSchemaMissing = /schema.*aela_master.*does not exist|relation.*aela_master.*does not exist/i.test(err.message);
+      const esSchemaMissing = err.code === '42P01' || err.code === '3F000';
       if (esSchemaMissing) {
         console.log('[schema-fix] Schema aela_master no encontrado — instancia sin multi-tenant.');
       } else {
+        fallos.push({ base: 'lista de empresas', errores: 1, detalle: [err.message] });
         console.error('[schema-fix] Error al leer tenants:', err.message);
       }
     }
 
     if (tenantRows.length === 0) {
       console.log('[schema-fix] Sin tenants activos que corregir.');
-      return;
+      return fallos;
     }
 
     // Credenciales base de DATABASE_URL (mismo servidor, diferente DB por tenant)
@@ -1098,13 +1114,15 @@ async function run() {
       }
 
       const tenantUrl = `postgresql://${tenantUser}:${tenantPass}@${host}:${port}/${t.dbName}`;
-      await applyFixesToDb(tenantUrl, `tenant:${t.slug}`);
+      await aplicar(tenantUrl, `tenant:${t.slug}`);
     }
   } catch (err) {
+    fallos.push({ base: 'empresas', errores: 1, detalle: [err.message] });
     console.error('[schema-fix] Error iterando tenants:', err.message);
   } finally {
     await masterClient.end().catch(() => {});
   }
+  return fallos;
 }
 
 // Ejecutar directamente si es el script principal

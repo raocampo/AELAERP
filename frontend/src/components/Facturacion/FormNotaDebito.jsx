@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 // ====================================
 // FORMULARIO: NOTA DE DÉBITO (tipo 05)
 // frontend/src/components/Facturacion/FormNotaDebito.jsx
@@ -194,9 +195,9 @@ export default function FormNotaDebito() {
 
         <div className="form-actions">
           <button type="button" className="btn-secondary" onClick={() => navigate('/notas-debito')}>Cancelar</button>
-          <button type="submit" className="btn-primary" disabled={saving}>
+          <AccionEscritura type="submit" className="btn-primary" disabled={saving}>
             {saving ? 'Procesando...' : 'Emitir Nota de Débito'}
-          </button>
+          </AccionEscritura>
         </div>
       </form>
 

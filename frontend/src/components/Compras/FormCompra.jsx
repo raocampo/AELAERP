@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -667,7 +668,7 @@ export default function FormCompra() {
 
           <div className="compra-header-actions">
             <button className="btn-secondary" onClick={() => navigate('/compras')}>Ver compras</button>
-            <button className="btn-primary" onClick={reiniciarFormulario}>Nueva compra</button>
+            <AccionEscritura className="btn-primary" onClick={reiniciarFormulario}>Nueva compra</AccionEscritura>
           </div>
         </div>
       </div>
@@ -714,9 +715,9 @@ export default function FormCompra() {
                 onChange={(e) => setClaveAcceso(e.target.value)}
                 placeholder="Clave de acceso o autorización"
               />
-              <button type="button" className="btn-secondary" onClick={importarAutorizacion} disabled={importando}>
+              <AccionEscritura type="button" className="btn-secondary" onClick={importarAutorizacion} disabled={importando}>
                 {importando ? 'Consultando...' : 'Traer del SRI'}
-              </button>
+              </AccionEscritura>
             </div>
           </div>
         </section>
@@ -1100,7 +1101,7 @@ export default function FormCompra() {
                       <td className="money">{calc.total.toFixed(2)}</td>
                       <td>
                         {detalles.length > 1 && (
-                          <button type="button" className="compra-delete" onClick={() => eliminarLinea(index)}>×</button>
+                          <AccionEscritura type="button" className="compra-delete" onClick={() => eliminarLinea(index)}>×</AccionEscritura>
                         )}
                       </td>
                     </tr>

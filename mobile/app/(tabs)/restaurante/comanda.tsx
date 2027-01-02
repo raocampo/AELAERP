@@ -1,3 +1,4 @@
+import AccionEscritura from '../../../components/AccionEscritura';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -308,12 +309,12 @@ export default function ComandaScreen() {
         )}
         <View style={s.acciones}>
           {!seleccion && (
-            <TouchableOpacity style={s.anularBtn} onPress={anular}>
+            <AccionEscritura as={TouchableOpacity} style={s.anularBtn} onPress={anular}>
               <Text style={s.anularBtnTxt}>Anular</Text>
-            </TouchableOpacity>
+            </AccionEscritura>
           )}
           {!seleccion && (
-            <TouchableOpacity
+            <AccionEscritura as={TouchableOpacity}
               style={[s.cocinaBtn, (enviandoCocina || pendientesCocina === 0) && s.btnDisabled]}
               onPress={enviarCocina}
               disabled={enviandoCocina || pendientesCocina === 0}
@@ -321,20 +322,20 @@ export default function ComandaScreen() {
               {enviandoCocina
                 ? <ActivityIndicator color="#fff" size="small" />
                 : <Text style={s.cocinaBtnTxt}>🔥 Cocina{pendientesCocina ? ` (${pendientesCocina})` : ''}</Text>}
-            </TouchableOpacity>
+            </AccionEscritura>
           )}
           {editablesCount > 1 && (
             <TouchableOpacity style={s.dividirBtn} onPress={toggleModoDividir}>
               <Text style={s.dividirBtnTxt}>{seleccion ? 'Cancelar' : '🔀 Dividir'}</Text>
             </TouchableOpacity>
           )}
-          <TouchableOpacity
+          <AccionEscritura as={TouchableOpacity}
             style={[s.cobrarBtn, seleccion && seleccion.size === 0 && s.btnDisabled]}
             onPress={irACobrar}
             disabled={!!seleccion && seleccion.size === 0}
           >
             <Text style={s.cobrarBtnTxt}>{seleccion ? `💳 Cobrar (${seleccion.size})` : '💳 Cobrar'}</Text>
-          </TouchableOpacity>
+          </AccionEscritura>
         </View>
         {guardando && <Text style={s.guardandoTxt}>Guardando...</Text>}
       </View>

@@ -64,7 +64,7 @@ function dbMenu({ sucursalesHabilitado = true } = {}) {
   ];
   return {
     configuracion_sistema: { findUnique: async () => ({ restauranteHabilitado: true, sucursalesHabilitado }) },
-    empresas: { findFirst: async () => ({ id: 1, razonSocial: 'REST S.A.', nombreComercial: 'El Fogón' }) },
+    empresas: { findUnique: async () => ({ id: 1 }), findFirst: async () => ({ id: 1, razonSocial: 'REST S.A.', nombreComercial: 'El Fogón' }) },
     configuracion_sri: { findFirst: async () => null },
     productos_servicios: { findMany: async () => productos },
     restaurante_mesas: { findFirst: async ({ where }) => (where.id === 7 ? { id: 7, nombre: 'Mesa 1', sucursalId: 20 } : null) },
@@ -77,7 +77,7 @@ function dbMenu({ sucursalesHabilitado = true } = {}) {
 async function pedirMenu(query, db) {
   const capa = routerMenu.stack.find((l) => l.route?.path === '/:empresaId' && l.route.methods.get);
   let cuerpo;
-  const res = { status() { return this; }, json(c) { cuerpo = c; return this; } };
+  const res = { set() { return this; }, status() { return this; }, json(c) { cuerpo = c; return this; } };
   await capa.route.stack[0].handle({ params: { empresaId: '1' }, query, prisma: db }, res);
   return cuerpo;
 }

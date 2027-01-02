@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 // Compras con equipos a los que les falta el IMEI / serie (sobre todo las que
 // llegan del buzón del SRI). Desde aquí se registran sin abrir cada compra.
 import { useCallback, useEffect, useState } from 'react';
@@ -62,10 +63,10 @@ export default function ComprasPendientesImei({ onCerrar, onCambio }) {
                         </td>
                         <td>{l.faltan} de {l.total}</td>
                         <td>
-                          <button type="button" className="btn-primary" style={{ padding: '3px 10px' }}
+                          <AccionEscritura type="button" className="btn-primary" style={{ padding: '3px 10px' }}
                             onClick={() => setLinea({ compraId: c.compraId, lineaIndex: l.index })}>
                             Registrar IMEI
-                          </button>
+                          </AccionEscritura>
                         </td>
                       </tr>
                     )))}

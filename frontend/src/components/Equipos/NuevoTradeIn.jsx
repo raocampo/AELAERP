@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 // Nuevo trade-in: equipo usado que un cliente entrega como parte de pago.
 // Pasos: quién lo entrega → equipo (IMEI, producto con el que entra al
 // stock) → revisión → consulta de IMEI bloqueado → valor → declaración y
@@ -232,9 +233,9 @@ export default function NuevoTradeIn() {
 
       <div className="eqp-fila" style={{ justifyContent: 'flex-end' }}>
         <button type="button" className="btn-secondary" onClick={() => navigate('/equipos/trade-in')}>Cancelar</button>
-        <button type="button" className="btn-primary" disabled={guardando || f.resultado === 'REPORTADO' || cuentaActiva} onClick={guardar}>
+        <AccionEscritura type="button" className="btn-primary" disabled={guardando || f.resultado === 'REPORTADO' || cuentaActiva} onClick={guardar}>
           {guardando ? 'Guardando…' : 'Registrar trade-in'}
-        </button>
+        </AccionEscritura>
       </div>
     </div>
   );

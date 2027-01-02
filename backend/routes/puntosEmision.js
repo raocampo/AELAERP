@@ -57,7 +57,7 @@ router.get('/activos', async (req, res) => {
       orderBy: [{ establecimiento: 'asc' }, { puntoEmision: 'asc' }],
     });
 
-    if (puntos.length === 0) {
+    if (puntos.length === 0 && req.accesoSuscripcion?.modo !== 'lectura') {
       const config = await prisma.configuracion_sri.findFirst({ where: { empresaId } });
       const establecimiento = config?.establecimiento || '001';
       const puntoEmision = config?.puntoEmision || '001';
@@ -95,6 +95,7 @@ router.get('/activo', async (req, res) => {
     let sucursal = punto?.sucursalId
       ? await prisma.sucursales.findUnique({ where: { id: punto.sucursalId } })
       : null;
+    if (req.accesoSuscripcion?.modo === 'lectura') return res.json({ ok: true, punto: punto ? { ...punto, sucursal } : null });
     if (!sucursal) {
       sucursal = await asegurarSucursalParaEstablecimiento(req.empresa.id, config.establecimiento);
     }

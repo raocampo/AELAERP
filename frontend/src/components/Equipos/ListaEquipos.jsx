@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 // Equipos registrados por IMEI/serie: buscador (también con lector o
 // cámara), filtros y cuadre con inventario. Las unidades del stock no se
 // registran aquí: entran desde Compras o desde Productos (botón IMEI); los
@@ -119,7 +120,7 @@ export default function ListaEquipos() {
             ⚠ <b>{pendientes.unidadesFaltantes}</b> equipo(s) de {pendientes.compras.length} compra(s) aún no tienen su IMEI / serie registrado
             {pendientes.compras.some((c) => c.origen === 'BUZON_SRI') ? ' (incluye compras del buzón del SRI)' : ''}.
           </span>
-          <button type="button" className="btn-primary" onClick={() => setModal('pendientes')}>Registrar IMEI</button>
+          <AccionEscritura type="button" className="btn-primary" onClick={() => setModal('pendientes')}>Registrar IMEI</AccionEscritura>
         </div>
       )}
 

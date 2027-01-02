@@ -101,6 +101,8 @@ const TablaUtilidades      = lazy(() => import('./components/Configuracion/Tabla
 const AsistenteIA          = lazy(() => import('./components/AsistenteIA/AsistenteIA'));
 const Sucursales           = lazy(() => import('./components/Configuracion/Sucursales'));
 const ListaFacturas = lazy(() => import('./components/Facturacion/ListaFacturas'));
+const FacturasSinCorreo = lazy(() => import('./components/Facturacion/FacturasSinCorreo'));
+const ControlTributario = lazy(() => import('./components/Contabilidad/ControlTributario'));
 const FormFactura = lazy(() => import('./components/Facturacion/FormFactura'));
 const DetalleFactura = lazy(() => import('./components/Facturacion/DetalleFactura'));
 const ImportarFacturasHistoricas = lazy(() => import('./components/Facturacion/ImportarFacturasHistoricas'));
@@ -116,6 +118,8 @@ const ReportesTributarios = lazy(() => import('./components/Facturacion/Reportes
 const ContabilidadHub = lazy(() => import('./components/Contabilidad/ContabilidadHub'));
 const ActivosFijosHub = lazy(() => import('./components/ActivosFijos/ActivosFijosHub'));
 const BajasInventario = lazy(() => import('./components/Inventario/BajasInventario'));
+const StockMinimo = lazy(() => import('./components/Inventario/StockMinimo'));
+const KardexValorizado = lazy(() => import('./components/Inventario/KardexValorizado'));
 const ListaNotasDebito = lazy(() => import('./components/Facturacion/ListaNotasDebito'));
 const FormNotaDebito = lazy(() => import('./components/Facturacion/FormNotaDebito'));
 const Declaraciones = lazy(() => import('./components/Declaraciones/Declaraciones'));
@@ -255,6 +259,8 @@ function App() {
 
                 {/* Facturas — requieren Medium o superior */}
                 <Route path="facturas"                   element={<ModuleRoute moduleKey="facturacion"><PermissionRoute permission="facturacion.ver"><ListaFacturas /></PermissionRoute></ModuleRoute>} />
+                <Route path="control-tributario"         element={<ModuleRoute moduleKey="tributario"><PermissionRoute permission="tributario.reportes"><ControlTributario /></PermissionRoute></ModuleRoute>} />
+                <Route path="facturas/sin-correo"         element={<ModuleRoute moduleKey="facturacion"><PermissionRoute permission="facturacion.ver"><FacturasSinCorreo /></PermissionRoute></ModuleRoute>} />
                 <Route path="facturas/nueva"             element={<ModuleRoute moduleKey="facturacion"><PermissionRoute permission="facturacion.emitir"><FormFactura /></PermissionRoute></ModuleRoute>} />
                 <Route path="facturas/importar-historicas" element={<MediumRoute><ModuleRoute moduleKey="facturacion"><PermissionRoute permission="facturacion.importar"><ImportarFacturasHistoricas /></PermissionRoute></ModuleRoute></MediumRoute>} />
                 <Route path="facturas/:id"               element={<ModuleRoute moduleKey="facturacion"><PermissionRoute permission="facturacion.ver"><DetalleFactura /></PermissionRoute></ModuleRoute>} />
@@ -305,6 +311,9 @@ function App() {
 
                 {/* Inventario — disponible desde Lite (máx 200 productos) */}
                 <Route path="inventario" element={<ModuleRoute moduleKey="inventario"><PermissionRoute permission="inventario.ver"><GestionProductos initialTab="inventario" /></PermissionRoute></ModuleRoute>} />
+                <Route path="inventario/kardex" element={<ModuleRoute moduleKey="inventario"><PermissionRoute permission="inventario.ver"><KardexValorizado /></PermissionRoute></ModuleRoute>} />
+                <Route path="inventario/kardex/:id" element={<ModuleRoute moduleKey="inventario"><PermissionRoute permission="inventario.ver"><KardexValorizado /></PermissionRoute></ModuleRoute>} />
+                <Route path="inventario/stock-minimo" element={<ModuleRoute moduleKey="inventario"><PermissionRoute permission="inventario.ver"><StockMinimo /></PermissionRoute></ModuleRoute>} />
                 <Route path="inventario/bajas" element={<ModuleRoute moduleKey="inventario"><PermissionRoute permission="inventario.ver"><BajasInventario /></PermissionRoute></ModuleRoute>} />
 
                 {/* Notas de Venta — todos los planes */}

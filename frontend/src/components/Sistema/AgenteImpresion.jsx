@@ -1,3 +1,4 @@
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 // ====================================
 // AgenteImpresion — instalar y vigilar el Agente de impresión
 // ====================================
@@ -268,9 +269,9 @@ export default function AgenteImpresion({ ip, puerto, puedeConfigurar, onEstado 
 
       <div className="syscfg-inline-actions">
         {puedeConfigurar && (
-          <button type="button" className="btn-primary" onClick={generar} disabled={trabajando}>
+          <AccionEscritura type="button" className="btn-primary" onClick={generar} disabled={trabajando}>
             🔑 {estado?.configurado ? 'Generar clave nueva' : 'Generar clave del agente'}
-          </button>
+          </AccionEscritura>
         )}
         {estado?.conectado && (
           <button type="button" className="btn-secondary" onClick={probar} disabled={trabajando || !ip}>
