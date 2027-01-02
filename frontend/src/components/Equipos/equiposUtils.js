@@ -1,5 +1,6 @@
 // Utilidades compartidas del módulo Equipos y Servicio Técnico.
 import { svgCode128 } from '../../utils/code128';
+import { imprimirAlCargar } from '../../utils/imprimirAlCargar';
 
 export const ESTADOS_EQUIPO = {
   EN_STOCK: { label: 'En stock', color: 'verde' },
@@ -358,7 +359,7 @@ export function imprimirPresupuesto(orden) {
       <p>Presupuesto válido por ${DIAS_VALIDEZ_PRESUPUESTO} días. Los valores incluyen el IVA indicado.${orden.garantiaServicioDias ? ` Garantía del servicio: ${esc(String(orden.garantiaServicioDias))} días desde la entrega.` : ''}</p>
     </div>
     <div class="firmas"><div>Acepto el presupuesto — ${esc(cli.razonSocial || 'Cliente')}</div><div>${esc(emp.nombreComercial || emp.razonSocial || '')}</div></div>
-  </div><script>window.onload = () => { window.print(); };</script></body></html>`;
+  </div></body></html>`;
   return abrirImpresion(html);
 }
 
@@ -388,6 +389,8 @@ function abrirImpresion(html) {
   w.document.open();
   w.document.write(html);
   w.document.close();
+  // Con margen para que las fotos y el código QR terminen de dibujarse.
+  imprimirAlCargar(w, 300);
   return true;
 }
 
@@ -554,7 +557,7 @@ export function imprimirComprobanteRecepcion(orden, qr = null, formatoElegido = 
   const { clase, page } = PAGINA_ORDEN[formato];
   const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Orden ${esc(orden.numero)}</title>
   <style>${page}${ESTILO_ORDEN}</style></head><body><div class="hoja ${clase}">${copia('Copia del cliente', true)}${copia('Copia del taller')}</div>
-  <script>window.onload = () => { window.print(); };</script></body></html>`;
+</body></html>`;
   return abrirImpresion(html);
 }
 
@@ -596,7 +599,7 @@ export function htmlEtiquetaEquipo({ codigo, empresa = '', lineas = [] }, { tama
     .lin { font-size: ${pequena ? 5.5 : 7}pt; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
     @media screen { body { background: #e5e7eb; padding: 10px; } .et { background: #fff; margin: 0 auto 8px; outline: 1px dashed #999; } }
   </style></head><body>${una.repeat(n)}
-  <script>window.onload = () => { window.print(); };</script></body></html>`;
+</body></html>`;
 }
 
 export function imprimirEtiquetaEquipo(datos, opciones) {
@@ -646,7 +649,6 @@ export function imprimirInformeGarantia(orden, fotos = []) {
     <p>Solicitamos el cambio o la reparación del equipo por garantía de fábrica. El equipo no presenta golpes, humedad ni manipulación de terceros, salvo lo indicado en el estado físico y en las fotos.</p>
     ${fotos.length ? `<h2>Fotos</h2><div class="fotos">${fotos.map((f) => `<figure><img src="${f.src}" alt=""><figcaption>${esc(ETAPAS_FOTO[f.etapa] || f.etapa || '')}${f.descripcion ? ` — ${esc(f.descripcion)}` : ''}</figcaption></figure>`).join('')}</div>` : ''}
     <div class="firmas"><div>Técnico: ${esc(orden.tecnicoNombre || '')}</div><div>${esc(emp.nombreComercial || emp.razonSocial || '')}</div></div>
-    <script>window.onload = () => { setTimeout(() => window.print(), 300); };</script>
   </body></html>`;
   return abrirImpresion(html);
 }

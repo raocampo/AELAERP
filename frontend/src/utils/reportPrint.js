@@ -1,3 +1,5 @@
+import { imprimirAlCargar } from './imprimirAlCargar';
+
 const escapeHtml = (value) => String(value ?? '')
   .replaceAll('&', '&amp;')
   .replaceAll('<', '&lt;')
@@ -224,12 +226,6 @@ export const printHtmlReport = ({ title = 'Reporte', subtitle = '', sections = [
           </header>
           ${renderedSections}
         </main>
-        <script>
-          window.addEventListener('load', () => {
-            window.focus();
-            window.print();
-          });
-        </script>
       </body>
     </html>
   `;
@@ -263,4 +259,5 @@ export const printHtmlReport = ({ title = 'Reporte', subtitle = '', sections = [
   iframeWindow.addEventListener('afterprint', limpiar);
   // Respaldo por si 'afterprint' no dispara en algún navegador.
   setTimeout(limpiar, 60000);
+  imprimirAlCargar(iframeWindow);
 };

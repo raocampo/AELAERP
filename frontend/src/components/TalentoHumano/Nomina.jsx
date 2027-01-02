@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import api from '../../services/api';
 import toast from 'react-hot-toast';
 import './TalentoHumano.css';
+import { imprimirAlCargar } from '../../utils/imprimirAlCargar';
 
 const MESES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
 
@@ -100,13 +101,13 @@ const imprimirRolPagos = (nomina) => {
     <div class="firma-item"><div class="linea">Revisado por</div></div>
     <div class="firma-item"><div class="linea">Autorizado por</div></div>
   </div>
-  <script>window.onload = () => { window.print(); }</script>
 </body>
 </html>`;
 
   const w = window.open('', '_blank', 'width=1200,height=800');
   w.document.write(html);
   w.document.close();
+  imprimirAlCargar(w);
 };
 
 // Imprime el rol de pagos individual (comprobante para el empleado)
@@ -247,13 +248,13 @@ const imprimirRolIndividual = (nomina, det) => {
     Documento generado por AELA ERP — ${mes} ${nomina.anio} — Estado: ${nomina.estado}
   </div>
 </div>
-<script>window.onload = () => { window.print(); }</script>
 </body>
 </html>`;
 
   const w = window.open('', '_blank', 'width=800,height=900');
   w.document.write(html);
   w.document.close();
+  imprimirAlCargar(w);
 };
 
 const Nomina = () => {
