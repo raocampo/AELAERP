@@ -146,6 +146,7 @@ function _generarReciboCobroPdf(cobro, saldoFactura, configSri, outputPath) {
 const { devolverEfectivo } = require('../utils/cajaEfectivo');
 
 const router = express.Router();
+const { rutaExportar, rutaEnviar } = require('../utils/rutasEstadoCuenta');
 
 router.use(proteger);
 // req.prisma solo se setea cuando resolverTenant resuelve un tenant por
@@ -482,6 +483,39 @@ router.get('/reporte/antiguedad', autorizarPermiso('cxc.ver'), async (req, res) 
   }
 });
 
+// Consulta única del estado de cuenta: la usan la pantalla, el PDF, el Excel y el correo.
+async function detalleEstadoCuenta(db, empresaId, clienteId) {
+  const [facturas, cobros] = await Promise.all([
+    db.facturas.findMany({
+      where: { empresaId, clienteId, anulada: false, estadoSri: 'AUTORIZADO' },
+      select: { id: true, numeroFactura: true, fechaEmision: true, importeTotal: true, ...CAMPOS_COBRO },
+      orderBy: { fechaEmision: 'asc' },
+    }).then((filas) => soloPorCobrar(db, empresaId, filas)),
+    db.cobros_cliente.findMany({
+      where: { empresaId, clienteId, anulado: false },
+      select: { id: true, numero: true, fecha: true, monto: true, metodoPago: true, facturaId: true },
+      orderBy: { fecha: 'asc' },
+    }),
+  ]);
+  const [cobrado, notaCredito] = await Promise.all([
+    obtenerCobradoPorFactura(db, empresaId, facturas.map((f) => f.id)),
+    obtenerNotasCreditoPorFactura(db, empresaId, facturas.map((f) => f.id)),
+  ]);
+
+  return {
+    facturas: facturas.map(({ pagos, origenRegistro, vendedorId, ...f }) => ({
+      ...f,
+      cobrado: cobrado.get(f.id) || 0,
+      notaCredito: notaCredito.get(f.id) || 0,
+      saldoPendiente: calcularSaldoConNC(f.importeTotal, cobrado.get(f.id), notaCredito.get(f.id)),
+    })),
+    cobros,
+  };
+}
+
+router.get('/reporte/estado-cuenta/exportar', autorizarPermiso('cxc.ver'), rutaExportar({ tipo: 'cliente', campoId: 'clienteId', detalle: detalleEstadoCuenta }));
+router.post('/reporte/estado-cuenta/enviar', autorizarPermiso('cxc.gestionar'), rutaEnviar({ campoId: 'clienteId', detalle: detalleEstadoCuenta }));
+
 // GET /api/cxc/reporte/estado-cuenta — clientes con saldo o detalle de uno
 router.get('/reporte/estado-cuenta', autorizarPermiso('cxc.ver'), async (req, res) => {
   try {
@@ -510,35 +544,9 @@ router.get('/reporte/estado-cuenta', autorizarPermiso('cxc.ver'), async (req, re
       return res.json({ success: true, data: Array.from(clientesMap.values()).sort((a, b) => b.saldoTotal - a.saldoTotal) });
     }
 
-    const [facturas, cobros] = await Promise.all([
-      db.facturas.findMany({
-        where: { empresaId, clienteId, anulada: false, estadoSri: 'AUTORIZADO' },
-        select: { id: true, numeroFactura: true, fechaEmision: true, importeTotal: true, ...CAMPOS_COBRO },
-        orderBy: { fechaEmision: 'asc' },
-      }).then((filas) => soloPorCobrar(db, empresaId, filas)),
-      db.cobros_cliente.findMany({
-        where: { empresaId, clienteId, anulado: false },
-        select: { id: true, numero: true, fecha: true, monto: true, metodoPago: true, facturaId: true },
-        orderBy: { fecha: 'asc' },
-      }),
-    ]);
-    const [cobrado, notaCredito] = await Promise.all([
-      obtenerCobradoPorFactura(db, empresaId, facturas.map((f) => f.id)),
-      obtenerNotasCreditoPorFactura(db, empresaId, facturas.map((f) => f.id)),
-    ]);
-
-    res.json({
-      success: true,
-      data: {
-        facturas: facturas.map(({ pagos, origenRegistro, vendedorId, ...f }) => ({
-          ...f,
-          cobrado: cobrado.get(f.id) || 0,
-          notaCredito: notaCredito.get(f.id) || 0,
-          saldoPendiente: calcularSaldoConNC(f.importeTotal, cobrado.get(f.id), notaCredito.get(f.id)),
-        })),
-        cobros,
-      },
-    });
+    // El correo se propone como destinatario al enviar; puede cambiarse.
+    const cliente = await db.clientes.findFirst({ where: { id: clienteId, empresaId }, select: { email: true } });
+    res.json({ success: true, data: { ...(await detalleEstadoCuenta(db, empresaId, clienteId)), email: cliente?.email || '' } });
   } catch (error) {
     console.error('GET /cxc/reporte/estado-cuenta:', error);
     res.status(500).json({ success: false, mensaje: 'No se pudo generar el reporte' });

@@ -7,6 +7,7 @@ import { useAuth } from '../../context/useAuth';
 import { tienePermiso } from '../../utils/roles';
 import '../Bancos/Bancos.css';
 import MenuSecciones from '../Layout/MenuSecciones';
+import EstadoCuentaAcciones from '../shared/EstadoCuentaAcciones';
 
 const METODOS_PAGO = ['efectivo', 'transferencia', 'cheque', 'tarjeta', 'app', 'caja_chica'];
 const METODO_PAGO_LABEL = {
@@ -904,7 +905,7 @@ function TabReportesCxP() {
       )}
 
       {vista === 'estado-cuenta' && (
-        <div style={{ display: 'grid', gridTemplateColumns: provSeleccionado ? 'minmax(180px, 280px) 1fr' : '1fr', gap: '1rem', minWidth: 0 }}>
+        <div className={`ec-rejilla ${provSeleccionado ? 'ec-rejilla--detalle' : ''}`}>
           <div>
             <h3 style={{ fontSize: '0.88rem', fontWeight: 700, margin: '0 0 0.75rem' }}>Proveedores con saldo</h3>
             {cargandoProvs ? (
@@ -939,6 +940,9 @@ function TabReportesCxP() {
               <h3 style={{ fontSize: '0.92rem', fontWeight: 700, margin: '0 0 0.75rem' }}>
                 Estado de cuenta — {provSeleccionado.razonSocial}
               </h3>
+              {provSeleccionado.proveedorId && (
+                <EstadoCuentaAcciones key={provSeleccionado.proveedorId} modulo="cxp" id={provSeleccionado.proveedorId} nombre={provSeleccionado.razonSocial} />
+              )}
               {cargandoEc ? (
                 <p style={{ color: 'var(--color-text-muted, #64748b)', fontSize: '0.85rem' }}>Cargando...</p>
               ) : estadoCuenta ? (

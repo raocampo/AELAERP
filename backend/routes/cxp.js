@@ -23,6 +23,7 @@ const { devolverEfectivo } = require('../utils/cajaEfectivo');
 const { registrarMovimientoCaja } = require('../utils/caja');
 
 const router = express.Router();
+const { rutaExportar } = require('../utils/rutasEstadoCuenta');
 
 router.use(proteger);
 // req.prisma solo se setea cuando resolverTenant resuelve un tenant por
@@ -461,6 +462,38 @@ router.get('/reporte/antiguedad', autorizarPermiso('cxp.ver'), async (req, res) 
   }
 });
 
+// Consulta única del estado de cuenta: la usan la pantalla, el PDF, el Excel y el correo.
+async function detalleEstadoCuenta(db, empresaId, proveedorId) {
+  const [compras, pagos] = await Promise.all([
+    db.facturas_compra.findMany({
+      where: { empresaId, proveedorId, anulada: false },
+      select: { id: true, numeroFactura: true, fechaEmision: true, importeTotal: true, identificacionProveedor: true },
+      orderBy: { fechaEmision: 'asc' },
+    }),
+    db.pagos_proveedor.findMany({
+      where: { empresaId, proveedorId, anulado: false },
+      select: { id: true, numero: true, fecha: true, monto: true, metodoPago: true, compraId: true },
+      orderBy: { fecha: 'asc' },
+    }),
+  ]);
+  const [pagado, notaCredito] = await Promise.all([
+    obtenerPagadoPorCompra(db, empresaId, compras.map((c) => c.id)),
+    obtenerNotasCreditoPorCompra(db, empresaId, compras),
+  ]);
+
+  return {
+    compras: compras.map((c) => ({
+      ...c,
+      pagado: pagado.get(c.id) || 0,
+      notaCredito: notaCredito.get(c.id) || 0,
+      saldoPendiente: calcularSaldoConNC(c.importeTotal, pagado.get(c.id), notaCredito.get(c.id)),
+    })),
+    pagos,
+  };
+}
+
+router.get('/reporte/estado-cuenta/exportar', autorizarPermiso('cxp.ver'), rutaExportar({ tipo: 'proveedor', campoId: 'proveedorId', detalle: detalleEstadoCuenta }));
+
 // GET /api/cxp/reporte/estado-cuenta — proveedores con saldo o detalle de uno
 router.get('/reporte/estado-cuenta', autorizarPermiso('cxp.ver'), async (req, res) => {
   try {
@@ -489,35 +522,7 @@ router.get('/reporte/estado-cuenta', autorizarPermiso('cxp.ver'), async (req, re
       return res.json({ success: true, data: Array.from(proveedoresMap.values()).sort((a, b) => b.saldoTotal - a.saldoTotal) });
     }
 
-    const [compras, pagos] = await Promise.all([
-      db.facturas_compra.findMany({
-        where: { empresaId, proveedorId, anulada: false },
-        select: { id: true, numeroFactura: true, fechaEmision: true, importeTotal: true, identificacionProveedor: true },
-        orderBy: { fechaEmision: 'asc' },
-      }),
-      db.pagos_proveedor.findMany({
-        where: { empresaId, proveedorId, anulado: false },
-        select: { id: true, numero: true, fecha: true, monto: true, metodoPago: true, compraId: true },
-        orderBy: { fecha: 'asc' },
-      }),
-    ]);
-    const [pagado, notaCredito] = await Promise.all([
-      obtenerPagadoPorCompra(db, empresaId, compras.map((c) => c.id)),
-      obtenerNotasCreditoPorCompra(db, empresaId, compras),
-    ]);
-
-    res.json({
-      success: true,
-      data: {
-        compras: compras.map((c) => ({
-          ...c,
-          pagado: pagado.get(c.id) || 0,
-          notaCredito: notaCredito.get(c.id) || 0,
-          saldoPendiente: calcularSaldoConNC(c.importeTotal, pagado.get(c.id), notaCredito.get(c.id)),
-        })),
-        pagos,
-      },
-    });
+    res.json({ success: true, data: await detalleEstadoCuenta(db, empresaId, proveedorId) });
   } catch (error) {
     console.error('GET /cxp/reporte/estado-cuenta:', error);
     res.status(500).json({ success: false, mensaje: 'No se pudo generar el reporte' });

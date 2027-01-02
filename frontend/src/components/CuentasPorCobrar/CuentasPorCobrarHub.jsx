@@ -5,6 +5,7 @@ import { formatFechaCorta, hoyLocal } from '../../utils/fecha';
 import { abrirBlobEnNuevaPestana, descargarExcel } from '../../utils/exportCsv';
 import '../Bancos/Bancos.css';
 import MenuSecciones from '../Layout/MenuSecciones';
+import EstadoCuentaAcciones from '../shared/EstadoCuentaAcciones';
 
 const METODOS_PAGO = ['efectivo', 'transferencia', 'cheque', 'tarjeta', 'app'];
 const ETIQUETA_METODO = { efectivo: 'Efectivo', transferencia: 'Transferencia', cheque: 'Cheque', tarjeta: 'Tarjeta', app: 'App bancaria / billetera (DeUna, etc.)' };
@@ -788,7 +789,7 @@ function TabReportesCxC() {
       )}
 
       {vista === 'estado-cuenta' && (
-        <div style={{ display: 'grid', gridTemplateColumns: clienteSeleccionado ? 'minmax(180px, 280px) 1fr' : '1fr', gap: '1rem', minWidth: 0 }}>
+        <div className={`ec-rejilla ${clienteSeleccionado ? 'ec-rejilla--detalle' : ''}`}>
           <div>
             <h3 style={{ fontSize: '0.88rem', fontWeight: 700, margin: '0 0 0.75rem' }}>Clientes con saldo</h3>
             {cargandoClientes ? (
@@ -823,6 +824,9 @@ function TabReportesCxC() {
               <h3 style={{ fontSize: '0.92rem', fontWeight: 700, margin: '0 0 0.75rem' }}>
                 Estado de cuenta — {clienteSeleccionado.razonSocial}
               </h3>
+              {clienteSeleccionado.clienteId && (
+                <EstadoCuentaAcciones key={clienteSeleccionado.clienteId} modulo="cxc" id={clienteSeleccionado.clienteId} nombre={clienteSeleccionado.razonSocial} correo={estadoCuenta?.email} />
+              )}
               {cargandoEc ? (
                 <p style={{ color: 'var(--color-text-muted, #64748b)', fontSize: '0.85rem' }}>Cargando...</p>
               ) : estadoCuenta ? (

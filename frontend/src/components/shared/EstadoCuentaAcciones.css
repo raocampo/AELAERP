@@ -1,0 +1,45 @@
+.ec-acciones {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.ec-acciones-fila {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ec-acciones-fila select,
+.ec-acciones-fila input {
+  min-height: 40px;
+  min-width: 0;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 6px 10px;
+  background: #fff;
+}
+
+.ec-acciones-fila input {
+  flex: 1 1 220px;
+  max-width: 320px;
+}
+
+/* Lista de terceros y detalle: dos columnas en computadora, una en celular. */
+.ec-rejilla {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.ec-rejilla > * {
+  min-width: 0;
+}
+
+@media (min-width: 721px) {
+  .ec-rejilla--detalle {
+    grid-template-columns: minmax(180px, 280px) 1fr;
+  }
+}

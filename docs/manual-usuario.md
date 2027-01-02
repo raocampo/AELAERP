@@ -1358,3 +1358,10 @@ El sistema suma y muestra lo esperado, lo contado y la diferencia. Si no cuadra,
 explique el motivo: la caja queda cerrada con diferencia y el aviso se mantiene
 en el panel y en Caja Diaria hasta cuadrarla, volviendo a contar o registrando
 el ingreso o egreso que faltaba. «Imprimir cierre» entrega el detalle para firma.
+
+## Estado de cuenta en archivo
+
+En Cuentas por Cobrar o por Pagar › Reportes › Estado de cuenta, elija el
+cliente o proveedor y descargue el PDF o el Excel, con todos los documentos o
+solo los que tienen saldo. Para clientes puede enviarlo por correo: revise el
+destinatario y confirme.

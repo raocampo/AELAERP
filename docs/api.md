@@ -305,3 +305,13 @@ Disponible en Medium, Pro y combos, con caja diaria habilitada. Permisos
 - `POST /api/caja/:id/movimiento-faltante` (`tipo`, `monto`, `motivo`).
 
 El conteo original se conserva; cada recuento guarda usuario, fecha y motivo.
+
+## Estado de cuenta: archivo y correo
+
+Disponible en Medium, Pro y combos. Usa la misma consulta que la pantalla; en
+clientes solo incluye facturas autorizadas.
+
+- `GET /api/cxc/reporte/estado-cuenta/exportar?clienteId&formato=pdf|xlsx&soloConSaldo=1` (`cxc.ver`)
+- `GET /api/cxp/reporte/estado-cuenta/exportar?proveedorId&formato=…` (`cxp.ver`)
+- `POST /api/cxc/reporte/estado-cuenta/enviar` (`cxc.gestionar`): `clienteId`,
+  `email`, `soloConSaldo`, `confirmado: true`.
