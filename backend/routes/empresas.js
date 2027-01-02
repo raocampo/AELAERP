@@ -7,7 +7,7 @@
 const express = require('express');
 const router  = express.Router();
 const prisma  = require('../config/prisma');
-const { proteger, soloAdmin, adminOContador } = require('../middleware/auth');
+const { proteger, soloAdmin, adminOContador, puedeAdministrarEmpresa, MENSAJE_SIN_ADMINISTRACION } = require('../middleware/auth');
 const { cupoDe, consultarUsoPlan } = require('../utils/cupoAnual');
 const { desglosarEfectivoBanco } = require('../utils/pagosVenta');
 
@@ -32,16 +32,16 @@ const { rangoDiaSoloFecha, rangoMesSoloFecha, rangoAnioSoloFecha, diaCalendarioE
 // firma/envío o con error: esas nunca llegaron a ser una venta.
 const ESTADOS_FACTURA_VALIDOS = ['AUTORIZADO', 'HISTORICO'];
 
-// Helper: determina el rol del usuario en una empresa específica.
-// Devuelve el rol de usuario_empresas si existe, o el rol base si es su empresa default.
-async function rolEnEmpresa(prisma, usuarioId, baseEmpresaId, baseRol, empresaIdTarget) {
-  if (baseEmpresaId === empresaIdTarget) return normalizarRol(baseRol);
-  const acceso = await prisma.usuario_empresas.findUnique({
-    where: { usuarioId_empresaId: { usuarioId, empresaId: empresaIdTarget } },
-    select: { rol: true },
-  });
-  return acceso ? normalizarRol(acceso.rol) : null;
-}
+// Las rutas /:id actúan sobre la empresa de la dirección, no sobre la activa.
+const administraLaEmpresa = async (req, res, next) => {
+  try {
+    if (await puedeAdministrarEmpresa(req.prisma, req.usuario.id, parseInt(req.params.id, 10))) return next();
+    return res.status(403).json({ success: false, mensaje: MENSAJE_SIN_ADMINISTRACION });
+  } catch (err) {
+    console.error('Error verificando permisos de empresa:', err);
+    return res.status(500).json({ success: false, mensaje: 'Error al verificar permisos' });
+  }
+};
 
 // Extrae un objeto plano { facturacionHabilitada: true, ... } (solo las claves
 // de MODULOS_TODOS) desde el registro configuracion_sistema de la empresa —
@@ -537,6 +537,11 @@ router.post('/', proteger, soloAdmin, async (req, res) => {
       if (crearConfiguracionSri !== false) {
         await asegurarConfiguracionSriEmpresa(tx, creada, empresaSri);
       }
+      // Quien crea la empresa queda como su administrador si no es el principal.
+      const creador = await tx.usuarios.findUnique({ where: { id: req.usuario.id }, select: { rol: true } });
+      if (normalizarRol(creador?.rol) !== 'admin') {
+        await tx.usuario_empresas.create({ data: { usuarioId: req.usuario.id, empresaId: creada.id, rol: 'admin' } });
+      }
       const configBase = await asegurarConfiguracionSistemaEmpresa(creada, tx);
       await sembrarPlanCuentasBase(tx, creada.id);
 
@@ -563,7 +568,7 @@ router.post('/', proteger, soloAdmin, async (req, res) => {
 });
 
 // PUT /api/empresas/:id — actualizar empresa
-router.put('/:id', proteger, soloAdmin, async (req, res) => {
+router.put('/:id', proteger, soloAdmin, administraLaEmpresa, async (req, res) => {
   try {
     const { razonSocial, nombreComercial, direccion, email, telefono, plan, activo,
             esMatriz, parentEmpresaId, tipoContribuyente,
@@ -632,7 +637,7 @@ router.put('/:id', proteger, soloAdmin, async (req, res) => {
 // ─── Gestión de usuarios asignados a una empresa (Macro Empresa) ──────────────
 
 // GET /api/empresas/:id/usuarios — listar usuarios con acceso a esta empresa
-router.get('/:id/usuarios', proteger, soloAdmin, async (req, res) => {
+router.get('/:id/usuarios', proteger, soloAdmin, administraLaEmpresa, async (req, res) => {
   try {
     const empresaId = parseInt(req.params.id, 10);
 
@@ -640,16 +645,6 @@ router.get('/:id/usuarios', proteger, soloAdmin, async (req, res) => {
       where: { id: req.usuario.id },
       select: { empresaId: true, rol: true },
     });
-    const esAdminMacro = normalizarRol(usuarioBase?.rol) === 'admin';
-
-    // Si no es admin macro, verificar que tiene admin en ESA empresa específica
-    if (!esAdminMacro) {
-      const rol = await rolEnEmpresa(req.prisma, req.usuario.id, usuarioBase?.empresaId, usuarioBase?.rol, empresaId);
-      if (!rol || !tienePermiso(rol, 'usuarios.gestionar')) {
-        return res.status(403).json({ success: false, mensaje: 'No tiene permisos de administrador en esta empresa' });
-      }
-    }
-
     const empresa = await req.prisma.empresas.findUnique({ where: { id: empresaId } });
     if (!empresa) return res.status(404).json({ success: false, mensaje: 'Empresa no encontrada' });
 
@@ -698,7 +693,7 @@ router.get('/:id/usuarios', proteger, soloAdmin, async (req, res) => {
 });
 
 // POST /api/empresas/:id/usuarios — asignar usuario a empresa
-router.post('/:id/usuarios', proteger, soloAdmin, async (req, res) => {
+router.post('/:id/usuarios', proteger, soloAdmin, administraLaEmpresa, async (req, res) => {
   try {
     const empresaId = parseInt(req.params.id, 10);
     const usuarioId = parseInt(req.body.usuarioId, 10);
@@ -734,7 +729,7 @@ router.post('/:id/usuarios', proteger, soloAdmin, async (req, res) => {
 });
 
 // DELETE /api/empresas/:id/usuarios/:usuarioId — quitar acceso de usuario a empresa
-router.delete('/:id/usuarios/:usuarioId', proteger, soloAdmin, async (req, res) => {
+router.delete('/:id/usuarios/:usuarioId', proteger, soloAdmin, administraLaEmpresa, async (req, res) => {
   try {
     const empresaId = parseInt(req.params.id, 10);
     const usuarioId = parseInt(req.params.usuarioId, 10);

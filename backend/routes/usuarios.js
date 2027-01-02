@@ -7,7 +7,7 @@ const express  = require('express');
 const router   = express.Router();
 const bcrypt   = require('bcryptjs');
 const prisma   = require('../config/prisma');
-const { proteger, soloAdmin } = require('../middleware/auth');
+const { proteger, soloAdmin, puedeAdministrarEmpresa, MENSAJE_SIN_ADMINISTRACION } = require('../middleware/auth');
 const { checkLimiteUsuarios } = require('../middleware/edition');
 const { esLiteConTopes } = require('../utils/cupoAnual');
 const MENSAJE_ROL_BASICO = 'El plan Lite permite los roles Administrador, Secretaria, Operador y Cajero';
@@ -94,6 +94,10 @@ router.post('/', proteger, soloAdmin, checkLimiteUsuarios, async (req, res) => {
   const empresaId = empresaIdBody ? parseInt(empresaIdBody, 10) : obtenerEmpresaActual(req);
 
   try {
+    if (!(await puedeAdministrarEmpresa(prisma, req.usuario.id, empresaId))) {
+      return res.status(403).json({ success: false, mensaje: MENSAJE_SIN_ADMINISTRACION });
+    }
+
     const nombreLimpio = String(nombre || '').trim();
     const usernameLimpio = normalizarUsername(username);
     const emailLimpio = normalizarEmail(email);
@@ -172,8 +176,14 @@ router.post('/:id/reasignar-empresa', proteger, soloAdmin, async (req, res) => {
   try {
     const id = parseInt(req.params.id, 10);
     const empresaId = obtenerEmpresaActual(req);
-    const existente = await prisma.usuarios.findUnique({ where: { id }, select: { id: true, username: true } });
+    const existente = await prisma.usuarios.findUnique({ where: { id }, select: { id: true, username: true, empresaId: true } });
     if (!existente) return res.status(404).json({ success: false, mensaje: 'Usuario no encontrado' });
+    // Mover un usuario afecta a su empresa actual y a la de destino.
+    for (const afectada of [existente.empresaId, empresaId]) {
+      if (!(await puedeAdministrarEmpresa(prisma, req.usuario.id, afectada))) {
+        return res.status(403).json({ success: false, mensaje: MENSAJE_SIN_ADMINISTRACION });
+      }
+    }
     const actualizado = await prisma.usuarios.update({
       where: { id },
       data: { empresaId },

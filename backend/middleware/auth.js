@@ -19,6 +19,19 @@ async function rolVigente(db, usuario, empresaId) {
   return normalizarRol(usuario.rol) === 'admin' ? usuario.rol : null;
 }
 
+// ¿El usuario puede administrar la empresa afectada? El administrador principal
+// (rol base 'admin') puede con todas; los demás, donde su rol vigente sea admin.
+// Única comprobación para las rutas que actúan sobre una empresa por su id.
+async function puedeAdministrarEmpresa(db, usuarioId, empresaId) {
+  const usuario = await db.usuarios.findUnique({ where: { id: usuarioId }, select: { id: true, rol: true, empresaId: true } });
+  if (!usuario) return false;
+  if (normalizarRol(usuario.rol) === 'admin') return true;
+  const rol = await rolVigente(db, usuario, empresaId);
+  return Boolean(rol) && normalizarRol(rol) === 'admin';
+}
+
+const MENSAJE_SIN_ADMINISTRACION = 'No tiene permisos de administrador en esta empresa';
+
 // ─── Proteger rutas (JWT requerido) ──────────────────────────────────────────
 // Inyecta req.usuario y req.empresa
 const proteger = async (req, res, next) => {
@@ -162,4 +175,4 @@ const autorizarPermiso = (permiso) => (req, res, next) => {
   next();
 };
 
-module.exports = { proteger, soloAdmin, adminOContador, autorizarRoles, autorizarPermiso };
+module.exports = { proteger, soloAdmin, adminOContador, autorizarRoles, autorizarPermiso, puedeAdministrarEmpresa, MENSAJE_SIN_ADMINISTRACION };
