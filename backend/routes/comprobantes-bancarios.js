@@ -8,6 +8,7 @@ const {
   enviarComprobanteBancarioPdf, CATEGORIA_POR_TIPO_COMPROBANTE, fmtMoney,
 } = require('../utils/comprobanteBancarioPdf');
 const { crearAsientoContable, crearAsientoReversoComprobanteBancario } = require('../utils/contabilidad');
+const { diaCalendarioEC } = require('../utils/fechas');
 
 router.use(proteger);
 router.use(soloMediumOPro);
@@ -562,9 +563,12 @@ router.post('/:id/anular', autorizarPermiso('bancos.gestionar'), async (req, res
       if (!rows.length) throw Object.assign(new Error('Comprobante no encontrado'), { status: 404 });
       if (rows[0].estado === 'ANULADO') throw Object.assign(new Error('Ya está anulado'), { status: 400 });
 
-      await tx.$queryRaw`
-        UPDATE "comprobantes_bancarios" SET estado = 'ANULADO', "updatedAt" = NOW() WHERE id = ${id}
+      // La condición evita que dos anulaciones simultáneas reversen dos veces.
+      const cambiados = await tx.$executeRaw`
+        UPDATE "comprobantes_bancarios" SET estado = 'ANULADO', "updatedAt" = NOW()
+        WHERE id = ${id} AND estado <> 'ANULADO'
       `;
+      if (!cambiados) throw Object.assign(new Error('Ya está anulado'), { status: 400 });
 
       const movId = rows[0].movimientoId ? Number(rows[0].movimientoId) : null;
       if (movId) {
@@ -584,13 +588,38 @@ router.post('/:id/anular', autorizarPermiso('bancos.gestionar'), async (req, res
       // El asiento contable original nunca se toca — se reversa con uno
       // nuevo (mismo patrón que anular una factura/nota de venta), para
       // que el rastro de auditoría quede completo en el Diario.
+      const hoy = new Date(diaCalendarioEC());
+      let reverso = null;
       if (rows[0].asientoId) {
-        await crearAsientoReversoComprobanteBancario({
+        reverso = await crearAsientoReversoComprobanteBancario({
           asientoId: Number(rows[0].asientoId),
           motivo: `Anulación del comprobante ${rows[0].numero}`,
           usuarioId,
+          fecha: hoy,
           db: tx,
         });
+      }
+
+      // El Libro de Bancos devuelve el dinero con un movimiento inverso,
+      // fechado el día de la anulación: los saldos anteriores no cambian.
+      if (movId) {
+        const original = await tx.movimientos_bancarios.findFirst({ where: { id: movId, empresaId } });
+        if (original) {
+          await tx.movimientos_bancarios.create({
+            data: {
+              bancoId: original.bancoId,
+              empresaId,
+              fecha: hoy,
+              tipo: 'AJUSTE',
+              numero: original.numero,
+              concepto: `[ANULACIÓN] ${original.concepto.replace(/^\[ANULADO\]\s*/, '')}`.slice(0, 300),
+              referencia: original.referencia,
+              debe: original.haber,
+              haber: original.debe,
+              asientoId: reverso?.id || null,
+            },
+          });
+        }
       }
     });
 

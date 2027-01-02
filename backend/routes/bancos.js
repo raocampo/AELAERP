@@ -496,7 +496,7 @@ router.get('/movimientos/:movId/comprobante', autorizarPermiso('bancos.ver'), as
       : null;
 
     const categoria = CATEGORIA_POR_TIPO_MOVIMIENTO[mov.tipo] || 'AJUSTE';
-    const anulado = /^\[ANULADO\]/i.test(mov.concepto || '');
+    const anulado = /^\[(ANULADO|ANULACIÓN)\]/i.test(mov.concepto || '');
     const monto = Number(mov.debe) > 0 ? Number(mov.debe) : Number(mov.haber);
     const esIngreso = Number(mov.debe) > 0;
 
@@ -508,7 +508,7 @@ router.get('/movimientos/:movId/comprobante', autorizarPermiso('bancos.ver'), as
       ['Cuenta bancaria:', mov.banco
         ? `${mov.banco.banco} — ${mov.banco.tipoCuenta} ${mov.banco.numeroCuenta}` : null],
       ['Tipo de movimiento:', mov.tipo.replace(/_/g, ' ')],
-      ['Concepto:', String(mov.concepto || '').replace(/^\[ANULADO\]\s*/i, '')],
+      ['Concepto:', String(mov.concepto || '').replace(/^\[(ANULADO|ANULACIÓN)\]\s*/i, '')],
       ['Cheque Nº:', mov.cheque?.numero],
       ['Referencia:', mov.referencia],
       ['Pago a proveedor:', mov.pagoProveedor?.numero],
@@ -616,6 +616,8 @@ router.post('/:id/movimientos', autorizarPermiso('bancos.gestionar'), async (req
 });
 
 // POST /api/bancos/movimientos/:movId/contabilizar — crear asiento para un movimiento sin asiento
+const esDeAnulacion = (mov) => /^\[(ANULADO|ANULACIÓN)\]/.test(mov.concepto || '');
+
 router.post('/movimientos/:movId/contabilizar', autorizarPermiso('bancos.gestionar'), async (req, res) => {
   try {
     const empresaId = obtenerEmpresaId(req);
@@ -630,6 +632,7 @@ router.post('/movimientos/:movId/contabilizar', autorizarPermiso('bancos.gestion
     const mov = await prisma.movimientos_bancarios.findFirst({ where: { id: movId, empresaId } });
     if (!mov) return res.status(404).json({ success: false, mensaje: 'Movimiento no encontrado' });
     if (mov.asientoId) return res.status(409).json({ success: false, mensaje: 'El movimiento ya tiene un asiento contable' });
+    if (esDeAnulacion(mov)) return res.status(400).json({ success: false, mensaje: 'Un movimiento anulado no se contabiliza' });
 
     const resultado = await crearAsientoMovimientoBancario({
       movimientoId: mov.id,
@@ -667,10 +670,11 @@ router.post('/:id/contabilizar-pendientes', autorizarPermiso('bancos.gestionar')
       });
     }
 
-    const pendientes = await prisma.movimientos_bancarios.findMany({
+    // Un comprobante anulado y su contrapartida se compensan: no se contabilizan.
+    const pendientes = (await prisma.movimientos_bancarios.findMany({
       where: { bancoId, empresaId, asientoId: null },
       orderBy: { fecha: 'asc' },
-    });
+    })).filter((m) => !esDeAnulacion(m));
 
     let contabilizados = 0;
     const errores = [];
@@ -754,7 +758,7 @@ router.delete('/movimientos/:movId', autorizarPermiso('bancos.gestionar'), async
 
     const mov = await prisma.movimientos_bancarios.findFirst({ where: { id: movId, empresaId } });
     if (!mov) return res.status(404).json({ success: false, mensaje: 'Movimiento no encontrado' });
-    if (mov.asientoId || mov.chequeId) {
+    if (mov.asientoId || mov.chequeId || esDeAnulacion(mov)) {
       return res.status(400).json({ success: false, mensaje: 'No se puede eliminar un movimiento generado automáticamente' });
     }
 
