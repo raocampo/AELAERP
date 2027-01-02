@@ -12,6 +12,7 @@ import {
   moduloDeshabilitadoPorConfiguracion,
   resolverEstadoSistema,
   ocultoPorNegocioPopular,
+  ocultoEnPlanBasico,
 } from './sistema';
 
 describe('sistema utils', () => {
@@ -110,5 +111,13 @@ describe('sistema utils', () => {
     // Régimen general: nada se oculta por este motivo.
     expect(ocultoPorNegocioPopular('/facturas', sistemaGeneral)).toBe(false);
     expect(ocultoPorNegocioPopular('/facturas', null)).toBe(false);
+  });
+});
+
+describe('control tributario en el menú', () => {
+  it('se oculta en el plan básico y en Negocio Popular, no en los combos', () => {
+    expect(ocultoEnPlanBasico('/control-tributario', { planBasico: true })).toBe(true);
+    expect(ocultoEnPlanBasico('/control-tributario', { planBasico: false })).toBe(false);
+    expect(ocultoPorNegocioPopular('/control-tributario', { negocioPopular: true })).toBe(true);
   });
 });

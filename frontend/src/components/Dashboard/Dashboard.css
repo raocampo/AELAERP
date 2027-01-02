@@ -60,6 +60,13 @@
   border-left: 4px solid #e2e8f0;
 }
 
+.dash-metric-enlaces {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.85rem;
+}
+
 .dash-metric--green { border-left-color: #22c55e; }
 .dash-metric--red   { border-left-color: #ef4444; }
 .dash-metric--blue  { border-left-color: #7C3AED; }

@@ -183,6 +183,7 @@ export const RUTAS_OCULTAS_NEGOCIO_POPULAR = [
   '/retenciones',
   '/retenciones-recibidas',
   '/ats',
+  '/control-tributario',
   '/declaraciones',
   '/reportes-tributarios',
 ];
@@ -191,7 +192,7 @@ export const RUTAS_OCULTAS_NEGOCIO_POPULAR = [
 // módulos; de Configuración solo queda el SRI y de Administración, Usuarios.
 export const RUTAS_OCULTAS_PLAN_BASICO = [
   '/retenciones', '/retenciones-recibidas', '/ats', '/declaraciones', '/reportes-tributarios',
-  '/contabilidad', '/activos-fijos', '/cuentas-por-cobrar', '/cuentas-por-pagar', '/caja-chica',
+  '/control-tributario', '/contabilidad', '/activos-fijos', '/cuentas-por-cobrar', '/cuentas-por-pagar', '/caja-chica',
   '/bancos', '/talento-humano',
   '/configuracion-sistema', '/configuracion/utilidades', '/configuracion/sucursales',
   '/asistente-ia', '/suscripcion', '/auditoria', '/empresas',

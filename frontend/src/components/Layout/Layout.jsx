@@ -194,6 +194,8 @@ const GRUPOS_MENU = [
     items: [
       { to: '/retenciones',           icon: '📋', label: 'Retenciones emitidas',  planMin: 'pro',    permiso: 'retenciones.gestionar', modulo: 'retencionesHabilitadas' },
       { to: '/retenciones-recibidas', icon: '📥', label: 'Retenciones recibidas', planMin: 'medium', permiso: 'compras.gestionar', modulo: 'tributarioHabilitado' },
+      // Sin planMin: los combos son Lite con módulos; el plan básico lo oculta por ruta.
+      { to: '/control-tributario', icon: '🔎', label: 'Control tributario', permiso: 'tributario.reportes', modulo: 'tributarioHabilitado' },
       { to: '/ats',                   icon: '📁', label: 'ATS',                   planMin: 'pro',    permiso: 'tributario.reportes', modulo: 'atsHabilitado' },
       { to: '/declaraciones',        icon: '🏛️', label: 'Declaraciones',        planMin: 'pro', permiso: 'tributario.reportes', modulo: 'tributarioHabilitado' },
       { to: '/reportes-tributarios', icon: '📈', label: 'Reportes Tributarios', planMin: 'pro', permiso: 'tributario.reportes', modulo: 'tributarioHabilitado' },
