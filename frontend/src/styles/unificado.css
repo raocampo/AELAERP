@@ -18,8 +18,25 @@
 }
 .layout-main button:disabled { opacity: .5; cursor: not-allowed; }
 
-/* Pestaña activa en computadora: morada en todos los módulos. */
-.layout-main .menu-secciones [data-seccion]:is(.active, .activo, .activa) { color: #6d28d9 !important; border-color: #7c3aed !important; }
+/* Menú entre secciones en computadora: pestañas subrayadas en todos los
+   módulos. En el celular es la lista desplegable (styles/movil.css). */
+@media (min-width: 769px) {
+  .layout-main .menu-secciones > :not(select) {
+    display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0 4px; padding: 0;
+    border: 0; border-bottom: 1px solid #e2e8f0; border-radius: 0; background: none; box-shadow: none;
+  }
+  .layout-main .menu-secciones [data-seccion] {
+    flex: 0 0 auto; margin: 0 0 -1px !important; padding: 10px 16px !important;
+    background: transparent !important; box-shadow: none !important; transform: none !important;
+    border: 0 !important; border-bottom: 3px solid transparent !important; border-radius: 0 !important;
+    color: #475569 !important; font-weight: 600;
+  }
+  .layout-main .menu-secciones [data-seccion]:hover { color: #5b21b6 !important; border-bottom-color: #ddd6fe !important; }
+  .layout-main .menu-secciones [data-seccion]:is(.active, .activo, .activa) { color: #6d28d9 !important; border-bottom-color: #7c3aed !important; }
+  /* Contadores dentro de una pestaña: legibles sobre fondo claro. */
+  .layout-main .menu-secciones [data-seccion] :is([class*="count"], .eqp-pestana-n) { background: #f1f5f9 !important; color: #475569 !important; }
+  .layout-main .menu-secciones [data-seccion]:is(.active, .activo, .activa) :is([class*="count"], .eqp-pestana-n) { background: #ede9fe !important; color: #6d28d9 !important; }
+}
 
 /* Cabecera de las tablas: clara. */
 .layout-main table thead th { background: #f8fafc !important; color: #64748b !important; }

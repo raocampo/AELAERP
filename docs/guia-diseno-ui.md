@@ -31,7 +31,7 @@ mide 1.3rem y las acciones ocupan el ancho. Usar la clase `pagina-cabecera`
 
 ## 4. Menú entre secciones
 
-- Computadora: pestañas.
+- Computadora: pestañas subrayadas (texto morado y línea inferior en la activa), nunca botones rellenos ni tarjetas. El estilo está en `styles/unificado.css`; no darle color propio en el módulo.
 - Celular: **lista desplegable**, como los filtros de Control de Cheques.
 - Envolver la barra de pestañas con `<MenuSecciones>`
   (`components/Layout/MenuSecciones.jsx`). No usar pestañas que se deslizan.

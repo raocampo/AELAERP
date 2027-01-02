@@ -177,14 +177,12 @@ export default function FormLiquidacion() {
   // ── Formulario ──────────────────────────────────────────────────────────────
   return (
     <div className="lf-container">
-      <div className="lf-header">
-        <div className="lf-nav-actions">
-          <button className="btn-back-lf" onClick={() => navigate('/liquidaciones')}>← Volver</button>
-          <button className="btn-back-lf" onClick={() => navigate('/compras')}>Ir a Compras</button>
-          <button className="btn-back-lf" onClick={() => navigate('/dashboard')}>Salir al Dashboard</button>
+      <div className="lf-header pagina-cabecera">
+        <div>
+          <h1>Nueva Liquidación de Compra</h1>
+          <p>Comprobante electrónico tipo 03 — compras a personas naturales sin RUC</p>
         </div>
-        <h1>Nueva Liquidación de Compra</h1>
-        <p>Comprobante electrónico tipo 03 — compras a personas naturales sin RUC</p>
+        <button type="button" className="btn-secondary" onClick={() => navigate('/liquidaciones')}>← Volver</button>
       </div>
 
       {error && <div className="lf-error">{error}</div>}
@@ -234,9 +232,9 @@ export default function FormLiquidacion() {
         <div className="lf-seccion">
           <div className="lf-seccion-header">
             <h3 className="lf-seccion-titulo">Detalle de Bienes o Servicios</h3>
-            <button type="button" className="btn-add-lf" onClick={agregarLinea}>
+            <AccionEscritura type="button" className="btn-secondary" onClick={agregarLinea}>
               + Agregar Línea
-            </button>
+            </AccionEscritura>
           </div>
 
           <div className="lf-tabla-wrap">
@@ -363,12 +361,12 @@ export default function FormLiquidacion() {
 
         {/* BOTONES */}
         <div className="lf-form-acciones">
-          <button type="button" className="btn-cancelar-lf" onClick={() => navigate('/liquidaciones')}>
+          <button type="button" className="btn-secondary" onClick={() => navigate('/liquidaciones')}>
             Cancelar
           </button>
-          <button type="submit" className="btn-emitir-lf" disabled={loading}>
+          <AccionEscritura type="submit" className="btn-primary" disabled={loading}>
             {loading ? 'Emitiendo...' : `Emitir Liquidación — $${importeTotal.toFixed(2)}`}
-          </button>
+          </AccionEscritura>
         </div>
       </form>
     </div>
