@@ -491,3 +491,5 @@
 .fact-paginador span { margin: 0 4px; }
 .fact-paginador .btn-secondary { padding: 6px 10px; }
 .fact-paginador select { margin-left: auto; }
+
+.fact-aviso-popular { margin: 0 0 14px; padding: 12px 16px; border: 1px solid #e2c35f; border-radius: 10px; background: #fff3cd; color: #503d00; font-size: .9rem; }

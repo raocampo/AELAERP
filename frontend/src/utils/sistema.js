@@ -210,5 +210,7 @@ export function ocultoEnPlanBasico(ruta, sistema) {
 export function ocultoPorNegocioPopular(ruta, sistema) {
   if (!sistema?.negocioPopular || !ruta) return false;
   const base = ruta.split('?')[0];
+  // Con facturas anteriores, la lista sigue en el menú para consultarlas.
+  if (base === '/facturas' && sistema.tieneFacturas) return false;
   return RUTAS_OCULTAS_NEGOCIO_POPULAR.includes(base);
 }

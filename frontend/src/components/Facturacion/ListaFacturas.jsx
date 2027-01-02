@@ -738,6 +738,13 @@ const ListaFacturas = () => {
         </div>
       </div>
 
+      {sistema?.negocioPopular && (
+        <p className="fact-aviso-popular" role="status">
+          <strong>RIMPE Negocio Popular:</strong> ya no se emiten facturas; registre sus ventas con Nota de venta.
+          Las facturas emitidas antes siguen aquí para consultarlas.
+        </p>
+      )}
+
       {/* Tabs */}
       <MenuSecciones>
         <div className="fact-tabs">
