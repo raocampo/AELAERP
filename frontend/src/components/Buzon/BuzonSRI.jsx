@@ -1,4 +1,5 @@
 import { useState, useCallback, useContext, useEffect } from 'react';
+import AccionEscritura from '../AccesoSuscripcion/AccionEscritura';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import api from '../../services/api';
@@ -805,9 +806,9 @@ export default function BuzonSRI() {
                   <div className="buzon-alerta-info" style={{ marginTop: '1rem' }}>⏳ {dmProgreso}</div>
                 )}
                 <div className="buzon-step-actions" style={{ marginTop: '1.25rem' }}>
-                  <button className="btn-primary" onClick={dmConsultar} disabled={dmConsultando}>
+                  <AccionEscritura className="btn-primary" onClick={dmConsultar} disabled={dmConsultando}>
                     {dmConsultando ? `⏳ ${dmProgreso || 'Consultando portal SRI...'}` : 'Consultar portal SRI →'}
-                  </button>
+                  </AccionEscritura>
                 </div>
                 <div style={{ marginTop: '1.25rem', padding: '10px 14px', background: '#f8fafc', borderRadius: 8, border: '1px solid #e2e8f0', fontSize: '.8rem', color: '#64748b' }}>
                   🔒 Tus credenciales se usan solo para esta consulta y no se guardan.
@@ -861,9 +862,9 @@ export default function BuzonSRI() {
                     </div>
                   </div>
                   <div className="buzon-step-actions" style={{ marginTop: '1rem' }}>
-                    <button className="btn-primary" onClick={dmBuscarPegadas} disabled={!clavesPegadas.length || dmConsultando}>
+                    <AccionEscritura className="btn-primary" onClick={dmBuscarPegadas} disabled={!clavesPegadas.length || dmConsultando}>
                       {dmConsultando ? `⏳ ${dmProgreso || 'Consultando el SRI...'}` : 'Buscar comprobantes →'}
-                    </button>
+                    </AccionEscritura>
                   </div>
                 </div>
               )}
@@ -942,13 +943,13 @@ export default function BuzonSRI() {
               <div className="buzon-step-actions">
                 <button className="btn-secondary" onClick={dmReiniciar}>← Volver</button>
                 <span className="buzon-count-hint">{dmSeleccionados.size} seleccionado(s)</span>
-                <button
+                <AccionEscritura
                   className="btn-primary"
                   onClick={dmImportar}
                   disabled={dmImportando || dmSeleccionados.size === 0}
                 >
                   {dmImportando ? 'Importando...' : `Importar ${dmSeleccionados.size} documento(s)`}
-                </button>
+                </AccionEscritura>
               </div>
             </div>
           )}
@@ -996,9 +997,9 @@ export default function BuzonSRI() {
               />
               <div className="buzon-step-actions">
                 <span className="buzon-count-hint">{parsearClaves().length} clave(s) válidas detectadas</span>
-                <button className="btn-primary" onClick={consultarClaves} disabled={consultando || parsearClaves().length === 0}>
+                <AccionEscritura className="btn-primary" onClick={consultarClaves} disabled={consultando || parsearClaves().length === 0}>
                   {consultando ? 'Consultando SRI...' : 'Consultar en SRI →'}
-                </button>
+                </AccionEscritura>
               </div>
             </div>
           )}
@@ -1028,9 +1029,9 @@ export default function BuzonSRI() {
                         <>Se reintentarán automáticamente en {SEGUNDOS_REINTENTO_AUTO_SRI}s.</>
                       )}
                     </span>
-                    <button className="btn-secondary" onClick={handleReintentar} disabled={reintentando}>
+                    <AccionEscritura className="btn-secondary" onClick={handleReintentar} disabled={reintentando}>
                       {reintentando ? '⏳ Reintentando...' : '🔄 Reintentar ahora'}
-                    </button>
+                    </AccionEscritura>
                   </div>
                 );
               })()}
@@ -1084,9 +1085,9 @@ export default function BuzonSRI() {
               <div className="buzon-step-actions">
                 <button className="btn-secondary" onClick={reiniciar}>← Volver</button>
                 <span className="buzon-count-hint">{seleccionados.size} seleccionado(s)</span>
-                <button className="btn-primary" onClick={importarSeleccionados} disabled={importando || seleccionados.size === 0}>
+                <AccionEscritura className="btn-primary" onClick={importarSeleccionados} disabled={importando || seleccionados.size === 0}>
                   {importando ? `⏳ ${progresoImport || 'Importando...'}` : `Importar ${seleccionados.size} documento(s)`}
-                </button>
+                </AccionEscritura>
               </div>
             </div>
           )}
@@ -1173,7 +1174,7 @@ export default function BuzonSRI() {
                         {txtInfo.total > 4 && <li style={{ color: '#64748b' }}>…y {txtInfo.total - 4} más</li>}
                       </ul>
                       <div className="buzon-step-actions" style={{ marginTop: '1rem' }}>
-                        <button
+                        <AccionEscritura
                           className="btn-primary"
                           onClick={consultarClavesTxt}
                           disabled={txtConsultando}
@@ -1181,7 +1182,7 @@ export default function BuzonSRI() {
                           {txtConsultando
                             ? `⏳ ${txtProgreso || 'Consultando...'}`
                             : `Verificar ${txtInfo.total} clave(s) en el SRI →`}
-                        </button>
+                        </AccionEscritura>
                       </div>
                     </>
                   )}
@@ -1225,9 +1226,9 @@ export default function BuzonSRI() {
                         <>Se reintentarán automáticamente en {SEGUNDOS_REINTENTO_AUTO_SRI}s.</>
                       )}
                     </span>
-                    <button className="btn-secondary" onClick={handleReintentarTxt} disabled={txtReintentando}>
+                    <AccionEscritura className="btn-secondary" onClick={handleReintentarTxt} disabled={txtReintentando}>
                       {txtReintentando ? '⏳ Reintentando...' : '🔄 Reintentar ahora'}
-                    </button>
+                    </AccionEscritura>
                   </div>
                 );
               })()}
@@ -1288,13 +1289,13 @@ export default function BuzonSRI() {
               <div className="buzon-step-actions">
                 <button className="btn-secondary" onClick={txtReiniciar}>← Volver</button>
                 <span className="buzon-count-hint">{txtSeleccionados.size} seleccionado(s)</span>
-                <button
+                <AccionEscritura
                   className="btn-primary"
                   onClick={importarSeleccionadosTxt}
                   disabled={txtImportando || txtSeleccionados.size === 0}
                 >
                   {txtImportando ? `⏳ ${txtProgreso || 'Importando...'}` : `Importar ${txtSeleccionados.size} documento(s)`}
-                </button>
+                </AccionEscritura>
               </div>
             </div>
           )}
@@ -1350,9 +1351,9 @@ export default function BuzonSRI() {
               <div className="buzon-alerta-info" style={{ marginTop: '.75rem' }}>⏳ {progresoZip}</div>
             )}
             <div className="buzon-step-actions">
-              <button className="btn-primary" onClick={importarZip} disabled={importandoZip || !archivoZip}>
+              <AccionEscritura className="btn-primary" onClick={importarZip} disabled={importandoZip || !archivoZip}>
                 {importandoZip ? `⏳ ${progresoZip || 'Procesando archivo...'}` : 'Importar archivo'}
-              </button>
+              </AccionEscritura>
             </div>
             {resumenZip && (
               <div className="buzon-zip-resultado">
@@ -1417,9 +1418,9 @@ export default function BuzonSRI() {
               <div className="buzon-alerta-info" style={{ marginTop: '.75rem' }}>⏳ {progresoXml}</div>
             )}
             <div className="buzon-step-actions">
-              <button className="btn-primary" onClick={importarXml} disabled={importandoXml || archivosXml.length === 0}>
+              <AccionEscritura className="btn-primary" onClick={importarXml} disabled={importandoXml || archivosXml.length === 0}>
                 {importandoXml ? `⏳ ${progresoXml || 'Procesando XML...'}` : `Importar ${archivosXml.length || ''} XML`}
-              </button>
+              </AccionEscritura>
             </div>
             {resumenXml && (
               <div className="buzon-zip-resultado">
