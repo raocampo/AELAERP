@@ -4,6 +4,7 @@
 // backend/routes/guiasRemision.js
 // ====================================
 
+const { bloquearRucSuspendido } = require('../utils/estadoRuc');
 const express = require('express');
 const router  = express.Router();
 const path    = require('path');
@@ -160,7 +161,7 @@ router.get('/:id', async (req, res) => {
 });
 
 // ─── POST /api/guias-remision ─────────────────────────────────────────────────
-router.post('/', autorizarPermiso('facturacion.emitir'), async (req, res) => {
+router.post('/', autorizarPermiso('facturacion.emitir'), bloquearRucSuspendido, async (req, res) => {
   try {
     const {
       establecimiento: establecimientoBody, puntoEmision: puntoEmisionBody,

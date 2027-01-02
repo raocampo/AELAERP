@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import api from '../../services/api';
 import { useAuth } from '../../context/useAuth';
+import EstadoRuc from '../shared/EstadoRuc';
 import { tienePermiso, normalizarRol } from '../../utils/roles';
 import './Dashboard.css';
 import PrimerosPasos from './PrimerosPasos';
@@ -85,6 +86,7 @@ export default function Dashboard() {
 
   return (
     <div className="dash-root">
+      <EstadoRuc />
       {sistema?.cajaDiariaHabilitada && tienePermiso(usuario?.rol, 'caja.ver', usuario?.permisosExtra) && <FaltantesCaja soloAviso />}
       {sistema?.planBasico === false && puedeConfigurar && <PrimerosPasos />}
       {sistema?.planBasico === false && sistema?.tributarioHabilitado && tienePermiso(usuario?.rol, 'tributario.reportes', usuario?.permisosExtra) && <p><Link to="/control-tributario">Revisar control tributario</Link></p>}

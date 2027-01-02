@@ -45,6 +45,7 @@ function crearDbFake() {
       create: async ({ data }) => { const c = { id: 100 + st.cobros.length, anulado: false, ...data }; st.cobros.push(c); return c; },
       update: async ({ where, data }) => Object.assign(st.cobros.find(c => c.id === where.id), data),
     },
+    configuracion_sri: { findFirst: async () => null },
     notas_credito: {
       findUnique: async ({ where }) => st.ncs.find(n => n.claveAcceso === where.claveAcceso) || null,
       aggregate: async ({ where }) => ({ _sum: { importeTotal: st.ncs.filter(n => match(n, where)).reduce((s, n) => s + n.importeTotal, 0) } }),

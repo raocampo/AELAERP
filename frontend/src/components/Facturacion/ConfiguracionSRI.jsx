@@ -9,6 +9,8 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import api from '../../services/api';
 import toast from 'react-hot-toast';
 import DropZone from '../shared/DropZone';
+import EstadoRuc from '../shared/EstadoRuc';
+import { useAuth } from '../../context/useAuth';
 import './ConfiguracionSRI.css';
 
 // El logo ahora se guarda como data URI en la BD (no requiere URL del servidor)
@@ -100,6 +102,20 @@ const ConfiguracionSRI = () => {
     emailNotificaciones:   '',
     telefono:              '',
   });
+  const { empresa, recargarSistema } = useAuth();
+  const [verificando, setVerificando] = useState(false);
+  const verificarAhora = async () => {
+    setVerificando(true);
+    try {
+      const { data } = await api.post('/facturas/configuracion/verificar-regimen');
+      await Promise.all([recargarSistema(empresa), cargar()]);
+      toast.success(data.data?.estadoRuc ? 'Datos consultados en el SRI.' : 'Régimen consultado. El SRI no informó el estado del RUC.');
+    } catch (error) {
+      toast.error(error.response?.data?.error || 'No se pudo consultar el SRI.');
+    } finally {
+      setVerificando(false);
+    }
+  };
   const [tipoCertificado, setTipoCertificado] = useState('archivo');
 
   // Punto de emisión — secuenciales iniciales
@@ -448,6 +464,13 @@ const ConfiguracionSRI = () => {
           </AccionEscritura>
         </div>
       </div>
+
+      <EstadoRuc />
+      <p>
+        <AccionEscritura type="button" className="btn-secondary" onClick={verificarAhora} disabled={verificando}>
+          {verificando ? 'Consultando el SRI…' : 'Verificar ahora en el SRI'}
+        </AccionEscritura>
+      </p>
 
       {/* Banner de ambiente */}
       <div className={`sri-ambiente-banner ${form.ambiente === '1' ? 'pruebas' : 'produccion'}`}>

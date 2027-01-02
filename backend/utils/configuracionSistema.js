@@ -240,6 +240,8 @@ async function obtenerConfiguracionSistemaOperativa(empresaOrId, tx = prisma) {
     empresaId:   empresa.id,
     tipoSistema,
     negocioPopular:     Boolean(configSri?.negocioPopular),
+    rucEmisor:          configSri?.ruc || null,
+    estadoRuc:          require('./estadoRuc').estadoRucDe(configSri),
     tieneFacturas,
     establecimientoSri: configSri?.establecimiento || null,
     productosTuristicos,

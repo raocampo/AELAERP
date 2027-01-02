@@ -27,6 +27,7 @@ const { requiereModulo } = require('../middleware/modulos');
 const { construirConfiguracionSriBase } = require('../utils/sriContribuyente');
 const { asegurarConfiguracionSistemaEmpresa } = require('../utils/configuracionSistema');
 const { aplicarCambioRegimen, sincronizarRegimenConfig } = require('../utils/regimenSri');
+const { exigirRucHabilitado, bloquearRucSuspendido } = require('../utils/estadoRuc');
 const { resumenVentas } = require('../utils/resumenVentas');
 const { completarCodigoAuxiliarSri } = require('../utils/catalogosSri');
 const { siguienteSecuencial, siguienteSecuencialFacturaAtomico } = require('../utils/secuenciales');
@@ -1071,6 +1072,7 @@ async function emitirFacturaVentaInterno({ empresaId, usuario, tenantSlug, req, 
     if (!config) {
       throw errorFactura('Configure primero los datos del SRI (RUC, razón social, etc.)');
     }
+    exigirRucHabilitado(config);
     // Negocio Popular no puede emitir facturas — solo nota de venta (ver
     // caso Deportivo Cat, 2026-08-24/25). El frontend ya oculta la opción,
     // pero el bloqueo real vive aquí — una opción oculta en la UI no evita
@@ -1570,6 +1572,7 @@ router.post('/:id/reenviar', permitirEmitirFacturacion, async (req, res) => {
 // de emisión. Con `contabilizar` genera el asiento de la NC (que hace de
 // reverso contable de la venta).
 async function crearNCAnulacion({ factura, motivo, config, empresaId, usuarioId, contabilizar }) {
+  exigirRucHabilitado(config);
   const detallesFact = Array.isArray(factura.detalles)
     ? factura.detalles
     : (typeof factura.detalles === 'string' ? JSON.parse(factura.detalles) : []);
@@ -2127,7 +2130,7 @@ router.get('/notas-credito/lista', permitirVerFacturacion, async (req, res) => {
 });
 
 // POST /api/facturas/notas-credito — emitir NC contra una factura
-router.post('/notas-credito', permitirEmitirFacturacion, async (req, res) => {
+router.post('/notas-credito', permitirEmitirFacturacion, bloquearRucSuspendido, async (req, res) => {
   try {
     const config = await getConfigSRI(req.empresa.id);
     if (!config) return res.status(400).json({ ok: false, error: 'Configure primero el SRI' });

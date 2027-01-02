@@ -337,6 +337,7 @@ async function prepararFacturaProforma(args, { db, empresa }) {
   const sistema = await exigirModuloFacturacion(empresa);
   const sri = await db.configuracion_sri.findFirst({ where: { empresaId: empresa.id, activo: true } });
   if (!sri?.ruc) throw new ErrorAccion('Configura primero los datos del SRI (RUC, razón social, etc.) en AELA.');
+  if (require('./estadoRuc').estadoRucDe(sri) === 'SUSPENDIDO') throw new ErrorAccion(require('./estadoRuc').MENSAJE_RUC_SUSPENDIDO);
   if (sri.negocioPopular) throw new ErrorAccion('Este contribuyente es Negocio Popular (RIMPE): no puede emitir facturas, solo notas de venta.');
   if (!tieneCertificado(sri)) throw new ErrorAccion('No hay firma electrónica cargada: la factura no podría enviarse al SRI. Súbela en Configuración → SRI.');
 

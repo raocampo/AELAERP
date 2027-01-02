@@ -21,6 +21,7 @@ import { useBancos } from '../../hooks/useBancos';
 import BotonEscaner from '../shared/BotonEscaner';
 import { useLectorCodigo } from '../../context/useLectorCodigo';
 import { useAuth } from '../../context/useAuth';
+import EstadoRuc from '../shared/EstadoRuc';
 import SelectorSeries from '../Equipos/SelectorSeries';
 import { errorSeriesCarrito, lineaConSerie, seriesParaEnviar } from '../Equipos/seriesVenta';
 import { useCodigosConSerie } from '../Equipos/useCodigosConSerie';
@@ -468,6 +469,7 @@ export default function FormNotaVenta() {
 
   return (
     <div className="fnv-container">
+      <EstadoRuc />
       <div className="fnv-header">
         <div>
           <h1>{editando ? `✏️ Editar Nota de Venta ${numeroNota}` : '🗒️ Nueva Nota de Venta'}</h1>

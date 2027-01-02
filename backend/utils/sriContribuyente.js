@@ -191,7 +191,7 @@ async function consultarCatastroLocal(identificacion) {
         razonSocial:           dir.razonSocial,
         nombreComercial:       dir.nombreComercial || null,
         direccion:             dir.direccion || null,
-        estado:                'ACTIVO',
+        estado:                null, // el directorio no informa el estado del RUC
         contribuyenteEspecial: null,
         contribuyenteRimpe:    false,
         negocioPopular:        false,

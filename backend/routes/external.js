@@ -36,6 +36,7 @@ const { comprobarAcceso } = require('../utils/accesoSuscripcion');
 // enviarse y con qué error, sin depender de los logs de Railway.
 // ====================================
 
+const { bloquearRucSuspendido } = require('../utils/estadoRuc');
 const express         = require('express');
 const router          = express.Router();
 const { getPrismaMaster } = require('../config/prismaMaster');
@@ -315,7 +316,7 @@ router.post('/clientes', async (req, res) => {
 //   items: [{ descripcion, cantidad, precioUnitario, descuento?, ivaPorcentaje? }], — requerido, ivaPorcentaje: 0|5|15 (default 15)
 //   observaciones?: string,
 // }
-router.post('/facturas', async (req, res) => {
+router.post('/facturas', bloquearRucSuspendido, async (req, res) => {
   const {
     claveAcceso, numeroAutorizacion, numeroFactura, fechaEmision,
     clienteIdentificacion, clienteRazonSocial, clienteTipoIdentificacion, clienteEmail,
@@ -579,7 +580,7 @@ router.get('/facturas/:id', async (req, res) => {
 //   facturaClaveAcceso | facturaId | numeroFacturaAfectada,   — factura modificada
 //   items: [{ descripcion, cantidad, precioUnitario, descuento?, ivaPorcentaje? }]
 // }
-router.post('/notas-credito', async (req, res) => {
+router.post('/notas-credito', bloquearRucSuspendido, async (req, res) => {
   const {
     claveAcceso, numeroAutorizacion, numeroNotaCredito, fechaEmision, motivo,
     facturaClaveAcceso, facturaId, numeroFacturaAfectada, items,

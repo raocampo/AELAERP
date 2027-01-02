@@ -10,6 +10,10 @@ const fs = require('fs');
 const path = require('path');
 
 const FIXES = [
+  // Estado del RUC del emisor informado por el SRI
+  `ALTER TABLE "configuracion_sri" ADD COLUMN IF NOT EXISTS "estadoRucSri" VARCHAR(20)`,
+  `ALTER TABLE "configuracion_sri" ADD COLUMN IF NOT EXISTS "estadoRucDe" VARCHAR(13)`,
+  `ALTER TABLE "configuracion_sri" ADD COLUMN IF NOT EXISTS "estadoRucVerificadoEn" TIMESTAMP(3)`,
   // Caja: faltantes por cobrar al responsable
   `CREATE TABLE IF NOT EXISTS "faltantes_caja" (
   "id" SERIAL PRIMARY KEY,

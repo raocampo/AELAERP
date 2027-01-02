@@ -1,0 +1,10 @@
+.estado-ruc {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid;
+  font-size: 0.9rem;
+}
+.estado-ruc--ok { background: #f0fdf4; border-color: #86efac; color: #166534; }
+.estado-ruc--aviso { background: #fffbeb; border-color: #fcd34d; color: #92400e; }
+.estado-ruc--error { background: #fef2f2; border-color: #fca5a5; color: #b91c1c; }

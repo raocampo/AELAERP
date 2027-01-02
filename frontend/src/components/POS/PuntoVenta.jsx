@@ -8,6 +8,7 @@ import toast from 'react-hot-toast';
 import CrearProductoRapido from '../shared/CrearProductoRapido';
 import api from '../../services/api';
 import { useAuth } from '../../context/useAuth';
+import EstadoRuc from '../shared/EstadoRuc';
 import { abrirBlobEnNuevaPestana } from '../../utils/exportCsv';
 import { enviarBufferUSB } from '../../utils/impresoraUsb';
 import { apiOffline, estaOnline } from '../../utils/syncQueue';
@@ -951,6 +952,7 @@ export default function PuntoVenta() {
   return (
     <>
     <div className="pos-page">
+      <EstadoRuc />
       {ordenServicioOrigen && (
         <div className="pos-comanda-banner">
           🛠️ Cobrando la orden de servicio N.° {ordenServicioOrigen.numero} — al emitir se registra la entrega del equipo.

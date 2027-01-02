@@ -195,6 +195,7 @@ function errorLiquidacion(mensaje, status = 400) {
 
 async function emitirLiquidacionCompra({ empresaId, usuarioId, datos = {}, tradeInId = null }) {
     const config = await getConfigSRI(empresaId);
+    require('../utils/estadoRuc').exigirRucHabilitado(config);
     const {
       tipoIdentificacionProveedor,
       identificacionProveedor,

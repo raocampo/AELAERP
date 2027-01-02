@@ -3,6 +3,7 @@
 // backend/routes/notasDebito.js
 // ====================================
 
+const { bloquearRucSuspendido } = require('../utils/estadoRuc');
 const express = require('express');
 const router  = express.Router();
 const path    = require('path');
@@ -181,7 +182,7 @@ router.get('/:id', async (req, res) => {
 });
 
 // ─── POST / — Crear nota de débito ────────────────────────────────────────────
-router.post('/', async (req, res) => {
+router.post('/', bloquearRucSuspendido, async (req, res) => {
   try {
     const {
       tipoIdentificacionComprador,

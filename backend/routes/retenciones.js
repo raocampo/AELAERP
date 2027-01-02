@@ -4,6 +4,7 @@ const { conPdfTemporal, enviarArchivoPdf } = require('../utils/archivoTemporal')
 // backend/routes/retenciones.js
 // ====================================
 
+const { bloquearRucSuspendido } = require('../utils/estadoRuc');
 const express = require('express');
 const router  = express.Router();
 const path    = require('path');
@@ -534,7 +535,7 @@ router.put('/:id', async (req, res) => {
 //   observaciones
 // }
 // ─────────────────────────────────────────────────────────────────────────────
-router.post('/', async (req, res) => {
+router.post('/', bloquearRucSuspendido, async (req, res) => {
   return conPdfTemporal(async (pdfPath) => {
   try {
     const config = await getConfigSRI(req.empresa.id);

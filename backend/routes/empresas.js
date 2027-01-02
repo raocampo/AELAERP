@@ -311,7 +311,7 @@ router.get('/estadisticas', proteger, async (req, res) => {
       }),
       req.prisma.configuracion_sri.findFirst({
         where: { empresaId: eId, activo: true },
-        select: { contribuyenteRimpe: true, negocioPopular: true, regimenSriCambio: true },
+        select: { contribuyenteRimpe: true, negocioPopular: true, regimenSriCambio: true, ruc: true, estadoRucSri: true, estadoRucDe: true },
       }),
 
       // Ventas de hoy (desglose efectivo/bancos) — se trae `pagos` completo
@@ -417,7 +417,7 @@ router.get('/estadisticas', proteger, async (req, res) => {
         ? ` Obligado a llevar contabilidad: ${cambioSri.despues?.obligadoContabilidad ? 'SÍ' : 'NO'}.` : '';
       alertaRegimenSri = {
         nivel: 'info',
-        mensaje: `El ${f} AELA detectó en el SRI un cambio en su RUC y actualizó la configuración: ${cambioSri.antes?.regimen} → ${cambioSri.despues?.regimen}.${contab} Sus comprobantes ya salen con el régimen correcto.`,
+        mensaje: `El ${f} AELA detectó en el SRI un cambio en su RUC y actualizó la configuración: ${cambioSri.antes?.regimen} → ${cambioSri.despues?.regimen}.${contab} ${require('../utils/estadoRuc').estadoRucDe(configSriRimpe) === 'SUSPENDIDO' ? '' : ' Sus comprobantes salen con el régimen actualizado.'}`,
       };
     }
 

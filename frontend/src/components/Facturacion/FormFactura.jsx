@@ -23,6 +23,7 @@ import BotonEscaner from '../shared/BotonEscaner';
 import { useLectorCodigo } from '../../context/useLectorCodigo';
 import { errorIvaFactura } from '../../utils/ivaFactura';
 import { useAuth } from '../../context/useAuth';
+import EstadoRuc from '../shared/EstadoRuc';
 import SelectorSeries from '../Equipos/SelectorSeries';
 import { errorSeriesCarrito, lineaConSerie, seriesParaEnviar } from '../Equipos/seriesVenta';
 import { useCodigosConSerie } from '../Equipos/useCodigosConSerie';
@@ -750,6 +751,7 @@ const FormFactura = () => {
   // ─────────────────────────────────────────────────────────────────────────
   return (
     <div className="form-factura-container">
+      <EstadoRuc />
       <div className="form-fact-header">
         <div>
           <h1>🧾 Nueva Factura</h1>

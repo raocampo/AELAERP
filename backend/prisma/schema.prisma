@@ -1072,6 +1072,10 @@ model configuracion_sri {
   // (utils/regimenSri.js): última consulta y último cambio aplicado.
   regimenSriVerificadoEn DateTime?
   regimenSriCambio       Json?
+  // Estado del RUC informado por el SRI (utils/estadoRuc.js); null = no verificado.
+  estadoRucSri           String?   @db.VarChar(20)
+  estadoRucDe            String?   @db.VarChar(13)
+  estadoRucVerificadoEn  DateTime?
   obligadoContabilidad  Boolean  @default(false)
   agenteRetencion       String?  @db.VarChar(13)
   certificadoP12        String?  @db.VarChar(500)

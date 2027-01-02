@@ -5,6 +5,7 @@ const { conPdfTemporal, enviarArchivoPdf } = require('../utils/archivoTemporal')
 // backend/routes/notasVenta.js
 // ====================================
 
+const { bloquearRucSuspendido } = require('../utils/estadoRuc');
 const express     = require('express');
 const path        = require('path');
 const fs          = require('fs');
@@ -941,7 +942,7 @@ router.put('/:id', async (req, res) => {
 });
 
 // ─── POST /api/notas-venta ────────────────────────────────────────────────────
-router.post('/', checkLimiteNotasVenta, async (req, res) => {
+router.post('/', checkLimiteNotasVenta, bloquearRucSuspendido, async (req, res) => {
   try {
     const config = await getConfigSRI(req.empresa.id);
     if (!config) {

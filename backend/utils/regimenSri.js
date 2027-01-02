@@ -20,6 +20,7 @@ const prisma = require('../config/prisma');
 const { getPrismaMaster } = require('../config/prismaMaster');
 const { getTenantPrisma } = require('../config/prismaTenant');
 const { consultarContribuyenteSri } = require('./sriContribuyente');
+const { estadoDesdeSri } = require('./estadoRuc');
 const { asegurarConfiguracionSistemaEmpresa } = require('./configuracionSistema');
 
 const HORAS_ENTRE_VERIFICACIONES = 20;
@@ -92,8 +93,18 @@ async function sincronizarRegimenConfig({ db, config, consultar = consultarContr
   const ruc = String(config.ruc || '').trim();
   if (!/^\d{13}$/.test(ruc)) return { estado: 'sin_ruc' };
 
-  const sri = regimenDesdeSri(await consultar(ruc), ruc);
-  if (!sri) return { estado: 'sri_no_disponible' };
+  const datos = await consultar(ruc);
+  // El estado del RUC se guarda solo cuando el SRI lo informa: una caída del
+  // servicio o una respuesta sin ese dato no cambia lo guardado.
+  const estadoRuc = estadoDesdeSri(datos, ruc);
+  if (estadoRuc) {
+    await db.configuracion_sri.update({
+      where: { id: config.id },
+      data: { estadoRucSri: estadoRuc, estadoRucDe: ruc, estadoRucVerificadoEn: ahora },
+    });
+  }
+  const sri = regimenDesdeSri(datos, ruc);
+  if (!sri) return estadoRuc ? { estado: 'sin_regimen', estadoRuc } : { estado: 'sri_no_disponible' };
 
   const antes = {
     contribuyenteRimpe: !!config.contribuyenteRimpe,
@@ -109,7 +120,7 @@ async function sincronizarRegimenConfig({ db, config, consultar = consultarContr
 
   if (cambios.length === 0) {
     await db.configuracion_sri.update({ where: { id: config.id }, data: { regimenSriVerificadoEn: ahora } });
-    return { estado: 'sin_cambios' };
+    return { estado: 'sin_cambios', estadoRuc };
   }
 
   await db.configuracion_sri.update({
@@ -129,7 +140,7 @@ async function sincronizarRegimenConfig({ db, config, consultar = consultarContr
     db, empresaId: config.empresaId,
     eraPopular: antes.negocioPopular, ahoraPopular: despues.negocioPopular,
   });
-  return { estado: 'actualizado', cambios, antes, despues };
+  return { estado: 'actualizado', cambios, antes, despues, estadoRuc };
 }
 
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
